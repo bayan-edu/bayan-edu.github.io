@@ -524,6 +524,12 @@ export const publishQuiz = (id, on = true) =>
   db.rpc('publish_quiz', { p_quiz: id, p_publish: on });
 export const publishLesson = (id, on = true) =>
   db.rpc('publish_lesson', { p_lesson: id, p_publish: on });
+/* 🆕 b264 · إزالةُ الدرس (379): النداءُ الأوّل يعرض المسلك وما يُزال، والثاني (`confirm`) يُنفّذ —
+   حذفٌ نهائيٌّ لما لم يمسّه طالب، وأرشفةٌ لما مسّه. و`restoreLesson` رجوعٌ عن الأرشفة،
+   ⚠️ ولا شاشةَ تناديها بعد: قائمةُ «المؤرشفة» مؤجَّلةٌ بقرار المالك (٢٩ نوفمبر). */
+export const removeLesson = (id, confirm = false) =>
+  db.rpc('remove_lesson', { p_lesson: id, p_confirm: confirm });
+export const restoreLesson = id => db.rpc('restore_lesson', { p_lesson: id });
 
 export const saveQuiz = o => db.rpc('save_quiz', {
   p_id: o.id ?? null, p_course: o.course ?? null, p_title: o.title,

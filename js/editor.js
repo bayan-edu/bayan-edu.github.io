@@ -1063,9 +1063,13 @@ export async function editLesson(course, lesson){
 
     <div class="nav" style="margin-top:16px">
       <button class="btn primary" id="sv">${isNew ? 'إنشاء الدرس' : 'حفظ'}</button>
+      ${/* 🆕 b264 · إزالةُ الدرس (379) — في الطرف المقابل للحفظ وبعرض كلمته: الحفظُ فعلُ الشاشة،
+            وهذا خروجٌ منها. و`ghost` القائم لا لونٌ جديد. ولا يُرسم في «درس جديد»: لا درسَ يُزال. */''}
+      ${isNew ? '' : `<button class="btn ghost" id="rm" style="flex:0 0 auto">إزالة الدرس</button>`}
     </div>`;
 
   document.getElementById("bk").onclick = () => openCourse(course);
+  if(!isNew) document.getElementById("rm").onclick = () => removeLesson(course, lesson);
   document.getElementById("ti").focus();
   document.getElementById("sv").onclick = async () => {
     const v  = id => (document.getElementById(id)?.value || '').trim();
@@ -1099,4 +1103,65 @@ export async function editLesson(course, lesson){
     openCourse(byId(t2.courses, course.id));
   };
   scrollTop();
+}
+
+/* 🆕 b264 · إزالةُ الدرس (379) — قرارُ المالك (٢٩ نوفمبر): زرٌّ واحد، والقاعدةُ تختار المسلك.
+   درسٌ لم يمسّه طالب يُحذف نهائياً بمصادره واختباره؛ ودرسٌ فيه أثرٌ يُؤرشَف فيبقى ما سجّله
+   الطلاب. والنداءُ الأوّل يعرض، والثاني يُنفّذ — كحذف المحطّة (`delete_quiz`).
+   🔑 **والنصُّ يقول المسلكَ وكلفتَه قبل «موافق»:** ما يُحذف معه، ومن يشترطه وإلى أين ينتقل
+      شرطُه، وما يبقى بلا درس. فالمؤلّفُ يقرّر على عدٍّ من القاعدة نفسِها، لا على ظنّ.
+   📌 والعناوينُ معزولةُ الاتجاه (`FSI…PDI`): نافذةُ `confirm` نصٌّ خام لا `<bdi>` فيه، وعنوانٌ
+      لاتينيٌّ بين «» في جملةٍ عربيّة يقلب علامتيه بلا عزل.
+   ⚠️ والأفعالُ قبل المعدود عمداً («تبقى بطاقتان»): فعلٌ بعده يلزمه التثنيةُ والجمع. */
+const iso = s => '⁨' + s + '⁩';
+function removalText(d){
+  const dep = d.dependents || [], L = [];
+  if(d.mode === 'delete'){
+    L.push(`سيُحذف «${iso(d.title)}» نهائياً، ولا يُسترجع.`);
+    const parts = [
+      d.items     ? N(d.items, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً') : '',
+      d.quizzes   ? N(d.quizzes, 'اختبار', 'اختباران', 'اختبارات', 'اختباراً') : '',
+      d.questions ? N(d.questions, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالاً') : ''
+    ].filter(Boolean);
+    if(parts.length) L.push(`يُحذف معه: ${parts.join(' · ')}.`);
+    if(d.published) L.push('الدرس منشور ويراه الطلاب الآن.');
+  } else {
+    L.push(`في «${iso(d.title)}» أثر طلاب، فلن يُحذف بل يُؤرشَف.`);
+    L.push('يختفي من الطلاب ومن هذه القائمة، ويبقى ما سجّلوه محفوظاً، ويمكن استرجاعه.');
+  }
+  if(dep.length === 1)
+    L.push(`«${iso(dep[0])}» يشترطه، ` + (d.next ? `وسيصير شرطه «${iso(d.next)}».` : 'وسيصير بلا شرط.'));
+  else if(dep.length)
+    L.push(`يشترطه ${N(dep.length, 'درس', 'درسان', 'دروس', 'درساً')}، `
+         + (d.next ? `وسينتقل الشرط إلى «${iso(d.next)}».` : 'وسيسقط الشرط.'));
+  if(d.mode === 'delete'){
+    if(d.cards_orphaned)
+      L.push(`تبقى ${N(d.cards_orphaned, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة')} بلا درس.`);
+    if(d.kept)
+      L.push(`يبقى ${N(d.kept, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختباراً')} لأن غيره يستعمله.`);
+    if(d.remedial)
+      L.push('فيه مصدر علاجي لهدف، وسيبقى الهدف بلا مصدر علاجي.');
+  }
+  if(d.borrowers) L.push('الوحدة مستعارة في مقرَّر آخر، وسيختفي الدرس منه أيضاً.');
+  L.push(d.mode === 'delete' ? 'أيُحذف؟' : 'أيُؤرشَف؟');
+  return L.join('\n');
+}
+
+async function removeLesson(course, lesson){
+  const { data: d, error } = await api.removeLesson(lesson.id);
+  if(error){ toast(error.message); return; }
+  if(!d?.confirm){ toast(d?.error || "تعذّرت الإزالة"); return; }
+  if(!confirm(removalText(d))) return;
+
+  const r = await api.removeLesson(lesson.id, true);
+  if(r.error){ toast(r.error.message); return; }
+  if(!r.data?.ok){ toast(r.data?.error || "تعذّرت الإزالة"); return; }
+
+  /* المسلكُ يُحسم عند التأكيد: أثرٌ ظهر بين النداءين يقلب الحذفَ أرشفة — فيُقال ما وقع لا ما وُعد. */
+  toast(r.data.mode === 'delete' ? "حُذف الدرس"
+      : d.mode === 'delete' ? "ظهر فيه أثر طلاب، فأُرشف ولم يُحذف" : "أُرشف الدرس");
+  S.tree = null;                      // عدّاد الدروس تغيّر
+  clearStrands(course.subject_id);    // 🌿 عدّاد دروس الفرع تغيّر
+  const t2 = await tree();
+  openCourse(byId(t2.courses, course.id));
 }
