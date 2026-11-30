@@ -350,9 +350,16 @@ export const chooseMentor = (sid, teacherId) =>
 
 export const getQuiz = qid => db.rpc('get_quiz', { p_quiz: qid });
 
-export const submitAttempt = (quizId, answers, durationSec, auto) =>
-  db.rpc('submit_attempt', {
-    p_quiz: quizId, p_answers: answers, p_duration: durationSec, p_auto: auto });
+/* 🆕 b265 · التسليمُ بمفتاح (386) — وحلّ محلّ `submitAttempt` لا بجوارها: مسلكان للتسليم يتفارقان.
+   المتصفّحُ يولّد المفتاحَ عند بدء الاختبار (quiz.js · `newKey`)، والقاعدةُ تردّ على المفتاح المكرَّر بنتيجة
+   تسليمه الأوّل ولا تسجّل ثانيةً — **فبه وحده تؤمَن إعادةُ الإرسال** عند انقطاعٍ لا يُعرف أوصل قبله التسليمُ أم لا.
+   ⚠️ و`signal` لمهلة النداء الواحد: نداءٌ علِق في شبكةٍ متقطّعة لا ينتهي وحده، فلا تبدأ الإعادةُ أبداً.
+   📌 و`submit_attempt` باقيةٌ في القاعدة: يناديها مسلكُ التسكين (`placement_submit`) ونسخةُ الواجهة المخزَّنة عند من لم يحدّث. */
+export const submitAttemptOnce = (key, quizId, answers, durationSec, auto, signal) => {
+  const q = db.rpc('submit_attempt_once', {
+    p_key: key, p_quiz: quizId, p_answers: answers, p_duration: durationSec, p_auto: auto });
+  return signal ? q.abortSignal(signal) : q;
+};
 
 
 /* ═══════════ ⑥ الملاحظات والتصحيح ═══════════ */

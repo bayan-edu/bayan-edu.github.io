@@ -180,9 +180,27 @@ export async function startQuiz(meta){
      درسٍ بقيت المنصّةُ كلُّها مقلوبة — ويُردّ هنا حيث يبدأ كلُّ اختبارٍ
      عاديّ. (ولا يكفي ردُّه عند «بدء التعلّم»: ذاك مسلكُ النجاح وحده.) */
   paperDir(false);
+  sweepDrafts();
+
+  /* 🆕 b266 · **ما بقي على الجهاز يسبق الجلب** — انظر «المسودّة» (③-ب) أدناه.
+     تسليمٌ لم يصل يُرسَل بمفتاحه وبأسئلته المحفوظة معه: `get_quiz` بعد محاولةٍ سُجّلت تقدّم صيغاً أخرى،
+     والنتيجةُ تُقرأ على الأسئلة التي أُجيب عنها لا على ما يُجلب الآن. */
+  const kept = readDraft(meta.id);
+  if(kept?.state === 'sending'){ resumeSend(kept, meta); return; }
+
   const { data, error } = await api.getQuiz(meta.id);
   if(error){ toast(error.message); loadList(); return; }
 
+  /* ومسودّةٌ مفتوحة تُقبل ما دامت الأسئلةُ هي هي (`sigOf`) — وإلّا تُحذف ويبدأ الاختبارُ كما كان يبدأ. */
+  const draft = kept && kept.sig === sigOf(data) ? kept : null;
+  if(kept && !draft) dropDraft(meta.id);
+  if(draft && leftOf(draft) > 0){ offer(data, meta, draft); return; }
+  begin(data, meta, draft);    // بلا مسودّة: بدايةٌ كما كانت · ومسودّةٌ انتهى وقتُها: تُسلَّم (حكمُ المالك)
+}
+
+/* `draft` غائبة ⇒ محاولةٌ جديدة كما كانت حرفاً. وحاضرة ⇒ المحاولةُ نفسُها تُستأنف: إجاباتُها وصفحتُها ومفتاحُها،
+   **وساعتُها من لحظة بدئها الأولى** (حكمُ المالك · ٢٩ نوفمبر) — فالغيابُ لا يوقفها. */
+function begin(data, meta, draft){
   S.quiz = data;
   S.passages = {};
   (data.passages||[]).forEach(pg => S.passages[pg.id] = pg);
@@ -192,27 +210,206 @@ export async function startQuiz(meta){
                                    txt:Array(gapCount(q.body)||1).fill(""),
                                    pairs:{},                                     // 112 · { مفتاح البند: مفتاح المقابل }
                                    essay:"", sec:0, chg:0 }));
+  if(draft) restore(draft.ans);
 
   A = new Map(S.ans.map(a => [a.q, a]));
   N = new Map(data.questions.map((q,i) => [q.id, i+1]));
   pages = paginate(data.questions);
-  S.p = 0;
+  S.p = draft ? Math.min(pages.length - 1, Math.max(0, draft.p | 0)) : 0;
 
   /* S.total تُحفظ لأن paintClock تحتاج المقام، ولو أعدنا حساب
-     budget() في كل ثانية لَحسبناها ستّين مرّة في الدقيقة بلا داعٍ. */
-  S.total = budget(data); S.left = S.total;
-  S.t0 = Date.now();
-  mark = Date.now(); touched = null;
-
-  clearInterval(S.tick);
-  S.tick = setInterval(()=>{
-    S.left--; paintClock();
-    if(S.left<=0){ clearInterval(S.tick); toast("انتهى الوقت — تسليم تلقائي"); finish(true); }
-  }, 1000);
+     budget() في كل ثانية لَحسبناها ستّين مرّة في الدقيقة بلا داعٍ.
+     🆕 b266 · ومن المسودّة إن وُجدت: الميزانيّةُ وعدٌ قُطع عند البدء، فلا يتبدّل بنسخةٍ جديدةٍ من `COST`. */
+  S.total = draft ? draft.total : budget(data);
+  S.t0    = draft ? draft.t0    : Date.now();
+  S.left  = draft ? leftOf(draft) : S.total;
+  S.key   = draft ? draft.key   : newKey();    // 🆕 b265 · مفتاحُ هذه المحاولة: يولد معها ويُرسل مع كلّ تسليمٍ لها — انظر «التسليمُ الذي لا يضيع»
+  mark = Date.now(); touched = null;           // وما غابه الطالبُ لا يُنسَب إلى سؤال
+  sig = sigOf(data); stored = !!draft; drafting = true;
 
   starsBefore();   // 🆕 b257 · صورةُ النجوم قبل المحاولة — انظر paintStars
   pushView();      // 🆕 b168 · الرجوعُ من النتيجة يبلغ الدرس — التعليلُ عند pushView في ui.js
+
+  clearInterval(S.tick);
+  if(S.left <= 0){ timeUp(); return; }         // 🆕 b266 · انتهى وقتُها وصاحبُها غائب ⇒ تُسلَّم كما لو انتهى وهو حاضر
+  S.tick = setInterval(()=>{
+    S.left--; paintClock();
+    if(S.left<=0) timeUp();
+  }, 1000);
+
   renderPage();
+}
+
+function timeUp(){ clearInterval(S.tick); toast("انتهى الوقت — تسليم تلقائي"); finish(true); }
+
+/* ═══════════ ③-ب المسودّة — b266 (الخطوةُ الرابعة من «التسليم الذي لا يضيع») ═══════════
+
+   كانت الإجاباتُ في ذاكرة الصفحة وحدها: تحديثٌ، أو إغلاقٌ، أو متصفّحُ جوّالٍ يطرد التبويبَ من الذاكرة ⇒ يضيع ما حُلّ.
+   وبطاقةُ b265 تقول «إجاباتك محفوظة» وهي صادقةٌ ما بقيت الصفحةُ مفتوحة لا أكثر. ⇒ تُكتب على الجهاز (`localStorage`).
+
+   🔑 **حالتان لشيءٍ واحد:** `open` محاولةٌ تُحلّ — إجاباتُها وصفحتُها ولحظةُ بدئها. و`sending` محاولةٌ سُلّمت ولم يُعلم
+      أنّها وصلت — حمولتُها كما أُرسلت، **والأسئلةُ التي قُدّمت معها** (النتيجةُ تُقرأ عليها · رأسُ `startQuiz`).
+   🔑 **والمفتاحُ يسافر مع المسودّة** (`S.key` · 386): الاستئنافُ يكمل المحاولةَ نفسَها، وإعادةُ إرسالها بعد يومٍ آمنةٌ
+      كإعادتها بعد ثانيتين — إن كانت وصلت ردّت القاعدةُ بنتيجتها هي.
+   🔑 **وتُعرض ولا تُفرض:** «لديك اختبار لم يكتمل» ثمّ «متابعة» أو «بداية جديدة» (نصُّ المالك بحرفه). و«بداية جديدة»
+      لا تمنح ما لم يكن: مغادرةُ الاختبار وبدؤه من جديد كانا متاحَين قبلها.
+   🔑 **ولا مسودّةَ بلا جواب:** من فتح اختباراً ونظر فيه وخرج لم يبدأ شيئاً يُستأنف — وعودتُه بدايةٌ كما كانت.
+   ⚠️ **والساعةُ على الجدار عند العودة، وعلى النبض ما بقيت الصفحةُ حيّة:** `S.left` تنقص بنبضةٍ كلَّ ثانية، والمتصفّحُ
+      يُبطئ نبضَ التبويب المخفيّ — فمن أخفى التبويبَ وعاد وجد ساعتَه شبهَ واقفة، ومن طُرد تبويبُه وعاد وجدها مضت.
+      فرقٌ قائمٌ قبل هذه الخطوة في نصفه الأوّل، ومكتوبٌ في STATE ليُحكم فيه.
+   ⚠️ **وحدُّ التشغيل (`plays`) لا يُحفظ:** عدُّه يُصفَّر مع كلّ رسمٍ للصفحة كما كان (رأسُ المستمع في `renderPage`).
+   ⚠️ **والتخزينُ قد يُرفض** (تصفّحٌ خاصّ · امتلاء) ⇒ كلُّ نداءٍ في `try`، والاختبارُ يجري كما كان في b265.
+   🔒 **والتسكينُ خارجها:** جلستُه في القاعدة وتُستأنف منها (`placement_start`).
+
+   `function` لا `const` لما يُنادى من `startQuiz` — وحجّتُه عند `newKey` أدناه. */
+const DRAFT_PRE = 'bayan.draft.', DRAFT_V = 1, DRAFT_DAYS = 30;
+let drafting = false,     // بين البدء والتسليم — وما عداه لا يُكتب
+    stored   = false,     // كُتبت لهذه المحاولة مسودّةٌ (أو استؤنفت من واحدة)
+    keepT    = 0,
+    sig      = '',
+    swept    = false;
+
+function draftKey(quiz){ return S.user?.id ? `${DRAFT_PRE}${S.user.id}.${quiz}` : null; }
+
+/* بصمةُ ما قُدّم: المعرّفاتُ والأنماطُ وعددُ الفراغات — **لا النصوص**. تصحيحُ خطأٍ إملائيٍّ في سؤالٍ لا يُسقط ما أجابه
+   الطالب، وسؤالٌ زِيد أو حُذف أو صيغةٌ أخرى من الخانة (محاولةٌ سُجّلت من جهازٍ آخر) تُسقطه. والترتيبُ خارجها: الخلطُ عرضٌ. */
+function sigOf(quiz){
+  const qs = quiz?.questions || [];
+  const s = JSON.stringify(qs.map(q => [q.id, q.kind, gapCount(q.body),
+    (q.options || []).map(o => `${o.id}~${o.k ?? ''}`).sort(),
+    (Array.isArray(q.bank) ? q.bank : []).map(b => b.k).sort()]));
+  let h = 5381;
+  for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return `${qs.length}.${(h >>> 0).toString(36)}`;
+}
+
+function readDraft(quiz){
+  const k = draftKey(quiz); if(!k) return null;
+  try{
+    const d = JSON.parse(localStorage.getItem(k) || 'null');
+    const ok = d && d.v === DRAFT_V && d.key && d.t0 > 0 && d.total > 0
+      && (d.state === 'open' ? Array.isArray(d.ans)
+        : d.state === 'sending' && Array.isArray(d.job?.payload) && Array.isArray(d.served?.questions));
+    if(ok) return d;
+    if(d) localStorage.removeItem(k);          // صيغةٌ لا تُقرأ ⇒ لا تبقى تُسأل في كلّ فتح
+  }catch(e){}
+  return null;
+}
+
+function writeDraft(more){
+  const k = S.quiz && draftKey(S.quiz.id); if(!k) return;
+  try{ localStorage.setItem(k, JSON.stringify({ v: DRAFT_V, key: S.key, t0: S.t0, total: S.total, at: Date.now(), ...more })); }
+  catch(e){}
+}
+
+/* و`key` حارس: لا تُحذف مسودّةُ محاولةٍ بنداءٍ يخصّ أخرى */
+function dropDraft(quiz, key){
+  const k = draftKey(quiz); if(!k) return;
+  try{
+    if(key && JSON.parse(localStorage.getItem(k) || 'null')?.key !== key) return;
+    localStorage.removeItem(k);
+  }catch(e){}
+}
+
+/* مرّةً في تحميل الصفحة: ما مضى عليه شهرٌ يُزال — لأيّ حسابٍ كان على هذا الجهاز. اختبارٌ لم يُفتح شهراً لن يُستأنف،
+   ومسودّاتٌ تتراكم بلا حدٍّ تملأ حصّةَ التخزين على ما سواها (موضع القارئ · السِّمة). */
+function sweepDrafts(){
+  if(swept) return; swept = true;
+  try{
+    const old = Date.now() - DRAFT_DAYS * 864e5;
+    for(let i = localStorage.length - 1; i >= 0; i--){
+      const k = localStorage.key(i);
+      if(!k || !k.startsWith(DRAFT_PRE)) continue;
+      let at = 0;
+      try{ at = JSON.parse(localStorage.getItem(k))?.at || 0; }catch(e){}
+      if(at < old) localStorage.removeItem(k);
+    }
+  }catch(e){}
+}
+
+/* ما بقي من وقتها **الآن** — من لحظة البدء الأولى. والسقفُ لساعة جهازٍ رُدّت إلى الوراء: لا تزيد على ميزانيّتها. */
+function leftOf(d){ return Math.min(d.total, d.total - Math.floor((Date.now() - d.t0) / 1000)); }
+
+function answered(a){
+  return a.o !== null || a.j !== null || a.os.length > 0 || a.seq.length > 0
+      || a.txt.some(v => v) || Object.keys(a.pairs).length > 0 || !!a.essay;
+}
+
+/* كلُّ تبديلٍ في الإجابات يمرّ من هنا (`onAns` في `renderPage`) — والكتابةُ تتأخّر لحظةً لئلّا تُكتب مع كلّ حرفٍ في المقال. */
+function keep(){ if(drafting){ clearTimeout(keepT); keepT = setTimeout(saveNow, 400); } }
+
+function saveNow(){
+  clearTimeout(keepT);
+  if(!drafting || PL || !S.quiz) return;
+  if(!stored && !S.ans.some(answered)) return;
+  writeDraft({ state: 'open', sig, p: S.p, ans: S.ans });
+  stored = true;
+}
+
+/* والتبويبُ يُخفى أو يُغلق قبل أن تنقضي اللحظة ⇒ يُكتب فوراً. و`pagehide` لـiOS: لا يضمن `beforeunload`. */
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if(document.hidden) saveNow(); });
+
+/* المحفوظُ يُصبّ في البطاقات الطازجة حقلاً حقلاً، **وبنوعه**: ما في التخزين نصٌّ يملكه المتصفّح لا الشيفرة، وحقلٌ
+   فسد شكلُه يُسقط `renderPage` فلا يُفتح الاختبارُ أبداً. وحقلٌ يُضاف إلى البطاقة غداً يُستعاد بلا تعديلٍ هنا. */
+function restore(saved){
+  const by = new Map(saved.map(s => [s?.q, s]));
+  const fits = (t, v) => t === null ? (v === null || Number.isFinite(v))
+    : Array.isArray(t)      ? Array.isArray(v)
+    : typeof t === 'object' ? !!v && typeof v === 'object' && !Array.isArray(v)
+    :                         typeof v === typeof t;
+  for(const a of S.ans){
+    const s = by.get(a.q);
+    if(!s || s.kind !== a.kind) continue;
+    for(const k of Object.keys(a)){
+      if(k === 'q' || k === 'kind' || !(k in s) || !fits(a[k], s[k])) continue;
+      if(k === 'txt' && s.txt.length !== a.txt.length) continue;
+      a[k] = s[k];
+    }
+  }
+}
+
+/* بطاقةُ العودة — من عائلة «في الطريق» كبطاقة التسليم الذي لم يصل: شيءٌ ينتظر صاحبَه، لا حكمٌ عليه.
+   وشريطُ المنصّة باقٍ فوقها (لم يبدأ عدّادٌ بعد)، فمن لا يريد الآن يخرج كما دخل. */
+function offer(data, meta, draft){
+  S.quiz = data;                         // `PT()` تسأل: أهذا اختبارُ كتابٍ في المكتبة الإنجليزيّة؟
+  clearInterval(S.tick);
+  const T = PT();
+  if(libEN()) contentDir(true);
+  head(data.title, '');
+  pushView();
+  app.innerHTML = `
+    <div class="pl-paused" id="q-draft">
+      <div class="pend-hero" role="status">
+        <div class="pend-t">${esc(T.undone)}</div>
+        <div class="pend-s">${esc(T.kept)}</div>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="fresh">${esc(T.fresh)}</button>
+        <button class="btn primary" id="goon">${esc(T.goOn)}</button>
+      </div>
+    </div>`;
+  /* ومن أطال الوقوفَ على البطاقة حتى انتهى وقتُه سُلّمت له عند «متابعة» — `begin` تحسب الباقي لحظتَها */
+  document.getElementById('goon').onclick  = () => begin(data, meta, draft);
+  document.getElementById('fresh').onclick = () => { dropDraft(meta.id); begin(data, meta, null); };
+}
+
+/* تسليمٌ بقي على الجهاز: يُرسَل كما هو — المفتاحُ نفسُه والحمولةُ نفسُها والمدّةُ التي ثبتت يومَها — وما بعده لـ`send`
+   (نتيجةٌ أو بطاقة). والاختبارُ يُبنى من المحفوظ لا من جلبٍ جديد: لا نداءَ قبل النداء الذي ينتظره الطالب. */
+function resumeSend(d, meta){
+  S.quiz = d.served;
+  S.passages = {};
+  (S.quiz.passages||[]).forEach(pg => S.passages[pg.id] = pg);
+  S.itemId = meta.item_id || null;
+  S.ans = [];
+  S.key = d.key; S.t0 = d.t0; S.total = d.total;
+  drafting = false;
+  clearInterval(S.tick);
+  if(libEN()) contentDir(true);
+  head(S.quiz.title, '');
+  starsBefore();
+  pushView();
+  send(d.job);
 }
 
 /* ═══════════ نجومُ الكتاب (b257 · 224 · `spec-reading-motivation.md` §٧) ═══════════
@@ -318,6 +515,18 @@ const PT_AR = {
   resumed: 'نُستأنف من حيث توقّفت',
   marking: 'جار التصحيح…',
   failed:  'تعذّر المتابعة',
+  /* 🆕 b265 · بطاقةُ التسليم الذي لم يصل — **نصُّها قرارُ المالك (٢٩ نوفمبر) بحرفه**، والسطرُ «إجاباتك محفوظة» لا يُزاد عليه.
+     🔑 **و«إعادة الإرسال» لا «إعادة المحاولة»:** «المحاولة» في المنصّة حلُّ الاختبار نفسِه (معجمُ الفروق)، والزرُّ يعيد
+        إرسالَ ما حُلّ ولا يعيد حلَّه. و`refused` نصٌّ قائمٌ نُقل إلى هنا من سطر التسليم ولم يُغيَّر. */
+  unsent:  'لم يصل التسليم',
+  kept:    'إجاباتك محفوظة',
+  resend:  'إعادة الإرسال',
+  refused: 'تعذّر التسليم',
+  /* 🆕 b266 · بطاقةُ العودة إلى اختبارٍ لم يكتمل — **نصُّها قرارُ المالك (٢٩ نوفمبر) بحرفه**، وسطرُها «إجاباتك محفوظة» نفسُه.
+     والزرّان مصدران بلا مخاطبة: لا `G()` فيهما. */
+  undone:  'لديك اختبار لم يكتمل',
+  goOn:    'متابعة',
+  fresh:   'بداية جديدة',
   blanks:  list => `بلا إجابة: ${list} —
     الجواب إن كان لك ترجيح، وتُترك فارغة إن لم يكن.
     التخمين يقع في مشتّت فيُسجَّل لك تشخيص لا يخصّك.`,
@@ -363,6 +572,13 @@ const PT_EN = {
   resumed: 'We will resume where you stopped',
   marking: 'Marking…',
   failed:  'Could not continue',
+  unsent:  'Your answers were not sent',
+  kept:    'Your answers are saved',
+  resend:  'Send again',
+  refused: 'Could not submit',
+  undone:  'You have an unfinished quiz',
+  goOn:    'Continue',
+  fresh:   'Start over',
   blanks:  list => `Unanswered: ${list} —
     answer if you have a reason to prefer one, and leave it blank if you do not.
     A guess lands on a distractor, and you are given a diagnosis that is not yours.`,
@@ -804,7 +1020,7 @@ function renderPage(){
   if(sq.length) app.querySelector('.psg')?.addEventListener('keydown', e => {
     const s = e.target.closest?.('.snt');
     if(!s || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault(); pickSnt(s);
+    e.preventDefault(); pickSnt(s); keep();   // 🆕 b266 · هذا المستمعُ خارج `onAns` — فيكتب مسودّتَه بيده
   });
 
   /* ── التفويض: مستمعٌ واحد للصفحة كلها ──
@@ -824,7 +1040,8 @@ function renderPage(){
   /* ⚠️ كلُّ تبديلٍ في الإجابات يمرّ من هذه المستمعات الثلاثة، فيُلحق
      بها جميعاً تحديثُ التنبيه في موضعٍ واحد — ولا يُترك تذكّرُه لكلّ
      فرعٍ على حدة، فالفروعُ تنمو والنسيان يقع في أحدثها. */
-  const onAns = fn => (...args) => { fn(...args); syncWarn(); };
+  /* 🆕 b266 · والمسودّةُ معه للعلّة نفسِها (`keep` · ③-ب): إجابةٌ من فرعٍ جديدٍ تُحفظ على الجهاز بلا سطرٍ يُتذكَّر. */
+  const onAns = fn => (...args) => { fn(...args); syncWarn(); keep(); };
 
   /* ── المزاوجة: الإسنادُ بنقرتين أو بسحب ──
      الحالةُ تبقى في a.pairs كما كانت، والعقدُ نفسه: مفتاحُ البند
@@ -966,7 +1183,8 @@ function renderPage(){
   };
 
   const p = document.getElementById("prev");
-  if(p) p.onclick = ()=>{ leavePage(); S.p--; renderPage(); };
+  /* 🆕 b266 · والصفحةُ تُكتب مع تقليبها (`saveNow`): العودةُ تفتح حيث وقف الطالب لا حيث أجاب آخرَ مرّة */
+  if(p) p.onclick = ()=>{ leavePage(); S.p--; saveNow(); renderPage(); };
 
   document.getElementById("next").onclick = ()=>{
     leavePage();
@@ -978,7 +1196,7 @@ function renderPage(){
       document.getElementById('q'+b[0].id)?.scrollIntoView({ behavior:'smooth', block:'start' });
       return;
     }
-    if(last) finish(false); else { S.p++; renderPage(); }
+    if(last) finish(false); else { S.p++; saveNow(); renderPage(); }
   };
 
   scrollTop();
@@ -988,6 +1206,7 @@ function renderPage(){
 
 async function finish(auto){
   clearInterval(S.tick); leavePage();
+  drafting = false; clearTimeout(keepT);   // 🆕 b266 · ما بعد التسليم لا يُكتب مسودّةً مفتوحة فوق التسليم المحفوظ
   app.onclick = null; app.oninput = null;
   /* ⚠️ نصٌّ لا شبح — والفرقُ مقصود (b68): الشبحُ يقول «المحتوى قادم»،
      وهنا لا يُنتظر محتوى بل **حكم**. والطالبُ الذي سلّم للتوّ يسأل
@@ -1056,12 +1275,112 @@ async function finish(auto){
     return;
   }
 
-  const { data, error } = await api.submitAttempt(
-    S.quiz.id, payload, Math.round((Date.now()-S.t0)/1000), auto);
-  if(error){ app.innerHTML = `<div class="err"><b>${libEN() ? 'Could not submit' : 'تعذّر التسليم'}</b>${esc(error.message)}</div>`; return; }
+  /* 🆕 b265 · والمدّةُ تثبت هنا: ما تأخذه إعادةُ الإرسال ليس من وقت الحلّ، ولا يدخل `attempts.duration_sec`.
+     🆕 b266 · والتسليمُ الآليّ لا يزيد على ميزانيّته: محاولةٌ انتهى وقتُها وصاحبُها غائب تُسلَّم حين يعود — بعد ساعةٍ أو
+        بعد أيّام — ومدّةُ حلّها ما أُتيح لها لا ما غابه. */
+  const secs = Math.round((Date.now()-S.t0)/1000);
+  const job = { key: S.key, quiz: S.quiz.id, payload, secs: auto ? Math.min(secs, S.total) : secs, auto };
+  /* 🆕 b266 · **ويُكتب قبل أن يُرسَل** (③-ب): الحمولةُ والأسئلةُ التي قُدّمت — فإن أُغلقت الصفحةُ والنداءُ في الطريق،
+     أو والبطاقةُ قائمة، أُرسل بمفتاحه عند فتح الاختبار من جديد. وبه يصدق «إجاباتك محفوظة» بعد إغلاق الصفحة أيضاً. */
+  writeDraft({ state: 'sending', job, served: S.quiz });
+  send(job);
+}
 
-  S.result = { ...data, auto, secs: Math.round((Date.now()-S.t0)/1000) };
-  renderResult();
+/* ═══════════ ⑤-ب التسليمُ الذي لا يضيع — b265 (385 · 386) ═══════════
+
+   كان التسليمُ نداءً واحداً، وخطؤه شاشةً بلا مخرج: «تعذّر التسليم» ولا زرّ — والإجاباتُ في ذاكرة الصفحة وحدها.
+   وقِيس قبله (٢٩ نوفمبر) أنّ التسليم خفيفٌ في القاعدة (٩–١٦ م.ث)، **فالخطرُ عطلُ الطريق لا الحِمل**: شبكةُ جوّالٍ
+   تنقطع لحظةَ الإرسال.
+
+   🔑 **والإعادةُ آمنةٌ بالمفتاح وحده** (`S.key` · 386): نداءٌ انقطع لا يُعرف أوصل قبل انقطاعه أم لا. فإن كان قد
+      وصل وسُجّل ردّت القاعدةُ على الإعادة بنتيجته هو — لا محاولةَ ثانية، ولا قفزةَ في صيغ الخانات (بذرةُ `get_quiz`
+      فيها عددُ المحاولات المسجَّلة).
+   🔑 **ثلاثُ إعاداتٍ ثمّ الزرّ:** الانقطاعُ العابر يُصلح نفسَه في ثوانٍ فلا يُسأل عنه الطالب، وما طال يُعرض عليه
+      ولا يُترك يدور. والعشوائيّةُ في التباعد لئلّا يعود صفٌّ كاملٌ في لحظةٍ واحدة بعد انقطاعٍ عمّهم.
+   🔑 **ويُعاد ما لم يصل، لا ما رُفض:** بلا ردٍّ أو خطأُ خادمٍ ⇒ إعادة. ورفضٌ من القاعدة (الاختبارُ غيرُ متاح، الجلسةُ
+      انتهت) ⇒ تُعرض رسالتُها فوراً — والزرُّ معها، فما كان شاشةً بلا مخرج صار له مخرج.
+   ⚠️ **ومن غادر الشاشةَ والنداءُ في الطريق لا يُعاد عنه ولا تُفرض عليه النتيجة** (`mine`) — الإعادةُ الآليّةُ تقف
+      والشاشةُ التي ذهب إليها لا تُمسّ. 🆕 b266 · **وتسليمُه لا يُترك:** باقٍ على الجهاز، ويُرسَل حين يفتح الاختبار.
+   🆕 b266 · **و«إجاباتك محفوظة» صادقةٌ بعد إغلاق الصفحة أيضاً:** التسليمُ يُكتب على الجهاز قبل أن يُرسَل، ويُمحى حين
+      يصل (المسودّة · ③-ب). **والرفضُ يُبقيه** — جلسةٌ انتهت تُصلحها عودةُ الدخول، والتسليمُ ينتظرها — فصار لبطاقة
+      الرفض زرٌّ ثانٍ «بداية جديدة»: لولاه لَحُبس الاختبارُ على هذا الجهاز ما دام الرفضُ قائماً (كلُّ فتحٍ له يعيد
+      الإرسالَ فيُرفض). وبطاقةُ ما لم يصل بلا هذا الزرّ: لا رفضَ فيها يُحبَس عليه، وزرٌّ يمحو ما حُفظ بجوار
+      «إعادة الإرسال» خطرٌ بلا حاجة.
+
+   `function` لا `const` لما يُنادى من أعلى الملفّ (`startQuiz` ⇐ `newKey`): الوحدةُ في دورة استيرادٍ مع student.js. */
+const SEND_WAITS = [2000, 5000, 10000];   // م.ث قبل كلّ إعادةٍ آليّة — وبعد الثالثة البطاقة
+const SEND_LIMIT = 20000;                 // مهلةُ النداء الواحد — ومهلةُ الجملة في القاعدة ثمانٍ
+
+function newKey(){
+  if(crypto.randomUUID) return crypto.randomUUID();
+  /* متصفّحٌ أقدم من `randomUUID` (Safari دون ١٥٫٤): UUID v4 من `getRandomValues` نفسِها */
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
+
+/* بلا حالةِ ردٍّ (انقطاعٌ أو مهلة) أو خطأُ خادمٍ عابر ⇒ يُعاد. وما عداه حكمٌ من القاعدة لا يتغيّر بالإعادة. */
+function worthRetry(r){ return !r.status || r.status === 408 || r.status === 429 || r.status >= 500; }
+
+async function sendOnce(job){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), SEND_LIMIT);
+  try      { return await api.submitAttemptOnce(job.key, job.quiz, job.payload, job.secs, job.auto, ctl.signal); }
+  catch(e) { return { data: null, error: { message: String(e?.message || e) }, status: 0 }; }
+  finally  { clearTimeout(t); }
+}
+
+let sendRun = 0;   // 🆕 b266 · دورةُ الإرسال الجارية — من غادر والنداءُ في الطريق ثمّ فتح الاختبارَ بدأ دورةً ثانيةً بالمفتاح نفسِه
+
+async function send(job){
+  /* لي الشاشةُ ما دامت المحاولةُ هي الجارية وسطرُ الإرسال قائماً — وإلّا فقد غادر الطالب.
+     🆕 b266 · وما دامت دورتي هي الأخيرة: دورتان بمفتاحٍ واحد لا تتنازعان الشاشة. */
+  const run = ++sendRun;
+  const mine = () => run === sendRun && S.key === job.key && !!document.getElementById('q-send');
+  app.innerHTML = `<div class="status" id="q-send">${esc(PT().marking)}</div>`;
+  for(let i = 0; ; i++){
+    const r = await sendOnce(job);
+    /* 🆕 b266 · وصل وسُجّل ⇒ لا يبقى على الجهاز ما يُرسَل — بقي الطالبُ على الشاشة أم غادرها */
+    if(!r.error) dropDraft(job.quiz, job.key);
+    if(!mine()) return;
+    if(!r.error){ S.result = { ...r.data, auto: job.auto, secs: job.secs }; renderResult(); return; }
+    if(!worthRetry(r)){ unsent(job, r.error.message || ''); return; }
+    if(i >= SEND_WAITS.length){ unsent(job, null); return; }
+    await new Promise(ok => setTimeout(ok, SEND_WAITS[i] + Math.random() * 1000));
+    if(!mine()) return;
+  }
+}
+
+/* `refusal` نصُّ رفض القاعدة، و`null` لما لم يصل أصلاً. والبطاقةُ من عائلة «في الطريق» (`.pend-hero`) كالتسكين
+   الموقوف: شيءٌ ينتظر، لا حكمٌ على الطالب. */
+function unsent(job, refusal){
+  const T = PT();
+  /* والترويسةُ تُعاد بلا سطرها الثاني: كان تلميحُ صفحة الأسئلة («فكّر جيداً، وأجب بتأنّ») يبقى فوق البطاقة — قِيس بالصورة.
+     وسابقتُه نتيجةُ التسكين (b246). */
+  head(S.quiz.title, '');
+  app.innerHTML = `
+    <div class="pl-paused" id="q-unsent">
+      <div class="pend-hero" role="status">
+        <div class="pend-t">${esc(refusal === null ? T.unsent : T.refused)}</div>
+        ${refusal ? `<div class="pend-s">${esc(refusal)}</div>` : ''}
+        <div class="pend-s">${esc(T.kept)}</div>
+      </div>
+      <div class="nav">
+        ${refusal !== null ? `<button class="btn ghost" id="fresh">${esc(T.fresh)}</button>` : ''}
+        <button class="btn primary" id="resend">${esc(T.resend)}</button>
+      </div>
+    </div>`;
+  const again = () => {
+    removeEventListener('online', again);
+    if(S.key === job.key && document.getElementById('q-unsent')) send(job);
+  };
+  document.getElementById('resend').onclick = again;
+  /* 🆕 b266 · مخرجُ الرفض — وحجّتُه في رأس هذا القسم. يمحو التسليمَ المحفوظ ويبدأ محاولةً بمفتاحٍ جديد. */
+  const fresh = document.getElementById('fresh');
+  if(fresh) fresh.onclick = () => { dropDraft(job.quiz, job.key); startQuiz({ id: job.quiz, item_id: S.itemId }); };
+  /* عاد الاتصالُ والبطاقةُ قائمة ⇒ يُرسَل بلا نقرة. وللرفض لا: عودةُ الاتصال لا تغيّر حكماً. */
+  if(refusal === null) addEventListener('online', again);
 }
 
 /* ═══════════ ⑥ النتيجة والتشخيص ═══════════ */
