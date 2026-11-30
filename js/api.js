@@ -232,6 +232,22 @@ export const listLessons  = sid => db.rpc('list_lessons', { p_subject: sid });
 export const libraryPreview = (sid, level = null, tier = null) =>
   db.rpc('library_preview', { p_subject: sid, p_level: level, p_tier: tier });
 
+/* 🆕 b267 · لقطةُ الرفوف (388 · spec-library-snapshot.md) — للطالب في المكتبة، والجمعُ في library.js (`shelfLessons`).
+   `library_state`: ما يخصّه وحده (مقرَّراتُه ومفاتيحُ لقطاتها · ما مسّه من الكتب · مستوياتُ الكلمات · الأقفال).
+   و`shelfSign`: لقطةٌ باطلةٌ أو غائبة ⇐ `r2-sign` تبنيها بهويّته وتوقّع رفعَها ببصمة القاعدة —
+   فتردّ `{ key, text, url, headers }`، أو `{ key, fresh: true[, wait] }` إن كانت صالحة.
+   والعقدُ عقدُ `uploadR2`: `{ error }` برسالة الدالّة العربيّة ورمزِها حين يُعرف. */
+export const libraryState = sid => db.rpc('library_state', { p_subject: sid });
+export async function shelfSign(course, missing = false){
+  const { data, error } = await db.functions.invoke('r2-sign', { body: missing ? { shelf: course, missing: true } : { shelf: course } });
+  if(error){
+    let message = error.message, status = error.context?.status;
+    try { const j = await error.context?.json?.(); if(j?.error) message = j.error; } catch(e){}
+    return { data: null, error: { message, status } };
+  }
+  return { data, error: null };
+}
+
 /* 🆕 b194 · شُعبةُ الطالب في مادّة (183) — دالّةٌ لا `update` كالصفّ: تتحقّق أنّ الشُّعبةَ
    من المادّة، وتكتب أو تُبدّل سطراً واحداً، وتُعيد {ok, name} أو {ok:false, error}. */
 export const setMyStream = (subjectId, streamId) =>

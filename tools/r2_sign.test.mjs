@@ -3,7 +3,7 @@
      node tools/r2_sign.test.mjs
 
    يقرأ `supabase/functions/r2-sign/core.js` كما يُشحن، ويقيس ثلاثة:
-     ① الفحص   — ما يُقبل وما يُردّ، وبأيّ رمز
+     ① الفحص   — ما يُقبل وما يُردّ، وبأيّ رمز · و①ب فرعُ اللقطة (388): طلبُه وردُّ القاعدة
      ② التكافؤ — مسطرةُ الدالّة ومسطرةُ js/media.js شيءٌ واحد:
                  يقرأ media.js **نصّاً** ويولّد بها مئتي مفتاحٍ حقيقيّ
      ③ التوقيع — ما يُوقَّع وما لا يُوقَّع (يحتاج aws4fetch)
@@ -18,7 +18,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const core = await import(pathToFileURL(join(ROOT, 'supabase/functions/r2-sign/core.js')));
-const { check, presign, RULES, EXPIRES } = core;
+const { check, presign, RULES, EXPIRES, checkShelf, shelfPlan, SHELF_TYPE, SHELF_CACHE } = core;
+const { createHash } = await import('node:crypto');
 
 let bad = 0, n = 0;
 const ok = (name, cond, extra = '') => { n++; if(!cond) bad++; console.log(cond ? '✅' : '❌', name, cond ? '' : extra); };
@@ -55,6 +56,40 @@ for(const [key, size, status, why] of refused){
 }
 ok('الحدُّ نفسُه مقبول: صوتٌ ١٠ م.ب تماماً', !t('audio/l1-abc123.mp3', 10 * MB).error);
 ok('جسمٌ فارغ يُردّ', check(undefined).status === 400 && check({}).status === 400);
+/* 🆕 388 · الرافعُ المأذونُ للوسائط لا يكتب لقطةً بيده: `lib` ليس في RULES */
+ok('فرعُ الوسائط يردّ مجلّد اللقطات (lib)', t('lib/c256-abc123.json', 100).status === 400 && t('r2:lib/c256-abc123.json', 100).status === 400);
+
+/* ─────────── ①ب فرعُ اللقطة (388) ─────────── */
+console.log('── ①ب فرعُ اللقطة');
+ok('{shelf:256} ⇒ المقرَّر ٢٥٦ بلا «غائبة»', JSON.stringify(checkShelf({ shelf: 256 })) === '{"course":256,"missing":false}');
+ok('missing:true وحدها تُعدّ «غائبة»', checkShelf({ shelf: 256, missing: true }).missing === true && checkShelf({ shelf: 256, missing: 'yes' }).missing === false);
+for(const [b, why] of [[{}, 'بلا مقرَّر'], [{ shelf: '256' }, 'نصٌّ لا عدد'], [{ shelf: 0 }, 'صفر'], [{ shelf: -3 }, 'سالب'],
+                      [{ shelf: 2.5 }, 'كسر'], [{ shelf: 1e8 }, 'فوق سبع خانات'], [null, 'جسمٌ فارغ']])
+  ok(`يُردّ (400): ${why}`, checkShelf(b).status === 400, JSON.stringify(checkShelf(b)));
+
+/* ردٌّ مصنوعٌ كما تبنيه `library_shelf_build`: نصٌّ عربيٌّ وإنجليزيّ (بايتاتٌ متعدّدة) وبصمتُه وحجمُه */
+const text = JSON.stringify({ v: 1, course: 256, lessons: [{ id: 631, title: 'Two Caps', strand: { name: 'قصص ومغامرات' } }] });
+const md5 = createHash('md5').update(text, 'utf8').digest('hex');
+const build = { ok: true, fresh: false, text, md5, md5_b64: Buffer.from(md5, 'hex').toString('base64'),
+                size: Buffer.byteLength(text, 'utf8'), key: `r2:lib/c256-${md5.slice(0, 6)}.json` };
+let p = shelfPlan(build, 256);
+ok('ردٌّ سليم ⇒ مسارٌ ونوعٌ وحجمُ البايتات وبصمةُ base64 والذاكرة',
+   p.path === `lib/c256-${md5.slice(0, 6)}.json` && p.type === SHELF_TYPE && p.size === Buffer.byteLength(text) &&
+   p.size !== text.length && p.md5 === build.md5_b64 && p.cache === SHELF_CACHE && p.text === text, JSON.stringify(p));
+for(const [mut, status, why] of [
+  [{ ok: false },                                  500, 'ردٌّ غيرُ ناجح'],
+  [{ fresh: true },                                500, 'صالحةٌ لا بناء'],
+  [{ key: 'r2:lib/c257-' + md5.slice(0, 6) + '.json' }, 500, 'مقرَّرٌ غيرُ المطلوب'],
+  [{ key: 'r2:lib/c256-000000.json' },             500, 'مفتاحٌ لا يوافق البصمة'],
+  [{ key: 'r2:img/c256-' + md5.slice(0, 6) + '.json' }, 500, 'مجلّدٌ غيرُ lib'],
+  [{ md5: 'XYZ' },                                 500, 'بصمةٌ ليست سداسيّة'],
+  [{ size: text.length },                          500, 'الحجمُ بالحروف لا بالبايتات'],
+  [{ md5_b64: 'AAAAAAAAAAAAAAAAAAAAAA==' },        500, 'البصمتان لا تتّفقان'],
+  [{ text: undefined },                            500, 'بلا نصّ'],
+]){
+  const x = shelfPlan({ ...build, ...mut }, 256);
+  ok(`يُردّ (${status}): ${why}`, x.error && x.status === status, JSON.stringify(x));
+}
 
 /* ─────────── ② التكافؤ مع media.js ─────────── */
 console.log('── ② التكافؤ مع js/media.js');
@@ -71,6 +106,8 @@ ok('حدُّ الصورة = IMG_MAX_MB', num('IMG_MAX_MB') === RULES.img.maxMb);
    والنطاقاتُ قاسيةٌ عمداً: عربيٌّ وحروفٌ كبيرة ورموزٌ وفراغ. */
 const tmp = mkdtempSync(join(tmpdir(), 'r2sign-'));
 writeFileSync(join(tmp, 'api.mjs'), 'export const publicUrl = k => k;');
+/* 🆕 388 · وmedia.js تستورد voice_rows.js منذ b207 (بلا استيرادٍ في جوفها) — فتُنسخ كما هي، وكان غيابُها يُسقط القياسَ ② كلَّه */
+writeFileSync(join(tmp, 'voice_rows.js'), readFileSync(join(ROOT, 'js/voice_rows.js'), 'utf8'));
 writeFileSync(join(tmp, 'media.mjs'), src.replace(/from '\.\/api\.js'/, "from './api.mjs'"));
 const media = await import(pathToFileURL(join(tmp, 'media.mjs')));
 rmSync(tmp, { recursive: true, force: true });
@@ -114,6 +151,23 @@ ok('ما يرسله المتصفّح: النوعُ ومنعُ الطمس وحد�
 const s2 = await presign(AwsClient, env, t('audio/l12-k3j9fq.mp3', 123457), { datetime: '20261020T120000Z' });
 ok('حجمٌ يختلف ببايتٍ ⇒ توقيعٌ آخر', new URL(s2.url).searchParams.get('X-Amz-Signature') !== u.searchParams.get('X-Amz-Signature'));
 console.log('   التوقيع:', u.searchParams.get('X-Amz-Signature'));
+
+/* 🆕 388 · توقيعُ اللقطة: البصمةُ والذاكرةُ موقَّعتان معاً */
+const ss = await presign(AwsClient, env, p, { datetime: '20261020T120000Z' });
+const su = new URL(ss.url);
+ok('اللقطة: المسارُ في مجلّد lib', su.pathname === `/bayan-media/lib/c256-${md5.slice(0, 6)}.json`, ss.url);
+ok('اللقطة: يُوقَّع معها البصمةُ والذاكرة',
+   su.searchParams.get('X-Amz-SignedHeaders') === 'cache-control;content-length;content-md5;content-type;host;if-none-match',
+   su.searchParams.get('X-Amz-SignedHeaders'));
+ok('اللقطة: ما يرسله المتصفّح — النوعُ ومنعُ الطمس والبصمةُ والذاكرة',
+   JSON.stringify(ss.headers) === JSON.stringify({ 'Content-Type': SHELF_TYPE, 'If-None-Match': '*',
+                                                    'Content-MD5': build.md5_b64, 'Cache-Control': SHELF_CACHE }),
+   JSON.stringify(ss.headers));
+const ss2 = await presign(AwsClient, env, { ...p, md5: 'AAAAAAAAAAAAAAAAAAAAAA==' }, { datetime: '20261020T120000Z' });
+ok('اللقطة: بصمةٌ أخرى ⇒ توقيعٌ آخر', new URL(ss2.url).searchParams.get('X-Amz-Signature') !== su.searchParams.get('X-Amz-Signature'));
+ok('الوسائطُ بعد الفرع الجديد: ترويساتُها الموقَّعة أربعٌ كما كانت',
+   new URL((await presign(AwsClient, env, t('img/c5-abc123.webp', 9), { datetime: '20261020T120000Z' })).url)
+     .searchParams.get('X-Amz-SignedHeaders') === 'content-length;content-type;host;if-none-match');
 
 console.log(`\n${n - bad}/${n}${bad ? ' — ❌ سقط ' + bad : ' — ✅'}`);
 process.exit(bad ? 1 : 0);

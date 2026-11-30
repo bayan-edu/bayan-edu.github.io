@@ -114,6 +114,23 @@ function nextOf(subj, ls = S.lessons){
   return subj.past ? null : (ls || []).find(l => !l.done && !l.locked) || null;
 }
 
+/* 🆕 b267 · دروسُ المادّة — وللطالب في المكتبة من لقطة الرفوف (`shelfLessons` · library.js · 388) بشكل `list_lessons` نفسِه.
+   🔑 **وأيُّ عثرةٍ فيها ترجع إلى `list_lessons`:** الطريقُ القائم كما هو — فالخطأُ يُبطئ هذا الفتحَ ولا يحجبه.
+      والرجوعُ يُكتب في سجلّ المتصفّح وحده (لا سجلَّ أحداثٍ في المنصّة).
+   📌 والمعلّمُ والمؤلّفُ على المعاينة لا هنا (`paintPreview` · b252)، وغيرُ المكتبة كما كانت.
+   والعقدُ عقدُ `api.listLessons`: `{ data, error }`. */
+async function lessonsOf(subj){
+  if(isLibrary(subj) && (S.roleInfo?.role || S.prof?.role) === 'student'){
+    try{
+      const { shelfLessons } = await import('./library.js');
+      return { data: await shelfLessons(subj), error: null };
+    }catch(e){
+      console.warn('[shelf] رجوعٌ إلى list_lessons —', e?.message || e);
+    }
+  }
+  return api.listLessons(subj.id);
+}
+
 /* تُطابَق بالقائمة الحيّة لا بما حُفظ: المادة قد تُسحب أو يتغيّر
    تسجيلُ الطالب فيها، فمعرّفٌ محفوظٌ يقود إلى بابٍ لا يُفتح.
    ⚠️ ولا تُنادى قبل أن تُملأ S.subjects.
@@ -904,7 +921,7 @@ export async function openLessonAt(subjectId, lessonId, past){
   if(base.needs_stream) return askStream(base);
   if(lessonId == null) return loadLessons(pickView(base, past));
 
-  const { data, error } = await api.listLessons(base.id);
+  const { data, error } = await lessonsOf(base);                 // 🆕 b267 · والمكتبةُ من لقطتها
   if(error){ toast('تعذّر فتح الدرس'); return loadLessons(pickView(base, past)); }
 
   /* 🆕 b173 · والدرسُ يُفتح في وجهه هو، والقرينةُ وسمُ القاعدة لا العنوان:
@@ -1222,7 +1239,7 @@ export async function loadLessons(subj){
   const extra = lib ? Promise.all([import('./library.js'), api.listStrands(subj.id),
                                    asks ? api.myBirthdate().then(r => r, () => ({})) : null]) : null;
 
-  const { data, error } = await api.listLessons(subj.id);
+  const { data, error } = await lessonsOf(subj);                 // 🆕 b267 · والمكتبةُ من لقطتها
   if(error){ app.innerHTML = `<div class="err"><b>تعذّر التحميل</b>${esc(error.message)}</div>`; return; }
   /* 🆕 b173 · دروسُ الوجه وحده — التعليلُ عند `pastOf` في رأس الملفّ */
   S.lessons = (data || []).filter(inView(subj));

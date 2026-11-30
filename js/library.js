@@ -816,3 +816,109 @@ async function openWords(subj, l, hooks){
   });
   host.querySelectorAll('.lb-w-img').forEach(img => img.onerror = () => img.remove());
 }
+
+/* ═══════════ 🆕 b267 · لقطةُ الرفوف — الكتبُ من R2 والحالُ من القاعدة (388 · spec-library-snapshot.md) ═══════════
+   كانت الرفوفُ `list_lessons`: تبني كلَّ كتابٍ لكلّ طالبٍ في كلّ فتح — ٢–٦ م.ث وقرابةُ كيلوبايتٍ للكتاب، وأكثرُ ما تحسبه
+   واحدٌ لكلّ من في المقرَّر. ⇒ **الكتبُ كما نُشرت ملفٌّ لكلّ مقرَّرٍ في R2** (اسمُه بصمتُه فلا يتغيّر، وذاكرةُ المتصفّح
+   تحفظه سنة)، و**ما يخصّ الطالب نداءٌ واحدٌ صغير** (`library_state` · ٢٥–٣٣ م.ث أيّاً كان عددُ الكتب — قِيس في جافّة 388).
+   🔑 **والناتجُ شكلُ `list_lessons` بحرفه** — فـ`paintLibrary` وبطاقةُ الكتاب و«متابعة» لا تعرف من أين جاء. والجمعُ نقلٌ
+      سطراً بسطرٍ لجمع الجافّة الذي ساوى `list_lessons` حرفاً لثلاثة عشر طالباً مصنوعاً (`pg_temp.merge`).
+   🔑 **ولا حكمَ هنا:** `done` من `lesson_done` · `decks` من `can_view_level` · `locked` من `can_access_lesson` — كلُّها في
+      القاعدة، والعميلُ يجمع ولا يقرّر.
+   🔑 **واللقطةُ الباطلةُ يبنيها هذا الطالب** (`r2-sign` · `shelfSign`): يُرسم من النصّ العائد فوراً، والرفعُ في الخلفيّة.
+      وR2 يردّ جسماً لا يطابق بصمةَ القاعدة (`BadDigest` — قِيس على الحيّ) فلا يرفع الطالبُ إلا ما كتبته القاعدة.
+   ⚠️ **وأيُّ عثرةٍ ترمي** — والمستدعي (`lessonsOf` · student.js) يرجع إلى `list_lessons`: الطريقُ القديمُ كما هو.
+      وتُكتب في سجلّ المتصفّح وحده: **لا سجلَّ أحداثٍ في المنصّة** يُعدّ فيه الرجوع (والوثيقةُ §٣ ظنّته في analytics.js
+      وتلك شاشةُ أداء الطلاب لا سجلّ). */
+const SHELF_POOL = 4;                       // لقطاتٌ تُجلب معاً — طالبُ R22 له عشرون مقرَّراً فيها كتب
+
+/** كتبُ المكتبة للطالب بشكل `list_lessons`. ترمي عند أيّ عثرة. */
+export async function shelfLessons(subj){
+  const { data: st, error } = await api.libraryState(subj.id).then(r => r, e => ({ error: e }));
+  if(error) throw new Error('library_state: ' + (error.message || error));
+  if(!st?.ok) throw new Error('library_state: ' + (st?.error || 'بلا ردّ'));
+  const courses = (st.courses || []).filter(c => Number(c.books) > 0);     // مقرَّرٌ بلا كتابٍ منشور لا يُجلب له شيء
+  const shelves = await pool(courses, SHELF_POOL, shelfOf);
+  return mergeShelves(st, courses, shelves);
+}
+
+/** يجمع الحالَ إلى اللقطات — `pg_temp.merge` في جافّة 388 بحرفه. مُصدَّرٌ ليُقاس وحده. */
+export function mergeShelves(st, courses, shelves){
+  const decks  = new Set((st.decks || []).map(Number));
+  const read   = st.read   || {};
+  const locked = st.locked || {};
+  const all = [];
+  courses.forEach((c, i) => (shelves[i]?.lessons || []).forEach(b => all.push({ b, own: c.own, course: Number(c.id) })));
+  /* كتابٌ في مقرَّرين (الاستعارة · صفرٌ اليوم) يُعرض مرّة — وبيتُه أولى ثمّ أصغرُ المقرَّرين، كـ`distinct on` في `list_lessons` */
+  all.sort((x, y) => x.b.id - y.b.id || (x.b.borrowed === y.b.borrowed ? 0 : x.b.borrowed ? 1 : -1) || x.course - y.course);
+  const seen = new Set(), out = [];
+  for(const { b, own } of all){
+    if(seen.has(b.id)) continue;
+    seen.add(b.id);
+    const r = read[b.id] || {};
+    const { deck_cards, gate, borrowed, ...rest } = b;
+    out.push({
+      ...rest,
+      own_level: own,
+      cards: (deck_cards || []).reduce((s, [lv, n]) => s + (decks.has(Number(lv)) ? Number(n) : 0), 0),
+      done: r.done ?? false,
+      best: r.best ?? null,
+      items: (b.items || []).map(it => ({ ...it, status: r.items?.[it.id] ?? null })),
+      extras: [],                           // المكتبةُ لا ترسمها (library.js) — وصفرٌ منها اليوم
+      locked: String(b.id) in locked,
+      reason: locked[b.id] ?? null,
+    });
+  }
+  out.sort((x, y) => x.level_rank - y.level_rank || x.unit_pos - y.unit_pos || x.position - y.position || x.id - y.id);
+  return out;
+}
+
+/* لقطةُ مقرَّرٍ واحد: من R2 بمفتاحها (وذاكرةُ المتصفّح تكفيها)، وإلّا تُبنى */
+async function shelfOf(c){
+  if(c.key){
+    const got = await getShelf(c.key);
+    return shapeOf(got || await buildShelf(Number(c.id), true), c);         // ٤٠٤ ⇐ «غائبة»: تُبنى بالمفتاح نفسِه وتُرفع
+  }
+  return shapeOf(await buildShelf(Number(c.id), false), c);
+}
+
+async function getShelf(key){
+  const r = await fetch(mediaUrl(key));
+  if(r.ok) return r.json();
+  if(r.status === 404) return null;
+  throw new Error('R2 ' + r.status);
+}
+
+async function buildShelf(course, missing){
+  const { data, error } = await api.shelfSign(course, missing);
+  if(error) throw new Error('r2-sign ' + (error.status || '') + ': ' + error.message);
+  if(data?.fresh){
+    /* صالحةٌ في القاعدة: بناها قارئٌ آخرُ بعد أن قرأنا الحال — أو يرفعها الآن (`wait`) فلا تُبنى ثانيةً قبل دقيقة */
+    if(data.wait) throw new Error('تُبنى الآن');
+    const got = await getShelf(data.key);
+    if(got) return got;
+    if(missing) throw new Error('غائبةٌ بعد البناء');
+    return buildShelf(course, true);
+  }
+  if(typeof data?.text !== 'string' || !data.url) throw new Error('r2-sign: ردٌّ غير متوقَّع');
+  /* الرسمُ لا ينتظر الرفع. و`412` نجاح: قارئٌ آخرُ رفع الملفَّ نفسَه */
+  fetch(data.url, { method: 'PUT', headers: data.headers, body: data.text }).then(
+    r => { if(!r.ok && r.status !== 412) console.warn('[shelf] رفعُ', data.key, '⇐', r.status); },
+    () => console.warn('[shelf] رفعُ', data.key, '⇐ رُدّ أو انقطع'));
+  return JSON.parse(data.text);
+}
+
+function shapeOf(shelf, c){
+  if(shelf?.v !== 1 || Number(shelf.course) !== Number(c.id) || !Array.isArray(shelf.lessons))
+    throw new Error('لقطةٌ بغير شكلها للمقرَّر ' + c.id);
+  return shelf;
+}
+
+/* `n` في الطريق معاً، والترتيبُ ترتيبُ المدخل */
+async function pool(list, n, fn){
+  const out = new Array(list.length);
+  let next = 0;
+  const run = async () => { while(next < list.length){ const i = next++; out[i] = await fn(list[i]); } };
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, run));
+  return out;
+}
