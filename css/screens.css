@@ -1235,6 +1235,20 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 .ed-ub select{width:auto;flex:0 1 auto;max-width:260px;padding:6px 10px;font-size:.85em}
 .ed-row button.ed-bu{flex:0 0 auto;padding:7px 18px;font-size:.9em}
 
+/* 🆕 b268 · قلمُ الوحدة وسهماها بجوار عنوانها (`unitTools` في editor.js) — والتعليلُ النصّيّ هناك.
+   🔑 **ولا لونَ جديد:** الرسمُ `--text-muted` كأيقونات شريط الأدوات فوقها، و`accent` للمرور وحده —
+      أداةٌ تُلمَح ولا تنافس العنوانَ الذي بجوارها.
+   📌 و٣٢px حدُّ اللمس المعتمد لزرٍّ يجاور كلمة (`.bf-say`)، والرسمُ ١٧ — أصغرُ من العنوان فلا يسرق النظر.
+   📌 والمعطَّلُ بين النقر وإعادة الرسم يخفت ولا يختفي: اختفاؤه يُزحزح جارَه تحت المؤشّر. */
+.ed-ut{display:inline-flex;align-items:center;gap:2px}
+.ed-ui{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;
+  background:none;border:1px solid transparent;border-radius:9px;cursor:pointer;color:var(--text-muted);
+  transition:color .18s,background .18s}
+.ed-ui:hover{color:var(--accent);background:var(--accent-soft)}
+.ed-ui:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ed-ui:disabled{opacity:.4;cursor:default;background:none;color:var(--text-muted)}
+.ed-ui .ic{width:17px;height:17px}
+
 /* 🆕 b186 · شريطُ أدوات المقرَّر — والتعليلُ النصّيّ عند `openCourse` في editor.js.
    🔑 **ولا لونَ جديد ولا ظلَّ جديد:** السطحُ وصفةُ `.card` بعينها (`--surface` +
       `--line` + `--shadow`) كبروازِ السياق فوقه (`.head-tag`). والأزرارُ **محايدة**
