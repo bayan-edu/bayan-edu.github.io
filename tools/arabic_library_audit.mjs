@@ -29,11 +29,15 @@
       يُنزَّل مرّةً إلى `.tts-compare/quran/r2/quran-uthmani.txt`، وتُطبع بصمتُه (md5) مع كلّ تشغيل.
       ⚠️ **وهذه النسخةُ بلا علامات الوقف** (قِيس: يوسف ٢٣ «مَعَاذَ ٱللَّهِ إِنَّهُۥ» بلا «ۖ»)، ومصحفُ المدينة يثبتها. فالمقارنةُ هنا
          تتجاوز علاماتِ الوقف في الطرفين — **والنصُّ البديلُ الذي يُكتب في الكتب يحتاج نسخةً بها** (قرارٌ مفتوح · STATE §٠·د).
+      ✅ **ونصُّ مجمع الملك فهد جُلب وقِيس (٥ ديسمبر):** `.tts-compare/quran/kfgqpc/` ومصدرُه وبصماتُه في `SOURCE.md` هناك —
+         **حروفُه حروفُ نسخة المنصّة كلمةً كلمة في الآيات الـ٦٢٣٦ كلِّها**، وفيه ٤٢٨٠ علامةَ وقف. **لكنّه مرمَّزٌ لخطّ المجمع:** التنوينُ
+         المفتوح بـU+0657/U+065E/U+0656، فبخطّ Amiri تظهر علامةٌ خاطئة («هُدٗى») — فلا يُكتب في الكتب إلا ومعه خطُّه (قرارُ المالك).
 
    المخرجان (في جذر المستودع، خارج `PUBLISH` فلا يُنشران — كـ`card-level-check.csv`):
    · `arabic-library-audit.csv`  — صفٌّ لكلّ كتاب: مقاييسُ التدرّج وموضعُها من جيرانها، وقاعدةُ التشكيل بنداً بنداً، وعددُ الآيات وما خالف منها.
-   · `arabic-library-verses.csv` — صفٌّ لكلّ آية: ما بين ﴿ ﴾ بحكم مطابقته للمصحف وإحالته، وما في النثر من ألفاظ القرآن بلا قوسين،
-                                   وكلُّ «قال الله» لا تليها آية.
+   · `arabic-library-verses.csv` — صفٌّ لكلّ آية: ما بين ﴿ ﴾ بحكم مطابقته للمصحف وإحالته، وكلُّ «قال الله» لا تليها آية.
+   · `arabic-library-prose-verses.csv` — صفٌّ لكلّ موضعٍ في النثر بلا قوسين فيه لفظُ آية، بلفظها أو بتصرّف (`proseVerses`):
+                                   كم كلمةً منها، وما زاد وما نقص وما تغيّر، وسياقُه، ورتبتُه ①–④ وما يُقترح فيه.
 
    🔑 **كلُّ فحصٍ بما يخصّه** (AGENTS ④) — أعمدةٌ منفصلة لا حكمٌ جامع، والرقمُ يُعرض بجانب ما يُقاس عليه.
    🔴 **وما لا تفحصه** (فلا يُعدّ ناجحاً لأنّه لم يُذكر · AGENTS ⑤):
@@ -269,6 +273,139 @@ export function unmarkedSpans(grams, body){
   return spans;
 }
 
+/* الآيةُ في النثر بلا قوسين — بلفظها أو بتصرّفٍ يسير (طلبُ المالك ٥ ديسمبر: «افحص إذا كان هناك آياتٌ قرآنيّة وسط النصّ بدون أقواس»).
+   `unmarkedSpans` أعلاه لا ترى إلا أربعَ كلماتٍ متتاليةً بلفظها، فتفوتها الآيةُ التي سقطت منها كلمةٌ أو أُبدلت — وهي أخطرُ الحالين:
+   يقرؤها الطفلُ قرآناً وليست بلفظه. فهنا:
+   ① البذرةُ ثلاثُ كلماتٍ متتالية من آيةٍ واحدة (بهيكل `quoteSkeleton`) — وتُترك البذرةُ التي في أكثرَ من `cap` آية لشيوعها.
+   ② ثمّ تُحاذى جملةُ الكتاب بكلّ آيةٍ رشّحتها البذور كلمةً كلمة (أطولُ تتابعٍ مشترك)، ويؤخذ أكثفُ عنقودٍ منها.
+   ③ ويُقبل إن جمع أربعَ كلماتٍ فأكثر وكثافتُه في الطرفين ٧٠٪ فأكثر — فلا تُعدّ كلماتٌ متفرّقةٌ في جملةٍ طويلة آيةً.
+   ④ ويُعاد البحثُ فيما بقي من الجملة: فقد تحمل آيتين متتاليتين (2813 · هود ٤٢–٤٣). */
+export function verseGrams(index, n = 3, cap = 40){
+  const words = new Map(), map = new Map();
+  for(const [key, raw] of index.verses){
+    const sk = raw.map(T.quoteSkeleton);
+    words.set(key, { raw, sk });
+    for(let i = 0; i + n <= sk.length; i++){
+      if(sk.slice(i, i + n).some(x => !x)) continue;
+      const g = sk.slice(i, i + n).join('|');
+      let s = map.get(g);
+      if(!s) map.set(g, s = new Set());
+      if(s.size <= cap) s.add(key);
+    }
+  }
+  return { n, cap, map, words };
+}
+/* الكلمتان واحدة: بحروفها، أو بفرق الرسم وحده (واوُ «الصلوة» و«الزكوة» و«الحيوة» ⇐ ألفُ الإملاء) ⇒ 2 ·
+   أو بينهما حرفٌ واحد في كلمةٍ من ثلاثة أحرفٍ فأكثر («يصيبهم» ⇐ «يصيبكم») ⇒ 1: تُحاذى، وتُعرض تغييراً */
+const rasm = k => k.replace(/و(?=[هت])/g, '');
+const bare = k => k.length > 3 && /^[وف]/.test(k) ? k.slice(1) : k;   // واوُ العطف وفاؤه في أوّل الكلمة وصلُ سردٍ لا لفظ
+function sameWord(x, y){
+  if(!x || !y) return 0;
+  if(x === y || rasm(x) === rasm(y) || rasm(bare(x)) === rasm(bare(y))) return 2;
+  if(Math.min(x.length, y.length) < 3 || Math.abs(x.length - y.length) > 1) return 0;
+  let i = 0, j = x.length - 1, k = y.length - 1;
+  while(i < x.length && i < y.length && x[i] === y[i]) i++;
+  while(j >= i && k >= i && x[j] === y[k]){ j--; k--; }
+  return Math.max(j, k) - i < 1 ? 1 : 0;
+}
+function lcsPairs(a, b){   // أطولُ تتابعٍ مشترك ⇒ أزواجُ المواضع [i في الكتاب, j في الآية, 2 مطابقة | 1 قريبة]
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+  const E = a.map(x => b.map(y => sameWord(x, y)));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--)
+    L[i][j] = E[i][j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const pairs = [];
+  for(let i = 0, j = 0; i < n && j < m;){
+    if(E[i][j]){ pairs.push([i, j, E[i][j]]); i++; j++; }
+    else if(L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+function densest(pairs, gap = 3){   // العنقودُ الأطول: لا تتباعد فيه كلمتان متطابقتان متتاليتان أكثرَ من `gap` في أيّ الطرفين
+  let best = [], cur = [];
+  for(const p of pairs){
+    const q = cur.at(-1);
+    if(q && (p[0] - q[0] > gap || p[1] - q[1] > gap)){ if(cur.length > best.length) best = cur; cur = []; }
+    cur.push(p);
+  }
+  best = cur.length > best.length ? cur : best;
+  let i = 0, j = best.length;   // وطرفاه كلمتان مطابقتان: القريبةُ في الطرف («عَلِمَ ← أَوَلَمْ») تمدّ المدى بغير القرآن
+  while(i < j && best[i][2] !== 2) i++;
+  while(j > i && best[j - 1][2] !== 2) j--;
+  return best.slice(i, j);
+}
+/* كلمةٌ وحيدةٌ في طرف العنقود تفصلها عن البقيّة فجوةٌ في طرفٍ دون الآخر إطارُ السرد لا من المقتبَس، وإن وافقت الآية:
+   «قَالَ بِخُشُوعٍ: رَبِّ هَبْ…» · «قَالَ اللَّهُ تَعَالَى إِنَّ اللَّهَ…» · «قَالَ هُودٌ: يَا قَوْمِ…» (والآيةُ «هُودٗاۚ قَالَ يَٰقَوۡمِ»).
+   والفجوةُ في الطرفين معاً إبدالٌ يبقى («مِنْ عَذَابِ اللَّهِ» ⇐ «مِنۡ أَمۡرِ ٱللَّهِ»). وما بقي دون أربعٍ بعد التقليم لا يُعدّ («قَالَ الِابْنُ سَآوِي إِلَى جَبَلٍ») */
+function edges(c){
+  const gap = (p, q) => q[0] - p[0] !== q[1] - p[1];
+  while(c.length > 1 && gap(c[0], c[1])) c = c.slice(1);
+  while(c.length > 1 && gap(c.at(-2), c.at(-1))) c = c.slice(0, -1);
+  return c;
+}
+const SAYS_GOD = /(?:قال|يقول|قول|قوله)\s+(?:الله|تعالي|تعالى|سبحانه|ربنا)|انزل\s+الله|في\s+كتابه|في\s+القران/;
+const SAYS = /(?:^|\s)[وف]?(?:قال|قالت|قالوا|قالا|يقول|تقول|يقولون|نادي|نادى|ناداه|ناداهم|دعا|صاح|اجاب|رد|سال|سأل)(?:\s|$)/;
+export function proseVerses(vg, body){
+  const out = [];
+  const paras = String(body ?? '').replace(/﴿[^﴾]*﴾/g, '\n').replace(/\[[^\]\n]*\]/g, '\n').split(/\n+/);
+  for(const para of paras){
+    const toks = [];   // و«يا» النداءِ موصولةٌ بما بعدها كما في المصحف («يَٰقَوۡمِ»)
+    for(const w of para.split(/\s+/).filter(Boolean)){
+      const t = { w, k: T.quoteSkeleton(w), end: /[.!؟?؛…]["»”]?$/.test(w) }, p = toks.at(-1);
+      if(p && p.k === 'ي' && plain(p.w).replace(/[^\p{L}]/gu, '') === 'يا' && !p.end && t.k){ p.w += ' ' + w; p.k += t.k; p.end = t.end; }
+      else toks.push(t);
+    }
+    const sents = [];
+    let cur = [];
+    toks.forEach((t, i) => { cur.push(i); if(t.end){ sents.push(cur); cur = []; } });
+    if(cur.length) sents.push(cur);
+    for(const S of sents){
+      const sk = S.map(i => toks[i].k), used = new Array(sk.length).fill(false);
+      for(let round = 0; round < 4; round++){
+        const a = sk.map((x, i) => used[i] ? '' : x), cand = new Set();
+        for(let i = 0; i + vg.n <= a.length; i++){
+          if(a.slice(i, i + vg.n).some(x => !x)) continue;
+          const s = vg.map.get(a.slice(i, i + vg.n).join('|'));
+          if(s && s.size <= vg.cap) for(const k of s) cand.add(k);
+        }
+        let best = null;
+        for(const key of cand){
+          const v = vg.words.get(key), c = edges(densest(lcsPairs(a, v.sk)));
+          if(c.length < 4) continue;
+          const i0 = c[0][0], i1 = c.at(-1)[0], j0 = c[0][1], j1 = c.at(-1)[1];
+          const d = Math.min(c.length / (i1 - i0 + 1), c.length / (j1 - j0 + 1));
+          if(d < 0.7) continue;
+          const score = c.length + d;
+          if(!best || score > best.score || (score === best.score && v.sk.length < best.v.sk.length)) best = { key, v, c, i0, i1, j0, j1, score };
+        }
+        if(!best) break;
+        const { key, v, c, i0, i1, j0, j1 } = best;
+        for(let i = i0; i <= i1; i++) used[i] = true;
+        const m = c.length, cover = m / v.sk.length;
+        const exact = m === i1 - i0 + 1 && m === j1 - j0 + 1 && c.every(p => p[2] === 2);
+        const inB = new Set(c.map(p => p[0])), inV = new Set(c.map(p => p[1]));
+        const added = [], dropped = [], changed = c.filter(p => p[2] === 1).map(p => `${toks[S[p[0]]].w} ← ${v.raw[p[1]]}`);
+        for(let i = i0; i <= i1; i++) if(!inB.has(i)) added.push(toks[S[i]].w);
+        for(let j = j0; j <= j1; j++) if(!inV.has(j)) dropped.push(v.raw[j]);
+        const before = plain(S.slice(Math.max(0, i0 - 6), i0).map(i => toks[i].w).join(' ')).replace(/[^\p{L}\s]/gu, ' ');
+        const ctx = SAYS_GOD.test(before) ? 'منسوبٌ إلى الله' : SAYS.test(before) || /^[وف]?(?:قال|قالت|قالوا|قالا|يقول|تقول)$/.test(plain(toks[S[i0]].w).replace(/[^\p{L}]/gu, '')) || /^[«"“]/.test(toks[S[i0]].w) ? 'على لسان قائل' : 'في السرد';
+        const kind = cover >= 0.9 ? 'آيةٌ كاملة' : cover >= 0.6 ? 'جلُّ آية' : m >= 6 ? 'جزءُ آية' : 'عبارةٌ قرآنيّة';
+        /* الحكمُ للمراجع، والأداةُ ترتّب: كلامُ الله يُنقل بنصّه · والقولُ على لسان نبيٍّ أو قائلٍ بلفظ آيةٍ يُسمع قرآناً، فإمّا نصُّه وإمّا
+           صياغةٌ تبتعد عنه · والسردُ الذي يحكي الآيةَ بضمير الغائب («أنجى اللهُ صالحاً») روايةٌ لمعناها لا اقتباس */
+        const advice = ctx === 'منسوبٌ إلى الله' ? '① كلامُ الله يُنقل بنصّه: يُقوَّس بنصّ المصحف وإحالته'
+          : kind === 'عبارةٌ قرآنيّة' && (exact || ctx === 'في السرد') ? '④ عبارةٌ قرآنيّةٌ قصيرة: تبقى صياغةً — حكمُ المراجع'
+          : ctx === 'على لسان قائل' ? (exact ? '② قولٌ بلفظ آية: يُقوَّس بنصّ المصحف وإحالته، أو يُصاغ بغير لفظها'
+                                              : '② قولٌ بلفظ آيةٍ دخله تغيير — يُسمع قرآناً وليس بلفظه: نصُّ المصحف بين قوسين، أو صياغةٌ تبتعد عنه')
+          : exact ? '③ سردٌ بلفظ آية: يُقوَّس اقتباساً أو يبقى سرداً — حكمُ المراجع'
+          : '③ سردٌ يحكي الآيةَ بتصرّف: يبقى صياغةً — حكمُ المراجع';
+        out.push({ text: S.slice(i0, i1 + 1).map(i => toks[i].w).join(' '), where: key, from: j0 + 1, to: j1 + 1, of: v.sk.length,
+                   words: m, cover, exact, added, dropped, changed, kind, ctx, advice, mushaf: v.raw.slice(j0, j1 + 1).join(' ') });
+      }
+    }
+  }
+  return out;
+}
+
 /* «قال الله» أو «قال تعالى» في فقرةٍ لا آيةَ فيها — نسبةُ قولٍ إلى الله بغير نصّه */
 export function saysWithoutVerse(body){
   const paras = String(body ?? '').split(/\n+/).map(p => p.trim()).filter(Boolean);
@@ -345,7 +482,7 @@ async function main(){
   const booksRaw = readFileSync(booksFile), books = JSON.parse(booksRaw);
   const quranRaw = await mushafText();
   const index = T.quranIndex(quranRaw.toString('utf8'), []);
-  const grams = ngramIndex(index);
+  const vg = verseGrams(index);
   console.log(`📚 الكتب ${books.length} · md5 ${md5(booksRaw)}`);
   console.log(`📖 المصحف ${index.verses.size} آية · md5 ${md5(quranRaw)}`);
 
@@ -372,17 +509,20 @@ async function main(){
     'قصصُه في المستوى', 'الكلمات', 'الجمل', 'طولُ الجملة', 'طولُ الكلمة (حروف)', 'الكلماتُ من جيرانها', 'الجملةُ من جيرانها',
     'أسهلُ من نسخةٍ أدنى', '① حروفٌ تنقصها الحركة', '① نسبتُها', '① أمثلة', '② سكونٌ على حرف مدّ', '② أمثلة',
     '③ سكونٌ على اللام الشمسيّة', '④ علامةٌ على همزة الوصل', '⑤ تطويل', 'آياتٌ بين القوسين', 'آياتٌ لا تطابق المصحف',
-    'إحالاتٌ لا تطابق', 'قرآنٌ بلا قوسين', '«قال الله» بلا آية', 'حروفٌ مفردة', 'ملاحظة'];
+    'إحالاتٌ لا تطابق', 'قرآنٌ بلا قوسين (①–③)', 'عباراتٌ قرآنيّة (④)', '«قال الله» بلا آية', 'حروفٌ مفردة', 'ملاحظة'];
   const rows = [head], verses = [['id', 'المستوى', 'العنوان', 'النوع', 'م', 'النصّ في الكتاب', 'موضعُه في المصحف', 'التطابق ٪',
     'الحكم', 'الفروق (المكتوب ← المصحف)', 'كلماتٌ بتشكيلٍ تعليميّ', 'الإحالة في الكتاب', 'حكمُ الإحالة', 'يُستبدل بنصّ المصحف آليّاً', 'نصُّ المصحف']];
-  const tally = { books: 0, empty: 0, full: 0, quotes: 0, ok: 0, marks: 0, rasm: 0, notQuran: 0, citeBad: 0, teach: 0, safe: 0, unmarked: 0, says: 0 };
+  const proseRows = [['id', 'المستوى', 'العنوان', 'م', 'في الكتاب', 'موضعُه في المصحف', 'كلماتُ الآية', 'من الآية', 'الصنف', 'اللفظ',
+    'زاد · نقص · تغيّر', 'السياق', 'ما يُقترح', 'نصُّ المصحف (Tanzil)']];
+  const tally = { books: 0, empty: 0, full: 0, quotes: 0, ok: 0, marks: 0, rasm: 0, notQuran: 0, citeBad: 0, teach: 0, safe: 0, says: 0,
+                  pv: 0, pvBooks: 0, pvExact: 0, adv: { '①': 0, '②': 0, '③': 0, '④': 0 } };
 
   for(const b of books){
     tally.books++;
     if(!b.has){
       tally.empty++;
       rows.push([b.id, b.level, b.tier, b.title, b.published ? 'نعم' : '', b.religious ? 'نعم' : '', b.names.join(' '), '', '',
-        0, 0, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'بلا نصّ']);
+        0, 0, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'بلا نصّ']);
       continue;
     }
     const t = tashkeel(b.body);
@@ -410,28 +550,37 @@ async function main(){
       verses.push([b.id, b.level, b.title, 'بين القوسين', i + 1, q.inner, v.where, Math.round(v.score * 100), v.verdict, v.diff,
                    v.teach || '', q.cite, c, v.safe, v.mushaf]);
     });
-    const spans = unmarkedSpans(grams, b.body);
-    spans.forEach(s => { tally.unmarked++; verses.push([b.id, b.level, b.title, 'في النثر بلا قوسين', '', s.text, s.where, '',
-      `${s.words} كلماتٍ متتالية من المصحف — اقتباسٌ يُقوَّس أم صياغة؟`, '', '', '', '', '', '']); });
+    const pv = proseVerses(vg, b.body);
+    if(pv.length) tally.pvBooks++;
+    pv.forEach((h, i) => {
+      tally.pv++; if(h.exact) tally.pvExact++; tally.adv[h.advice[0]]++;
+      proseRows.push([b.id, b.level, b.title, i + 1, h.text, h.where, `${h.from}–${h.to} من ${h.of}`, `${Math.round(h.cover * 100)}٪`, h.kind,
+        h.exact ? 'بلفظه' : 'بتصرّف', [...h.added.map(x => '+' + x), ...h.dropped.map(x => '−' + x), ...h.changed].join(' · '),
+        h.ctx, h.advice, h.mushaf]);
+    });
+    const major = pv.filter(h => h.advice[0] !== '④').length;
     const says = saysWithoutVerse(b.body);
     says.forEach(p => { tally.says++; verses.push([b.id, b.level, b.title, '«قال الله» بلا آية', '', p, '', '', 'قولٌ يُنسب إلى الله بغير نصّ آية', '', '', '', '', '', '']); });
 
     rows.push([b.id, b.level, b.tier, b.title, b.published ? 'نعم' : '', b.religious ? 'نعم' : '', b.names.join(' '), missing.join(' '),
       same, b.m.words, b.m.sentences, r1(b.m.msl), r2(b.m.mwl), near(b, 'words', Math.round), near(b, 'msl', r1),
       easier ? `${easier.level} · ${easier.id}` : '', t.bare, `${Math.round(t.ratio * 100)}٪`, t.bareWords.join(' '), t.madd, t.maddWords.join(' '),
-      t.shamsi, t.wasl, t.kashida, qs.length, bad, citeBad, spans.length, says.length,
+      t.shamsi, t.wasl, t.kashida, qs.length, bad, citeBad, major, pv.length - major, says.length,
       singles.length ? `${singles.length}: ${singles.slice(0, 5).join(' ')}` : '', '']);
   }
 
   writeFileSync(join(ROOT, 'arabic-library-audit.csv'), csv(rows));
   writeFileSync(join(ROOT, 'arabic-library-verses.csv'), csv(verses));
+  writeFileSync(join(ROOT, 'arabic-library-prose-verses.csv'), csv(proseRows));
   console.log('\n📏 وسيطُ كلّ مستوى (الكتبُ ذاتُ النصّ):');
   for(const r of ranks){ const L = lvl.get(r); console.log(`   ${L.level}: ${L.words} كلمة · الجملة ${r1(L.msl)}`); }
   console.log(`\n📚 ${tally.books} كتاباً · بلا نصّ ${tally.empty} · مشكولٌ تامّاً (ما ينقصه ≤ ٢٪) ${tally.full}`);
   console.log(`📖 آياتٌ بين القوسين ${tally.quotes}: مطابقة ${tally.ok} · الحروفُ مطابقة والضبطُ يخالف ${tally.marks} · يخالف الرسم ${tally.rasm} · ليست آيةً أو تشبهها ${tally.notQuran}`);
   console.log(`   يُستبدل آليّاً (حروفُه حروفُ المصحف) ${tally.safe} · فيها تشكيلٌ تعليميّ ${tally.teach} · إحالاتٌ لا تطابق أو غائبة ${tally.citeBad}`);
-  console.log(`   ألفاظٌ من المصحف في النثر بلا قوسين ${tally.unmarked} · «قال الله» بلا آية ${tally.says}`);
-  console.log('\n✅ arabic-library-audit.csv · arabic-library-verses.csv');
+  console.log(`🔎 القرآنُ في النثر بلا قوسين ${tally.pv} موضعاً في ${tally.pvBooks} كتاباً (بلفظه ${tally.pvExact} · بتصرّف ${tally.pv - tally.pvExact}):`
+    + ` ① منسوبٌ إلى الله ${tally.adv['①']} · ② قولٌ بلفظ آية ${tally.adv['②']} · ③ سردٌ بلفظ آية ${tally.adv['③']} · ④ عبارةٌ قصيرة ${tally.adv['④']}`);
+  console.log(`   «قال الله» بلا آية ${tally.says}`);
+  console.log('\n✅ arabic-library-audit.csv · arabic-library-verses.csv · arabic-library-prose-verses.csv');
 }
 
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
