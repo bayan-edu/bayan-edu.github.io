@@ -101,6 +101,14 @@ body:has(.bk){padding-bottom:0}
 /* 🆕 b269 · كلمةٌ قرآنيّة (`.bk-qr` · js/book.js `qSplit`): بخطّ المجمع، وما لا يحويه (﴿ ﴾ وغيرُهما)
    يسقط إلى Amiri. ورقمُ الآية (`.bk-qn`) أرقامٌ عربيّةٌ يرسمها خطُّ المجمع في زخرفة الآية. */
 .bk-qr{font-family:'KFGQPC Hafs','Amiri',serif}
+/* 🆕 b269 · والآيةُ المستقلّة في إطارٍ من ورق الكتاب نفسِه — قرارُ المالك «نعم اضف ج» (٥ ديسمبر):
+   🎨 محايدٌ لا عائلة (لا ذهبيّ ولا أخضر): الذهبيُّ للغلاف، ولكلّ عائلةٍ معنًى واحد (bayan-visual-identity).
+   📐 إطارٌ للكتلة لا خلفيّةٌ خلف الكلمات — قِيس (لقطةُ الخيارات): الخلفيّةُ خلف الكلمة صارت صندوقاً عالياً حولها،
+      وأخفت ظلَّ الجملة المقروءة (`.bk-s.on`)؛ وفي الإطار يبقى الظلُّ ظاهراً. والآيةُ المقتبسةُ في نثرٍ بلا إطار:
+      يكفيها خطُّها وقوساها، وإطارٌ في وسط السطر يقطع القراءة. */
+.bk-p.bk-qb{background:var(--bk-paper-2);border:1px solid var(--bk-edge);border-radius:10px;padding:.2em .7em}
+.bk-p.bk-qb.open{border-bottom:0;border-end-start-radius:0;border-end-end-radius:0;margin-bottom:0}
+.bk-p.bk-qb.cont{border-top:0;border-start-start-radius:0;border-start-end-radius:0}
 /* رقمُ الفقرة في الهامش — مرجعٌ لا زينة: الأسئلةُ تقول «الفقرة الثالثة» */
 .bk-n{position:absolute;inset-inline-start:-1.7em;top:.1em;width:1.25em;text-align:center;
   font-family:'Almarai';font-weight:800;font-size:.62em;line-height:1.9;

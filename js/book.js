@@ -787,9 +787,14 @@ export async function createBook(host, opt = {}){
 
   const fits = () => mBody.scrollHeight <= mBody.clientHeight + 1;
 
+  /* 🆕 b269 · والآيةُ المستقلّة (`blk.q` — كتلةٌ أوّلُها «﴿») في إطار (`.bk-qb`): وإن قُسمت بين صفحتين
+     انفتح إطارُها من جهة القطع (`.cont` أعلى الثانية · `.open` أسفلَ الأولى) — فلا يُرى إطاران مغلقان لآيةٍ واحدة.
+     ⚠️ `.open` لا `brk`: القطعُ عند نهاية آيةٍ «۝» نهايةُ جملةٍ فلا `brk` فيه، والإطارُ يستمرّ. والصنفُ يُوضع في
+        صفحة القياس كما في الحقيقية، فالحشوُ والحدُّ داخلان في القياس. */
   function setP(node, blk, a, b, brk){
     const cont = a > 0;
-    node.className = 'bk-p' + (cont ? ' cont' : '') + (brk ? ' brk' : '');
+    node.className = 'bk-p' + (cont ? ' cont' : '') + (brk ? ' brk' : '')
+      + (blk.q ? ' bk-qb' + (b < blk.tokens.length ? ' open' : '') : '');
     const n = (!cont && blk.n) ? `<span class="bk-n">${paperNum(blk.n)}</span>` : '';
     node.innerHTML = n + fragHtml(blk, a, b);
   }
