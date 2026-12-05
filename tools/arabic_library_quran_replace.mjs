@@ -1,0 +1,178 @@
+/* ══════════════════════════════════════════════════════════
+   بيان — arabic_library_quran_replace.mjs · الآياتُ في «مكتبة بيان» العربيّة بنصّ مجمع الملك فهد — تجربةٌ جافّة
+   **يقرأ ولا يكتب في القاعدة:** يُخرج ما سيُكتب لو أُذن، ويبرهن عليه — والكتابةُ خطوةٌ أخرى بإذنٍ آخر.
+
+   🔑 قرارُ المالك (ع٩ · الخيار أ · ٥ ديسمبر): ما بين ﴿ ﴾ نصُّ المجمع حرفاً بحرف، ويرسمه قارئُ الكتب بخطّ المجمع (b269).
+      قِيس قبله: كلماتُ المجمع وكلماتُ نسخة المنصّة في R2 (التي يتلو منها الصوت) واحدةٌ في ٦٢٣٦ آية — وهيكلُ المطابقة في
+      `core.js` (`quoteSkeleton`) واحدٌ في ٧٧٤٣٣ كلمة بلا استثناء ⇒ الآيةُ بنصّ المجمع تُعرف وتُتلى كما تُعرف اليوم.
+
+   التشغيل:
+      node tools/arabic_library_quran_replace.mjs [--books=…] [--live=…]
+      node tools/arabic_library_quran_replace.test.mjs   (١٧ بنداً · بلا قاعدةٍ ولا شبكة)
+   المدخلات (في `.tts-compare/` — لا تُرفع):
+      ① الكتب — اللقطةُ نفسُها التي يقرؤها `arabic_library_audit.mjs` (`audit/arabic-books.json`)
+      ② نصُّ المنصّة في R2 (`quran/r2/quran-uthmani.txt`) — به تُعرف الآية وموضعُها كما يعرفها الصوت
+      ③ نصُّ المجمع (`quran/kfgqpc/quran-hafs-kfgqpc.txt` · مصدرُه وبصماتُه في `SOURCE.md` هناك)
+      ④ بصماتُ القاعدة الحيّة (`audit/live-items.tsv`: درس · مادّة · طول · md5) — بهذا الاستعلام (قراءةٌ وحدها):
+           select l.id, i.id, char_length(i.body), md5(i.body) from lessons l join subjects s on s.id = l.subject_id
+             join items i on i.lesson_id = l.id and i.kind = 'text'
+            where s.code = 'sk_read_ar' and i.body like '%﴿%' order by l.id, i.position;
+   المخرجات:
+      · `arabic-library-quran-replace.csv` في الجذر — آيةً آية: الحكمُ والموضعُ والنصّان
+      · `.tts-compare/audit/quran-replace-dryrun.json` — النصوصُ الجديدة كاملةً ببصمتَيها (لا تُرفع: نصوصُ كتب)
+
+   الحكمُ لكلّ آيةٍ بين القوسين:
+      يُستبدل  — عُرفت ١٠٠٪ (`verseCheck` · الحروفُ متتاليةً حروفُ المصحف) **وحروفُ المقتبَس كلُّه = حروفُ كلماتِ المجمع من أوّلها
+                 إلى آخرها** (`wholeWords`). ⚠️ والشرطُ الثاني ليس في الأوّل: مقتبَسٌ سقطت «و» أوّلِه يُعرف ١٠٠٪ وموضعُه يبدأ
+                 بالكلمة التي فيها الواو — فاستبدالُه يُدخل حرفاً لم يكتبه المؤلّف. وما رسمُه يخالف رسمَ المصحف وحروفُه هي هي
+                 («يَا بُنَيَّ» ⇐ «يَٰبُنَيَّ») يُستبدل: الرسمُ رسمُ المصحف بقرار المالك.
+      يُراجَع  — ما سوى ذلك: يبقى بحرفه، ويُعرض على العين.
+   والآيةُ تُكتب بلا رقم: «۝» تردّه دالّةُ الصوت والقاعدة (`voice_clips_no_ayah` · 189 ④) لأنّ الآيةَ المرقّمة طريقُها غيرُ
+   طريق المقتبَس — فالاستبدالُ يبدّل ما بين القوسين وحده، والإحالةُ بعدهما باقية.
+
+   🔴 البراهين — أيُّها يفشل يُنهي الأداةَ برمزٍ غير الصفر:
+      ① ما خارج القوسين لم يتغيّر حرفاً في أيّ نصّ
+      ② كلُّ آيةٍ استُبدلت = كلماتُ المجمع بحرفها، ويعرفها الصوتُ ١٠٠٪ حيث يعرف نصَّها اليوم، وتعرفها المراجعةُ في الموضع المُحال إليه
+      ③ ما يُراجَع بقي بحرفه
+      ④ لا «۝» دخل نصّاً
+      ⑤ بصمةُ كلّ نصٍّ في اللقطة = بصمتُه في القاعدة الحيّة — وإلّا فاللقطةُ قديمةٌ ويُعاد تصديرُها
+   ══════════════════════════════════════════════════════════ */
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const T = await import(pathToFileURL(join(ROOT, 'supabase/functions/tts/core.js')));
+const A = await import(pathToFileURL(join(ROOT, 'tools/arabic_library_audit.mjs')));
+
+/* نصُّ المجمع: «سورة|آية|نصّ» ⇒ Map('s:a' ⇒ كلمات) */
+export function kfgqpcVerses(text){
+  const K = new Map();
+  for(const line of String(text ?? '').split(/\r?\n/)){
+    const m = line.match(/^\s*(\d+)\|(\d+)\|(.+)$/);
+    if(m) K.set(`${+m[1]}:${+m[2]}`, m[3].trim().split(/ +/));
+  }
+  return K;
+}
+
+/* كلماتُ المجمع لمواضع `findQuote` ({ s, a, from, to }) — والممتدّةُ على آيتين تُوصل بمسافة، بلا رقم */
+export const kfWords = (K, ranges) => ranges.flatMap(r => (K.get(`${r.s}:${r.a}`) || []).slice(r.from, r.to + 1));
+
+/* حروفُ المقتبَس كلُّه = حروفُ الكلمات كلِّها؟ (هيكلُ المطابقة — بلا حركاتٍ ولا ألفاتِ الرسم) */
+const skel = s => String(s ?? '').split(/\s+/).map(T.quoteSkeleton).join('');
+export const wholeWords = (inner, words) => words.length > 0 && skel(inner) === skel(words.join(' '));
+
+/* نصٌّ واحد ⇒ { body: الجديد، rows: [{ n, inner, where, verdict, cite, decision, why, kf }] } — لا يمسّ إلا ما بين القوسين */
+export function planBody(index, K, body){
+  const qs = A.quotes(body), rows = [];
+  let out = String(body ?? '');
+  qs.forEach((q, i) => {
+    const v = A.verseCheck(index, q.inner, q.cite);
+    const words = v.verdict === 'ليست في المصحف' || v.verdict === 'تشبه آيةً ولا تطابقها' ? [] : kfWords(K, v.ranges);
+    const kf = words.join(' ');
+    let decision = 'يُراجَع', why = '';
+    if(v.score !== 1) why = v.verdict === 'ليست في المصحف' ? 'ليست في المصحف' : `تطابقُ الحروف ${Math.round(v.score * 100)}٪`;
+    else if(!wholeWords(q.inner, words)) why = 'حدودُ الكلمات تخالف: المقتبَسُ يبدأ أو ينتهي في وسط كلمة';
+    else decision = q.inner === kf ? 'مطابقٌ لنصّ المجمع' : 'يُستبدل';
+    rows.push({ n: i + 1, at: q.at, len: q.text.length, inner: q.inner, where: v.where, verdict: v.verdict, cite: q.cite,
+                citeVerdict: v.cite, decision, why, kf: words.length ? kf : '', ranges: v.ranges });
+  });
+  /* من الآخر إلى الأوّل: المواضعُ قبلها لا تتحرّك */
+  for(const r of [...rows].reverse()) if(r.decision === 'يُستبدل') out = out.slice(0, r.at) + '﴿' + r.kf + '﴾' + out.slice(r.at + r.len);
+  return { body: out, rows };
+}
+
+/* ما خارج القوسين (البرهان ①) */
+export const outside = body => String(body ?? '').split(/﴿[^﴾]*﴾/g);
+
+const md5 = s => createHash('md5').update(s, 'utf8').digest('hex');
+const csv = rows => '﻿' + rows.map(r => r.map(v => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}).join(',')).join('\n') + '\n';
+
+/* كم كلمةً تغيّر ضبطُها؟ (للعرض: الحروفُ هي هي في ما يُستبدل) */
+const changedWords = (a, b) => {
+  const x = a.split(/\s+/), y = b.split(/\s+/);
+  return x.length === y.length ? x.filter((w, i) => w !== y[i]).length : `${x.length} ⇐ ${y.length} كلمة`;
+};
+
+async function main(){
+  const arg = k => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+  const booksFile = arg('books') || join(ROOT, '.tts-compare', 'audit', 'arabic-books.json');
+  const liveFile = arg('live') || join(ROOT, '.tts-compare', 'audit', 'live-items.tsv');
+  const r2File = join(ROOT, '.tts-compare', 'quran', 'r2', 'quran-uthmani.txt');
+  const kfFile = join(ROOT, '.tts-compare', 'quran', 'kfgqpc', 'quran-hafs-kfgqpc.txt');
+  for(const f of [booksFile, liveFile, r2File, kfFile])
+    if(!existsSync(f)){ console.error(`❌ لا ملفّ: ${f} — انظر رأسَ هذا الملفّ`); process.exit(1); }
+
+  const booksRaw = readFileSync(booksFile), books = JSON.parse(booksRaw);
+  const r2Raw = readFileSync(r2File), kfRaw = readFileSync(kfFile);
+  const index = T.quranIndex(r2Raw.toString('utf8'), []);
+  const K = kfgqpcVerses(kfRaw.toString('utf8'));
+  const live = new Map(readFileSync(liveFile, 'utf8').trim().split('\n').map(l => {
+    const [lesson, item, len, sum] = l.trim().split(/\s+/);
+    return [+lesson, { item: +item, len: +len, md5: sum }];
+  }));
+  console.log(`📚 الكتب ${books.length} · md5 ${md5(booksRaw)}`);
+  console.log(`📖 R2 ${index.verses.size} آية · md5 ${md5(r2Raw)} · المجمع ${K.size} آية · md5 ${md5(kfRaw)}`);
+  console.log(`🗄️  القاعدةُ الحيّة: ${live.size} نصّاً فيه «﴿» (${liveFile.replace(ROOT + '/', '')})`);
+
+  const fails = [], fail = m => { fails.push(m); console.log('❌', m); };
+  const out = [['id', 'item', 'المستوى', 'العنوان', 'م', 'الحكم', 'السبب', 'موضعُه في المصحف', 'الإحالة في الكتاب', 'حكمُ الإحالة',
+                'كلماتٌ تغيّر ضبطُها', 'النصُّ في الكتاب اليوم', 'نصُّ المجمع (يُكتب)']];
+  const plan = [], tally = { quotes: 0, items: 0, replace: 0, same: 0, review: 0, words: 0, repeated: 0 };
+
+  for(const b of books.filter(x => x.body && x.body.includes('﴿'))){
+    const L = live.get(b.id);
+    if(!L){ fail(`⑤ ${b.id} فيه «﴿» في اللقطة ولا يُعرف في القاعدة الحيّة`); continue; }
+    if(md5(b.body) !== L.md5 || [...b.body].length !== L.len) fail(`⑤ ${b.id} نصُّه في اللقطة غيرُ نصّه في القاعدة — أعِد التصدير`);
+    const { body, rows } = planBody(index, K, b.body);
+
+    /* ① ما خارج القوسين */
+    const o1 = outside(b.body), o2 = outside(body);
+    if(o1.length !== o2.length || o1.some((s, i) => s !== o2[i])) fail(`① ${b.id} تغيّر ما خارج القوسين`);
+    /* ②–④ آيةً آية */
+    const after = A.quotes(body);
+    if(after.length !== rows.length) fail(`② ${b.id} عددُ الآيات تغيّر (${rows.length} ⇐ ${after.length})`);
+    rows.forEach((r, i) => {
+      tally.quotes++;
+      const now = after[i]?.inner;
+      if(r.decision === 'يُستبدل'){
+        tally.replace++; tally.words += typeof changedWords(r.inner, r.kf) === 'number' ? changedWords(r.inner, r.kf) : 0;
+        if(now !== r.kf) fail(`② ${b.id}/${r.n} ما كُتب ليس نصَّ المجمع بحرفه`);
+        /* موضعان يُبرهَن عليهما: ما يراه الصوتُ (`findQuote` على المصحف كلّه — والعبارةُ المكرّرة في سورتين تقع على أولاهما،
+           نصّاً قديماً وجديداً) وما تراه المراجعة (`verseCheck` بالإحالة: الموضعُ المُحال إليه — ومنه أُخذت كلماتُ المجمع) */
+        const tts0 = T.findQuote(index, r.inner), tts1 = T.findQuote(index, now), cited = A.verseCheck(index, now, r.cite);
+        const key = h => JSON.stringify(h.ranges);
+        if(tts1.score !== 1 || key(tts1) !== key(tts0)) fail(`② ${b.id}/${r.n} الصوتُ يعرف نصَّ المجمع ${Math.round(tts1.score * 100)}٪ أو في غير موضعه اليوم`);
+        if(cited.score !== 1 || key(cited) !== JSON.stringify(r.ranges)) fail(`② ${b.id}/${r.n} المراجعةُ تعرف نصَّ المجمع في غير الموضع المُحال إليه`);
+        if(key(tts0) !== JSON.stringify(r.ranges)) tally.repeated++;
+      } else {
+        if(r.decision === 'مطابقٌ لنصّ المجمع') tally.same++; else tally.review++;
+        if(now !== r.inner) fail(`③ ${b.id}/${r.n} تغيّر وحكمُه «${r.decision}»`);
+      }
+      out.push([b.id, L.item, b.level, b.title, r.n, r.decision, r.why, r.where, r.cite, r.citeVerdict,
+                r.decision === 'يُستبدل' ? changedWords(r.inner, r.kf) : '', r.inner, r.decision === 'يُستبدل' ? r.kf : '']);
+    });
+    if(body.includes('۝') && !b.body.includes('۝')) fail(`④ ${b.id} دخله «۝»`);
+    if(body !== b.body){
+      tally.items++;
+      plan.push({ lesson: b.id, item: L.item, level: b.level, title: b.title, md5_old: L.md5, md5_new: md5(body),
+                  replaced: rows.filter(r => r.decision === 'يُستبدل').map(r => r.n), body });
+    }
+  }
+
+  writeFileSync(join(ROOT, 'arabic-library-quran-replace.csv'), csv(out));
+  writeFileSync(join(ROOT, '.tts-compare', 'audit', 'quran-replace-dryrun.json'), JSON.stringify(plan, null, 1));
+  console.log(`\n🔁 الآياتُ بين القوسين ${tally.quotes}: يُستبدل ${tally.replace} (في ${tally.items} نصّاً · ${tally.words} كلمةً يتغيّر ضبطُها) · `
+    + `مطابقٌ لنصّ المجمع ${tally.same} · يُراجَع ${tally.review}`);
+  console.log(`   منها ${tally.repeated} عبارةً مكرّرةً في المصحف: كلماتُها من الموضع المُحال إليه، والصوتُ يعرفها حيث يعرفها اليوم`);
+  console.log(`📝 arabic-library-quran-replace.csv · .tts-compare/audit/quran-replace-dryrun.json (لا يُرفع)`);
+  console.log(fails.length ? `\n❌ ${fails.length} برهاناً فشل — لا يُكتب شيء` : `\n✅ البراهينُ الخمسة: ما خارج القوسين لم يتغيّر · كلُّ مستبدَلٍ نصُّ المجمع ويُعرف ١٠٠٪ في موضعه · ما يُراجَع بحرفه · لا «۝» · اللقطةُ = القاعدةُ الحيّة`);
+  if(fails.length) process.exit(1);
+}
+
+if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
