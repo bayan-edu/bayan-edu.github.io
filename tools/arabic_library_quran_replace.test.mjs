@@ -68,6 +68,19 @@ ok('kfgqpcVerses: أربعُ آيات، و11:50 كلماتُها ١٧', K.size =
   ok('2735: ما خارج القوسين بحرفه', show(Q.outside(out)) === show(Q.outside(body)));
 }
 
+/* ملفُّ SQL: الآياتُ فيه بـbase64 فلا يقلبها توحيدُ يونيكود — وتعود بحرف المجمع وترتيبه */
+{
+  const kf = K.get('6:152').join(' ');
+  ok('نصُّ المجمع ليس على NFC (شدّةٌ قبل الكسرة · «ا ٓ») — والتوحيدُ يغيّره', kf.normalize('NFC') !== kf);
+  const plan = [{ item: 1, lesson: 2, md5_old: 'a', md5_new: 'b', edits: [{ at: 0, len: 3, text: '﴿' + kf + '﴾' }] }];
+  const sql = Q.sqlFile(plan, { n: '999', title: 'قياس', date: '2026-12-05' });
+  const payload = sql.slice(sql.indexOf('$kf$[') + 4, sql.indexOf(']$kf$') + 1);
+  ok('sqlFile: ما بين $kf$ حروفٌ لاتينيّةٌ وحدها', /^[\x00-\x7f]*$/.test(payload), payload.slice(0, 80));
+  ok('sqlFile: ويعود نصَّ المجمع بحرفه وترتيبه (base64 ⇐ UTF-8)', Buffer.from(JSON.parse(payload)[0].edits[0].b, 'base64').toString('utf8') === '﴿' + kf + '﴾');
+  ok('sqlFile: والتوحيدُ لا يمسّ ما بين $kf$', payload.normalize('NFC') === payload);
+  ok('applyEdits: بالحروف من الآخر', Q.applyEdits('أ ﴿ب﴾ ج ﴿د﴾', [{ at: 2, len: 3, text: '﴿بب﴾' }, { at: 8, len: 3, text: '﴿د د﴾' }]) === 'أ ﴿بب﴾ ج ﴿د د﴾');
+}
+
 /* نصٌّ بلا قوسين لا يُمسّ */
 {
   const body = 'وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ — سَرْدٌ بِلَا قَوْسَيْنِ.';

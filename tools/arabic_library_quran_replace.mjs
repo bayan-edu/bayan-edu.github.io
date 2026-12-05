@@ -7,7 +7,7 @@
       `core.js` (`quoteSkeleton`) واحدٌ في ٧٧٤٣٣ كلمة بلا استثناء ⇒ الآيةُ بنصّ المجمع تُعرف وتُتلى كما تُعرف اليوم.
 
    التشغيل:
-      node tools/arabic_library_quran_replace.mjs [--books=…] [--live=…]
+      node tools/arabic_library_quran_replace.mjs [--books=…] [--live=…] [--sql=sql/NNN_….sql]
       node tools/arabic_library_quran_replace.test.mjs   (١٧ بنداً · بلا قاعدةٍ ولا شبكة)
    المدخلات (في `.tts-compare/` — لا تُرفع):
       ① الكتب — اللقطةُ نفسُها التي يقرؤها `arabic_library_audit.mjs` (`audit/arabic-books.json`)
@@ -36,6 +36,8 @@
       ③ ما يُراجَع بقي بحرفه
       ④ لا «۝» دخل نصّاً
       ⑤ بصمةُ كلّ نصٍّ في اللقطة = بصمتُه في القاعدة الحيّة — وإلّا فاللقطةُ قديمةٌ ويُعاد تصديرُها
+      ⑥ ما يفعله ملفُّ SQL (`overlay` بالحروف من الآخر) = النصُّ الجديد بحرفه
+   و`--sql=sql/NNN_….sql` يكتب ملفَّ الكتابة (رقمُه من `sql_log` لا من وثيقة) — حين تمرّ البراهينُ كلُّها وحدها.
    ══════════════════════════════════════════════════════════ */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -77,7 +79,9 @@ export function planBody(index, K, body){
     else if(!wholeWords(q.inner, words)) why = 'حدودُ الكلمات تخالف: المقتبَسُ يبدأ أو ينتهي في وسط كلمة';
     else decision = q.inner === kf ? 'مطابقٌ لنصّ المجمع' : 'يُستبدل';
     rows.push({ n: i + 1, at: q.at, len: q.text.length, inner: q.inner, where: v.where, verdict: v.verdict, cite: q.cite,
-                citeVerdict: v.cite, decision, why, kf: words.length ? kf : '', ranges: v.ranges });
+                citeVerdict: v.cite, decision, why, kf: words.length ? kf : '', ranges: v.ranges,
+                /* لـSQL: الموضعُ والطولُ بالحروف (`overlay` في Postgres) لا بوحدات UTF-16 */
+                cp: { at: [...body.slice(0, q.at)].length, len: [...q.text].length } });
   });
   /* من الآخر إلى الأوّل: المواضعُ قبلها لا تتحرّك */
   for(const r of [...rows].reverse()) if(r.decision === 'يُستبدل') out = out.slice(0, r.at) + '﴿' + r.kf + '﴾' + out.slice(r.at + r.len);
@@ -88,6 +92,78 @@ export function planBody(index, K, body){
 export const outside = body => String(body ?? '').split(/﴿[^﴾]*﴾/g);
 
 const md5 = s => createHash('md5').update(s, 'utf8').digest('hex');
+
+/* ما يفعله ملفُّ SQL بنصٍّ واحد — محاكاةُ `overlay` بالحروف من الآخر إلى الأوّل (البرهانُ ⑥) */
+export function applyEdits(body, edits){
+  const cs = [...String(body ?? '')];
+  for(const e of [...edits].sort((a, b) => b.at - a.at)) cs.splice(e.at, e.len, ...e.text);
+  return cs.join('');
+}
+
+/* JSON بحروفٍ لاتينيّة وحدها — والآياتُ فيه بـbase64 (`b`) — فلا يمسّه توحيدُ يونيكود (NFC) في أيّ قناةٍ يمرّ بها الملفّ.
+   🔴 قِيس (٥ ديسمبر · أوّلُ تشغيلٍ لـ391): القناةُ إلى القاعدة وحّدت النصَّ فقلبت «مِّن» المجمع (شدّةٌ ثمّ كسرة) إلى كسرةٍ ثمّ شدّة،
+   وتجمع «ا» و«ٓ» في «آ» — فخالفت بصمةُ الناتج ما قِيس، وردّ الحارسُ الكتابةَ كلَّها. ونصُّ المجمع يُحفظ بترتيبه حرفاً بحرف */
+export const asciiJson = v => JSON.stringify(v).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+/* ملفُّ الكتابة: نصٌّ لا يُكتب إلا إن كانت بصمتُه بصمتَه يومَ التجربة، ولا يُحفظ إلا إن كانت بصمةُ الناتج ما قِيس ·
+   والمكتوبُ من قبل يُتجاوز ⇒ يُعاد تشغيله · وفيه نصوصُ الآيات وحدها، لا نثرُ الكتب */
+export function sqlFile(plan, { n, title, date }){
+  const data = plan.map(p => ({ item: p.item, lesson: p.lesson, md5_old: p.md5_old, md5_new: p.md5_new,
+                                edits: p.edits.map(e => ({ at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64') })) }));
+  const json = '[\n' + data.map(d => '  ' + asciiJson(d)).join(',\n') + '\n]';
+  if(json.includes('$kf$')) throw new Error('علامةُ الاقتباس $kf$ في النصّ');
+  const quotes = plan.reduce((k, p) => k + p.edits.length, 0);
+  return `/* ══════════════════════════════════════════════════════════
+   ${n} · ${title}
+
+   لماذا: قرارُ المالك (ع٩ · ٥ ديسمبر): «التشكيل للنص القرآني كما في مصحف "المدينة المنورة" بالرسم العثماني» ثمّ
+   «نعم، اعتمد الخيار (أ)» — ما بين ﴿ ﴾ نصُّ مجمع الملك فهد حرفاً بحرف، ويرسمه قارئُ الكتب بخطّ المجمع (b269).
+   وكانت الآياتُ في الكتب بنسخ مؤلّفيها: ضبطٌ تعليميّ («قَاْلَ») ورسمٌ إملائيّ («يَا قَوْمِ»).
+
+   ما يُكتب: ${quotes} مقتبَساً في ${plan.length} نصّاً من «مكتبة بيان» العربيّة — ما بين القوسين وحده، والإحالةُ وما خارج القوسين بحرفه.
+   وما لم يُعرف ١٠٠٪ أو خالفت حدودُ كلماته كلماتِ المصحف لم يُمسّ: يُراجَع بالعين.
+   ولّدته: tools/arabic_library_quran_replace.mjs --sql (التجربةُ الجافّة وبراهينُها الستّة · ${date})
+   وإذنُ المالك: «نعم، اكتب الاستبدال في القاعدة ثم أصلح الإطار».
+
+   🔒 حارسان لكلّ نصّ: بصمتُه (md5) = بصمتُه يومَ التجربة، وإلّا رُفع استثناءٌ فلا يُكتب شيء — وبصمةُ الناتج = ما قِيس.
+   ♻️ يُعاد تشغيلُه: نصٌّ بصمتُه بصمةُ الناتج يُتجاوز.
+   🔤 والآياتُ في JSON بـbase64 (بايتاتُ UTF-8): توحيدُ يونيكود (NFC) في قناةٍ يمرّ بها الملفّ يقلب ترتيبَ الشدّة والكسرة في نصّ المجمع
+      ويجمع «ا ٓ» في «آ» — فيُحفظ النصُّ بترتيبه حرفاً بحرف (ردّ الحارسُ أوّلَ تشغيلٍ بهذا السبب، ولم يُكتب شيء).
+   أثرُه، مقيساً قبله: لا مقطعَ صوتيّاً يبطل (voice_clips صفر) · لا quran_refs · ومشغّلاتُ items لا تختم اللقطةَ للنصّ
+   (library_stamp_touch) · وlibrary_items_sync يعرض مقاطعَ الاختبار على حارسها فلا يتغيّر منها شيء.
+   ══════════════════════════════════════════════════════════ */
+
+do $do$
+declare r record; e record; b text; done int := 0; skip int := 0;
+begin
+  for r in select * from jsonb_to_recordset($kf$${json}$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then skip := skip + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة الجافّة — لا يُكتب شيء', r.item, r.lesson;
+    end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then
+      raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson;
+    end if;
+    update items set body = b where id = r.item;
+    done := done + 1;
+  end loop;
+  raise notice 'كُتب % نصّاً · وكان مكتوباً من قبل %', done, skip;
+end $do$;
+
+insert into public.sql_log (n, title, applied_at)
+values ('${n}', '${title.replace(/'/g, "''")}', now())
+on conflict (n) do update set applied_at = now();
+`;
+}
 const csv = rows => '﻿' + rows.map(r => r.map(v => {
   const s = String(v ?? '');
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -160,18 +236,29 @@ async function main(){
     if(body.includes('۝') && !b.body.includes('۝')) fail(`④ ${b.id} دخله «۝»`);
     if(body !== b.body){
       tally.items++;
+      const rep = rows.filter(r => r.decision === 'يُستبدل');
+      const edits = rep.map(r => ({ at: r.cp.at, len: r.cp.len, text: '﴿' + r.kf + '﴾' }));
+      /* ⑥ ما سيفعله ملفُّ SQL بالحروف = النصُّ الجديد */
+      if(applyEdits(b.body, edits) !== body) fail(`⑥ ${b.id} محاكاةُ SQL لا تعطي النصَّ الجديد`);
       plan.push({ lesson: b.id, item: L.item, level: b.level, title: b.title, md5_old: L.md5, md5_new: md5(body),
-                  replaced: rows.filter(r => r.decision === 'يُستبدل').map(r => r.n), body });
+                  replaced: rep.map(r => r.n), edits, body });
     }
   }
 
   writeFileSync(join(ROOT, 'arabic-library-quran-replace.csv'), csv(out));
+  const sqlOut = arg('sql');
+  if(sqlOut && !fails.length){
+    writeFileSync(join(ROOT, sqlOut), sqlFile(plan, { n: arg('n') || sqlOut.match(/(\d+)_/)?.[1],
+      title: 'الآياتُ في «مكتبة بيان» العربيّة بنصّ مجمع الملك فهد — ما بين القوسين وحده، وكلُّ نصٍّ ببصمته',
+      date: new Date().toISOString().slice(0, 10) }));
+    console.log(`🗄️  ${sqlOut} — لا يُشغَّل إلا بإذن المالك`);
+  }
   writeFileSync(join(ROOT, '.tts-compare', 'audit', 'quran-replace-dryrun.json'), JSON.stringify(plan, null, 1));
   console.log(`\n🔁 الآياتُ بين القوسين ${tally.quotes}: يُستبدل ${tally.replace} (في ${tally.items} نصّاً · ${tally.words} كلمةً يتغيّر ضبطُها) · `
     + `مطابقٌ لنصّ المجمع ${tally.same} · يُراجَع ${tally.review}`);
   console.log(`   منها ${tally.repeated} عبارةً مكرّرةً في المصحف: كلماتُها من الموضع المُحال إليه، والصوتُ يعرفها حيث يعرفها اليوم`);
   console.log(`📝 arabic-library-quran-replace.csv · .tts-compare/audit/quran-replace-dryrun.json (لا يُرفع)`);
-  console.log(fails.length ? `\n❌ ${fails.length} برهاناً فشل — لا يُكتب شيء` : `\n✅ البراهينُ الخمسة: ما خارج القوسين لم يتغيّر · كلُّ مستبدَلٍ نصُّ المجمع ويُعرف ١٠٠٪ في موضعه · ما يُراجَع بحرفه · لا «۝» · اللقطةُ = القاعدةُ الحيّة`);
+  console.log(fails.length ? `\n❌ ${fails.length} برهاناً فشل — لا يُكتب شيء` : `\n✅ البراهينُ الستّة: ما خارج القوسين لم يتغيّر · كلُّ مستبدَلٍ نصُّ المجمع ويُعرف ١٠٠٪ في موضعه · ما يُراجَع بحرفه · لا «۝» · اللقطةُ = القاعدةُ الحيّة · ومحاكاةُ SQL = النصُّ الجديد`);
   if(fails.length) process.exit(1);
 }
 
