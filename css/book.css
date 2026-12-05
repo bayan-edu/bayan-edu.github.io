@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════
-   بيان — book.css · الكتاب المقلَّب  (b152 · b153 · b154 · b155 · b193)
+   بيان — book.css · الكتاب المقلَّب  (b152 · b153 · b154 · b155 · b193 · b269)
    يُحمَّل مع js/book.js عند فتح أوّل كتاب — لا مع المنصّة.
 
    🎨 الورقُ محايد: لا عائلةَ معنى في الكتاب كلِّه (طبقة الأدوار في
@@ -23,6 +23,13 @@
   --bk-lift:0 18px 40px -18px rgba(0,0,0,.7);
   --bk-cast:rgba(0,0,0,.55); --bk-crease:rgba(0,0,0,.40);
   --bk-sheen:rgba(255,255,255,.07); --bk-flapshadow:rgba(0,0,0,.55)}
+
+/* 🆕 b269 · خطُّ مصحف المدينة (مجمع الملك فهد) لما بين ﴿ ﴾ وحده — قرارُ المالك ٥ ديسمبر (ع٩ · أ):
+   الآيةُ تُكتب بنصّ المجمع حرفاً بحرف، ونصُّه مرمَّزٌ لخطّه (التنوينُ المفتوح والسكونُ بغير
+   رموزهما القياسيّة) فلا يُرسم بغيره. والملفُّ كما نشره المجمع: الرخصةُ تمنع التعديلَ والتحويل
+   (vendor/README.md). ولا يُطلب إلا حين يُرسم حرفٌ به، أو يطلبه `fontsReady` لكتابٍ فيه «﴿». */
+@font-face{font-family:'KFGQPC Hafs';font-display:swap;
+  src:url('/vendor/kfgqpc/KFGQPC_HAFS_Uthmanic_Script_H-v2.00.ttf') format('truetype')}
 
 /* المرساةُ الخامسة: كتابٌ مفتوحٌ صفحتين يحتاج عرضاً — وفي الصفحة
    الواحدة يحكم المقاسُ المحسوب لا هذا الرقم. */
@@ -91,6 +98,9 @@ body:has(.bk){padding-bottom:0}
 .bk-p{position:relative;margin:0 0 .62em}
 .bk-p.brk{margin-bottom:0;text-align-last:justify}
 .bk-p:last-child{margin-bottom:0}
+/* 🆕 b269 · كلمةٌ قرآنيّة (`.bk-qr` · js/book.js `qSplit`): بخطّ المجمع، وما لا يحويه (﴿ ﴾ وغيرُهما)
+   يسقط إلى Amiri. ورقمُ الآية (`.bk-qn`) أرقامٌ عربيّةٌ يرسمها خطُّ المجمع في زخرفة الآية. */
+.bk-qr{font-family:'KFGQPC Hafs','Amiri',serif}
 /* رقمُ الفقرة في الهامش — مرجعٌ لا زينة: الأسئلةُ تقول «الفقرة الثالثة» */
 .bk-n{position:absolute;inset-inline-start:-1.7em;top:.1em;width:1.25em;text-align:center;
   font-family:'Almarai';font-weight:800;font-size:.62em;line-height:1.9;

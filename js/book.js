@@ -48,9 +48,12 @@ function loadCss(){
       شريحةَ المسافة (اللاتينية) وحدها. فقُسِّمت الصفحاتُ العربيةُ بالخطّ
       البديل وبقي ثلثُ كلّ صفحةٍ فارغاً. والنصُّ الثاني يطلب الشريحتين. ── */
 const FONT_PROBE = 'بيان Bayan';
-function fontsReady(){
+const BASE_FONTS = ['400 20px Amiri', '800 20px Almarai', '700 20px Almarai'];
+/* 🆕 b269 · وخطُّ المجمع لكتابٍ فيه «﴿» وحده (٢٩٠ ك.ب) — ويُطلب بعد النمط: `@font-face` فيه، و`load()`
+   قبلَه لا يجد خطّاً بهذا الاسم فيُجيب فوراً بلا شيء. وإن تأخّر عن السقف أعاد `onFonts` التقسيم. */
+const QURAN_FONT = ['400 20px "KFGQPC Hafs"'];
+function fontsReady(want = BASE_FONTS){
   if(!document.fonts?.load) return Promise.resolve();
-  const want = ['400 20px Amiri', '800 20px Almarai', '700 20px Almarai'];
   return Promise.race([
     Promise.all(want.map(f => document.fonts.load(f, FONT_PROBE).catch(() => null))),
     new Promise(r => setTimeout(r, 2200))
@@ -240,6 +243,8 @@ function parse(body, title){
       r.end = b.tokens.length;
     });
   });
+  /* 🆕 b269 · حالُ كلّ كلمة: أداخلَ ﴿ ﴾ تبدأ؟ — لكتلةٍ فيها قوسٌ منهما وحدها (`qSplit`) */
+  all.forEach(b => { if(b.tokens?.some(t => /[﴿﴾]/.test(t))) b.qin = qStates(b.tokens); });
 
   /* والكلمةُ ما فيه حرفٌ أو رقم: «۝١٥١» و«ۖ» و«—» علاماتٌ لا كلمات — وكانت تُعدّ (٩١ كلمةً في
      آيتين من الأنعام، وكلماتُهما ٧٧) */
@@ -507,6 +512,34 @@ const ABBR = /^(mr|mrs|ms|dr|prof|st|mt|jr|sr|vs|etc|e\.g|i\.e|no|[a-z])\.$/i;
 const isAbbr = tok => ABBR.test(String(tok).replace(/^[("'\[\u201C\u2018]+/, '').replace(EMPH, ''));
 const plainText = t => String(t).replace(/\*\*|__|_/g, '').replace(/\\[()[\]]/g, '').replace(/\s+/g, ' ').trim();
 
+/* 🆕 b269 · الكلمةُ القرآنيّة بخطّ المجمع (ع٩ · الخيار أ): ما بين ﴿ ﴾ يُكتب بنصّ المجمع، ونصُّه
+   مرمَّزٌ لخطّه فلا يُرسم بغيره. والنثرُ حولها يبقى بخطّه — «قال تعالى: ﴿…﴾» سطرٌ واحدٌ بخطّين.
+   🔑 والنائبُ يلفّ **حروفَ الكلمة وحدها** داخل كلمتها — لا الآيةَ كلَّها في وسمٍ واحد: الآيةُ تعبر
+      حدودَ الجمل (`.bk-s` · رقمُ الآية نهايةُ جملة) وحدودَ الصفحات، ووسمٌ يعبرها لا يتداخل سليماً.
+      ووسمٌ في داخل الكلمة يقع أبداً داخل وسمَي الجملة والعبارة.
+   📐 والحالُ (أداخلَ القوسين نحن؟) تُحسب للكتلة كلِّها مرّةً (`qin` · `parse`)، فالآيةُ التي تبدأ في
+      صفحةٍ وتتمّ في التالية تُعرف في الثانية بلا قوسٍ فيها.
+   📖 ورقمُ الآية «۝١٥١» يصير «١٥١» بخطّ المجمع: أرقامُه تُرسم في زخرفة المصحف، و«۝» فيه دائرةٌ
+      فارغة تُضاعفها (قِيس). والرقمُ اللاتينيّ يُحوَّل: الصفرُ في خطّ المجمع محرفٌ لا يُرى.
+   ⚠️ وما ليس حرفاً عربيّاً أو حركةً أو رقماً عربيّاً لا يُلفّ (﴿ ﴾ والنقطةُ والنجومُ لا يحويها
+      الخطّ) — فيسقط إلى Amiri، ولا تقع علامةُ تنسيقٍ داخل الوسم. */
+const Q_OPEN = '\uE007', Q_NUM = '\uE009', Q_CLOSE = '\uE008';
+const Q_PART = /(﴿|﴾|۝[ \u00A0]*[0-9٠-٩۰-۹]+|[\p{L}\p{M}٠-٩\u06DE\u06E9\u200C\u200D]+)/u;
+const toIndic = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]).replace(/[۰-۹]/g, d => '٠١٢٣٤٥٦٧٨٩'[d.charCodeAt(0) - 0x6F0]);
+const qAfter = (s, on) => { for(const ch of s){ if(ch === '﴿') on = true; else if(ch === '﴾') on = false; } return on; };
+function qSplit(s, on){
+  if(!on && !s.includes('﴿')) return s;
+  return s.split(Q_PART).map((p, k) => {
+    if(!(k % 2) || !p) return p;                   // ما بين الأجزاء الملتقَطة: علاماتٌ تبقى كما هي
+    if(p === '﴿' || p === '﴾'){ on = p === '﴿'; return p; }
+    if(!on) return p;
+    return p[0] === '۝' ? Q_NUM + toIndic(p.replace(/^۝[ \u00A0]*/, '')) + Q_CLOSE : Q_OPEN + p + Q_CLOSE;
+  }).join('');
+}
+const qStates = T => { let on = false; return T.map(t => { const s = on; on = qAfter(t, on); return s; }); };
+const unQ = h => h.split(Q_OPEN).join('<span class="bk-qr">')
+  .split(Q_NUM).join('<span class="bk-qr bk-qn">').split(Q_CLOSE).join('</span>');
+
 /* 🆕 b198 · الجُمَل — وحدةُ القراءة المسموعة (b155) خرجت من `createBook`: تُبنى قبل أن يُسأل الجسر، وتصل إليها
    أداةٌ تولّد الصوتَ جملةً جملة (`textSentences`) — فلا تقسيمان لنصٍّ واحد.
    🔑 وتُعلَّم كتلُ النموذج بأرقام جملها (`sid` · `sids`) فيلفّ التقسيمُ كلَّ جملةٍ في `.bk-s`.
@@ -643,7 +676,8 @@ const store = {
 };
 
 export async function createBook(host, opt = {}){
-  await Promise.all([loadCss(), fontsReady()]);
+  const quran = String(opt.body || '').includes('﴿');
+  await Promise.all([loadCss().then(() => quran && fontsReady(QURAN_FONT)), fontsReady()]);
 
   const say    = { ...SAY, ...(opt.say || {}) };
   const fmt    = opt.format || plainFormat;
@@ -776,9 +810,12 @@ export async function createBook(host, opt = {}){
         «انقر» ويقول «هذه مهمّة» معاً، وعلامتان على كلمةٍ واحدة ضجيج.
      🆕 b193 · وعلامةُ الآية والوقف تُوصَل بكلمتها بمسافةٍ لا تنكسر (BIND) — لا يبدأ بها سطر. */
   function fragHtml(blk, a, b){
-    const T = blk.tokens, S = blk.sids;
+    const T = blk.tokens, S = blk.sids, Q = blk.qin;
     const join = arr => arr.map((t, j) => (j ? (BIND.test(T[a + j]) ? ' ' : ' ') : '') + t).join('');
-    if(!blk.hits && !S) return fmt(join(T.slice(a, b)));
+    /* 🆕 b269 · الكلمةُ القرآنيّة (`qSplit`): يُلفّ كلُّ جزءٍ من الكلمة وحدَه وحالُه ممّا قبله، فتقع
+       علامتا العبارة بين الأجزاء لا داخل وسم الخطّ */
+    const q = (s, on) => Q ? qSplit(s, on) : s;
+    if(!blk.hits && !S) return unQ(fmt(join(T.slice(a, b).map((t, j) => q(t, Q?.[a + j])))));
     const out = [];
     let open = false;
     for(let i = a; i < b; i++){
@@ -787,17 +824,18 @@ export async function createBook(host, opt = {}){
       const sOpen  = S && (i === a || S[i] !== S[i - 1]);
       const sClose = S && (i === b - 1 || S[i] !== S[i + 1]);
       const h = blk.hits?.[i];
-      let t = T[i];
+      let t = q(T[i], Q?.[i]);
       if(h){
-        const [, lead, core, trail] = t.match(SPLIT_TOK);
+        const [, lead, core, trail] = T[i].match(SPLIT_TOK);
         const end = h.last || i === b - 1 || sClose;
-        t = lead.replace(EMPH, '') + (open ? '' : W_OPEN(h.e)) + core
-          + (end ? W_CLOSE : '') + trail.replace(EMPH, '');
+        const on1 = Q && qAfter(lead, Q[i]), on2 = Q && qAfter(core, on1);
+        t = q(lead.replace(EMPH, ''), Q?.[i]) + (open ? '' : W_OPEN(h.e)) + q(core, on1)
+          + (end ? W_CLOSE : '') + q(trail.replace(EMPH, ''), on2);
         open = !end;
       }
       out.push((sOpen ? S_OPEN(S[i]) : '') + t + (sClose ? S_CLOSE : ''));
     }
-    return fmt(join(out))
+    return unQ(fmt(join(out)))
       .replace(W_RX, (_, k) => `<span class="bk-w" data-w="${k}" role="button" tabindex="0">`)
       .split(W_CLOSE).join('</span>')
       .replace(S_RX, (_, k) => `<span class="bk-s" data-s="${k}">`)
