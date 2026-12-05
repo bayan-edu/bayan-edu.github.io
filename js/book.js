@@ -801,7 +801,9 @@ export async function createBook(host, opt = {}){
     const cont = a > 0;
     node.className = 'bk-p' + (cont ? ' cont' : '') + (brk ? ' brk' : '')
       + (blk.q || blk.qf ? ' bk-qb' + (b < blk.tokens.length ? ' open' : '') : '');
-    const n = (!cont && blk.n) ? `<span class="bk-n">${paperNum(blk.n)}</span>` : '';
+    /* والآيةُ المؤطَّرةُ (`qf`) تُعدّ فقرةً ولا يظهر رقمُها (قرارُ المالك ٥ ديسمبر: «لا تسقط ارقام الفقرات للآيات لكن لا تظهرها»):
+       رقمُها محفوظٌ فلا يتغيّر رقمُ ما بعدها — والمحرّرُ والأسئلةُ يحيلان إلى الأرقام كما كانت. */
+    const n = (!cont && blk.n && !blk.qf) ? `<span class="bk-n">${paperNum(blk.n)}</span>` : '';
     node.innerHTML = n + fragHtml(blk, a, b);
   }
 
