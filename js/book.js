@@ -144,6 +144,12 @@ function verseOf(line){
 }
 
 const QURAN = /^﴿[\s\S]*﴾[ \t]*(?:[(\[][^()[\]\n]{1,40}[)\]])?$/;
+/* 🆕 b270 · حكمُ الإطار (`qf`) غيرُ حكم الصوت (`q`): الآيةُ المستقلّةُ وبعد إحالتها نقطةٌ «﴾ [مَرْيَمَ: 2].»
+   لا يقبلها `QURAN` — وكانت الكتلُ الحيّةُ الـ١٩ كلُّها كذلك فلم يظهر إطارٌ (ج) في كتابٍ واحد.
+   ⚠️ ولا يُوسَّع `QURAN`: هو يجعل الكتلةَ `q` فتُقطع جملُها عند «۝» وتُسمّى للصوت (`s.kind = 'q'`) وتسقط من
+      ترقيم الفقرات — والكتلةُ هنا تبقى فقرةً كما هي (رقمُها وجملُها وصوتُها)، ويُضاف إليها الإطارُ وحده.
+   وقوسٌ واحدٌ لا غير: «﴿…﴾ وقال… ﴿…﴾» نثرٌ يقتبس، لا آيةٌ مستقلّة. */
+const QFRAME = /^﴿[^﴿﴾]+﴾[ \t]*(?:[(\[][^()[\]\n]{1,40}[)\]])?[ \t]*\.?$/;
 const AYAH  = /۝\s*([0-9٠-٩۰-۹]+)/g;
 const ayahNo = s => +String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660)
                               .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
@@ -196,7 +202,7 @@ function parse(body, title){
       blocks.push({ type: 'h', text: bare, raw: c });
       return;
     }
-    blocks.push({ type: 'p', text: c, raw: c });
+    blocks.push({ type: 'p', text: c, raw: c, qf: QFRAME.test(c.replace(OWN_NUM, '').trim()) });
   });
 
   /* 🆕 b193 · القصيدةُ الخالصة (لا فقرةَ نثرٍ فيها): كلُّ بيتٍ كتلةٌ برقمه — الأسئلةُ تقول «في البيت
@@ -787,14 +793,14 @@ export async function createBook(host, opt = {}){
 
   const fits = () => mBody.scrollHeight <= mBody.clientHeight + 1;
 
-  /* 🆕 b269 · والآيةُ المستقلّة (`blk.q` — كتلةٌ أوّلُها «﴿») في إطار (`.bk-qb`): وإن قُسمت بين صفحتين
+  /* 🆕 b269 · والآيةُ المستقلّة (`blk.q` — كتلةٌ أوّلُها «﴿» · و`blk.qf` منذ b270: وبعد إحالتها نقطة) في إطار (`.bk-qb`): وإن قُسمت بين صفحتين
      انفتح إطارُها من جهة القطع (`.cont` أعلى الثانية · `.open` أسفلَ الأولى) — فلا يُرى إطاران مغلقان لآيةٍ واحدة.
      ⚠️ `.open` لا `brk`: القطعُ عند نهاية آيةٍ «۝» نهايةُ جملةٍ فلا `brk` فيه، والإطارُ يستمرّ. والصنفُ يُوضع في
         صفحة القياس كما في الحقيقية، فالحشوُ والحدُّ داخلان في القياس. */
   function setP(node, blk, a, b, brk){
     const cont = a > 0;
     node.className = 'bk-p' + (cont ? ' cont' : '') + (brk ? ' brk' : '')
-      + (blk.q ? ' bk-qb' + (b < blk.tokens.length ? ' open' : '') : '');
+      + (blk.q || blk.qf ? ' bk-qb' + (b < blk.tokens.length ? ' open' : '') : '');
     const n = (!cont && blk.n) ? `<span class="bk-n">${paperNum(blk.n)}</span>` : '';
     node.innerHTML = n + fragHtml(blk, a, b);
   }
