@@ -706,6 +706,25 @@ export async function openCourse(course){
     : (u.shared || []).length ? `<div class="ed-m ed-ub"><span class="chip">تظهر أيضاً في: ${
         u.shared.map(x => `<bdi>${esc(x.title)}</bdi>`).join('، ')}</span></div>` : '';
 
+  /* 🆕 b268 · قلمُ الوحدة وسهماها بجوار عنوانها — طلبُ المالك (٥ ديسمبر ٢٠٢٦): «رمز القلم بجوار اسم الوحدة لإمكانية
+     تعديلها، وسهمٌ بجوارها لأعلى أو أسفل حسب موقعها لتحريك الوحدة (بدروسها)».
+     كانت القاعدةُ تقبل الأمرين من قبل (`save_unit` تعدّل العنوانَ والموضع إن أُعطيت معرّفاً)، و`placeUnit` يرقّم الوحداتِ
+     كلَّها (b195) — **ولم يُرسم لهما بابٌ إلا قائمةُ موضع المستعارة**، فبقيت الوحدةُ الأصيلة باسمها الأوّل وموضعِها الأوّل.
+     🔑 والسهمُ يظهر حيث يُمكن التحريك وحده: الأولى بلا «أعلى» والأخيرةُ بلا «أسفل» — سهمٌ لا يفعل شيئاً وعدٌ كاذب.
+     🔑 والدروسُ تتبع وحدتَها بلا كتابة: `list_lessons` ترتّب بموضع الوحدة ثمّ بموضع الدرس، فلا يُمسّ درس.
+     📌 والقلمُ للأصيلة وحدها: المستعارةُ تُسمّى في بيتها (184). والسهمان للوحدات كلِّها: الترتيبُ واحدٌ بين النوعين،
+        و`placeUnit` يكتب كلّاً بدالّته. وقائمةُ موضع المستعارة باقيةٌ كما هي: تقفز إلى موضعٍ بعيدٍ بنقرة. */
+  const unitTools = u => {
+    const i = units.indexOf(u);
+    const b = (attrs, ic, label) => `<button type="button" class="ed-ui" ${attrs}
+        aria-label="${label}" title="${label}">${icon(ic)}</button>`;
+    return `<span class="ed-ut">
+        ${u.borrowed ? '' : b(`data-uren="${u.id}"`, 'edit', 'تعديل اسم الوحدة')}
+        ${i > 0 ? b(`data-umv="${u.id}" data-d="up"`, 'up', 'نقل الوحدة لأعلى') : ''}
+        ${i < units.length - 1 ? b(`data-umv="${u.id}" data-d="down"`, 'down', 'نقل الوحدة لأسفل') : ''}
+      </span>`;
+  };
+
   const block = u => {
     const ls = group(u?.id ?? null);
     /* 🆕 b172 · وعنوانُ الوحدة كعنوان الدرس — `UNIT 1 · Living Well…`
@@ -714,7 +733,8 @@ export async function openCourse(course){
           حرفاً قويّاً** في خوارزمية `auto` — فالحَكَمُ أوّلُ حرفٍ من العنوان
           وحده. وقِيس: وحدةٌ عربيّةٌ بعدّادها لم تتبدّل.
        📊 و٤١ عنوانَ وحدةٍ من ٧٧ يبدأ بلاتينيّ (٢٢ أكتوبر). */
-    return `<div class="grp" dir="auto">${esc(u ? u.title : 'دروس بلا وحدة')} <span class="chip">${AR(ls.length)}</span></div>
+    return `<div class="grp" dir="auto"${u ? ` data-u="${u.id}"` : ''}>${esc(u ? u.title : 'دروس بلا وحدة')} <span class="chip">${
+      AR(ls.length)}</span>${u && course.curate ? unitTools(u) : ''}</div>
       ${u ? unitBar(u) : ''}
       ${ls.length ? ls.map(row).join("") : '<div class="ed-empty">لا دروس بعد</div>'}`;
   };
@@ -857,7 +877,38 @@ export async function openCourse(course){
     if(await placeUnit(course, el.dataset.upos, el.value || null)) toast("نُقلت الوحدة");
     reopenCourse(course.id);
   });
+
+  /* 🆕 b268 · قلمُ الوحدة وسهماها (`unitTools` أعلاه).
+     🔑 والصعودُ «بعد السابقة لسابقتها» والنزولُ «بعد التالية» — لغةُ `placeUnit` نفسُها، فلا دالّةَ ثانية للترتيب.
+     ⚠️ والأسهمُ كلُّها تُعطَّل حتى يُعاد الرسم: نقرتان متتاليتان تكتبان ترقيمين من صورةٍ واحدةٍ قديمة فيتسابقان. */
+  app.querySelectorAll("[data-uren]").forEach(el => el.onclick = async () => {
+    const u = byId(units, el.dataset.uren);
+    if(!u || !await renameUnit(course, u)) return;
+    await reopenCourse(course.id);
+    unitBack(u.id, '[data-uren]');
+  });
+  app.querySelectorAll("[data-umv]").forEach(el => el.onclick = async () => {
+    const i = units.findIndex(u => String(u.id) === el.dataset.umv);
+    const up = el.dataset.d === 'up';
+    if(i < 0 || (up ? i === 0 : i === units.length - 1)) return;
+    app.querySelectorAll("[data-umv]").forEach(x => x.disabled = true);
+    const ok = await placeUnit(course, el.dataset.umv, up ? (units[i - 2]?.id ?? null) : units[i + 1].id);
+    await reopenCourse(course.id);
+    if(!ok) return;                                  // و`placeUnit` قالت سببَها
+    toast("نُقلت الوحدة");
+    unitBack(el.dataset.umv, `[data-d="${el.dataset.d}"]`);
+  });
   scrollTop();
+}
+
+/* 🆕 b268 · بعد القلم والسهم تعود العينُ إلى الوحدة لا إلى رأس الصفحة: إعادةُ الرسم تُصعِد (`scrollTop`)،
+   ومن ينقل وحدةً ثلاث درجاتٍ ينقر السهمَ ثلاثاً — فيجده تحت المؤشّر وفي يد لوحة المفاتيح، وإن بلغت الطرفَ
+   فاختفى سهمُها أخذ التركيزَ أخوه. */
+function unitBack(uid, sel){
+  const h = app.querySelector(`.grp[data-u="${uid}"]`);
+  if(!h) return;
+  h.scrollIntoView({ block: 'center' });
+  (h.querySelector(sel) || h.querySelector('[data-umv]') || h.querySelector('.ed-ui'))?.focus({ preventScroll: true });
 }
 
 
@@ -875,6 +926,26 @@ async function newUnit(course){
   S.tree = null;                       // الشجرة تغيّرت
   const t = await tree();
   openCourse(byId(t.courses, course.id));
+}
+
+/* 🆕 b268 · تسميةُ الوحدة — بـ`save_unit` نفسِها بمعرّفها (القلمُ بجوار العنوان · `unitTools`).
+   🔴 **والموضعُ يُمرَّر كما هو:** `saveUnit` تجعل الغائبَ صفراً (api.js)، فنداءٌ بلا موضعٍ يرمي الوحدةَ
+      إلى صدر المقرَّر وهو يُسمّيها.
+   ⚠️ والحارسُ يردّ عنواناً تحمله وحدةٌ أصيلةٌ في المقرَّر، ولا يرى المستعارة (184 · «حدٌّ معلن») ⇒ يُردّ
+      هنا قبل النداء، بمطابقة الحارس نفسِها (`normAr` مرآةُ `norm_ar`) وبرسالته نفسِها.
+   📌 والوحدةُ التي يستعيرها غيرُ مقرَّرها يتبدّل اسمُها هناك أيضاً — فيُقال قبل الحفظ لا بعده. */
+async function renameUnit(course, u){
+  const title = (prompt("عنوان الوحدة:", u.title) || '').trim();
+  if(!title || title === u.title) return false;
+  if((course.units || []).some(x => String(x.id) !== String(u.id) && normAr(x.title) === normAr(title))){
+    toast('توجد وحدة بهذا العنوان في المقرَّر'); return false;
+  }
+  if((u.shared || []).length && !confirm(`يتغيّر الاسم أيضاً حيث تظهر: ${
+       u.shared.map(x => x.title).join('، ')}. أيُحفَظ؟`)) return false;
+  const { data, error } = await api.saveUnit({ id: u.id, course: course.id, title, position: u.position });
+  if(error || !data?.ok){ toast(error?.message || data?.error); return false; }
+  toast("عُدِّل اسم الوحدة");
+  return true;
 }
 
 
@@ -972,11 +1043,12 @@ async function placeUnit(course, uid, afterId){
   return true;
 }
 
-/* الشجرةُ تغيّرت ⇒ تُعاد، ويُفتح المقرَّرُ منها لا من نسخته القديمة */
+/* الشجرةُ تغيّرت ⇒ تُعاد، ويُفتح المقرَّرُ منها لا من نسخته القديمة.
+   🆕 b268 · ويُردّ وعدُ الرسم: القلمُ والسهمُ ينتظرانه ليعيدا العينَ إلى الوحدة (`unitBack`) */
 async function reopenCourse(id){
   S.tree = null;
   const c = byId((await tree()).courses, id);
-  if(c) openCourse(c);
+  if(c) return openCourse(c);
 }
 
 
