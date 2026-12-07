@@ -13,7 +13,7 @@
    القراراتُ مكتوبةٌ هنا صراحةً لا تُستنبط:
      الكتاب — رقمُ الفقرة p كما هي اليوم (السطورُ غيرُ الفارغة، من ١):
        { p, now }           الفقرةُ كلُّها           { p, del: 1 }       تُحذف
-       { p, was, now }      عبارةٌ فيها (مرّةً واحدة)  { after: p, add }   فقرةٌ جديدةٌ بعدها
+       { p, was, now }      عبارةٌ فيها (مرّةً واحدة)، و«{s:a:f-t}» في now تُبنى كذلك  { after: p, add }   فقرةٌ جديدةٌ بعدها
        { p, v: 's:a:f-t' }   ما بين القوسين وحده      { p, frame }        ما قبل «﴿» (إطارُ القول)
        و«{s:a:f-t}» في النصّ ⇐ «﴿كلماتُ المجمع﴾» — تُبنى من نصّ المجمع، لا تُكتب باليد.
      السؤال — [الحقل، …]: ['stem', now] · ['opt', pos, now] · ['opt', pos, wasPlain, now] · ['ex', now]
@@ -346,18 +346,20 @@ export function paraEdits(body, next){
   }
   return edits.filter(e => e.len || e.text);
 }
-async function main(){
+/* الدفعةُ كلُّها بقراراتها — تستدعيها هذه الأداة لـ395، وأدواتُ الدفعات التالية بقراراتها هي (`run({ BOOKS, WHY, QUIZ, … })`) */
+export async function run(cfg = {}){
+  const C9 = { ...DEF, ...cfg }, { BOOKS, WHY, QUIZ } = C9;
   const arg = k => process.argv.find(x => x.startsWith(`--${k}=`))?.slice(k.length + 3);
   const A9 = join(ROOT, '.tts-compare', 'audit');
   const F = {
-    books: join(A9, 'arabic-books.json'), live: arg('live') || join(A9, 'live-items-395.tsv'), quiz: arg('quiz') || join(A9, 'quiz-395.json'),
+    books: join(A9, 'arabic-books.json'), live: arg('live') || join(A9, C9.live), quiz: arg('quiz') || join(A9, C9.quiz),
     r2: join(ROOT, '.tts-compare', 'quran', 'r2', 'quran-uthmani.txt'), kf: join(ROOT, '.tts-compare', 'quran', 'kfgqpc', 'quran-hafs-kfgqpc.txt'),
   };
   for(const f of Object.values(F)) if(!existsSync(f)){ console.error(`❌ لا ملفّ: ${f}`); process.exit(1); }
   const books = JSON.parse(readFileSync(F.books, 'utf8'));
   const meta = new Map(books.map(b => [b.id, b]));
   const cur = new Map(books.map(b => [b.id, b.body]));
-  for(const f of ['quran-replace-dryrun.json', 'quran-reviewed-dryrun.json', 'quran-join-dryrun.json'])
+  for(const f of C9.overlays)
     for(const r of JSON.parse(readFileSync(join(A9, f), 'utf8'))) cur.set(r.lesson, r.body);
   const index = T.quranIndex(readFileSync(F.r2, 'utf8'), []);
   const K = Q.kfgqpcVerses(readFileSync(F.kf, 'utf8'));
@@ -383,7 +385,7 @@ async function main(){
   const recordWanted = (lesson, text) => { for(const m of text.matchAll(/\{(\d+:\d+:\d+-\d+)\}/g)) wanted.push({ lesson, r: m[1] }); };
 
   /* ① الكتب */
-  const plan = [], newPara = new Map(), mdBooks = [];
+  const plan = [], newPara = new Map(), mdBooks = [], judged = [];
   for(const [L0, ops] of Object.entries(BOOKS)){
     const lesson = +L0, body = cur.get(lesson), lv = live.get(lesson), b = meta.get(lesson);
     if(!body || !lv){ fail(`${lesson} لا نصّ أو لا بصمة`); continue; }
@@ -400,7 +402,7 @@ async function main(){
       if(o.was !== undefined){
         const h = J.findLoose(P[p - 1], o.was);
         if(h.length !== 1){ fail(`${lesson}¶${p} «${o.was}» ${h.length} مرّة`); continue; }
-        P[p - 1] = P[p - 1].slice(0, h[0].at) + o.now + P[p - 1].slice(h[0].at + h[0].len); continue;
+        P[p - 1] = P[p - 1].slice(0, h[0].at) + expandV(o.now) + P[p - 1].slice(h[0].at + h[0].len); recordWanted(lesson, o.now); continue;
       }
       if(o.now !== undefined){ P[p - 1] = expandV(o.now); recordWanted(lesson, o.now); continue; }
       const qs = A.quotes(P[p - 1]);
@@ -437,6 +439,7 @@ async function main(){
       const j = C.judge(K.get(`${x.s}:${x.a}`), x.from, x.to);
       if(j.start[0] === '❌' || j.end[0] === '❌') fail(`${lesson} ${w.r} ① ${j.start.join(' ')} ② ${j.end.join(' ')}`);
       w.judge = j;
+      if(C9.showJudge) judged.push(`${lesson} ${w.r}: ① ${j.start.join(' ')} · ② ${j.end.join(' ')}`);
     }
     if(J.splits(index, next).length) fail(`${lesson} آيةٌ مقسومة (${J.splits(index, next)})`);
     if(next.includes('۝') && !body.includes('۝')) fail(`${lesson} دخله «۝»`);
@@ -452,7 +455,7 @@ async function main(){
       else if(touched.has(p)) rows.push(`- ¶${p} قبل: ${t}`, `  بعد: **${P[i]}**`);
       if(adds.has(p)) rows.push(`- بعد ¶${p} **يُضاف:** **${adds.get(p)}**`);
     });
-    mdBooks.push({ lesson, b, rows });
+    mdBooks.push({ lesson, b, rows, judged: judged.filter(x => x.startsWith(`${lesson} `)) });
   }
 
   /* ② الأسئلة */
@@ -469,7 +472,7 @@ async function main(){
     return qs[0].text;
   });
   const expandQ = s => at(expandV(s));
-  const qplan = [], mdQuiz = new Map(), seenV = new Set();
+  const qplan = [], mdQuiz = new Map(), seenV = new Set(), finalNow = new Map();
   for(const [q0, ops] of Object.entries(QUIZ)){
     const q = +q0, rows = byQ.get(q);
     if(!rows){ fail(`س${q} لا يوجد في التصدير`); continue; }
@@ -523,27 +526,52 @@ async function main(){
       qplan.push({ q, lesson, f: r.f, oid: r.oid, md5_old: r.m, md5_new: md5(r.now), at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64'), now: r.now });
       if(md5(r.x) !== r.m) fail(`س${q} ${r.f} بصمتُه في التصدير غيرُ ما قيس`);
     }
+    for(const r of fields) finalNow.set(`${q}|${r.f}|${r.p}`, r.now);
     if(!mdQuiz.has(lesson)) mdQuiz.set(lesson, []);
     mdQuiz.get(lesson).push({ q, kind: rows[0].k, fields });
   }
 
+  /* والآياتُ التي تُبنى في الأسئلة نفسِها (خيارٌ صار آيةً): الابتداءُ والوقفُ كما في الكتب */
+  for(const [q0, ops] of Object.entries(QUIZ)) for(const op of ops)
+    for(const s of op.flatMap(x => typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).map(v => `{${v}}`) : []))
+      for(const m of s.matchAll(/\{(\d+:\d+:\d+-\d+)\}/g)){
+        const x = ref(m[1]), j = C.judge(K.get(`${x.s}:${x.a}`), x.from, x.to);
+        if(j.start[0] === '❌' || j.end[0] === '❌') fail(`س${q0} ${m[1]} ① ${j.start.join(' ')} ② ${j.end.join(' ')}`);
+        if(C9.showJudge) judged.push(`س${q0} ${m[1]}: ① ${j.start.join(' ')} · ② ${j.end.join(' ')}`);
+      }
+
   /* البصماتُ المسموحة لكلّ آيةٍ في أسئلة هذه الكتب بعد الكتابة */
-  const allowed = new Set();
+  const allowed = new Set(), allowedBy = new Map();
   for(const r of qplan) for(const m of r.now.matchAll(/﴿([^﴾]*)﴾/g)) allowed.add(md5(m[1]));
+  /* `keepVerses`: حارسُ SQL يفحص كلَّ آيةٍ في أسئلة هذه الكتب، لا في الحقول المعدَّلة وحدها — فالآياتُ التي في حقولٍ
+     لا تُعدَّل (كتبتها دفعةٌ سابقة) تُسمح بعد أن يُبرهَن أنّها كلماتُ المجمع بحرفها · وشروحُها تُحاكَم على الكتاب الجديد */
+  if(C9.keepVerses) for(const r of qrows){
+    const t = finalNow.get(`${r.q}|${r.f}|${r.p}`) ?? r.x;
+    for(const m of t.matchAll(/﴿([^﴾]*)﴾/g)){
+      if(!exact.has(m[1])){
+        const v = A.verseCheck(index, m[1], ''), kw = Q.kfWords(K, v.ranges).join(' ');
+        if(v.score !== 1 || m[1] !== kw){ fail(`س${r.q} ${r.f}${r.p || ''} «${m[1].slice(0, 30)}» ليس كلماتِ المجمع بحرفها`); continue; }
+      }
+      allowed.add(md5(m[1]));
+      if(!allowedBy.has(+r.l)) allowedBy.set(+r.l, new Set());
+      allowedBy.get(+r.l).add(md5(m[1]));
+    }
+    if(r.f === 'ex' && !QUIZ[r.q]) for(const bad of segGuard(r.x, newBook(+r.l))) fail(`س${r.q} (لا يُعدَّل) الشرحُ يقتبس ما ليس في الكتاب الجديد: «${bad}»`);
+  }
 
   /* ③ للمالك */
   const fmt = s => s.replace(/\n/g, ' ⏎ ');
-  const md = ['# شروطُ الاستشهاد — التصحيحُ كلُّه في دفعةٍ واحدة: قبل وبعد', '',
-    'قرارُ المالك: «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة».', '',
+  const md = [...C9.mdHead,
     `الكتب: ${plan.length} · الأسئلة: ${Object.keys(QUIZ).length} (حقولُها المعدَّلة ${qplan.length}). ما بين القوسين نصُّ المجمع بحرفه، يُبنى من ملفّه.`, ''];
   const lessons = [...new Set([...plan.map(p => p.lesson), ...mdQuiz.keys()])].sort((x, y) => x - y);
   for(const l of lessons){
     const b = meta.get(l), bk = mdBooks.find(x => x.lesson === l);
     md.push(`## ${l} · ${b?.level ?? ''} · ${b?.title ?? ''}`, '');
-    if(bk){ md.push(`**الكتاب** — ${WHY[l] ?? ''}`, '', ...bk.rows, ''); }
+    if(bk){ md.push(`**الكتاب** — ${WHY[l] ?? ''}`, '', ...bk.rows, ''); if(bk.judged.length) md.push(...bk.judged.map(j => `- 📏 ${j.replace(/^\d+ /, '')}`), ''); }
     else md.push('الكتابُ لا يتغيّر.', '');
     for(const x of mdQuiz.get(l) ?? []){
       md.push(`**السؤال ${x.q}** (${x.kind})`, '');
+      for(const j of judged.filter(j => j.startsWith(`س${x.q} `))) md.push(`- 📏 ${j.replace(/^س\d+ /, '')}`);
       for(const r of x.fields){
         const name = r.f === 'stem' ? 'السؤال' : r.f === 'ex' ? 'الشرح' : `الخيار ${r.p}${r.ok ? ' ✓' : ''}`;
         if(r.now === r.x) { if(r.f === 'opt') md.push(`- ${name}: ${fmt(r.x)}`); continue; }
@@ -553,8 +581,8 @@ async function main(){
     }
   }
   if(notes.length) md.push('## ملحوظات', '', ...notes.map(n => `- ${n}`), '');
-  writeFileSync(join(ROOT, '.tts-compare', 'quran-conditions-fix-before-after.md'), md.join('\n') + '\n');
-  writeFileSync(join(A9, 'quran-conditions-fix-dryrun.json'), JSON.stringify({ books: plan, quiz: qplan, allowed: [...allowed] }, null, 1));
+  writeFileSync(join(ROOT, '.tts-compare', C9.md), md.join('\n') + '\n');
+  writeFileSync(join(A9, C9.json), JSON.stringify({ books: plan, quiz: qplan, allowed: [...allowed] }, null, 1));
   notes.forEach(n => console.log('ℹ️ ', n));
   console.log(`📖 الكتب ${plan.length} (آياتٌ مقرَّرة ${wanted.length}) · الأسئلة ${Object.keys(QUIZ).length} · حقولٌ تتغيّر ${qplan.length} · آياتٌ مسموحة ${allowed.size}`);
 
@@ -562,7 +590,8 @@ async function main(){
   if(sqlOut && !fails.length){
     const n = basename(sqlOut).match(/^(\d+)_/)?.[1], day = new Date().toISOString().slice(0, 10);
     const lessonsAll = [...live.keys()].sort((x, y) => x - y);
-    const args = { n, day, plan, qplan, allowed: [...allowed], lessons: lessonsAll, qids: Object.keys(QUIZ).map(Number) };
+    const args = { n, day, plan, qplan, allowed: [...allowed], lessons: lessonsAll, qids: Object.keys(QUIZ).map(Number), cfg: C9,
+                   allowedBy: C9.keepVerses ? allowedBy : null };
     writeFileSync(join(ROOT, sqlOut), sqlFile({ ...args, dry: false }));
     writeFileSync(join(ROOT, '.tts-compare', basename(sqlOut).replace(/\.sql$/, '.dry.sql')), sqlFile({ ...args, dry: true }));
     const { parts, final } = sqlParts({ ...args, dry: false }), PD = join(ROOT, '.tts-compare', `${n}_parts`);
@@ -577,6 +606,20 @@ async function main(){
 }
 
 const TITLE = 'شروطُ الاستشهاد بالآية — التصحيحُ كلُّه: الابتداءُ والوقفُ والقائل، وما لم يرد يُستبدل بلفظ القرآن والسنّة، والأسئلةُ تتبع الكتاب';
+/* قراراتُ 395 ومداخلُها ومخارجُها — وكلُّ دفعةٍ بعدها تمرّر ما يخصّها إلى `run` */
+const DEF = {
+  BOOKS, WHY, QUIZ, title: TITLE, tool: 'tools/arabic_library_quran_conditions_fix.mjs',
+  live: 'live-items-395.tsv', quiz: 'quiz-395.json',
+  overlays: ['quran-replace-dryrun.json', 'quran-reviewed-dryrun.json', 'quran-join-dryrun.json'],   // الكتبُ بعد 391–393
+  md: 'quran-conditions-fix-before-after.md', json: 'quran-conditions-fix-dryrun.json', showJudge: false,
+  mdHead: ['# شروطُ الاستشهاد — التصحيحُ كلُّه في دفعةٍ واحدة: قبل وبعد', '',
+    'قرارُ المالك: «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة».', ''],
+  sqlWhy: ({ plan, qplan, qids }) => `   لماذا: قرارُ المالك (ع٩ · ٦–٧ ديسمبر): «الالتزام التام بشروط أهل العلم في الاستشهاد بالآية كاف …» ثمّ
+   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة» — وإذنُه بالتشغيل: «شغل».
+   ما يُكتب: ${plan.length} كتاباً من «مكتبة بيان» العربيّة — الآيةُ من موضعٍ يُبتدأ به إلى موضعٍ يحسن الوقفُ عليه، وإطارُ القول
+   يسمّي قائلَها، وما أُسند إلى الأنبياء ممّا لم يرد («فَرِحَ … وَشَكَرَ») يُستبدل بلفظ القرآن أو بما صحّ في السنّة أو يُحذف ·
+   و${qplan.length} حقلاً في ${qids.length} سؤالاً تتبع الكتاب (قرار 278): ما يقتبسه الشرحُ في الكتاب بحرفه، وكلُّ آيةٍ بنصّ المجمع.`,
+};
 /* الملفُّ أجزاء: كلُّ جزءٍ كتبٌ مع أسئلتها في معاملةٍ واحدة (حرّاسُه على كتبه) — فلا يُرى كتابٌ معدَّلٌ وأسئلتُه قديمة ·
    ثمّ حارسٌ عامّ على الكتب كلّها وسطرُ sql_log. والأجزاءُ تُرسل واحداً واحداً لحجمها؛ والملفُّ كلُّه يُشغَّل مرّةً واحدةً إن شئت */
 const GUARD = `  select string_agg(x, ' · ') into v_bad from (
@@ -603,7 +646,7 @@ const GUARD = `  select string_agg(x, ' · ') into v_bad from (
   ) g;
   if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;`;
 const arr = (xs, q = '') => `array[${xs.map(x => q + x + q).join(',')}]${xs.length ? '' : '::text[]'}`;
-function partSql({ k, N, lessons, plan, qplan, allowed, qids, dry }){
+function partSql({ k, N, n, lessons, plan, qplan, allowed, qids, dry }){
   const books = '[\n' + plan.map(p => '  ' + Q.asciiJson({ item: p.item, lesson: p.lesson, md5_old: p.md5_old, md5_new: p.md5_new,
     edits: p.edits.map(e => ({ at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64') })) })).join(',\n') + '\n]';
   const quiz = '[\n' + qplan.map(({ now, ...r }) => '  ' + Q.asciiJson(r)).join(',\n') + '\n]';
@@ -664,11 +707,11 @@ begin
   end loop;
 
 ${GUARD}
-  ${dry ? 'raise exception' : 'raise notice'} '395 · الجزء ${k}: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)${dry ? ' — تجربةٌ جافّة، لم يُكتب شيء' : ''}', nb, sb, nq, sq;
+  ${dry ? 'raise exception' : 'raise notice'} '${n} · الجزء ${k}: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)${dry ? ' — تجربةٌ جافّة، لم يُكتب شيء' : ''}', nb, sb, nq, sq;
 end $do$;
 `;
 }
-function finalSql({ n, lessons, allowed, dry }){
+function finalSql({ n, lessons, allowed, dry, cfg = DEF }){
   return `-- ── الحارسُ العامّ: الكتبُ كلُّها بعد الأجزاء ──
 do $do$
 declare v_bad text;
@@ -676,16 +719,16 @@ declare v_bad text;
   v_ok constant text[] := ${arr(allowed, "'")};
 begin
 ${GUARD}
-  ${dry ? 'raise exception' : 'raise notice'} '395 · الحارسُ العامّ مرّ على % كتاباً', cardinality(v_ids);
+  ${dry ? 'raise exception' : 'raise notice'} '${n} · الحارسُ العامّ مرّ على % كتاباً', cardinality(v_ids);
 end $do$;
 ${dry ? '' : `
 insert into public.sql_log (n, title, applied_at)
-values ('${n}', '${TITLE.replace(/'/g, "''")}', now())
+values ('${n}', '${cfg.title.replace(/'/g, "''")}', now())
 on conflict (n) do update set applied_at = now();
 `}`;
 }
 /* الأجزاء: كتبٌ متتاليةٌ مع أسئلتها، نحو ١٢ ألف حرفٍ للجزء */
-export function sqlParts({ n, plan, qplan, allowed, lessons, dry, size = 12000 }){
+export function sqlParts({ n, plan, qplan, allowed, lessons, dry, size = 12000, cfg = DEF, allowedBy = null }){
   const ls = [...new Set([...plan.map(p => p.lesson), ...qplan.map(r => r.lesson)])].sort((x, y) => x - y);
   const cost = l => JSON.stringify(plan.filter(p => p.lesson === l).map(p => p.edits.map(e => e.text))).length * 2.7
                   + qplan.filter(r => r.lesson === l).reduce((s, r) => s + r.b.length + 140, 0);
@@ -694,23 +737,20 @@ export function sqlParts({ n, plan, qplan, allowed, lessons, dry, size = 12000 }
   if(g.length) groups.push(g);
   const parts = groups.map((gl, i) => {
     const qp = qplan.filter(r => gl.includes(r.lesson));
-    const ok = [...new Set(qp.flatMap(r => [...r.now.matchAll(/﴿([^﴾]*)﴾/g)].map(m => md5(m[1]))))];
-    return partSql({ k: i + 1, N: groups.length, lessons: gl, plan: plan.filter(p => gl.includes(p.lesson)), qplan: qp,
+    const ok = [...new Set([...qp.flatMap(r => [...r.now.matchAll(/﴿([^﴾]*)﴾/g)].map(m => md5(m[1]))),
+                            ...(allowedBy ? gl.flatMap(l => [...(allowedBy.get(l) ?? [])]) : [])])];
+    return partSql({ k: i + 1, N: groups.length, n, lessons: gl, plan: plan.filter(p => gl.includes(p.lesson)), qplan: qp,
                      allowed: ok, qids: [...new Set(qp.map(r => r.q))], dry });
   });
-  return { parts, final: finalSql({ n, lessons, allowed, dry }) };
+  return { parts, final: finalSql({ n, lessons, allowed, dry, cfg }) };
 }
 export function sqlFile(args){
-  const { n, day, plan, qplan, qids, dry } = args, { parts, final } = sqlParts(args);
+  const { n, day, plan, qplan, qids, dry, cfg = DEF } = args, { parts, final } = sqlParts(args);
   return `/* ══════════════════════════════════════════════════════════
-   ${n} · ${TITLE}
+   ${n} · ${cfg.title}
 ${dry ? '\n   ⚠️ تجربةٌ جافّة: كلُّ جزءٍ يرفع استثناءً في آخره فلا يُكتب شيء — ليست ملفَّ الكتابة.\n' : ''}
-   لماذا: قرارُ المالك (ع٩ · ٦–٧ ديسمبر): «الالتزام التام بشروط أهل العلم في الاستشهاد بالآية كاف …» ثمّ
-   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة» — وإذنُه بالتشغيل: «شغل».
-   ما يُكتب: ${plan.length} كتاباً من «مكتبة بيان» العربيّة — الآيةُ من موضعٍ يُبتدأ به إلى موضعٍ يحسن الوقفُ عليه، وإطارُ القول
-   يسمّي قائلَها، وما أُسند إلى الأنبياء ممّا لم يرد («فَرِحَ … وَشَكَرَ») يُستبدل بلفظ القرآن أو بما صحّ في السنّة أو يُحذف ·
-   و${qplan.length} حقلاً في ${qids.length} سؤالاً تتبع الكتاب (قرار 278): ما يقتبسه الشرحُ في الكتاب بحرفه، وكلُّ آيةٍ بنصّ المجمع.
-   ولّدته: tools/arabic_library_quran_conditions_fix.mjs --sql (القراراتُ فيه صراحةً · قبل وبعد عُرض على المالك · ${day})
+${cfg.sqlWhy({ plan, qplan, qids })}
+   ولّدته: ${cfg.tool} --sql (القراراتُ فيه صراحةً · قبل وبعد عُرض على المالك · ${day})
 
    ${parts.length} أجزاءٍ ثمّ حارسٌ عامّ: كلُّ جزءٍ كتبٌ مع أسئلتها في معاملةٍ واحدة — فلا يُرى كتابٌ معدَّلٌ وأسئلتُه قديمة.
    تُرسل الأجزاءُ واحداً واحداً لحجمها، ويُشغَّل الملفُّ كلُّه مرّةً واحدةً إن شئت (فيكون معاملةً واحدة).
@@ -725,4 +765,4 @@ ${parts.join('\n')}
 ${final}`;
 }
 
-if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await run();
