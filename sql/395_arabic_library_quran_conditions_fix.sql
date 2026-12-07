@@ -2,27 +2,29 @@
    395 · شروطُ الاستشهاد بالآية — التصحيحُ كلُّه: الابتداءُ والوقفُ والقائل، وما لم يرد يُستبدل بلفظ القرآن والسنّة، والأسئلةُ تتبع الكتاب
 
    لماذا: قرارُ المالك (ع٩ · ٦–٧ ديسمبر): «الالتزام التام بشروط أهل العلم في الاستشهاد بالآية كاف …» ثمّ
-   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة».
+   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة» — وإذنُه بالتشغيل: «شغل».
    ما يُكتب: 54 كتاباً من «مكتبة بيان» العربيّة — الآيةُ من موضعٍ يُبتدأ به إلى موضعٍ يحسن الوقفُ عليه، وإطارُ القول
    يسمّي قائلَها، وما أُسند إلى الأنبياء ممّا لم يرد («فَرِحَ … وَشَكَرَ») يُستبدل بلفظ القرآن أو بما صحّ في السنّة أو يُحذف ·
    و194 حقلاً في 85 سؤالاً تتبع الكتاب (قرار 278): ما يقتبسه الشرحُ في الكتاب بحرفه، وكلُّ آيةٍ بنصّ المجمع.
    ولّدته: tools/arabic_library_quran_conditions_fix.mjs --sql (القراراتُ فيه صراحةً · قبل وبعد عُرض على المالك · 2026-12-07)
 
+   7 أجزاءٍ ثمّ حارسٌ عامّ: كلُّ جزءٍ كتبٌ مع أسئلتها في معاملةٍ واحدة — فلا يُرى كتابٌ معدَّلٌ وأسئلتُه قديمة.
+   تُرسل الأجزاءُ واحداً واحداً لحجمها، ويُشغَّل الملفُّ كلُّه مرّةً واحدةً إن شئت (فيكون معاملةً واحدة).
    🔒 حرّاس: كلُّ نصٍّ وحقلٍ بصمتُه بصمتُه يومَ التجربة، وبصمةُ الناتج ما قِيس · لا سؤالَ ضغطٍ أو حكمٍ في هذه الكتب ·
-      لا إجابةَ على سؤالٍ يُعدَّل · وفي آخر المعاملة: كلُّ ما يقتبسه شرحٌ بين «» في الكتاب، وكلُّ آيةٍ في سؤالٍ نصُّ المجمع
-      (بصمتُها من المسموح)، ولا نسخةَ قديمةً في مقطع — وإلّا لا يُكتب شيء.
+      لا إجابةَ على سؤالٍ يُعدَّل · وفي آخر كلّ جزءٍ وفي الحارس العامّ: كلُّ ما يقتبسه شرحٌ بين «» في الكتاب، وكلُّ آيةٍ في
+      سؤالٍ نصُّ المجمع (بصمتُها من المسموح)، ولا نسخةَ قديمةً في مقطع — وإلّا لا يُكتب شيءٌ من ذلك الجزء.
    ♻️ يُعاد تشغيلُه: ما بصمتُه بصمةُ الناتج يُتجاوز.
    🔤 النصوصُ بـbase64: توحيدُ يونيكود في قناةٍ يمرّ بها الملفّ يقلب ترتيبَ الحركات في نصّ المجمع.
    ══════════════════════════════════════════════════════════ */
 
+-- ── الجزء 1 من 7: الكتب 2731 · 2733 · 2734 · 2735 · 2736 · 2737 · 2738 ──
 do $do$
 declare
   r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
-  v_ids constant bigint[] := array[2731,2733,2734,2735,2736,2737,2738,2740,2741,2742,2743,2744,2745,2746,2747,2750,2751,2752,2753,2755,2756,2757,2759,2760,2761,2762,2763,2764,2767,2769,2770,2771,2772,2773,2775,2800,2802,2803,2804,2805,2806,2807,2808,2809,2810,2811,2812,2813,2814,2815,2816,2818,2819,2821,2822,2823,2824,2825,2826,2942,2943,2944,2946,3119,3121,3129,3130,3131,3135];
-  v_qids constant bigint[] := array[28622,28632,28633,28634,28635,28636,28637,28642,28645,28647,28652,28657,28667,28668,28669,28670,28671,28673,28677,28682,28687,28693,28698,28699,28700,28701,28703,28751,28781,28789,28799,28819,28820,28828,28829,28849,28850,28851,28868,28921,28922,28923,28930,28942,28950,28951,28952,28953,28981,29268,29278,29287,29288,29289,29290,29298,29308,29317,29331,29337,29591,29593,29594,29601,29604,29607,29608,29612,29618,29625,29627,29628,29631,29632,29633,29649,29651,29652,29653,29656,29658,29659,29662,29667,30422];
-  v_ok constant text[] := array['b16d54d849161a517a7b70d1fa06fabd','2731c9403f39e1e410da55add4c7acf0','11dd532df1db3769aa80f28c0a52ede9','b8954388a9350aadc859079cfdb089d4','22f3d8deb3f00d1c676c2f47b4f066ca','a7366a09f426287be8ca3960254d9453','8fc14e2fe73ffc43a118d86722fa9792','b2736f886ec6447d493edc6e066c4497','7486e504321d14f16dd3d33d7254cd88','b3b3c7e5d96bdfb5a970879a97eefc2a','97f0f81d353d7695863d783dc15606ed','456ac5ed6a6380ebb01bf884350e4761','6264258a223fe5070a4868b2a80e695d','64cb8f48e92e673c12ba424ba090852b','21c69d8ec0179d4e02f6edbe65677a49','8773a0968d0543f3f6a883b09a1523d0','645b982ccfeed43c99f146d824d5b8e7','41721ba79ade1474bd644f46a0666336','1a0b0ec7f4f498350bb86630d41573a7','01d0b5a39749eab2bee6fb11f17d087b','37badc0120ef89697377451c8fa523f6','2566ac07e25cb99ff395cdc0a15fd2ac','c77c475fd99d6d0b93108cd4c1a8cb52','864993ce4f564cddcdbbc13044914f75','4cd31ea1c106982d87abd725df4b3844','39e35a2ee62df9159d6824b3c1a79530','8c75b190f5ff4e14312e70a900593298','a3487f4cbd997e33ae961acd423ffe3c','573eaabc5ae8acc48f6c013309f3f936','1d852ef02e5c82a15ba87b7217941e16','7bc5f0ee006b0a56b1df8283e5e71232','6ae9602a93ef9ef705934a9b261c0128','93dd0134ac306a1fee2a24172eed7b23','3702d58191445ee5897c7abaf2777892','b039d43a5bc26262fe9be767a0610eea','734068730c469a03d73709d790b05793','2280e3df984efb0236790eec367680ae','a467beb08b92f6f382b1ca2b0e1b2882','3bcdff0943365e0884e8140bec47d426','f0b2a8854d7b1ff8f22628ac5dcfaf6c','799e05fe65dbc4ff15bdfe1c1c659f95','d83fbf2aadc75fde91db947fb044c706','f866533f5d5bb41c93ecad7db789e8ab','4e97b10780135177b5dc9f8d693d8174','f47faefb6b8a9eaa10ce53ec66dd1ae1','778f92efd43927bf32c4ff47b4ada9d1','9be167cd0540c3715c07c4e48ea8ec90','184a92ba4d0c8e670dd577fd3480509e','4439a31360ade3ac937db08d928a9727','8899e8bee776c7e217567f575cae161a','765d6882cb40c2ac7a76d60abebff601','229b7e2b5639eef34e18ab6fdea5b68f','0626423185ccfdd19034b3bb0c0b31fb'];
+  v_ids constant bigint[] := array[2731,2733,2734,2735,2736,2737,2738];
+  v_qids constant bigint[] := array[28622,28632,28633,28634,28635,28636,28637,28642,28645,28647,28652,28657]::bigint[];
+  v_ok constant text[] := array['b16d54d849161a517a7b70d1fa06fabd','2731c9403f39e1e410da55add4c7acf0','11dd532df1db3769aa80f28c0a52ede9','b8954388a9350aadc859079cfdb089d4','22f3d8deb3f00d1c676c2f47b4f066ca','a7366a09f426287be8ca3960254d9453','8fc14e2fe73ffc43a118d86722fa9792','b2736f886ec6447d493edc6e066c4497','7486e504321d14f16dd3d33d7254cd88','b3b3c7e5d96bdfb5a970879a97eefc2a','97f0f81d353d7695863d783dc15606ed'];
 begin
-  -- ⓪
   if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
               where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
     raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
@@ -31,62 +33,10 @@ begin
   if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
     raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
 
-  -- ① الكتب
   for r in select * from jsonb_to_recordset($kf$[
   {"item":5337,"lesson":2735,"md5_old":"282b7500dc2906ec17a2463f47913c2c","md5_new":"496b9bad41eb962d905502adcfc01ef3","edits":[{"at":145,"len":0,"b":"2KXZkNiw26Eg2K/Zjtiu2Y7ZhNmP2YjYp9mSINi52Y7ZhNmO2YrbodmH2ZAg"},{"at":325,"len":43,"b":"2YLZjtin2ZLZhNmOINil2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y86IO+0v9mI2Y7ZhdmO2YYg2YrZjtmC26HZhtmO2LfZjyDZhdmQ2YYg2LHZkdmO2K3bodmF2Y7YqdmQINix2Y7YqNmR2ZDZh9mQ26bZkyDYpdmQ2YTZkdmO2Kcg2bHZhNi22ZHZjtin2ZPZhNmR2Y/ZiNmG2Y7vtL4gW9in2YTYrdis2LE6IDU2XQ=="}]},
   {"item":5338,"lesson":2736,"md5_old":"42730480b16a89ff3e7f44d0c42b7693","md5_new":"304c84811d814f6dd9a7b0508b2a003a","edits":[{"at":197,"len":0,"b":"INmF2Y7YrNuh2LHZnNmJ2bDZh9mO2Kcg2YjZjtmF2Y/Ysduh2LPZjtmJ2bDZh9mO2KfZk9ua"}]},
-  {"item":5339,"lesson":2737,"md5_old":"b084f8ee421d62d0638579f5768d0e07","md5_new":"1cf8bccc4b3387b3a6f7c9bb26c562e9","edits":[{"at":101,"len":36,"b":"2KrZkCDYp9mS2YTZktmG2Y7ZkdmF2ZLZhNmO2KnZjzog77S/2YrZjtmw2ZPYo9mO2YrZkdmP2YfZjtinINmx2YTZhtmR2Y7Zhduh2YTZjyDZsdiv26HYrtmP2YTZj9mI2KfZkiDZhdmO2LPZjtmw2YPZkNmG2Y7Zg9mP2YXboSDZhNmO2Kcg2YrZjtit26HYt9mQ2YXZjtmG2ZHZjtmD2Y/ZhduhINiz2Y/ZhNmO2YrbodmF2Y7ZsNmG2Y8g2YjZjtis2Y/ZhtmP2YjYr9mP2YfZj9ulINmI2Y7Zh9mP2YXboSDZhNmO2Kcg2YrZjti026HYudmP2LHZj9mI2YbZjg=="},{"at":320,"len":39,"b":""}]},
-  {"item":5342,"lesson":2740,"md5_old":"9881eaf98b3f03903dff560ba586d6bf","md5_new":"8a9d88a7d59ca492743c05d1e535ae87","edits":[{"at":176,"len":152,"b":"2KfZktmE2YTZjtmR2YDZh9mPINiq2Y7YudmO2KfZktmE2Y7ZidmSOiDvtL/ZitmO2bDYstmO2YPZjtix2ZDZitmR2Y7Yp9mTINil2ZDZhtmR2Y7YpyDZhtmP2KjZjti02ZHZkNix2Y/Zg9mOINio2ZDYutmP2YTZjtmw2YXZjSDZsdiz26HZhdmP2YfZj9ulINmK2Y7Yrduh2YrZjtmJ2bAg2YTZjtmF26Eg2YbZjtis26HYudmO2YQg2YTZkdmO2YfZj9ulINmF2ZDZhiDZgtmO2KjbodmE2Y8g2LPZjtmF2ZDZitmR2ZfYp++0viBb2YXZjtix2ZLZitmO2YXZjjogN10uCgrZgtmO2KfZktmE2Y46IO+0v9mD2Y7YsNmO2bDZhNmQ2YPZjiDZsdmE2YTZkdmO2YfZjyDZitmO2YHbodi52Y7ZhNmPINmF2Y7YpyDZitmO2LTZjtin2ZPYodmP77S+IFvYotmE2ZAg2LnZkNmF2ZLYsdmO2KfZktmG2Y46IDQwXS4KCtij2Y7ZhdmO2LHZjtmH2Y8g2KfZktmE2YTZjtmR2YDZh9mPINij2Y7ZhtmSINmK2Y7YsNmS2YPZj9ix2Y7Zh9mPINmD2Y7Yq9mQ2YrZktix2YvYp9mSINmI2Y7ZitmP2LPZjtio2ZDZkdit2Y7Zh9mP"}]},
-  {"item":5343,"lesson":2741,"md5_old":"7b561a8290ec6915d1dc0d2107e84885","md5_new":"e2823ace1b9a2a87d60f7694e9dd681d","edits":[{"at":340,"len":0,"b":"INil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsNmE2ZDZhdmQ2YrZhtmO"}]},
-  {"item":5344,"lesson":2742,"md5_old":"9a61b47310ad9c09b27bdd931178bde2","md5_new":"0c90161dfa86d97d72f23335b6974554","edits":[{"at":57,"len":32,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDZhNmQ2YbZj9mI2ZLYrdmNOiDvtL/ZiNmO2bHYtduh2YbZjti52ZAg2bHZhNuh2YHZj9mE26HZg9mOINio2ZDYo9mO2LnbodmK2Y/ZhtmQ2YbZjtinINmI2Y7ZiNmO2K3bodmK"}]},
-  {"item":5345,"lesson":2743,"md5_old":"06042bc89227b1c78777bdbfd52dd47d","md5_new":"2fa06a86ba340d8cfdff5997954004a7","edits":[{"at":90,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul2ZPblg=="}]},
-  {"item":5347,"lesson":2745,"md5_old":"1b79fd7001a7f0a97e7c180ddd40d709","md5_new":"46e990ccaf5399dff6c6821e8bcee9a2","edits":[{"at":223,"len":29,"b":"INmG2Y/ZiNmS2K3ZjDog77S/2bHYsduh2YPZjtio2Y/ZiNin2ZIg2YHZkNmK2YfZjtinINio2ZDYs9uh2YXZkCDZsdmE2YTZkdmO2YfZkCDZhdmO2Kzbodix2ZzZidmw2YfZjtinINmI2Y7ZhdmP2LHbodiz2Y7Zidmw2YfZjtin2ZPbmg=="}]},
-  {"item":5348,"lesson":2746,"md5_old":"17fec5f18beb7a5669bed0e12fb6c0e6","md5_new":"8247b8a122eae8a25c45f1ec44a26b0e","edits":[{"at":221,"len":0,"b":"INi52Y7ZhtmSINmK2Y/ZiNmS2YbZj9iz2Y4="},{"at":354,"len":90,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjoKCu+0v9mB2Y7Zsdiz26HYqtmO2KzZjtio26HZhtmO2Kcg2YTZjtmH2Y/bpSDZiNmO2YbZjtis2ZHZjtmK26HZhtmO2bDZh9mPINmF2ZDZhtmOINmx2YTbodi62Y7ZhdmR2ZDbmiDZiNmO2YPZjtiw2Y7ZsNmE2ZDZg9mOINmG2Y/ZgNuo2KzZkNmKINmx2YTbodmF2Y/YpNuh2YXZkNmG2ZDZitmG2Y7vtL4gW9in2ZLZhNmS2KPZjtmG2ZLYqNmQ2YrZjtin2ZLYodmQOiA4OF0="}]},
-  {"item":5389,"lesson":2750,"md5_old":"058d8b9e2933de90648ccba646aa0838","md5_new":"9c22a2b9965e84a9dabcf9c15ee1f302","edits":[{"at":276,"len":0,"b":"2YjZjtij2Y7ZhdmR2Y7YpyDYudmO2KfYr9meINmB2Y7Yo9mP2YfbodmE2ZDZg9mP2YjYp9mSIA=="}]},
-  {"item":5390,"lesson":2751,"md5_old":"c2366cc8b1fe8876f387a508b6abe36d","md5_new":"b5c0a96e37b0a49ac55aab32fc4676f8","edits":[{"at":377,"len":0,"b":"INil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsNmE2ZDZhdmQ2YrZhtmO"}]},
-  {"item":5391,"lesson":2752,"md5_old":"a77081c5e785e51f74a0ca0df2ef201a","md5_new":"d33a8699215f016204cb002ec3f49942","edits":[{"at":122,"len":38,"b":"77S/2KjZjtmE2Y7ZidmwINmI2Y7ZhNmO2bDZg9mQ2YYg2YTZkdmQ2YrZjti326HZhdmO2KbZkNmG2ZHZjiDZgtmO2YTbodio2ZDZituW77S+IFvYp9mS2YTZktio2Y7ZgtmO2LHZjtip2ZA6IDI2MF0="}]},
-  {"item":5392,"lesson":2753,"md5_old":"286e783b1eacc3ee5dd77a92ff276f40","md5_new":"cdc651be71e76c1f33e6f290fab7d0fe","edits":[{"at":365,"len":0,"b":"INil2ZDZhtmR2Y7Zg9mOINij2Y7Zhtiq2Y4g2bHZhNiz2ZHZjtmF2ZDZiti52Y8g2bHZhNuh2LnZjtmE2ZDZitmF2Y8="}]},
-  {"item":5394,"lesson":2755,"md5_old":"3bf5498fa8ae6a198bfa969b564819cc","md5_new":"79cb6c1056020b02fe06942796e105aa","edits":[{"at":224,"len":0,"b":"2YPZj9mE2ZHZjtmF2Y7YpyDYr9mO2K7ZjtmE2Y4g2LnZjtmE2Y7Zituh2YfZjtinINiy2Y7Zg9mO2LHZkNmK2ZHZjtinINmx2YTbodmF2ZDYrduh2LHZjtin2KjZjiA="}]},
-  {"item":5395,"lesson":2756,"md5_old":"9073fca09491fec176929276a9a9b108","md5_new":"1b6517ceac5368482247ba0ad53965b2","edits":[{"at":322,"len":0,"b":"INix2Y7YqNmR2Y7ZhtmO2Kcg2KrZjtmC2Y7YqNmR2Y7ZhNuhINmF2ZDZhtmR2Y7Yp9mT25Yg2KXZkNmG2ZHZjtmD2Y4g2KPZjtmG2KrZjiDZsdmE2LPZkdmO2YXZkNmK2LnZjyDZsdmE26HYudmO2YTZkNmK2YXZjw=="},{"at":427,"len":56,"b":""},{"at":603,"len":86,"b":""}]},
-  {"item":5396,"lesson":2757,"md5_old":"feb5fe35397d7d327652d18ae264c945","md5_new":"de15b64dc48062a0852ea208be9afda1","edits":[{"at":106,"len":93,"b":"2KfZktmE2YTZjtmR2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2KXZkNiw26Eg2YLZjtin2YTZjiDZhNmO2YfZj9mF26Eg2KPZjtiu2Y/ZiNmH2Y/ZhduhINmH2Y/ZiNiv2Ywg2KPZjtmE2Y7YpyDYqtmO2KrZkdmO2YLZj9mI2YbZju+0viBb2KfZhNi02LnYsdin2KE6IDEyNF0uCgrZiNmO2YLZjtin2ZLZhNmOINmE2Y7Zh9mP2YXZkiDZh9mP2YjZktiv2Yw="}]},
-  {"item":5398,"lesson":2759,"md5_old":"293a65a6d15b6129d0770c45958b0128","md5_new":"6051040151a01fe2fd811c9ea676fb26","edits":[{"at":215,"len":73,"b":""},{"at":355,"len":117,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2YHZjtmG2Y7Yp9iv2Y7Yqtuh2YfZjyDZsdmE26HZhdmO2YTZjtmw2ZPYptmQ2YPZjtip2Y8g2YjZjtmH2Y/ZiNmOINmC2Y7Yp9mT2KbZkNmF2Z4g2YrZj9i12Y7ZhNmR2ZDZiiDZgdmQ2Yog2bHZhNuh2YXZkNit26HYsdmO2KfYqNmQINij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsO+0viBb2KLZhNmQINi52ZDZhdmS2LHZjtin2ZLZhtmOOiAzOV0uCgrYo9mO2YXZjtix2Y7Zh9mPINin2ZLZhNmE2Y7ZkdmA2YfZjyDYo9mO2YbZkiDZitmO2LDZktmD2Y/YsdmO2YfZjyDZg9mO2KvZkNmK2ZLYsdin2YvYjCDZiNmO2YrZj9iz2Y7YqNmQ2ZHYrdmO2YfZjyDYqNmQ2KfZktmE2ZLYudmO2LTZkNmK2ZDZkSDZiNmO2KfZktmE2ZLYpdmQ2KjZktmD2Y7Yp9mS2LE="}]},
-  {"item":5399,"lesson":2760,"md5_old":"1ef6542dc2e52be2896a4734cbcb74ce","md5_new":"ea35e0bd08c687724fe1374048118f42","edits":[{"at":263,"len":48,"b":"2LbZjtin2ZLYrdmQ2YPYp9mLINmF2ZDZhtmSINmC2Y7ZiNmS2YTZkCDYp9mS2YTZktmG2Y7ZkdmF2ZLZhNmO2KnZkCDYp9mS2YTZktit2Y7Zg9mQ2YrZktmF2Y7YqdmQ"},{"at":426,"len":0,"b":"INmx2YTZkdmO2KrZkNmK2ZMg2KPZjtmG26HYudmO2YXbodiq2Y4g2LnZjtmE2Y7ZitmR2Y4g2YjZjti52Y7ZhNmO2YnZsCDZiNmO2bDZhNmQ2K/ZjtmK2ZHZjiDZiNmO2KPZjtmG26Eg2KPZjti526HZhdmO2YTZjiDYtdmO2bDZhNmQ2K3Zl9inINiq2Y7Ysduh2LbZjtmJ2bDZh9mPINmI2Y7Yo9mO2K/bodiu2ZDZhNuh2YbZkNmKINio2ZDYsdmO2K3bodmF2Y7YqtmQ2YPZjiDZgdmQ2Yog2LnZkNio2Y7Yp9iv2ZDZg9mOINmx2YTYtdmR2Y7ZsNmE2ZDYrdmQ2YrZhtmO"}]},
-  {"item":5400,"lesson":2761,"md5_old":"0f651d7885f2d2e2c75168c3e44c914e","md5_new":"0e53b877da71cd49eded1b1171a871c8","edits":[{"at":202,"len":0,"b":"INi12Y7Yp9mS2YTZkNit2Yw="}]},
-  {"item":5401,"lesson":2762,"md5_old":"04ac85aff99d7bab8aba8a6f538d3ed8","md5_new":"5ba145b203576e06f1c200ff9c7febd8","edits":[{"at":543,"len":59,"b":"2KPZjtmF2Y7YsdmO2YfZjyDYp9mS2YTZhNmO2ZHZgNmH2Y8g2KPZjtmG2ZIg2YrZjtiw2ZLZg9mP2LHZjtmH2Y8g2YPZjtir2ZDZitmS2LHYp9mL2Iwg2YjZjtmK2Y/Ys9mO2KjZkNmR2K3ZjtmH2Y8g2KjZkNin2ZLZhNmS2LnZjti02ZDZitmQ2ZEg2YjZjtin2ZLZhNmS2KXZkNio2ZLZg9mO2KfZktix2ZA="}]},
-  {"item":5402,"lesson":2763,"md5_old":"02ebaf1edf75797a9687d3b968b87d59","md5_new":"f6ce3588844c37881a44ca6e5296d973","edits":[{"at":191,"len":0,"b":"INmI2Y7ZiNmO2K3bodmK2ZDZhtmO2Kc="}]},
-  {"item":5403,"lesson":2764,"md5_old":"3d42970975f4386f8dc853922da0ef5f","md5_new":"b37e29b44ba2e86e78185164b042e67f","edits":[{"at":338,"len":39,"b":"2KrZjti52Y7Yp9mS2YTZjtmJ2ZI6IO+0v9mC2Y/ZhNuh2YbZjtinINmK2Y7ZsNmG2Y7Yp9ix2Y8g2YPZj9mI2YbZkNmKINio2Y7Ysduh2K/Zl9inINmI2Y7Ys9mO2YTZjtmw2YXZi9inINi52Y7ZhNmO2YnZsNmTINil2ZDYqNuh2LHZjtmw2YfZkNmK2YXZjg=="}]},
-  {"item":5468,"lesson":2767,"md5_old":"5485d7c27a117e892336b99c5e6280f1","md5_new":"31fa06577dc5ee8559d891f66b3b3362","edits":[{"at":145,"len":0,"b":"INmI2Y7ZhNmO2Kcg2KrZjtmD2Y/ZhiDZhdmR2Y7YudmOINmx2YTbodmD2Y7ZsNmB2ZDYsdmQ2YrZhtmO"}]},
-  {"item":5470,"lesson":2769,"md5_old":"31e064c727c9ac4d2a37134dbff2c4f6","md5_new":"15a3c411c711c8a75d01e682547fa137","edits":[{"at":557,"len":70,"b":""}]},
-  {"item":5472,"lesson":2771,"md5_old":"44593604eef2d5f02f6453e8a55617df","md5_new":"f8dcddc96437ca012311536860772069","edits":[{"at":253,"len":0,"b":"INij2Y7ZiNuhINmG2Y7YqtmR2Y7YrtmQ2LDZjtmH2Y/bpSDZiNmO2YTZjtiv2ZfYp9ua"}]},
-  {"item":5473,"lesson":2772,"md5_old":"8631bd51a70fba936b36259453a1d41a","md5_new":"3e0048eb8a29e2dd126e75bcbd189306","edits":[{"at":118,"len":209,"b":"LgoK2YLZjtin2ZLZhNmOOiDvtL/ZitmO2bDZk9ij2Y7YqNmO2KrZkCDYpdmQ2YbZkdmQ2Yog2LHZjtij2Y7Zituh2KrZjyDYo9mO2K3Zjtiv2Y4g2LnZjti02Y7YsdmOINmD2Y7ZiNuh2YPZjtio2ZfYpyDZiNmO2bHZhNi02ZHZjtmF26HYs9mOINmI2Y7ZsdmE26HZgtmO2YXZjtix2Y4g2LHZjtij2Y7Zituh2KrZj9mH2Y/ZhduhINmE2ZDZiiDYs9mO2bDYrNmQ2K/ZkNmK2YbZju+0viBb2YrZj9mI2ZLYs9mP2YHZjjogNF0uCgrZgtmO2KfZktmE2Y4g2KPZjtio2Y/ZiNmS2YfZjzog77S/2YrZjtmw2KjZj9mG2Y7ZitmR2Y4g2YTZjtinINiq2Y7Zgtuh2LXZj9i126Eg2LHZj9ih26HZitmO2KfZg9mOINi52Y7ZhNmO2YnZsNmTINil2ZDYrtuh2YjZjtiq2ZDZg9mOINmB2Y7ZitmO2YPZkNmK2K/Zj9mI2KfZkiDZhNmO2YPZjiDZg9mO2Yrbodiv2YvYp9uW"}]},
-  {"item":5474,"lesson":2773,"md5_old":"16862ca5c082fae5b5cb8e27fd66e11c","md5_new":"346853a2c9b53e3d3a48794290040479","edits":[{"at":157,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul25Y="}]},
-  {"item":5476,"lesson":2775,"md5_old":"0fde786a48597c4d050c7ca8a4e8e7b5","md5_new":"ab1491ed3ec9c22f454d8de43c8bd7c3","edits":[{"at":630,"len":63,"b":"2YLZjtin2ZLZhNmOINil2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y86IO+0v9mI2Y7ZhdmO2YYg2YrZjtmC26HZhtmO2LfZjyDZhdmQ2YYg2LHZkdmO2K3bodmF2Y7YqdmQINix2Y7YqNmR2ZDZh9mQ26bZkyDYpdmQ2YTZkdmO2Kcg2bHZhNi22ZHZjtin2ZPZhNmR2Y/ZiNmG2Y7vtL4gW9in2ZLZhNmS2K3ZkNis2ZLYsdmQOiA1Nl0="}]},
-  {"item":5620,"lesson":2800,"md5_old":"b17f4bf28f0808ce4798d56ae93ec2ba","md5_new":"3b2c8494dc7a3c1884e80495075c1ce9","edits":[{"at":296,"len":0,"b":"INi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZA="}]},
-  {"item":5622,"lesson":2802,"md5_old":"3c30c4c3292dc1defaa3feeac17fcae3","md5_new":"bae152b5578c2252760d7b1b594b54ff","edits":[{"at":373,"len":0,"b":"INmB2Y7Zsdiu26HZhNmO2LnboSDZhtmO2LnbodmE2Y7Zituh2YPZjiDYpdmQ2YbZkdmO2YPZjiDYqNmQ2bHZhNuh2YjZjtin2K/ZkCDZsdmE26HZhdmP2YLZjtiv2ZHZjtiz2ZAg2LfZj9mI2ZfZiQ=="},{"at":457,"len":47,"b":""}]},
-  {"item":5625,"lesson":2805,"md5_old":"36b9a680684d5058825c874712344387","md5_new":"d5c86055ee785607a33f976f13b1972b","edits":[{"at":280,"len":321,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjoKCu+0v9mB2Y7ZhtmO2KfYr9mO2KrbodmH2Y8g2bHZhNuh2YXZjtmE2Y7ZsNmT2KbZkNmD2Y7YqdmPINmI2Y7Zh9mP2YjZjiDZgtmO2KfZk9im2ZDZhdmeINmK2Y/YtdmO2YTZkdmQ2Yog2YHZkNmKINmx2YTbodmF2ZDYrduh2LHZjtin2KjZkCDYo9mO2YbZkdmOINmx2YTZhNmR2Y7Zh9mOINmK2Y/YqNmO2LTZkdmQ2LHZj9mD2Y4g2KjZkNmK2Y7Yrduh2YrZjtmJ2bDvtL4gW9ii2YQg2LnZhdix2KfZhjogMzldLgoK2YLZjtin2ZLZhNmOINiy2Y7Zg9mO2LHZkNmK2Y7Zkdin2ZI6IO+0v9ix2Y7YqNmR2ZAg2KPZjtmG2ZHZjtmJ2bAg2YrZjtmD2Y/ZiNmG2Y8g2YTZkNmKINi62Y/ZhNmO2bDZhdmeINmI2Y7ZgtmO2K/boSDYqNmO2YTZjti62Y7ZhtmQ2YrZjiDZsdmE26HZg9mQ2KjZjtix2Y8g2YjZjtmx2YXbodix2Y7Yo9mO2KrZkNmKINi52Y7Yp9mC2ZDYsdme25bvtL4gW9ii2YQg2LnZhdix2KfZhjogNDBd"}]},
-  {"item":5626,"lesson":2806,"md5_old":"7d742d4888fc952f0d9660c25d466edb","md5_new":"d5b8619d9dc6f784536d0db3d7e29df3","edits":[{"at":335,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul2ZPblg=="}]},
-  {"item":5627,"lesson":2807,"md5_old":"fc28b71cf8927c049f566c972a02d2f6","md5_new":"7b70cc454918f418906df4b41c2c4a2a","edits":[{"at":131,"len":103,"b":""},{"at":303,"len":129,"b":"2YjZjtmB2ZDZitmSINi12Y7YrdmQ2YrZktit2ZAg2KfZktmE2ZLYqNmP2K7Zjtin2ZLYsdmQ2YrZkNmRINij2Y7ZhtmO2ZEg2YfZjtin2ZLYrNmO2LHZjiDZgtmO2KfZktmE2Y7YqtmSINmE2Y7Zh9mPOiDYotmE2YTZjtmR2YDZh9mPINin2ZLZhNmO2ZHYsNmQ2YrZkiDYo9mO2YXZjtix2Y7Zg9mOINio2ZDZh9mO2LDZjtin2ZLYnyDZgtmO2KfZktmE2Y46INmG2Y7YudmO2YXZki4KCtmC2Y7Yp9mS2YTZjtiq2ZI6INil2ZDYsNmO2YbZkiDZhNmO2KfZkiDZitmP2LbZjtmK2ZDZkdi52Y/ZhtmO2KfZki4KCtmB2Y7ZhNmO2YXZjtmR2KfZkiDYp9io2ZLYqtmO2LnZjtiv2Y4g2KXZkNio2ZLYsdmO2KfZktmH2ZDZitmS2YXZjyDYudmO2YbZktmH2Y/ZhdmSINiv2Y7YudmO2KfZkiDYsdmO2KjZjtmR2YfZjzog77S/2LHZkdmO2KjZkdmO2YbZjtin2ZMg2KXZkNmG2ZHZkNmK2ZMg2KPZjtiz26HZg9mO2YbYqtmPINmF2ZDZhiDYsNmP2LHZkdmQ2YrZkdmO2KrZkNmKINio2ZDZiNmO2KfYr9mNINi62Y7Zituh2LHZkCDYsNmQ2Yog2LLZjtix26HYudmNINi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZDvtL4gW9il2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y46IDM3XQ=="}]},
-  {"item":5631,"lesson":2811,"md5_old":"f068b0e8a12c9a728b1d921ba0eac7af","md5_new":"eefa87e6a2a2f0b4d3bbc91b0e05dc7f","edits":[{"at":393,"len":1,"b":"2Y4="},{"at":594,"len":0,"b":"INmI2Y7Zh9mP2YXboSDZhNmO2Kcg2YrZjti026HYudmP2LHZj9mI2YbZjg=="},{"at":720,"len":31,"b":""}]},
-  {"item":5632,"lesson":2812,"md5_old":"c14996bdd4bef163549997019f1c9a56","md5_new":"a6469678172c235f27b362c1013ddeff","edits":[{"at":600,"len":3,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2YHZjtmE2Y7ZhdmR2Y7YpyDYudmO2KrZjtmI26HYp9mSINi52Y7ZhiDZhdmR2Y7YpyDZhtmP2YfZj9mI2KfZkiDYudmO2YbbodmH2Y8g"}]},
-  {"item":5633,"lesson":2813,"md5_old":"5b1bae98ef09feca2d7ddac51ec33628","md5_new":"6e4205fab476d76b8b857d243061b396","edits":[{"at":415,"len":0,"b":"INmI2Y7ZhNmO2Kcg2KrZjtmD2Y/ZhiDZhdmR2Y7YudmOINmx2YTbodmD2Y7ZsNmB2ZDYsdmQ2YrZhtmO"},{"at":523,"len":95,"b":"77S/2LPZjtmA2ZTZjtin2YjZkNmK2ZMg2KXZkNmE2Y7ZidmwINis2Y7YqNmO2YTZliDZitmO2Lnbodi12ZDZhdmP2YbZkNmKINmF2ZDZhtmOINmx2YTbodmF2Y7Yp9mT2KHZkNua77S+IFvZh9mI2K86IDQzXS4KCtmC2Y7Yp9mS2YTZjiDZhtmP2YjZktit2Yw6IO+0v9mE2Y7YpyDYudmO2KfYtdmQ2YXZjiDZsdmE26HZitmO2YjbodmF2Y4g2YXZkNmG26Eg2KPZjtmF26HYsdmQINmx2YTZhNmR2Y7Zh9mQINil2ZDZhNmR2Y7YpyDZhdmO2YYg2LHZkdmO2K3ZkNmF2Y7bmu+0viBb2YfZiNivOiA0M10="}]},
-  {"item":5634,"lesson":2814,"md5_old":"f2b452d0f37691622d7839a394a5fb02","md5_new":"c68de46f32b905c3634f43970d3fd863","edits":[{"at":990,"len":216,"b":""}]},
-  {"item":5636,"lesson":2816,"md5_old":"55bcf8477647753b6afdcb8615625c0d","md5_new":"6bbb6f08f61fa1fd64fe1769d0f4718e","edits":[{"at":217,"len":1,"b":"2Y4="}]},
-  {"item":5638,"lesson":2818,"md5_old":"7c4f1673b78f0c9554c088cf25057244","md5_new":"2dfb9c32d04b1ab7c6b3348a32dae640","edits":[{"at":591,"len":94,"b":"2YLZjtin2ZLZhNmOINil2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y86IO+0v9mI2Y7ZhdmO2YYg2YrZjtmC26HZhtmO2LfZjyDZhdmQ2YYg2LHZkdmO2K3bodmF2Y7YqdmQINix2Y7YqNmR2ZDZh9mQ26bZkyDYpdmQ2YTZkdmO2Kcg2bHZhNi22ZHZjtin2ZPZhNmR2Y/ZiNmG2Y7vtL4gW9in2YTYrdis2LE6IDU2XQ=="},{"at":937,"len":70,"b":""}]},
-  {"item":5639,"lesson":2819,"md5_old":"3a099571ae4659d267a6c475fa34e3fa","md5_new":"802068652a423f62df1a3f50bdfbd8f2","edits":[{"at":397,"len":5,"b":""},{"at":559,"len":140,"b":""},{"at":823,"len":8,"b":"2Y/YudmO2YTZkNmR2YXZjw=="}]},
-  {"item":5641,"lesson":2821,"md5_old":"2742685837073ef1a414569c2ea19bf9","md5_new":"4d8371e8c1e2ee77d983b78ea4bee1b4","edits":[{"at":305,"len":0,"b":"INi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZA="}]},
-  {"item":5643,"lesson":2823,"md5_old":"44453a6bb11fa724cd1a17e3ed138f49","md5_new":"76cf8fc11bb381fb154e88d18093199f","edits":[{"at":717,"len":156,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2LDZjtmw2YTZkNmD2Y4g2LnZkNmK2LPZjtmJINmx2KjbodmG2Y8g2YXZjtix26HZitmO2YXZjtuW77S+IFvZhdmO2LHZktmK2Y7ZhdmOOiAzNF0="}]},
-  {"item":5644,"lesson":2824,"md5_old":"4febe26a1bff9aa6b0ae87effe88077a","md5_new":"9f2c43a6de134530d4b55f0cf561545e","edits":[{"at":652,"len":74,"b":""},{"at":941,"len":0,"b":"INmB2Y7ZitmO2YPZkNmK2K/Zj9mI2KfZkiDZhNmO2YPZjiDZg9mO2Yrbodiv2YvYp9uW"}]},
-  {"item":5646,"lesson":2826,"md5_old":"aa835651ccace7cc673dfe482ac26009","md5_new":"2408a44a811f13abd4d39708cadc9484","edits":[{"at":478,"len":0,"b":"INij2Y7ZhduhINmD2Y7Yp9mG2Y4g2YXZkNmG2Y4g2bHZhNuh2LrZjtin2ZPYptmQ2KjZkNmK2YbZjg=="},{"at":718,"len":0,"b":"2YLZjtin2ZLZhNmOINiz2Y/ZhNmO2YrZktmF2Y7Yp9mS2YbZjzog77S/2LPZjtmG2Y7Zhti42Y/YsdmPINij2Y7YtdmO2K/ZjtmC26HYqtmOINij2Y7ZhduhINmD2Y/Zhtiq2Y4g2YXZkNmG2Y4g2bHZhNuh2YPZjtmw2LDZkNio2ZDZitmG2Y7vtL4gW9in2YTZhtmO2ZHZhdmS2YTZkDogMjddLgoK"},{"at":876,"len":72,"b":""}]},
-  {"item":5910,"lesson":2942,"md5_old":"221f06c2f7230b4a234dea000981a317","md5_new":"2ac4b12f843c23560ff3311973741c4d","edits":[{"at":828,"len":8,"b":""}]},
-  {"item":5911,"lesson":2943,"md5_old":"c13b7c9370bb452884486a914d407a25","md5_new":"8f203751ede68a1e4472481ee2f7ce05","edits":[{"at":538,"len":41,"b":"2KPZjtmG2Y7ZkSDYo9mO2K3Zjtiv2Y7Zh9mP2YXZkiDZhtmO2LjZjtix2Y4g2KrZjtit2ZLYqtmOINmC2Y7Yr9mO2YXZjtmK2ZLZh9mQINmE2Y7Yo9mO2KjZkti12Y7YsdmO"},{"at":735,"len":0,"b":"ICjYsdmO2YjZjtin2YfZjyDYp9mE2ZLYqNmP2K7Zjtin2LHZkNmK2Y/ZkSku"},{"at":908,"len":3,"b":""}]},
-  {"item":5912,"lesson":2944,"md5_old":"bc2d679ea0366acb1023e1591c48fb7c","md5_new":"a3d0114efddd52924fea8b39ede3f0be","edits":[{"at":158,"len":39,"b":"2YLZjtin2YTZjiDYp9mE2YTZjtmR2YfZjyDYqtmO2LnZjtin2YTZjtmJINmE2ZDZhtmP2YjYrdmN"},{"at":544,"len":67,"b":"77S/2KXZkNmGINiq2Y7Ys9uh2K7Zjtix2Y/ZiNin2ZIg2YXZkNmG2ZHZjtinINmB2Y7YpdmQ2YbZkdmO2Kcg2YbZjtiz26HYrtmO2LHZjyDZhdmQ2YbZg9mP2YXboSDZg9mO2YXZjtinINiq2Y7Ys9uh2K7Zjtix2Y/ZiNmG2Y7vtL4gW9mH2YjYrzogMzhd"}]},
-  {"item":5914,"lesson":2946,"md5_old":"c7f39f5e963667479a03ad0d9089200d","md5_new":"55920fafb29442f3cb8e970187d2b13a","edits":[{"at":277,"len":146,"b":"2KrZjti52Y7Yp9mE2Y7ZiTog77S/2YLZjtin2YTZjiDZgtmO2KfZk9im2ZDZhNmeINmF2ZHZkNmG26HZh9mP2YXboSDZhNmO2Kcg2KrZjtmC26HYqtmP2YTZj9mI2KfZkiDZitmP2YjYs9mP2YHZjiDZiNmO2KPZjtmE26HZgtmP2YjZh9mPINmB2ZDZiiDYutmO2YrZjtmw2KjZjtiq2ZAg2bHZhNuh2KzZj9io2ZHZkCDZitmO2YTbodiq2Y7ZgtmQ2LfbodmH2Y8g2KjZjti526HYttmPINmx2YTYs9mR2Y7ZitmR2Y7Yp9ix2Y7YqdmQINil2ZDZhiDZg9mP2YbYqtmP2YXboSDZgdmO2bDYudmQ2YTZkNmK2YbZjg=="},{"at":616,"len":29,"b":"2Y/YrtmS2KjZkNix2Y8g2KXZkNiu2ZLZiNmO2KrZjtmH2Y8g2YrZjtmI2ZLZhdin2Ysg2KjZkNmF2Y7YpyDZgdmO2LnZjtmE2Y/ZiNin"}]},
-  {"item":6276,"lesson":3119,"md5_old":"37fcbc05c130847e134d7561ac9818e0","md5_new":"5e9b2ca25403765bdeca816196b99765","edits":[{"at":341,"len":49,"b":"77S/2LHZjtio2ZHZkCDZh9mO2KjboSDZhNmQ2Yog2YXZkNmGINmE2ZHZjtiv2Y/ZhtmD2Y4g2LDZj9ix2ZHZkNmK2ZHZjtip2Zcg2LfZjtmK2ZHZkNio2Y7YqdmL25bvtL4gW9ii2YQg2LnZhdix2KfZhjogMzhd"},{"at":667,"len":0,"b":"INij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsA=="}]},
-  {"item":6278,"lesson":3121,"md5_old":"1a40571ace8aba888cbffc0f82ad1c83","md5_new":"48d7d93f6da3996a3e8cfaf38ba160f3","edits":[{"at":412,"len":0,"b":"INil2ZDZhiDZg9mP2YbYqtmP2YUg2YXZkdmP2KTbodmF2ZDZhtmQ2YrZhtmO25o="},{"at":1007,"len":0,"b":"INmI2Y7YpdmQ2YTZjtmK26HZh9mQINij2Y/ZhtmQ2YrYqNmP"}]},
-  {"item":6286,"lesson":3129,"md5_old":"1767c664ff6db84e6e11a186a9a7ad73","md5_new":"5e95e7453a29f56dea914b9f382f3d19","edits":[{"at":1034,"len":138,"b":"2KrZjti52Y7YrNmO2ZHYqNmO2KrZkiDYstmO2YjZktis2Y7YqtmP2YfZjyDZhNmQ2KPZjtmG2Y7ZkdmH2Y7YpyDYudmO2KzZj9mI2LLZjCDZg9mO2KjZkNmK2LHZjtip2YwuCgrZgtmO2KfZhNmOINil2ZDYqNmS2LHZjtin2YfZkNmK2YXZjzog77S/2YjZjtmF2Y7ZhiDZitmO2YLbodmG2Y7Yt9mPINmF2ZDZhiDYsdmR2Y7Yrduh2YXZjtip2ZAg2LHZjtio2ZHZkNmH2ZDbptmTINil2ZDZhNmR2Y7YpyDZsdmE2LbZkdmO2KfZk9mE2ZHZj9mI2YbZju+0viBb2KfZhNmS2K3ZkNis2ZLYsdmQOiA1Nl0="}]},
-  {"item":6287,"lesson":3130,"md5_old":"a3b96afcdb8a3ff4286fb75245cd7b66","md5_new":"aac5ca31ac5fcf0453d7547fbc41525a","edits":[{"at":550,"len":174,"b":"2YHZjtmI2Y7ZgtmO2LnZjtiq2ZAg2KfZhNmS2YLZj9ix2ZLYudmO2KnZjyDYudmO2YTZjtmJINmK2Y/ZiNmG2Y/Ys9mO2Iwg2YHZjtij2Y/ZhNmS2YLZkNmK2Y4g2YHZkNmKINin2YTZktio2Y7YrdmS2LHZkC4KCtij2Y7YsdmS2LPZjtmE2Y4g2KfZhNmE2Y7ZkdmA2YfZjyDYrdmP2YjYqtin2Ysg2YPZjtio2ZDZitix2KfZiyDZgdmO2KfZhNmS2KrZjtmC2Y7ZhdmOINmK2Y/ZiNmG2Y/Ys9mO"}]},
-  {"item":6288,"lesson":3131,"md5_old":"fe9da29e7c1c76326c5e754049ed38e4","md5_new":"884566df52ce0933a310434740ff52a8","edits":[{"at":678,"len":0,"b":"INmB2Y7ZitmO2KPbodiu2Y/YsNmO2YPZj9mF26Eg2LnZjtiw2Y7Yp9io2Ywg2KPZjtmE2ZDZitmF2Z4="}]},
-  {"item":6292,"lesson":3135,"md5_old":"42f7845e48fedfd5b4cd03a9e16e49b3","md5_new":"7f35fb4f8fb173580777e4fd35ad49a2","edits":[{"at":555,"len":23,"b":"2KjZjti52ZLYr9mOINmF2Y7ZiNmS2KrZkNmH"},{"at":1298,"len":0,"b":"2YHZjtmE2Y7ZhdmR2Y7YpyDYqtmO2KjZjtmK2ZHZjtmG2Y4g2YTZjtmH2Y/bpSA="}]}
+  {"item":5339,"lesson":2737,"md5_old":"b084f8ee421d62d0638579f5768d0e07","md5_new":"1cf8bccc4b3387b3a6f7c9bb26c562e9","edits":[{"at":101,"len":36,"b":"2KrZkCDYp9mS2YTZktmG2Y7ZkdmF2ZLZhNmO2KnZjzog77S/2YrZjtmw2ZPYo9mO2YrZkdmP2YfZjtinINmx2YTZhtmR2Y7Zhduh2YTZjyDZsdiv26HYrtmP2YTZj9mI2KfZkiDZhdmO2LPZjtmw2YPZkNmG2Y7Zg9mP2YXboSDZhNmO2Kcg2YrZjtit26HYt9mQ2YXZjtmG2ZHZjtmD2Y/ZhduhINiz2Y/ZhNmO2YrbodmF2Y7ZsNmG2Y8g2YjZjtis2Y/ZhtmP2YjYr9mP2YfZj9ulINmI2Y7Zh9mP2YXboSDZhNmO2Kcg2YrZjti026HYudmP2LHZj9mI2YbZjg=="},{"at":320,"len":39,"b":""}]}
 ]$kf$::jsonb)
              as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
   loop
@@ -105,7 +55,6 @@ begin
     nb := nb + 1;
   end loop;
 
-  -- ② الأسئلة
   for r in select * from jsonb_to_recordset($kf$[
   {"q":28622,"lesson":2731,"f":"opt","oid":1596469,"md5_old":"9692dac110ae9d4c1bc8359b6eaf6873","md5_new":"b1be88f1aeb29ce0a6bb16aa973c93b0","at":1,"len":21,"b":"2YjZjtmx2LXbodmG2Y7YudmQINmx2YTbodmB2Y/ZhNuh2YPZjg=="},
   {"q":28622,"lesson":2731,"f":"opt","oid":1596470,"md5_old":"e8b6f5e15df8022e4244ee9d877dddb3","md5_new":"544c7267d244c52c44d6c07d00c58472","at":1,"len":25,"b":"2YrZjtmw2ZPYo9mO2YrZkdmP2YfZjtinINmx2YTZhtmR2Y7Zhduh2YTZjyDZsdiv26HYrtmP2YTZj9mI2KfZkiDZhdmO2LPZjtmw2YPZkNmG2Y7Zg9mP2YXboQ=="},
@@ -145,7 +94,95 @@ begin
   {"q":28657,"lesson":2738,"f":"opt","oid":1596574,"md5_old":"a0282cd576eebfd2fe3830d324651548","md5_new":"6145439b04d482abf5361b70df25f152","at":1,"len":27,"b":"2LHZjtio2ZHZkCDZh9mO2KjboSDZhNmQ2Yog2YXZkNmGINmE2ZHZjtiv2Y/ZhtmD2Y4g2LDZj9ix2ZHZkNmK2ZHZjtip2Zcg2LfZjtmK2ZHZkNio2Y7YqdmL25Y="},
   {"q":28657,"lesson":2738,"f":"opt","oid":1596575,"md5_old":"75df26001fee3428a07a60438babe2e6","md5_new":"4f6ace6c523920d0f1e3aaa38f985e9e","at":1,"len":23,"b":"2KXZkNmG2ZHZkNmKINi52Y7YqNuh2K/ZjyDZsdmE2YTZkdmO2YfZkA=="},
   {"q":28657,"lesson":2738,"f":"opt","oid":1596576,"md5_old":"bfccceb04d7490ac93eef5bab936ff7e","md5_new":"2f71c1984b643b6af9e7633e58214e28","at":1,"len":27,"b":"2KjZkNiz26HZhdmQINmx2YTZhNmR2Y7Zh9mQINmF2Y7YrNuh2LHZnNmJ2bDZh9mO2Kcg2YjZjtmF2Y/Ysduh2LPZjtmJ2bDZh9mO2KfZk9ua"},
-  {"q":28657,"lesson":2738,"f":"ex","oid":null,"md5_old":"127c0a09b9b8e0f1cefe41af7bf3dda1","md5_new":"c9aca30fb86fe6652500dc89114eaaaa","at":51,"len":23,"b":"2KXZkNmG2ZHZkNmKINi52Y7YqNuh2K/ZjyDZsdmE2YTZkdmO2YfZkA=="},
+  {"q":28657,"lesson":2738,"f":"ex","oid":null,"md5_old":"127c0a09b9b8e0f1cefe41af7bf3dda1","md5_new":"c9aca30fb86fe6652500dc89114eaaaa","at":51,"len":23,"b":"2KXZkNmG2ZHZkNmKINi52Y7YqNuh2K/ZjyDZsdmE2YTZkdmO2YfZkA=="}
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 1: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 2 من 7: الكتب 2740 · 2741 · 2742 · 2743 · 2744 · 2745 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2740,2741,2742,2743,2744,2745];
+  v_qids constant bigint[] := array[28667,28668,28669,28670,28671,28673,28677,28682,28687,28693]::bigint[];
+  v_ok constant text[] := array['a7366a09f426287be8ca3960254d9453','456ac5ed6a6380ebb01bf884350e4761','8fc14e2fe73ffc43a118d86722fa9792','6264258a223fe5070a4868b2a80e695d','64cb8f48e92e673c12ba424ba090852b','b8954388a9350aadc859079cfdb089d4','21c69d8ec0179d4e02f6edbe65677a49','11dd532df1db3769aa80f28c0a52ede9','97f0f81d353d7695863d783dc15606ed','8773a0968d0543f3f6a883b09a1523d0','645b982ccfeed43c99f146d824d5b8e7','41721ba79ade1474bd644f46a0666336','1a0b0ec7f4f498350bb86630d41573a7','7486e504321d14f16dd3d33d7254cd88','2731c9403f39e1e410da55add4c7acf0','01d0b5a39749eab2bee6fb11f17d087b'];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5342,"lesson":2740,"md5_old":"9881eaf98b3f03903dff560ba586d6bf","md5_new":"8a9d88a7d59ca492743c05d1e535ae87","edits":[{"at":176,"len":152,"b":"2KfZktmE2YTZjtmR2YDZh9mPINiq2Y7YudmO2KfZktmE2Y7ZidmSOiDvtL/ZitmO2bDYstmO2YPZjtix2ZDZitmR2Y7Yp9mTINil2ZDZhtmR2Y7YpyDZhtmP2KjZjti02ZHZkNix2Y/Zg9mOINio2ZDYutmP2YTZjtmw2YXZjSDZsdiz26HZhdmP2YfZj9ulINmK2Y7Yrduh2YrZjtmJ2bAg2YTZjtmF26Eg2YbZjtis26HYudmO2YQg2YTZkdmO2YfZj9ulINmF2ZDZhiDZgtmO2KjbodmE2Y8g2LPZjtmF2ZDZitmR2ZfYp++0viBb2YXZjtix2ZLZitmO2YXZjjogN10uCgrZgtmO2KfZktmE2Y46IO+0v9mD2Y7YsNmO2bDZhNmQ2YPZjiDZsdmE2YTZkdmO2YfZjyDZitmO2YHbodi52Y7ZhNmPINmF2Y7YpyDZitmO2LTZjtin2ZPYodmP77S+IFvYotmE2ZAg2LnZkNmF2ZLYsdmO2KfZktmG2Y46IDQwXS4KCtij2Y7ZhdmO2LHZjtmH2Y8g2KfZktmE2YTZjtmR2YDZh9mPINij2Y7ZhtmSINmK2Y7YsNmS2YPZj9ix2Y7Zh9mPINmD2Y7Yq9mQ2YrZktix2YvYp9mSINmI2Y7ZitmP2LPZjtio2ZDZkdit2Y7Zh9mP"}]},
+  {"item":5343,"lesson":2741,"md5_old":"7b561a8290ec6915d1dc0d2107e84885","md5_new":"e2823ace1b9a2a87d60f7694e9dd681d","edits":[{"at":340,"len":0,"b":"INil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsNmE2ZDZhdmQ2YrZhtmO"}]},
+  {"item":5344,"lesson":2742,"md5_old":"9a61b47310ad9c09b27bdd931178bde2","md5_new":"0c90161dfa86d97d72f23335b6974554","edits":[{"at":57,"len":32,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDZhNmQ2YbZj9mI2ZLYrdmNOiDvtL/ZiNmO2bHYtduh2YbZjti52ZAg2bHZhNuh2YHZj9mE26HZg9mOINio2ZDYo9mO2LnbodmK2Y/ZhtmQ2YbZjtinINmI2Y7ZiNmO2K3bodmK"}]},
+  {"item":5345,"lesson":2743,"md5_old":"06042bc89227b1c78777bdbfd52dd47d","md5_new":"2fa06a86ba340d8cfdff5997954004a7","edits":[{"at":90,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul2ZPblg=="}]},
+  {"item":5347,"lesson":2745,"md5_old":"1b79fd7001a7f0a97e7c180ddd40d709","md5_new":"46e990ccaf5399dff6c6821e8bcee9a2","edits":[{"at":223,"len":29,"b":"INmG2Y/ZiNmS2K3ZjDog77S/2bHYsduh2YPZjtio2Y/ZiNin2ZIg2YHZkNmK2YfZjtinINio2ZDYs9uh2YXZkCDZsdmE2YTZkdmO2YfZkCDZhdmO2Kzbodix2ZzZidmw2YfZjtinINmI2Y7ZhdmP2LHbodiz2Y7Zidmw2YfZjtin2ZPbmg=="}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
   {"q":28667,"lesson":2740,"f":"opt","oid":1596604,"md5_old":"9692dac110ae9d4c1bc8359b6eaf6873","md5_new":"db3a53a228683e0e887e13f732f42f76","at":1,"len":21,"b":"2YjZjtmx2LXbodmG2Y7YudmQINmx2YTbodmB2Y/ZhNuh2YPZjiDYqNmQ2KPZjti526HZitmP2YbZkNmG2Y7YpyDZiNmO2YjZjtit26HZitmQ2YbZjtin"},
   {"q":28667,"lesson":2740,"f":"opt","oid":1596605,"md5_old":"b21660a016534ded82f1672499c50a11","md5_new":"01fba48808c3893e2bfe65d37f967272","at":1,"len":30,"b":"2YrZjtmw2YLZjtmI26HZhdmQINmx2Lnbodio2Y/Yr9mP2YjYp9mSINmx2YTZhNmR2Y7Zh9mOINmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul25Y="},
   {"q":28667,"lesson":2740,"f":"opt","oid":1596606,"md5_old":"a0282cd576eebfd2fe3830d324651548","md5_new":"6145439b04d482abf5361b70df25f152","at":1,"len":27,"b":"2LHZjtio2ZHZkCDZh9mO2KjboSDZhNmQ2Yog2YXZkNmGINmE2ZHZjtiv2Y/ZhtmD2Y4g2LDZj9ix2ZHZkNmK2ZHZjtip2Zcg2LfZjtmK2ZHZkNio2Y7YqdmL25Y="},
@@ -178,7 +215,101 @@ begin
   {"q":28693,"lesson":2745,"f":"opt","oid":1596682,"md5_old":"e8b6f5e15df8022e4244ee9d877dddb3","md5_new":"544c7267d244c52c44d6c07d00c58472","at":1,"len":25,"b":"2YrZjtmw2ZPYo9mO2YrZkdmP2YfZjtinINmx2YTZhtmR2Y7Zhduh2YTZjyDZsdiv26HYrtmP2YTZj9mI2KfZkiDZhdmO2LPZjtmw2YPZkNmG2Y7Zg9mP2YXboQ=="},
   {"q":28693,"lesson":2745,"f":"opt","oid":1596683,"md5_old":"a0282cd576eebfd2fe3830d324651548","md5_new":"6145439b04d482abf5361b70df25f152","at":1,"len":27,"b":"2LHZjtio2ZHZkCDZh9mO2KjboSDZhNmQ2Yog2YXZkNmGINmE2ZHZjtiv2Y/ZhtmD2Y4g2LDZj9ix2ZHZkNmK2ZHZjtip2Zcg2LfZjtmK2ZHZkNio2Y7YqdmL25Y="},
   {"q":28693,"lesson":2745,"f":"opt","oid":1596684,"md5_old":"bfccceb04d7490ac93eef5bab936ff7e","md5_new":"7ab1d69b780b74f39ca400e8233d8249","at":1,"len":27,"b":"2bHYsduh2YPZjtio2Y/ZiNin2ZIg2YHZkNmK2YfZjtinINio2ZDYs9uh2YXZkCDZsdmE2YTZkdmO2YfZkCDZhdmO2Kzbodix2ZzZidmw2YfZjtinINmI2Y7ZhdmP2LHbodiz2Y7Zidmw2YfZjtin2ZPbmg=="},
-  {"q":28693,"lesson":2745,"f":"ex","oid":null,"md5_old":"ce043cbc04b1df32e6e72784f9913162","md5_new":"1194645bfcc74c6219e76b0d7296c265","at":39,"len":33,"b":"2YTZjiDZhtmP2YjYrdmMOiDvtL/Zsdix26HZg9mO2KjZj9mI2KfZkiDZgdmQ2YrZh9mO2Kcg2KjZkNiz26HZhdmQINmx2YTZhNmR2Y7Zh9mQINmF2Y7YrNuh2LHZnNmJ2bDZh9mO2Kcg2YjZjtmF2Y/Ysduh2LPZjtmJ2bDZh9mO2KfZk9ua"},
+  {"q":28693,"lesson":2745,"f":"ex","oid":null,"md5_old":"ce043cbc04b1df32e6e72784f9913162","md5_new":"1194645bfcc74c6219e76b0d7296c265","at":39,"len":33,"b":"2YTZjiDZhtmP2YjYrdmMOiDvtL/Zsdix26HZg9mO2KjZj9mI2KfZkiDZgdmQ2YrZh9mO2Kcg2KjZkNiz26HZhdmQINmx2YTZhNmR2Y7Zh9mQINmF2Y7YrNuh2LHZnNmJ2bDZh9mO2Kcg2YjZjtmF2Y/Ysduh2LPZjtmJ2bDZh9mO2KfZk9ua"}
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 2: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 3 من 7: الكتب 2746 · 2747 · 2750 · 2751 · 2752 · 2753 · 2755 · 2756 · 2757 · 2759 · 2760 · 2761 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2746,2747,2750,2751,2752,2753,2755,2756,2757,2759,2760,2761];
+  v_qids constant bigint[] := array[28698,28699,28700,28701,28703,28751,28781,28789,28799,28819,28820,28828,28829]::bigint[];
+  v_ok constant text[] := array['37badc0120ef89697377451c8fa523f6','645b982ccfeed43c99f146d824d5b8e7','21c69d8ec0179d4e02f6edbe65677a49','2566ac07e25cb99ff395cdc0a15fd2ac','1a0b0ec7f4f498350bb86630d41573a7','c77c475fd99d6d0b93108cd4c1a8cb52','864993ce4f564cddcdbbc13044914f75','4cd31ea1c106982d87abd725df4b3844','2731c9403f39e1e410da55add4c7acf0'];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5348,"lesson":2746,"md5_old":"17fec5f18beb7a5669bed0e12fb6c0e6","md5_new":"8247b8a122eae8a25c45f1ec44a26b0e","edits":[{"at":221,"len":0,"b":"INi52Y7ZhtmSINmK2Y/ZiNmS2YbZj9iz2Y4="},{"at":354,"len":90,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjoKCu+0v9mB2Y7Zsdiz26HYqtmO2KzZjtio26HZhtmO2Kcg2YTZjtmH2Y/bpSDZiNmO2YbZjtis2ZHZjtmK26HZhtmO2bDZh9mPINmF2ZDZhtmOINmx2YTbodi62Y7ZhdmR2ZDbmiDZiNmO2YPZjtiw2Y7ZsNmE2ZDZg9mOINmG2Y/ZgNuo2KzZkNmKINmx2YTbodmF2Y/YpNuh2YXZkNmG2ZDZitmG2Y7vtL4gW9in2ZLZhNmS2KPZjtmG2ZLYqNmQ2YrZjtin2ZLYodmQOiA4OF0="}]},
+  {"item":5389,"lesson":2750,"md5_old":"058d8b9e2933de90648ccba646aa0838","md5_new":"9c22a2b9965e84a9dabcf9c15ee1f302","edits":[{"at":276,"len":0,"b":"2YjZjtij2Y7ZhdmR2Y7YpyDYudmO2KfYr9meINmB2Y7Yo9mP2YfbodmE2ZDZg9mP2YjYp9mSIA=="}]},
+  {"item":5390,"lesson":2751,"md5_old":"c2366cc8b1fe8876f387a508b6abe36d","md5_new":"b5c0a96e37b0a49ac55aab32fc4676f8","edits":[{"at":377,"len":0,"b":"INil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsNmE2ZDZhdmQ2YrZhtmO"}]},
+  {"item":5391,"lesson":2752,"md5_old":"a77081c5e785e51f74a0ca0df2ef201a","md5_new":"d33a8699215f016204cb002ec3f49942","edits":[{"at":122,"len":38,"b":"77S/2KjZjtmE2Y7ZidmwINmI2Y7ZhNmO2bDZg9mQ2YYg2YTZkdmQ2YrZjti326HZhdmO2KbZkNmG2ZHZjiDZgtmO2YTbodio2ZDZituW77S+IFvYp9mS2YTZktio2Y7ZgtmO2LHZjtip2ZA6IDI2MF0="}]},
+  {"item":5392,"lesson":2753,"md5_old":"286e783b1eacc3ee5dd77a92ff276f40","md5_new":"cdc651be71e76c1f33e6f290fab7d0fe","edits":[{"at":365,"len":0,"b":"INil2ZDZhtmR2Y7Zg9mOINij2Y7Zhtiq2Y4g2bHZhNiz2ZHZjtmF2ZDZiti52Y8g2bHZhNuh2LnZjtmE2ZDZitmF2Y8="}]},
+  {"item":5394,"lesson":2755,"md5_old":"3bf5498fa8ae6a198bfa969b564819cc","md5_new":"79cb6c1056020b02fe06942796e105aa","edits":[{"at":224,"len":0,"b":"2YPZj9mE2ZHZjtmF2Y7YpyDYr9mO2K7ZjtmE2Y4g2LnZjtmE2Y7Zituh2YfZjtinINiy2Y7Zg9mO2LHZkNmK2ZHZjtinINmx2YTbodmF2ZDYrduh2LHZjtin2KjZjiA="}]},
+  {"item":5395,"lesson":2756,"md5_old":"9073fca09491fec176929276a9a9b108","md5_new":"1b6517ceac5368482247ba0ad53965b2","edits":[{"at":322,"len":0,"b":"INix2Y7YqNmR2Y7ZhtmO2Kcg2KrZjtmC2Y7YqNmR2Y7ZhNuhINmF2ZDZhtmR2Y7Yp9mT25Yg2KXZkNmG2ZHZjtmD2Y4g2KPZjtmG2KrZjiDZsdmE2LPZkdmO2YXZkNmK2LnZjyDZsdmE26HYudmO2YTZkNmK2YXZjw=="},{"at":427,"len":56,"b":""},{"at":603,"len":86,"b":""}]},
+  {"item":5396,"lesson":2757,"md5_old":"feb5fe35397d7d327652d18ae264c945","md5_new":"de15b64dc48062a0852ea208be9afda1","edits":[{"at":106,"len":93,"b":"2KfZktmE2YTZjtmR2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2KXZkNiw26Eg2YLZjtin2YTZjiDZhNmO2YfZj9mF26Eg2KPZjtiu2Y/ZiNmH2Y/ZhduhINmH2Y/ZiNiv2Ywg2KPZjtmE2Y7YpyDYqtmO2KrZkdmO2YLZj9mI2YbZju+0viBb2KfZhNi02LnYsdin2KE6IDEyNF0uCgrZiNmO2YLZjtin2ZLZhNmOINmE2Y7Zh9mP2YXZkiDZh9mP2YjZktiv2Yw="}]},
+  {"item":5398,"lesson":2759,"md5_old":"293a65a6d15b6129d0770c45958b0128","md5_new":"6051040151a01fe2fd811c9ea676fb26","edits":[{"at":215,"len":73,"b":""},{"at":355,"len":117,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2YHZjtmG2Y7Yp9iv2Y7Yqtuh2YfZjyDZsdmE26HZhdmO2YTZjtmw2ZPYptmQ2YPZjtip2Y8g2YjZjtmH2Y/ZiNmOINmC2Y7Yp9mT2KbZkNmF2Z4g2YrZj9i12Y7ZhNmR2ZDZiiDZgdmQ2Yog2bHZhNuh2YXZkNit26HYsdmO2KfYqNmQINij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsO+0viBb2KLZhNmQINi52ZDZhdmS2LHZjtin2ZLZhtmOOiAzOV0uCgrYo9mO2YXZjtix2Y7Zh9mPINin2ZLZhNmE2Y7ZkdmA2YfZjyDYo9mO2YbZkiDZitmO2LDZktmD2Y/YsdmO2YfZjyDZg9mO2KvZkNmK2ZLYsdin2YvYjCDZiNmO2YrZj9iz2Y7YqNmQ2ZHYrdmO2YfZjyDYqNmQ2KfZktmE2ZLYudmO2LTZkNmK2ZDZkSDZiNmO2KfZktmE2ZLYpdmQ2KjZktmD2Y7Yp9mS2LE="}]},
+  {"item":5399,"lesson":2760,"md5_old":"1ef6542dc2e52be2896a4734cbcb74ce","md5_new":"ea35e0bd08c687724fe1374048118f42","edits":[{"at":263,"len":48,"b":"2LbZjtin2ZLYrdmQ2YPYp9mLINmF2ZDZhtmSINmC2Y7ZiNmS2YTZkCDYp9mS2YTZktmG2Y7ZkdmF2ZLZhNmO2KnZkCDYp9mS2YTZktit2Y7Zg9mQ2YrZktmF2Y7YqdmQ"},{"at":426,"len":0,"b":"INmx2YTZkdmO2KrZkNmK2ZMg2KPZjtmG26HYudmO2YXbodiq2Y4g2LnZjtmE2Y7ZitmR2Y4g2YjZjti52Y7ZhNmO2YnZsCDZiNmO2bDZhNmQ2K/ZjtmK2ZHZjiDZiNmO2KPZjtmG26Eg2KPZjti526HZhdmO2YTZjiDYtdmO2bDZhNmQ2K3Zl9inINiq2Y7Ysduh2LbZjtmJ2bDZh9mPINmI2Y7Yo9mO2K/bodiu2ZDZhNuh2YbZkNmKINio2ZDYsdmO2K3bodmF2Y7YqtmQ2YPZjiDZgdmQ2Yog2LnZkNio2Y7Yp9iv2ZDZg9mOINmx2YTYtdmR2Y7ZsNmE2ZDYrdmQ2YrZhtmO"}]},
+  {"item":5400,"lesson":2761,"md5_old":"0f651d7885f2d2e2c75168c3e44c914e","md5_new":"0e53b877da71cd49eded1b1171a871c8","edits":[{"at":202,"len":0,"b":"INi12Y7Yp9mS2YTZkNit2Yw="}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
   {"q":28698,"lesson":2746,"f":"opt","oid":1596697,"md5_old":"06b571b18c6b53d4ced9ffa4d46d6825","md5_new":"a96954a92dd51265bb63afb55301e758","at":1,"len":35,"b":"2KXZkNmG2ZHZkNmKINiu2Y7ZsNmE2ZDZgtmP26Ig2KjZjti02Y7YsdmX2Kcg2YXZkdmQ2YYg2LfZkNmK2YbZlg=="},
   {"q":28698,"lesson":2746,"f":"opt","oid":1596698,"md5_old":"6861be24845faf5735203efb65696848","md5_new":"2fff533ce4c151d3d6f11c42bf1c34d7","at":1,"len":38,"b":"2YjZjtmF2Y7YpyDYqtmQ2YTbodmD2Y4g2KjZkNmK2Y7ZhdmQ2YrZhtmQ2YPZjiDZitmO2bDZhdmP2YjYs9mO2YnZsA=="},
   {"q":28698,"lesson":2746,"f":"opt","oid":1596699,"md5_old":"85f961a1cb8336cad56a98f7745e05ec","md5_new":"dc233fbdf9955afbd229d9c097b7d924","at":1,"len":31,"b":"2YHZjtmG2Y7Yp9iv2Y7ZidmwINmB2ZDZiiDZsdmE2LjZkdmP2YTZj9mF2Y7ZsNiq2ZAg2KPZjtmGINmE2ZHZjtin2ZMg2KXZkNmE2Y7ZsNmH2Y4g2KXZkNmE2ZHZjtin2ZMg2KPZjtmG2KrZjiDYs9mP2Kjbodit2Y7ZsNmG2Y7Zg9mOINil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsNmE2ZDZhdmQ2YrZhtmO"},
@@ -211,7 +342,101 @@ begin
   {"q":28829,"lesson":2760,"f":"opt","oid":1597090,"md5_old":"9cff1713dd1a3c12b56f999f9cc2e3aa","md5_new":"a71db1d3cafc9527fa926f0a2520554f","at":0,"len":18,"b":"2LrZjti22ZDYqNmO"},
   {"q":28829,"lesson":2760,"f":"opt","oid":1597091,"md5_old":"e0e751d617127d4cab4ead748c7a31a8","md5_new":"9d542a67d447e1047c7f3b99a3b6e275","at":0,"len":30,"b":"2KrZjtio2Y7Ys9mO2ZHZhdmOINi22Y7Yp9it2ZDZg9in2Ysg2YXZkNmG2ZIg2YLZjtmI2ZLZhNmQ2YfZjtin"},
   {"q":28829,"lesson":2760,"f":"opt","oid":1597092,"md5_old":"99aedce35bbdb1a28df15c2a7dd9f285","md5_new":"b25ca0645e3a9d935238fcb457aaa205","at":0,"len":18,"b":"2K7Zjtin2YHZjg=="},
-  {"q":28829,"lesson":2760,"f":"ex","oid":null,"md5_old":"a2e54ce337c44defdbb27153ceb7b302","md5_new":"002f879c2b48734d3d429e73051d47bb","at":19,"len":96,"b":"2LDZjtmE2ZDZg9mOOiDCq9iq2Y7YqNmO2LPZjtmR2YXZjiDYs9mP2YTZjtmK2ZLZhdmO2KfZhtmPINi22Y7Yp9it2ZDZg9in2Ysg2YXZkNmG2ZIg2YLZjtmI2ZLZhNmQINin2YTZhtmO2ZHZhdmS2YTZjtip2ZAg2KfZhNmS2K3ZjtmD2ZDZitmF2Y7YqdmQ"},
+  {"q":28829,"lesson":2760,"f":"ex","oid":null,"md5_old":"a2e54ce337c44defdbb27153ceb7b302","md5_new":"002f879c2b48734d3d429e73051d47bb","at":19,"len":96,"b":"2LDZjtmE2ZDZg9mOOiDCq9iq2Y7YqNmO2LPZjtmR2YXZjiDYs9mP2YTZjtmK2ZLZhdmO2KfZhtmPINi22Y7Yp9it2ZDZg9in2Ysg2YXZkNmG2ZIg2YLZjtmI2ZLZhNmQINin2YTZhtmO2ZHZhdmS2YTZjtip2ZAg2KfZhNmS2K3ZjtmD2ZDZitmF2Y7YqdmQ"}
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 3: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 4 من 7: الكتب 2762 · 2763 · 2764 · 2767 · 2769 · 2770 · 2771 · 2772 · 2773 · 2775 · 2800 · 2802 · 2803 · 2804 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2762,2763,2764,2767,2769,2770,2771,2772,2773,2775,2800,2802,2803,2804];
+  v_qids constant bigint[] := array[28849,28850,28851,28868,28921,28922,28923,28930,28942,28950,28951,28952,28953,28981,29268,29278]::bigint[];
+  v_ok constant text[] := array['39e35a2ee62df9159d6824b3c1a79530','8c75b190f5ff4e14312e70a900593298','a3487f4cbd997e33ae961acd423ffe3c','573eaabc5ae8acc48f6c013309f3f936','1d852ef02e5c82a15ba87b7217941e16','7bc5f0ee006b0a56b1df8283e5e71232','6ae9602a93ef9ef705934a9b261c0128','93dd0134ac306a1fee2a24172eed7b23','3702d58191445ee5897c7abaf2777892','b039d43a5bc26262fe9be767a0610eea','21c69d8ec0179d4e02f6edbe65677a49'];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5401,"lesson":2762,"md5_old":"04ac85aff99d7bab8aba8a6f538d3ed8","md5_new":"5ba145b203576e06f1c200ff9c7febd8","edits":[{"at":543,"len":59,"b":"2KPZjtmF2Y7YsdmO2YfZjyDYp9mS2YTZhNmO2ZHZgNmH2Y8g2KPZjtmG2ZIg2YrZjtiw2ZLZg9mP2LHZjtmH2Y8g2YPZjtir2ZDZitmS2LHYp9mL2Iwg2YjZjtmK2Y/Ys9mO2KjZkNmR2K3ZjtmH2Y8g2KjZkNin2ZLZhNmS2LnZjti02ZDZitmQ2ZEg2YjZjtin2ZLZhNmS2KXZkNio2ZLZg9mO2KfZktix2ZA="}]},
+  {"item":5402,"lesson":2763,"md5_old":"02ebaf1edf75797a9687d3b968b87d59","md5_new":"f6ce3588844c37881a44ca6e5296d973","edits":[{"at":191,"len":0,"b":"INmI2Y7ZiNmO2K3bodmK2ZDZhtmO2Kc="}]},
+  {"item":5403,"lesson":2764,"md5_old":"3d42970975f4386f8dc853922da0ef5f","md5_new":"b37e29b44ba2e86e78185164b042e67f","edits":[{"at":338,"len":39,"b":"2KrZjti52Y7Yp9mS2YTZjtmJ2ZI6IO+0v9mC2Y/ZhNuh2YbZjtinINmK2Y7ZsNmG2Y7Yp9ix2Y8g2YPZj9mI2YbZkNmKINio2Y7Ysduh2K/Zl9inINmI2Y7Ys9mO2YTZjtmw2YXZi9inINi52Y7ZhNmO2YnZsNmTINil2ZDYqNuh2LHZjtmw2YfZkNmK2YXZjg=="}]},
+  {"item":5468,"lesson":2767,"md5_old":"5485d7c27a117e892336b99c5e6280f1","md5_new":"31fa06577dc5ee8559d891f66b3b3362","edits":[{"at":145,"len":0,"b":"INmI2Y7ZhNmO2Kcg2KrZjtmD2Y/ZhiDZhdmR2Y7YudmOINmx2YTbodmD2Y7ZsNmB2ZDYsdmQ2YrZhtmO"}]},
+  {"item":5470,"lesson":2769,"md5_old":"31e064c727c9ac4d2a37134dbff2c4f6","md5_new":"15a3c411c711c8a75d01e682547fa137","edits":[{"at":557,"len":70,"b":""}]},
+  {"item":5472,"lesson":2771,"md5_old":"44593604eef2d5f02f6453e8a55617df","md5_new":"f8dcddc96437ca012311536860772069","edits":[{"at":253,"len":0,"b":"INij2Y7ZiNuhINmG2Y7YqtmR2Y7YrtmQ2LDZjtmH2Y/bpSDZiNmO2YTZjtiv2ZfYp9ua"}]},
+  {"item":5473,"lesson":2772,"md5_old":"8631bd51a70fba936b36259453a1d41a","md5_new":"3e0048eb8a29e2dd126e75bcbd189306","edits":[{"at":118,"len":209,"b":"LgoK2YLZjtin2ZLZhNmOOiDvtL/ZitmO2bDZk9ij2Y7YqNmO2KrZkCDYpdmQ2YbZkdmQ2Yog2LHZjtij2Y7Zituh2KrZjyDYo9mO2K3Zjtiv2Y4g2LnZjti02Y7YsdmOINmD2Y7ZiNuh2YPZjtio2ZfYpyDZiNmO2bHZhNi02ZHZjtmF26HYs9mOINmI2Y7ZsdmE26HZgtmO2YXZjtix2Y4g2LHZjtij2Y7Zituh2KrZj9mH2Y/ZhduhINmE2ZDZiiDYs9mO2bDYrNmQ2K/ZkNmK2YbZju+0viBb2YrZj9mI2ZLYs9mP2YHZjjogNF0uCgrZgtmO2KfZktmE2Y4g2KPZjtio2Y/ZiNmS2YfZjzog77S/2YrZjtmw2KjZj9mG2Y7ZitmR2Y4g2YTZjtinINiq2Y7Zgtuh2LXZj9i126Eg2LHZj9ih26HZitmO2KfZg9mOINi52Y7ZhNmO2YnZsNmTINil2ZDYrtuh2YjZjtiq2ZDZg9mOINmB2Y7ZitmO2YPZkNmK2K/Zj9mI2KfZkiDZhNmO2YPZjiDZg9mO2Yrbodiv2YvYp9uW"}]},
+  {"item":5474,"lesson":2773,"md5_old":"16862ca5c082fae5b5cb8e27fd66e11c","md5_new":"346853a2c9b53e3d3a48794290040479","edits":[{"at":157,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul25Y="}]},
+  {"item":5476,"lesson":2775,"md5_old":"0fde786a48597c4d050c7ca8a4e8e7b5","md5_new":"ab1491ed3ec9c22f454d8de43c8bd7c3","edits":[{"at":630,"len":63,"b":"2YLZjtin2ZLZhNmOINil2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y86IO+0v9mI2Y7ZhdmO2YYg2YrZjtmC26HZhtmO2LfZjyDZhdmQ2YYg2LHZkdmO2K3bodmF2Y7YqdmQINix2Y7YqNmR2ZDZh9mQ26bZkyDYpdmQ2YTZkdmO2Kcg2bHZhNi22ZHZjtin2ZPZhNmR2Y/ZiNmG2Y7vtL4gW9in2ZLZhNmS2K3ZkNis2ZLYsdmQOiA1Nl0="}]},
+  {"item":5620,"lesson":2800,"md5_old":"b17f4bf28f0808ce4798d56ae93ec2ba","md5_new":"3b2c8494dc7a3c1884e80495075c1ce9","edits":[{"at":296,"len":0,"b":"INi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZA="}]},
+  {"item":5622,"lesson":2802,"md5_old":"3c30c4c3292dc1defaa3feeac17fcae3","md5_new":"bae152b5578c2252760d7b1b594b54ff","edits":[{"at":373,"len":0,"b":"INmB2Y7Zsdiu26HZhNmO2LnboSDZhtmO2LnbodmE2Y7Zituh2YPZjiDYpdmQ2YbZkdmO2YPZjiDYqNmQ2bHZhNuh2YjZjtin2K/ZkCDZsdmE26HZhdmP2YLZjtiv2ZHZjtiz2ZAg2LfZj9mI2ZfZiQ=="},{"at":457,"len":47,"b":""}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
   {"q":28849,"lesson":2762,"f":"stem","oid":null,"md5_old":"f9ffab33f960669f2787bdf3056d8af4","md5_new":"04367e861b02f9d67904110a4a353a36","at":62,"len":24,"b":"2KjZkNmF2Y7Yp9iw2Y7YpyDYo9mO2YXZjtix2Y7Zh9mPINin2YTZhNmO2ZHZh9mP"},
   {"q":28849,"lesson":2762,"f":"opt","oid":1597150,"md5_old":"d548bfdc633e01b8fbcd07c1cb5864ab","md5_new":"70c16d5e8c3e82e9ceed5a4d54fe832c","at":0,"len":38,"b":"2KPZjtmG2ZIg2YrZjtit2ZLYstmO2YbZjiDZiNmO2YrZj9i62Y7Yp9iv2ZDYsdmOINin2YTZktmF2ZDYrdmS2LHZjtin2KjZjiDYs9mO2LHZkNmK2LnYp9mL"},
   {"q":28849,"lesson":2762,"f":"opt","oid":1597151,"md5_old":"58c593a0123ba8e07195a30b959d9096","md5_new":"b80eb6cbcff45c0fe58200e1a99d4bce","at":0,"len":2,"b":"2KPZjtmG2ZIg2YrZjtiz2ZI="},
@@ -242,7 +467,98 @@ begin
   {"q":28953,"lesson":2772,"f":"ex","oid":null,"md5_old":"6cced5d789e6723fed9f9cc64a397577","md5_new":"df35cc97bec76b04ac1dcf81eac87c29","at":122,"len":42,"b":"2YrZjtmw2KjZj9mG2Y7ZitmR2Y4g2YTZjtinINiq2Y7Zgtuh2LXZj9i126Eg2LHZj9ih26HZitmO2KfZg9mOINi52Y7ZhNmO2YnZsNmTINil2ZDYrtuh2YjZjtiq2ZDZg9mOINmB2Y7ZitmO2YPZkNmK2K/Zj9mI2KfZkiDZhNmO2YPZjiDZg9mO2Yrbodiv2YvYp9uW"},
   {"q":28981,"lesson":2775,"f":"ex","oid":null,"md5_old":"a271d2f0f669f624dde3b46fdca695e9","md5_new":"7dec880caabb7c1208949cf91bd9e3dd","at":47,"len":26,"b":"2YHZjtix2Y7Yp9i62Y4g2KXZkNmE2Y7Zidmw2ZMg2KPZjtmH26HZhNmQ2YfZkNumINmB2Y7YrNmO2KfZk9ih2Y4g2KjZkNi52ZDYrNuh2YTZliDYs9mO2YXZkNmK2YbZlg=="},
   {"q":29268,"lesson":2803,"f":"ex","oid":null,"md5_old":"e67f4a0f96aff31f9bd1cf53da476e30","md5_new":"725bcfb7b75653413957af59d7388cad","at":61,"len":43,"b":"2bHYqtmR2Y7ZgtmP2YjYp9mSINmx2YTZhNmR2Y7Zh9mOINil2ZDZhiDZg9mP2YbYqtmP2YUg2YXZkdmP2KTbodmF2ZDZhtmQ2Yo="},
-  {"q":29278,"lesson":2804,"f":"ex","oid":null,"md5_old":"faace27c999189b23a8d7711290cec9d","md5_new":"b4600036fef116a2b776dbc4baafa44e","at":42,"len":135,"b":"2YbZj9iz2Y8g2LHZjtio2Y7ZkdmH2Y8g2KfZhNix2Y7Zkdit2ZDZitmF2Y4g2YHZjtmG2Y7Yp9iv2Y7Yp9mH2Y8g2KjZkNiq2Y7YttmO2LHZj9mR2LnZjSDZiNmO2K7Zj9i02Y/ZiNi52Y0uINmC2Y7Yp9mE2Y4g2KfZhNmE2Y7ZkdmH2Y8g2KrZjti52Y7Yp9mE2Y7ZiSDYudmO2YbZkiDZitmP2YjZhtmP2LPZjjog77S/2YHZjtmG2Y7Yp9iv2Y7ZidmwINmB2ZDZiiDZsdmE2LjZkdmP2YTZj9mF2Y7ZsNiq2ZAg2KPZjtmGINmE2ZHZjtin2ZMg2KXZkNmE2Y7ZsNmH2Y4g2KXZkNmE2ZHZjtin2ZMg2KPZjtmG2KrZjiDYs9mP2Kjbodit2Y7ZsNmG2Y7Zg9mOINil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsA=="},
+  {"q":29278,"lesson":2804,"f":"ex","oid":null,"md5_old":"faace27c999189b23a8d7711290cec9d","md5_new":"b4600036fef116a2b776dbc4baafa44e","at":42,"len":135,"b":"2YbZj9iz2Y8g2LHZjtio2Y7ZkdmH2Y8g2KfZhNix2Y7Zkdit2ZDZitmF2Y4g2YHZjtmG2Y7Yp9iv2Y7Yp9mH2Y8g2KjZkNiq2Y7YttmO2LHZj9mR2LnZjSDZiNmO2K7Zj9i02Y/ZiNi52Y0uINmC2Y7Yp9mE2Y4g2KfZhNmE2Y7ZkdmH2Y8g2KrZjti52Y7Yp9mE2Y7ZiSDYudmO2YbZkiDZitmP2YjZhtmP2LPZjjog77S/2YHZjtmG2Y7Yp9iv2Y7ZidmwINmB2ZDZiiDZsdmE2LjZkdmP2YTZj9mF2Y7ZsNiq2ZAg2KPZjtmGINmE2ZHZjtin2ZMg2KXZkNmE2Y7ZsNmH2Y4g2KXZkNmE2ZHZjtin2ZMg2KPZjtmG2KrZjiDYs9mP2Kjbodit2Y7ZsNmG2Y7Zg9mOINil2ZDZhtmR2ZDZiiDZg9mP2YbYqtmPINmF2ZDZhtmOINmx2YTYuNmR2Y7ZsA=="}
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 4: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 5 من 7: الكتب 2805 · 2806 · 2807 · 2808 · 2809 · 2810 · 2811 · 2812 · 2813 · 2814 · 2815 · 2816 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2805,2806,2807,2808,2809,2810,2811,2812,2813,2814,2815,2816];
+  v_qids constant bigint[] := array[29287,29288,29289,29290,29298,29308,29317,29331,29337,29591,29593,29594,29601,29604,29607,29608,29612,29618]::bigint[];
+  v_ok constant text[] := array['734068730c469a03d73709d790b05793','2280e3df984efb0236790eec367680ae','8773a0968d0543f3f6a883b09a1523d0','8c75b190f5ff4e14312e70a900593298','21c69d8ec0179d4e02f6edbe65677a49','a467beb08b92f6f382b1ca2b0e1b2882','3bcdff0943365e0884e8140bec47d426','f0b2a8854d7b1ff8f22628ac5dcfaf6c','799e05fe65dbc4ff15bdfe1c1c659f95','d83fbf2aadc75fde91db947fb044c706','f866533f5d5bb41c93ecad7db789e8ab','4e97b10780135177b5dc9f8d693d8174','f47faefb6b8a9eaa10ce53ec66dd1ae1'];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5625,"lesson":2805,"md5_old":"36b9a680684d5058825c874712344387","md5_new":"d5c86055ee785607a33f976f13b1972b","edits":[{"at":280,"len":321,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjoKCu+0v9mB2Y7ZhtmO2KfYr9mO2KrbodmH2Y8g2bHZhNuh2YXZjtmE2Y7ZsNmT2KbZkNmD2Y7YqdmPINmI2Y7Zh9mP2YjZjiDZgtmO2KfZk9im2ZDZhdmeINmK2Y/YtdmO2YTZkdmQ2Yog2YHZkNmKINmx2YTbodmF2ZDYrduh2LHZjtin2KjZkCDYo9mO2YbZkdmOINmx2YTZhNmR2Y7Zh9mOINmK2Y/YqNmO2LTZkdmQ2LHZj9mD2Y4g2KjZkNmK2Y7Yrduh2YrZjtmJ2bDvtL4gW9ii2YQg2LnZhdix2KfZhjogMzldLgoK2YLZjtin2ZLZhNmOINiy2Y7Zg9mO2LHZkNmK2Y7Zkdin2ZI6IO+0v9ix2Y7YqNmR2ZAg2KPZjtmG2ZHZjtmJ2bAg2YrZjtmD2Y/ZiNmG2Y8g2YTZkNmKINi62Y/ZhNmO2bDZhdmeINmI2Y7ZgtmO2K/boSDYqNmO2YTZjti62Y7ZhtmQ2YrZjiDZsdmE26HZg9mQ2KjZjtix2Y8g2YjZjtmx2YXbodix2Y7Yo9mO2KrZkNmKINi52Y7Yp9mC2ZDYsdme25bvtL4gW9ii2YQg2LnZhdix2KfZhjogNDBd"}]},
+  {"item":5626,"lesson":2806,"md5_old":"7d742d4888fc952f0d9660c25d466edb","md5_new":"d5b8619d9dc6f784536d0db3d7e29df3","edits":[{"at":335,"len":0,"b":"INmF2Y7YpyDZhNmO2YPZj9mFINmF2ZHZkNmG26Eg2KXZkNmE2Y7ZsNmH2Y0g2LrZjtmK26HYsdmP2YfZj9ul2ZPblg=="}]},
+  {"item":5627,"lesson":2807,"md5_old":"fc28b71cf8927c049f566c972a02d2f6","md5_new":"7b70cc454918f418906df4b41c2c4a2a","edits":[{"at":131,"len":103,"b":""},{"at":303,"len":129,"b":"2YjZjtmB2ZDZitmSINi12Y7YrdmQ2YrZktit2ZAg2KfZktmE2ZLYqNmP2K7Zjtin2ZLYsdmQ2YrZkNmRINij2Y7ZhtmO2ZEg2YfZjtin2ZLYrNmO2LHZjiDZgtmO2KfZktmE2Y7YqtmSINmE2Y7Zh9mPOiDYotmE2YTZjtmR2YDZh9mPINin2ZLZhNmO2ZHYsNmQ2YrZkiDYo9mO2YXZjtix2Y7Zg9mOINio2ZDZh9mO2LDZjtin2ZLYnyDZgtmO2KfZktmE2Y46INmG2Y7YudmO2YXZki4KCtmC2Y7Yp9mS2YTZjtiq2ZI6INil2ZDYsNmO2YbZkiDZhNmO2KfZkiDZitmP2LbZjtmK2ZDZkdi52Y/ZhtmO2KfZki4KCtmB2Y7ZhNmO2YXZjtmR2KfZkiDYp9io2ZLYqtmO2LnZjtiv2Y4g2KXZkNio2ZLYsdmO2KfZktmH2ZDZitmS2YXZjyDYudmO2YbZktmH2Y/ZhdmSINiv2Y7YudmO2KfZkiDYsdmO2KjZjtmR2YfZjzog77S/2LHZkdmO2KjZkdmO2YbZjtin2ZMg2KXZkNmG2ZHZkNmK2ZMg2KPZjtiz26HZg9mO2YbYqtmPINmF2ZDZhiDYsNmP2LHZkdmQ2YrZkdmO2KrZkNmKINio2ZDZiNmO2KfYr9mNINi62Y7Zituh2LHZkCDYsNmQ2Yog2LLZjtix26HYudmNINi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZDvtL4gW9il2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y46IDM3XQ=="}]},
+  {"item":5631,"lesson":2811,"md5_old":"f068b0e8a12c9a728b1d921ba0eac7af","md5_new":"eefa87e6a2a2f0b4d3bbc91b0e05dc7f","edits":[{"at":393,"len":1,"b":"2Y4="},{"at":594,"len":0,"b":"INmI2Y7Zh9mP2YXboSDZhNmO2Kcg2YrZjti026HYudmP2LHZj9mI2YbZjg=="},{"at":720,"len":31,"b":""}]},
+  {"item":5632,"lesson":2812,"md5_old":"c14996bdd4bef163549997019f1c9a56","md5_new":"a6469678172c235f27b362c1013ddeff","edits":[{"at":600,"len":3,"b":"INin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2YHZjtmE2Y7ZhdmR2Y7YpyDYudmO2KrZjtmI26HYp9mSINi52Y7ZhiDZhdmR2Y7YpyDZhtmP2YfZj9mI2KfZkiDYudmO2YbbodmH2Y8g"}]},
+  {"item":5633,"lesson":2813,"md5_old":"5b1bae98ef09feca2d7ddac51ec33628","md5_new":"6e4205fab476d76b8b857d243061b396","edits":[{"at":415,"len":0,"b":"INmI2Y7ZhNmO2Kcg2KrZjtmD2Y/ZhiDZhdmR2Y7YudmOINmx2YTbodmD2Y7ZsNmB2ZDYsdmQ2YrZhtmO"},{"at":523,"len":95,"b":"77S/2LPZjtmA2ZTZjtin2YjZkNmK2ZMg2KXZkNmE2Y7ZidmwINis2Y7YqNmO2YTZliDZitmO2Lnbodi12ZDZhdmP2YbZkNmKINmF2ZDZhtmOINmx2YTbodmF2Y7Yp9mT2KHZkNua77S+IFvZh9mI2K86IDQzXS4KCtmC2Y7Yp9mS2YTZjiDZhtmP2YjZktit2Yw6IO+0v9mE2Y7YpyDYudmO2KfYtdmQ2YXZjiDZsdmE26HZitmO2YjbodmF2Y4g2YXZkNmG26Eg2KPZjtmF26HYsdmQINmx2YTZhNmR2Y7Zh9mQINil2ZDZhNmR2Y7YpyDZhdmO2YYg2LHZkdmO2K3ZkNmF2Y7bmu+0viBb2YfZiNivOiA0M10="}]},
+  {"item":5634,"lesson":2814,"md5_old":"f2b452d0f37691622d7839a394a5fb02","md5_new":"c68de46f32b905c3634f43970d3fd863","edits":[{"at":990,"len":216,"b":""}]},
+  {"item":5636,"lesson":2816,"md5_old":"55bcf8477647753b6afdcb8615625c0d","md5_new":"6bbb6f08f61fa1fd64fe1769d0f4718e","edits":[{"at":217,"len":1,"b":"2Y4="}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
   {"q":29287,"lesson":2805,"f":"ex","oid":null,"md5_old":"ff1ac2d452dbd6641e60066997373fc8","md5_new":"2aee7d6de2c46b8af5e547198c976150","at":40,"len":74,"b":"77S/2YHZjtmG2Y7Yp9iv2Y7Yqtuh2YfZjyDZsdmE26HZhdmO2YTZjtmw2ZPYptmQ2YPZjtip2Y8g2YjZjtmH2Y/ZiNmOINmC2Y7Yp9mT2KbZkNmF2Z4g2YrZj9i12Y7ZhNmR2ZDZiiDZgdmQ2Yog2bHZhNuh2YXZkNit26HYsdmO2KfYqNmQINij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsO+0vg=="},
   {"q":29288,"lesson":2805,"f":"ex","oid":null,"md5_old":"0ef9316cbdb10e14c5f9fa6bcf63b4ba","md5_new":"50662d807be5988ecef355afe9d6e92b","at":31,"len":78,"b":"77S/2YHZjtmG2Y7Yp9iv2Y7Yqtuh2YfZjyDZsdmE26HZhdmO2YTZjtmw2ZPYptmQ2YPZjtip2Y8g2YjZjtmH2Y/ZiNmOINmC2Y7Yp9mT2KbZkNmF2Z4g2YrZj9i12Y7ZhNmR2ZDZiiDZgdmQ2Yog2bHZhNuh2YXZkNit26HYsdmO2KfYqNmQINij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsA=="},
   {"q":29289,"lesson":2805,"f":"stem","oid":null,"md5_old":"b6097d1b7282665e336f8b6af08800e4","md5_new":"b7c5b2a61be1e5f8fe25a8985ca53817","at":0,"len":68,"b":"2YXZjtin2LDZjtinINmB2Y7YudmO2YTZjiDYstmO2YPZjtix2ZDZitmO2ZHYpyDYudmO2YTZjtmK2ZLZh9mQINin2YTYs9mO2ZHZhNmO2KfZhdmPINit2ZDZitmG2Y4g2LPZjtmF2ZDYudmOINio2ZDYtNmO2KfYsdmO2KnZjiDYp9mE2ZI="},
@@ -268,7 +584,99 @@ begin
   {"q":29607,"lesson":2814,"f":"ex","oid":null,"md5_old":"7a11202f095ac1d98b63944ab4339eea","md5_new":"16a0c39db8e4a00ee5e2af5f4247a16c","at":40,"len":97,"b":"2KrZjtix2Y7Zg9mO2KrZkiDYs9mP2KzZj9mI2K/ZjiDYp9mE2LTZjtmR2YXZktiz2ZAg2KjZkNmE2Y7YpyDYqtmO2LHZjtiv2Y/Zkdiv2Y0uwrsg2YjZjsKr2YLZjtin2YTZjtiq2ZAg2KfZhNmS2YXZjtmE2ZDZg9mO2KnZjyDZgdmQ2Yog2K/Zj9i52Y7Yp9im2ZDZh9mO2Kc6IO+0v9ix2Y7YqNmR2ZAg2KXZkNmG2ZHZkNmKINi42Y7ZhNmO2YXbodiq2Y8g2YbZjtmB26HYs9mQ2Yog2YjZjtij2Y7Ys9uh2YTZjtmF26HYqtmPINmF2Y7YudmOINiz2Y/ZhNmO2YrbodmF2Y7ZsNmG2Y4g2YTZkNmE2ZHZjtmH2ZAg2LHZjtio2ZHZkCDZsdmE26HYudmO2bDZhNmO2YXZkNmK2YbZju+0vg=="},
   {"q":29608,"lesson":2814,"f":"ex","oid":null,"md5_old":"5c9b01d198e31737d2c279d2f101194f","md5_new":"bb0cada15f37148c597bc812cc054fc7","at":215,"len":67,"b":"2YTZjtiq2ZAg2KfZhNmS2YXZjtmE2ZDZg9mO2KnZjyDZgdmQ2Yog2K/Zj9i52Y7Yp9im2ZDZh9mO2Kc6IO+0v9ix2Y7YqNmR2ZAg2KXZkNmG2ZHZkNmKINi42Y7ZhNmO2YXbodiq2Y8g2YbZjtmB26HYs9mQ2Yog2YjZjtij2Y7Ys9uh2YTZjtmF26HYqtmPINmF2Y7YudmOINiz2Y/ZhNmO2YrbodmF2Y7ZsNmG2Y4g2YTZkNmE2ZHZjtmH2ZAg2LHZjtio2ZHZkCDZsdmE26HYudmO2bDZhNmO2YXZkNmK"},
   {"q":29612,"lesson":2815,"f":"ex","oid":null,"md5_old":"6357b57b17064ea2b3e27c59f0fdd4d8","md5_new":"fc43315ee803c9d3ae6bd7cf30c7f16c","at":121,"len":72,"b":"2YTZjiDYp9mE2YTZjtmR2YfZjyDYqtmO2LnZjtin2YTZjtmJOiDvtL/ZitmO2bDZitmO2K3bodmK2Y7ZidmwINiu2Y/YsNmQINmx2YTbodmD2ZDYqtmO2bDYqNmOINio2ZDZgtmP2YjZkdmO2KnZltuWINmI2Y7YodmO2KfYqtmO2YrbodmG2Y7ZsNmH2Y8g2bHZhNuh2K3Zj9mD26HZhdmOINi12Y7YqNmQ2YrZkdmX2Kc="},
-  {"q":29618,"lesson":2816,"f":"ex","oid":null,"md5_old":"f0f00481a263aff481737213d879bd44","md5_new":"0a6422359c74f2e1f55638de031ff785","at":135,"len":36,"b":"2ZHZjtinINiq2Y7Yuduh2YTZj9mI2KfZkiDYudmO2YTZjtmK2ZHZjiDZiNmO2KPbodiq2Y/ZiNmG2ZDZiiDZhdmP2LPboQ=="},
+  {"q":29618,"lesson":2816,"f":"ex","oid":null,"md5_old":"f0f00481a263aff481737213d879bd44","md5_new":"0a6422359c74f2e1f55638de031ff785","at":135,"len":36,"b":"2ZHZjtinINiq2Y7Yuduh2YTZj9mI2KfZkiDYudmO2YTZjtmK2ZHZjiDZiNmO2KPbodiq2Y/ZiNmG2ZDZiiDZhdmP2LPboQ=="}
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 5: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 6 من 7: الكتب 2818 · 2819 · 2821 · 2822 · 2823 · 2824 · 2825 · 2826 · 2942 · 2943 · 2944 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2818,2819,2821,2822,2823,2824,2825,2826,2942,2943,2944];
+  v_qids constant bigint[] := array[29625,29627,29628,29631,29632,29633,29649,29651,29652,29653,29656,29658,29659,29662,29667,30422]::bigint[];
+  v_ok constant text[] := array['778f92efd43927bf32c4ff47b4ada9d1','9be167cd0540c3715c07c4e48ea8ec90','184a92ba4d0c8e670dd577fd3480509e','4439a31360ade3ac937db08d928a9727','93dd0134ac306a1fee2a24172eed7b23','8899e8bee776c7e217567f575cae161a','765d6882cb40c2ac7a76d60abebff601','229b7e2b5639eef34e18ab6fdea5b68f','0626423185ccfdd19034b3bb0c0b31fb'];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5638,"lesson":2818,"md5_old":"7c4f1673b78f0c9554c088cf25057244","md5_new":"2dfb9c32d04b1ab7c6b3348a32dae640","edits":[{"at":591,"len":94,"b":"2YLZjtin2ZLZhNmOINil2ZDYqNmS2LHZjtin2ZLZh9mQ2YrZktmF2Y86IO+0v9mI2Y7ZhdmO2YYg2YrZjtmC26HZhtmO2LfZjyDZhdmQ2YYg2LHZkdmO2K3bodmF2Y7YqdmQINix2Y7YqNmR2ZDZh9mQ26bZkyDYpdmQ2YTZkdmO2Kcg2bHZhNi22ZHZjtin2ZPZhNmR2Y/ZiNmG2Y7vtL4gW9in2YTYrdis2LE6IDU2XQ=="},{"at":937,"len":70,"b":""}]},
+  {"item":5639,"lesson":2819,"md5_old":"3a099571ae4659d267a6c475fa34e3fa","md5_new":"802068652a423f62df1a3f50bdfbd8f2","edits":[{"at":397,"len":5,"b":""},{"at":559,"len":140,"b":""},{"at":823,"len":8,"b":"2Y/YudmO2YTZkNmR2YXZjw=="}]},
+  {"item":5641,"lesson":2821,"md5_old":"2742685837073ef1a414569c2ea19bf9","md5_new":"4d8371e8c1e2ee77d983b78ea4bee1b4","edits":[{"at":305,"len":0,"b":"INi52ZDZhtiv2Y4g2KjZjtmK26HYqtmQ2YPZjiDZsdmE26HZhdmP2K3Zjtix2ZHZjtmF2ZA="}]},
+  {"item":5643,"lesson":2823,"md5_old":"44453a6bb11fa724cd1a17e3ed138f49","md5_new":"76cf8fc11bb381fb154e88d18093199f","edits":[{"at":717,"len":156,"b":"2YLZjtin2ZLZhNmOINin2ZLZhNmE2Y7ZkdmA2YfZjyDYqtmO2LnZjtin2ZLZhNmO2YnZkjog77S/2LDZjtmw2YTZkNmD2Y4g2LnZkNmK2LPZjtmJINmx2KjbodmG2Y8g2YXZjtix26HZitmO2YXZjtuW77S+IFvZhdmO2LHZktmK2Y7ZhdmOOiAzNF0="}]},
+  {"item":5644,"lesson":2824,"md5_old":"4febe26a1bff9aa6b0ae87effe88077a","md5_new":"9f2c43a6de134530d4b55f0cf561545e","edits":[{"at":652,"len":74,"b":""},{"at":941,"len":0,"b":"INmB2Y7ZitmO2YPZkNmK2K/Zj9mI2KfZkiDZhNmO2YPZjiDZg9mO2Yrbodiv2YvYp9uW"}]},
+  {"item":5646,"lesson":2826,"md5_old":"aa835651ccace7cc673dfe482ac26009","md5_new":"2408a44a811f13abd4d39708cadc9484","edits":[{"at":478,"len":0,"b":"INij2Y7ZhduhINmD2Y7Yp9mG2Y4g2YXZkNmG2Y4g2bHZhNuh2LrZjtin2ZPYptmQ2KjZkNmK2YbZjg=="},{"at":718,"len":0,"b":"2YLZjtin2ZLZhNmOINiz2Y/ZhNmO2YrZktmF2Y7Yp9mS2YbZjzog77S/2LPZjtmG2Y7Zhti42Y/YsdmPINij2Y7YtdmO2K/ZjtmC26HYqtmOINij2Y7ZhduhINmD2Y/Zhtiq2Y4g2YXZkNmG2Y4g2bHZhNuh2YPZjtmw2LDZkNio2ZDZitmG2Y7vtL4gW9in2YTZhtmO2ZHZhdmS2YTZkDogMjddLgoK"},{"at":876,"len":72,"b":""}]},
+  {"item":5910,"lesson":2942,"md5_old":"221f06c2f7230b4a234dea000981a317","md5_new":"2ac4b12f843c23560ff3311973741c4d","edits":[{"at":828,"len":8,"b":""}]},
+  {"item":5911,"lesson":2943,"md5_old":"c13b7c9370bb452884486a914d407a25","md5_new":"8f203751ede68a1e4472481ee2f7ce05","edits":[{"at":538,"len":41,"b":"2KPZjtmG2Y7ZkSDYo9mO2K3Zjtiv2Y7Zh9mP2YXZkiDZhtmO2LjZjtix2Y4g2KrZjtit2ZLYqtmOINmC2Y7Yr9mO2YXZjtmK2ZLZh9mQINmE2Y7Yo9mO2KjZkti12Y7YsdmO"},{"at":735,"len":0,"b":"ICjYsdmO2YjZjtin2YfZjyDYp9mE2ZLYqNmP2K7Zjtin2LHZkNmK2Y/ZkSku"},{"at":908,"len":3,"b":""}]},
+  {"item":5912,"lesson":2944,"md5_old":"bc2d679ea0366acb1023e1591c48fb7c","md5_new":"a3d0114efddd52924fea8b39ede3f0be","edits":[{"at":158,"len":39,"b":"2YLZjtin2YTZjiDYp9mE2YTZjtmR2YfZjyDYqtmO2LnZjtin2YTZjtmJINmE2ZDZhtmP2YjYrdmN"},{"at":544,"len":67,"b":"77S/2KXZkNmGINiq2Y7Ys9uh2K7Zjtix2Y/ZiNin2ZIg2YXZkNmG2ZHZjtinINmB2Y7YpdmQ2YbZkdmO2Kcg2YbZjtiz26HYrtmO2LHZjyDZhdmQ2YbZg9mP2YXboSDZg9mO2YXZjtinINiq2Y7Ys9uh2K7Zjtix2Y/ZiNmG2Y7vtL4gW9mH2YjYrzogMzhd"}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
   {"q":29625,"lesson":2818,"f":"ex","oid":null,"md5_old":"7935ea7ae48a93045a394e56c541f549","md5_new":"568d0877c3991d5d47b1558e9a4b221a","at":80,"len":50,"b":"2ZIg2YTZjtinINiq2Y7ZiNuh2KzZjtmE26Eg2KXZkNmG2ZHZjtinINmG2Y/YqNmO2LTZkdmQ2LHZj9mD2Y4g2KjZkNi62Y/ZhNmO2bDZhdmNINi52Y7ZhNmQ2YrZhdmW"},
   {"q":29627,"lesson":2818,"f":"stem","oid":null,"md5_old":"96db5fff33b9003b41563dfa3a72a846","md5_new":"48138a42023071b2de488bec92fa1227","at":0,"len":97,"b":"2KjZkNmF2Y7Yp9iw2Y7YpyDZgtmO2KfYqNmO2YTZjiDYpdmQ2KjZktix2Y7Yp9mH2ZDZitmF2Y8g2LnZjtmE2Y7ZitmS2YfZkCDYp9mE2LPZjtmR2YTZjtin2YXZjyDYqNmQ2LTZjtin2LHZjtip2Y4g2KfZhNmS2YXZjtmE2Y7Yp9im2ZDZg9mO2KnZkA=="},
   {"q":29627,"lesson":2818,"f":"opt","oid":1599527,"md5_old":"8681129163b0112d6850c2699195e429","md5_new":"effc6ba6331c792e8c2ae5acfcb11de9","at":6,"len":48,"b":"2K7Zjtin2KbZkNmB2KfZiyDYrdmO2LLZkNmK2YbYp9mLINmI2Y7ZhNmO2YXZkiDZitmP2LXZjtiv2ZDZkdmC2ZLZh9mO2Kc="},
@@ -315,14 +723,13 @@ begin
     if md5(b) is distinct from r.md5_old then
       raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
     b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
-    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس', r.q, r.f; end if;
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
     if r.f = 'stem' then update questions set body = b where id = r.q;
     elsif r.f = 'opt' then update options set body = b where id = r.oid;
     else update question_keys set explanation = b where question_id = r.q; end if;
     nq := nq + 1;
   end loop;
 
-  -- ③ حارسُ آخر المعاملة
   select string_agg(x, ' · ') into v_bad from (
     select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
       select i.lesson_id, x.id qid, f.f,
@@ -346,7 +753,130 @@ begin
      where i.lesson_id = any(v_ids) and p.body is not null
   ) g;
   if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
-  raise notice 'كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+  raise notice '395 · الجزء 6: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الجزء 7 من 7: الكتب 2946 · 3119 · 3121 · 3129 · 3130 · 3131 · 3135 ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[2946,3119,3121,3129,3130,3131,3135];
+  v_qids constant bigint[] := array[]::bigint[];
+  v_ok constant text[] := array[]::text[];
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$[
+  {"item":5914,"lesson":2946,"md5_old":"c7f39f5e963667479a03ad0d9089200d","md5_new":"55920fafb29442f3cb8e970187d2b13a","edits":[{"at":277,"len":146,"b":"2KrZjti52Y7Yp9mE2Y7ZiTog77S/2YLZjtin2YTZjiDZgtmO2KfZk9im2ZDZhNmeINmF2ZHZkNmG26HZh9mP2YXboSDZhNmO2Kcg2KrZjtmC26HYqtmP2YTZj9mI2KfZkiDZitmP2YjYs9mP2YHZjiDZiNmO2KPZjtmE26HZgtmP2YjZh9mPINmB2ZDZiiDYutmO2YrZjtmw2KjZjtiq2ZAg2bHZhNuh2KzZj9io2ZHZkCDZitmO2YTbodiq2Y7ZgtmQ2LfbodmH2Y8g2KjZjti526HYttmPINmx2YTYs9mR2Y7ZitmR2Y7Yp9ix2Y7YqdmQINil2ZDZhiDZg9mP2YbYqtmP2YXboSDZgdmO2bDYudmQ2YTZkNmK2YbZjg=="},{"at":616,"len":29,"b":"2Y/YrtmS2KjZkNix2Y8g2KXZkNiu2ZLZiNmO2KrZjtmH2Y8g2YrZjtmI2ZLZhdin2Ysg2KjZkNmF2Y7YpyDZgdmO2LnZjtmE2Y/ZiNin"}]},
+  {"item":6276,"lesson":3119,"md5_old":"37fcbc05c130847e134d7561ac9818e0","md5_new":"5e9b2ca25403765bdeca816196b99765","edits":[{"at":341,"len":49,"b":"77S/2LHZjtio2ZHZkCDZh9mO2KjboSDZhNmQ2Yog2YXZkNmGINmE2ZHZjtiv2Y/ZhtmD2Y4g2LDZj9ix2ZHZkNmK2ZHZjtip2Zcg2LfZjtmK2ZHZkNio2Y7YqdmL25bvtL4gW9ii2YQg2LnZhdix2KfZhjogMzhd"},{"at":667,"len":0,"b":"INij2Y7ZhtmR2Y4g2bHZhNmE2ZHZjtmH2Y4g2YrZj9io2Y7YtNmR2ZDYsdmP2YPZjiDYqNmQ2YrZjtit26HZitmO2YnZsA=="}]},
+  {"item":6278,"lesson":3121,"md5_old":"1a40571ace8aba888cbffc0f82ad1c83","md5_new":"48d7d93f6da3996a3e8cfaf38ba160f3","edits":[{"at":412,"len":0,"b":"INil2ZDZhiDZg9mP2YbYqtmP2YUg2YXZkdmP2KTbodmF2ZDZhtmQ2YrZhtmO25o="},{"at":1007,"len":0,"b":"INmI2Y7YpdmQ2YTZjtmK26HZh9mQINij2Y/ZhtmQ2YrYqNmP"}]},
+  {"item":6286,"lesson":3129,"md5_old":"1767c664ff6db84e6e11a186a9a7ad73","md5_new":"5e95e7453a29f56dea914b9f382f3d19","edits":[{"at":1034,"len":138,"b":"2KrZjti52Y7YrNmO2ZHYqNmO2KrZkiDYstmO2YjZktis2Y7YqtmP2YfZjyDZhNmQ2KPZjtmG2Y7ZkdmH2Y7YpyDYudmO2KzZj9mI2LLZjCDZg9mO2KjZkNmK2LHZjtip2YwuCgrZgtmO2KfZhNmOINil2ZDYqNmS2LHZjtin2YfZkNmK2YXZjzog77S/2YjZjtmF2Y7ZhiDZitmO2YLbodmG2Y7Yt9mPINmF2ZDZhiDYsdmR2Y7Yrduh2YXZjtip2ZAg2LHZjtio2ZHZkNmH2ZDbptmTINil2ZDZhNmR2Y7YpyDZsdmE2LbZkdmO2KfZk9mE2ZHZj9mI2YbZju+0viBb2KfZhNmS2K3ZkNis2ZLYsdmQOiA1Nl0="}]},
+  {"item":6287,"lesson":3130,"md5_old":"a3b96afcdb8a3ff4286fb75245cd7b66","md5_new":"aac5ca31ac5fcf0453d7547fbc41525a","edits":[{"at":550,"len":174,"b":"2YHZjtmI2Y7ZgtmO2LnZjtiq2ZAg2KfZhNmS2YLZj9ix2ZLYudmO2KnZjyDYudmO2YTZjtmJINmK2Y/ZiNmG2Y/Ys9mO2Iwg2YHZjtij2Y/ZhNmS2YLZkNmK2Y4g2YHZkNmKINin2YTZktio2Y7YrdmS2LHZkC4KCtij2Y7YsdmS2LPZjtmE2Y4g2KfZhNmE2Y7ZkdmA2YfZjyDYrdmP2YjYqtin2Ysg2YPZjtio2ZDZitix2KfZiyDZgdmO2KfZhNmS2KrZjtmC2Y7ZhdmOINmK2Y/ZiNmG2Y/Ys9mO"}]},
+  {"item":6288,"lesson":3131,"md5_old":"fe9da29e7c1c76326c5e754049ed38e4","md5_new":"884566df52ce0933a310434740ff52a8","edits":[{"at":678,"len":0,"b":"INmB2Y7ZitmO2KPbodiu2Y/YsNmO2YPZj9mF26Eg2LnZjtiw2Y7Yp9io2Ywg2KPZjtmE2ZDZitmF2Z4="}]},
+  {"item":6292,"lesson":3135,"md5_old":"42f7845e48fedfd5b4cd03a9e16e49b3","md5_new":"7f35fb4f8fb173580777e4fd35ad49a2","edits":[{"at":555,"len":23,"b":"2KjZjti52ZLYr9mOINmF2Y7ZiNmS2KrZkNmH"},{"at":1298,"len":0,"b":"2YHZjtmE2Y7ZhdmR2Y7YpyDYqtmO2KjZjtmK2ZHZjtmG2Y4g2YTZjtmH2Y/bpSA="}]}
+]$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$[
+
+]$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الجزء 7: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;
+end $do$;
+
+-- ── الحارسُ العامّ: الكتبُ كلُّها بعد الأجزاء ──
+do $do$
+declare v_bad text;
+  v_ids constant bigint[] := array[2731,2733,2734,2735,2736,2737,2738,2740,2741,2742,2743,2744,2745,2746,2747,2750,2751,2752,2753,2755,2756,2757,2759,2760,2761,2762,2763,2764,2767,2769,2770,2771,2772,2773,2775,2800,2802,2803,2804,2805,2806,2807,2808,2809,2810,2811,2812,2813,2814,2815,2816,2818,2819,2821,2822,2823,2824,2825,2826,2942,2943,2944,2946,3119,3121,3129,3130,3131,3135];
+  v_ok constant text[] := array['b16d54d849161a517a7b70d1fa06fabd','2731c9403f39e1e410da55add4c7acf0','11dd532df1db3769aa80f28c0a52ede9','b8954388a9350aadc859079cfdb089d4','22f3d8deb3f00d1c676c2f47b4f066ca','a7366a09f426287be8ca3960254d9453','8fc14e2fe73ffc43a118d86722fa9792','b2736f886ec6447d493edc6e066c4497','7486e504321d14f16dd3d33d7254cd88','b3b3c7e5d96bdfb5a970879a97eefc2a','97f0f81d353d7695863d783dc15606ed','456ac5ed6a6380ebb01bf884350e4761','6264258a223fe5070a4868b2a80e695d','64cb8f48e92e673c12ba424ba090852b','21c69d8ec0179d4e02f6edbe65677a49','8773a0968d0543f3f6a883b09a1523d0','645b982ccfeed43c99f146d824d5b8e7','41721ba79ade1474bd644f46a0666336','1a0b0ec7f4f498350bb86630d41573a7','01d0b5a39749eab2bee6fb11f17d087b','37badc0120ef89697377451c8fa523f6','2566ac07e25cb99ff395cdc0a15fd2ac','c77c475fd99d6d0b93108cd4c1a8cb52','864993ce4f564cddcdbbc13044914f75','4cd31ea1c106982d87abd725df4b3844','39e35a2ee62df9159d6824b3c1a79530','8c75b190f5ff4e14312e70a900593298','a3487f4cbd997e33ae961acd423ffe3c','573eaabc5ae8acc48f6c013309f3f936','1d852ef02e5c82a15ba87b7217941e16','7bc5f0ee006b0a56b1df8283e5e71232','6ae9602a93ef9ef705934a9b261c0128','93dd0134ac306a1fee2a24172eed7b23','3702d58191445ee5897c7abaf2777892','b039d43a5bc26262fe9be767a0610eea','734068730c469a03d73709d790b05793','2280e3df984efb0236790eec367680ae','a467beb08b92f6f382b1ca2b0e1b2882','3bcdff0943365e0884e8140bec47d426','f0b2a8854d7b1ff8f22628ac5dcfaf6c','799e05fe65dbc4ff15bdfe1c1c659f95','d83fbf2aadc75fde91db947fb044c706','f866533f5d5bb41c93ecad7db789e8ab','4e97b10780135177b5dc9f8d693d8174','f47faefb6b8a9eaa10ce53ec66dd1ae1','778f92efd43927bf32c4ff47b4ada9d1','9be167cd0540c3715c07c4e48ea8ec90','184a92ba4d0c8e670dd577fd3480509e','4439a31360ade3ac937db08d928a9727','8899e8bee776c7e217567f575cae161a','765d6882cb40c2ac7a76d60abebff601','229b7e2b5639eef34e18ab6fdea5b68f','0626423185ccfdd19034b3bb0c0b31fb'];
+begin
+  select string_agg(x, ' · ') into v_bad from (
+    select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
+      select i.lesson_id, x.id qid, f.f,
+             ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
+             btrim(regexp_replace(translate(regexp_replace(normalize(f.f, NFC), '[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) p
+        from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+        join question_keys kk on kk.question_id = x.id
+        cross join lateral regexp_matches(coalesce(kk.explanation, ''), '«([^»]+)»', 'g') m
+        cross join lateral regexp_split_to_table(m[1], '…') f(f)
+       where i.lesson_id = any(v_ids)) qt
+     where length(qt.p) > 3 and strpos(qt.nb, ' ' || qt.p || ' ') = 0
+    union all
+    select i.lesson_id || ' س' || x.id || ' آيةٌ ليست بنصّ المجمع: ﴿' || left(m[1], 40) || '﴾'
+      from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+      cross join lateral (select x.body t union all select o.body from options o where o.question_id = x.id
+                          union all select k.explanation from question_keys k where k.question_id = x.id) f
+      cross join lateral regexp_matches(coalesce(f.t, ''), '﴿([^﴾]*)﴾', 'g') m
+     where i.lesson_id = any(v_ids) and md5(m[1]) <> all(v_ok)
+    union all
+    select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
+     where i.lesson_id = any(v_ids) and p.body is not null
+  ) g;
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
+  raise notice '395 · الحارسُ العامّ مرّ على % كتاباً', cardinality(v_ids);
 end $do$;
 
 insert into public.sql_log (n, title, applied_at)

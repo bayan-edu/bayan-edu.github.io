@@ -33,7 +33,7 @@
      يرفع استثناءً في آخره فلا يُكتب شيء) حين تمرّ البراهينُ كلُّها وحدها.
    ══════════════════════════════════════════════════════════ */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -565,6 +565,11 @@ async function main(){
     const args = { n, day, plan, qplan, allowed: [...allowed], lessons: lessonsAll, qids: Object.keys(QUIZ).map(Number) };
     writeFileSync(join(ROOT, sqlOut), sqlFile({ ...args, dry: false }));
     writeFileSync(join(ROOT, '.tts-compare', basename(sqlOut).replace(/\.sql$/, '.dry.sql')), sqlFile({ ...args, dry: true }));
+    const { parts, final } = sqlParts({ ...args, dry: false }), PD = join(ROOT, '.tts-compare', `${n}_parts`);
+    mkdirSync(PD, { recursive: true });
+    parts.forEach((t, i) => writeFileSync(join(PD, `part-${i + 1}.sql`), t));
+    writeFileSync(join(PD, 'final.sql'), final);
+    console.log(`📦 ${parts.length} أجزاء (${parts.map(t => Math.round(t.length / 1000) + 'k').join(' · ')}) والحارسُ العامّ في .tts-compare/${n}_parts/`);
     console.log(`🗄️  ${sqlOut} — لا يُشغَّل إلا بإذن المالك · والتجربةُ في .tts-compare/${basename(sqlOut).replace(/\.sql$/, '.dry.sql')}`);
   }
   console.log(fails.length ? `\n❌ ${fails.length} برهاناً فشل — لا يُكتب شيء` : '\n✅ البراهينُ كلُّها مرّت');
@@ -572,87 +577,9 @@ async function main(){
 }
 
 const TITLE = 'شروطُ الاستشهاد بالآية — التصحيحُ كلُّه: الابتداءُ والوقفُ والقائل، وما لم يرد يُستبدل بلفظ القرآن والسنّة، والأسئلةُ تتبع الكتاب';
-export function sqlFile({ n, day, plan, qplan, allowed, lessons, qids, dry }){
-  const books = '[\n' + plan.map(p => '  ' + Q.asciiJson({ item: p.item, lesson: p.lesson, md5_old: p.md5_old, md5_new: p.md5_new,
-    edits: p.edits.map(e => ({ at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64') })) })).join(',\n') + '\n]';
-  const quiz = '[\n' + qplan.map(({ now, ...r }) => '  ' + Q.asciiJson(r)).join(',\n') + '\n]';
-  if((books + quiz).includes('$kf$')) throw new Error('$kf$');
-  return `/* ══════════════════════════════════════════════════════════
-   ${n} · ${TITLE}
-${dry ? '\n   ⚠️ تجربةٌ جافّة: يرفع استثناءً في آخره فلا يُكتب شيء — ليست ملفَّ الكتابة.\n' : ''}
-   لماذا: قرارُ المالك (ع٩ · ٦–٧ ديسمبر): «الالتزام التام بشروط أهل العلم في الاستشهاد بالآية كاف …» ثمّ
-   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة».
-   ما يُكتب: ${plan.length} كتاباً من «مكتبة بيان» العربيّة — الآيةُ من موضعٍ يُبتدأ به إلى موضعٍ يحسن الوقفُ عليه، وإطارُ القول
-   يسمّي قائلَها، وما أُسند إلى الأنبياء ممّا لم يرد («فَرِحَ … وَشَكَرَ») يُستبدل بلفظ القرآن أو بما صحّ في السنّة أو يُحذف ·
-   و${qplan.length} حقلاً في ${qids.length} سؤالاً تتبع الكتاب (قرار 278): ما يقتبسه الشرحُ في الكتاب بحرفه، وكلُّ آيةٍ بنصّ المجمع.
-   ولّدته: tools/arabic_library_quran_conditions_fix.mjs --sql (القراراتُ فيه صراحةً · قبل وبعد عُرض على المالك · ${day})
-
-   🔒 حرّاس: كلُّ نصٍّ وحقلٍ بصمتُه بصمتُه يومَ التجربة، وبصمةُ الناتج ما قِيس · لا سؤالَ ضغطٍ أو حكمٍ في هذه الكتب ·
-      لا إجابةَ على سؤالٍ يُعدَّل · وفي آخر المعاملة: كلُّ ما يقتبسه شرحٌ بين «» في الكتاب، وكلُّ آيةٍ في سؤالٍ نصُّ المجمع
-      (بصمتُها من المسموح)، ولا نسخةَ قديمةً في مقطع — وإلّا لا يُكتب شيء.
-   ♻️ يُعاد تشغيلُه: ما بصمتُه بصمةُ الناتج يُتجاوز.
-   🔤 النصوصُ بـbase64: توحيدُ يونيكود في قناةٍ يمرّ بها الملفّ يقلب ترتيبَ الحركات في نصّ المجمع.
-   ══════════════════════════════════════════════════════════ */
-
-do $do$
-declare
-  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
-  v_ids constant bigint[] := array[${lessons.join(',')}];
-  v_qids constant bigint[] := array[${qids.join(',')}];
-  v_ok constant text[] := array[${allowed.map(h => `'${h}'`).join(',')}];
-begin
-  -- ⓪
-  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
-              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
-    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
-  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
-    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
-  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
-    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
-
-  -- ① الكتب
-  for r in select * from jsonb_to_recordset($kf$${books}$kf$::jsonb)
-             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
-  loop
-    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
-    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
-    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
-    if md5(b) is distinct from r.md5_old then
-      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
-    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
-               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
-    loop
-      b := overlay(b placing e.t from e.at + 1 for e.len);
-    end loop;
-    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
-    update items set body = b where id = r.item;
-    nb := nb + 1;
-  end loop;
-
-  -- ② الأسئلة
-  for r in select * from jsonb_to_recordset($kf$${quiz}$kf$::jsonb)
-             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
-  loop
-    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
-      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
-    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
-    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
-    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
-    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
-    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
-    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
-    if md5(b) is distinct from r.md5_old then
-      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
-    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
-    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس', r.q, r.f; end if;
-    if r.f = 'stem' then update questions set body = b where id = r.q;
-    elsif r.f = 'opt' then update options set body = b where id = r.oid;
-    else update question_keys set explanation = b where question_id = r.q; end if;
-    nq := nq + 1;
-  end loop;
-
-  -- ③ حارسُ آخر المعاملة
-  select string_agg(x, ' · ') into v_bad from (
+/* الملفُّ أجزاء: كلُّ جزءٍ كتبٌ مع أسئلتها في معاملةٍ واحدة (حرّاسُه على كتبه) — فلا يُرى كتابٌ معدَّلٌ وأسئلتُه قديمة ·
+   ثمّ حارسٌ عامّ على الكتب كلّها وسطرُ sql_log. والأجزاءُ تُرسل واحداً واحداً لحجمها؛ والملفُّ كلُّه يُشغَّل مرّةً واحدةً إن شئت */
+const GUARD = `  select string_agg(x, ' · ') into v_bad from (
     select qt.lesson_id || ' س' || qt.qid || ': «' || left(qt.f, 50) || '»' x from (
       select i.lesson_id, x.id qid, f.f,
              ' ' || btrim(regexp_replace(translate(regexp_replace(normalize(library_book_text(i.quiz_id), NFC), '[\\u064B-\\u065F\\u0670\\u0640\\u06D6-\\u06ED]', '', 'g'), 'ٱأإآى', 'ااااي'), '[^ء-ي]+', ' ', 'g')) || ' ' nb,
@@ -674,15 +601,128 @@ begin
     select 'نسخةٌ قديمة في اختبار ' || i.lesson_id from passages p join items i on i.quiz_id = p.quiz_id
      where i.lesson_id = any(v_ids) and p.body is not null
   ) g;
-  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;
-${dry ? `  raise exception 'تجربةٌ جافّة مرّت: كتبٌ % (ومكتوبٌ من قبل %) · حقولُ أسئلة % (ومكتوبٌ من قبل %) — ولم يُكتب شيء', nb, sb, nq, sq;`
-      : `  raise notice 'كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)', nb, sb, nq, sq;`}
+  if v_bad is not null then raise exception 'لا يُكتب شيء: %', v_bad; end if;`;
+const arr = (xs, q = '') => `array[${xs.map(x => q + x + q).join(',')}]${xs.length ? '' : '::text[]'}`;
+function partSql({ k, N, lessons, plan, qplan, allowed, qids, dry }){
+  const books = '[\n' + plan.map(p => '  ' + Q.asciiJson({ item: p.item, lesson: p.lesson, md5_old: p.md5_old, md5_new: p.md5_new,
+    edits: p.edits.map(e => ({ at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64') })) })).join(',\n') + '\n]';
+  const quiz = '[\n' + qplan.map(({ now, ...r }) => '  ' + Q.asciiJson(r)).join(',\n') + '\n]';
+  if((books + quiz).includes('$kf$')) throw new Error('$kf$');
+  return `-- ── الجزء ${k} من ${N}: الكتب ${lessons.join(' · ')} ──
+do $do$
+declare
+  r record; e record; b text; nb int := 0; sb int := 0; nq int := 0; sq int := 0; v_bad text;
+  v_ids constant bigint[] := array[${lessons.join(',')}];
+  v_qids constant bigint[] := array[${qids.join(',')}]::bigint[];
+  v_ok constant text[] := ${arr(allowed, "'")};
+begin
+  if exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id and x.retired_at is null
+              where i.lesson_id = any(v_ids) and x.kind in ('sentence','judge')) then
+    raise exception 'في أحد الكتب سؤالُ ضغطٍ أو حكم — لا يُكتب شيء'; end if;
+  if exists (select 1 from answers a where a.question_id = any(v_qids)) then
+    raise exception 'على سؤالٍ يُعدَّل إجاباتٌ — لا يُكتب شيء'; end if;
+  if (select count(*) from questions x where x.id = any(v_qids) and x.retired_at is null) <> cardinality(v_qids) then
+    raise exception 'سؤالٌ يُعدَّل لا يوجد أو متقاعد — لا يُكتب شيء'; end if;
+
+  for r in select * from jsonb_to_recordset($kf$${books}$kf$::jsonb)
+             as x(item bigint, lesson bigint, md5_old text, md5_new text, edits jsonb)
+  loop
+    select i.body into b from items i where i.id = r.item and i.lesson_id = r.lesson and i.kind = 'text' for update;
+    if not found then raise exception 'المادّة % (الدرس %) لا توجد', r.item, r.lesson; end if;
+    if md5(b) = r.md5_new then sb := sb + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'المادّة % (الدرس %): نصُّها تغيّر منذ التجربة — لا يُكتب شيء', r.item, r.lesson; end if;
+    for e in select (x->>'at')::int as at, (x->>'len')::int as len, convert_from(decode(x->>'b', 'base64'), 'UTF8') as t
+               from jsonb_array_elements(r.edits) x order by (x->>'at')::int desc
+    loop
+      b := overlay(b placing e.t from e.at + 1 for e.len);
+    end loop;
+    if md5(b) <> r.md5_new then raise exception 'المادّة % (الدرس %): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.item, r.lesson; end if;
+    update items set body = b where id = r.item;
+    nb := nb + 1;
+  end loop;
+
+  for r in select * from jsonb_to_recordset($kf$${quiz}$kf$::jsonb)
+             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+  loop
+    if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
+      raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
+    if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
+    elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
+    if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
+    if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
+    if md5(b) is distinct from r.md5_old then
+      raise exception 'السؤال % (% %): نصُّه تغيّر منذ التجربة — لا يُكتب شيء', r.q, r.f, r.oid; end if;
+    b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
+    if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
+    if r.f = 'stem' then update questions set body = b where id = r.q;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    else update question_keys set explanation = b where question_id = r.q; end if;
+    nq := nq + 1;
+  end loop;
+
+${GUARD}
+  ${dry ? 'raise exception' : 'raise notice'} '395 · الجزء ${k}: كُتب % كتاباً (ومن قبل %) · و% حقلاً في الأسئلة (ومن قبل %)${dry ? ' — تجربةٌ جافّة، لم يُكتب شيء' : ''}', nb, sb, nq, sq;
+end $do$;
+`;
+}
+function finalSql({ n, lessons, allowed, dry }){
+  return `-- ── الحارسُ العامّ: الكتبُ كلُّها بعد الأجزاء ──
+do $do$
+declare v_bad text;
+  v_ids constant bigint[] := array[${lessons.join(',')}];
+  v_ok constant text[] := ${arr(allowed, "'")};
+begin
+${GUARD}
+  ${dry ? 'raise exception' : 'raise notice'} '395 · الحارسُ العامّ مرّ على % كتاباً', cardinality(v_ids);
 end $do$;
 ${dry ? '' : `
 insert into public.sql_log (n, title, applied_at)
 values ('${n}', '${TITLE.replace(/'/g, "''")}', now())
 on conflict (n) do update set applied_at = now();
 `}`;
+}
+/* الأجزاء: كتبٌ متتاليةٌ مع أسئلتها، نحو ١٢ ألف حرفٍ للجزء */
+export function sqlParts({ n, plan, qplan, allowed, lessons, dry, size = 12000 }){
+  const ls = [...new Set([...plan.map(p => p.lesson), ...qplan.map(r => r.lesson)])].sort((x, y) => x - y);
+  const cost = l => JSON.stringify(plan.filter(p => p.lesson === l).map(p => p.edits.map(e => e.text))).length * 2.7
+                  + qplan.filter(r => r.lesson === l).reduce((s, r) => s + r.b.length + 140, 0);
+  const groups = []; let g = [], c = 0;
+  for(const l of ls){ if(g.length && c + cost(l) > size){ groups.push(g); g = []; c = 0; } g.push(l); c += cost(l); }
+  if(g.length) groups.push(g);
+  const parts = groups.map((gl, i) => {
+    const qp = qplan.filter(r => gl.includes(r.lesson));
+    const ok = [...new Set(qp.flatMap(r => [...r.now.matchAll(/﴿([^﴾]*)﴾/g)].map(m => md5(m[1]))))];
+    return partSql({ k: i + 1, N: groups.length, lessons: gl, plan: plan.filter(p => gl.includes(p.lesson)), qplan: qp,
+                     allowed: ok, qids: [...new Set(qp.map(r => r.q))], dry });
+  });
+  return { parts, final: finalSql({ n, lessons, allowed, dry }) };
+}
+export function sqlFile(args){
+  const { n, day, plan, qplan, qids, dry } = args, { parts, final } = sqlParts(args);
+  return `/* ══════════════════════════════════════════════════════════
+   ${n} · ${TITLE}
+${dry ? '\n   ⚠️ تجربةٌ جافّة: كلُّ جزءٍ يرفع استثناءً في آخره فلا يُكتب شيء — ليست ملفَّ الكتابة.\n' : ''}
+   لماذا: قرارُ المالك (ع٩ · ٦–٧ ديسمبر): «الالتزام التام بشروط أهل العلم في الاستشهاد بالآية كاف …» ثمّ
+   «الوجه أ، نعم يستبدل بلفظ القرآن الكريم وما صح في السنة الشريفة، صحح الجميع في دفعة واحدة» — وإذنُه بالتشغيل: «شغل».
+   ما يُكتب: ${plan.length} كتاباً من «مكتبة بيان» العربيّة — الآيةُ من موضعٍ يُبتدأ به إلى موضعٍ يحسن الوقفُ عليه، وإطارُ القول
+   يسمّي قائلَها، وما أُسند إلى الأنبياء ممّا لم يرد («فَرِحَ … وَشَكَرَ») يُستبدل بلفظ القرآن أو بما صحّ في السنّة أو يُحذف ·
+   و${qplan.length} حقلاً في ${qids.length} سؤالاً تتبع الكتاب (قرار 278): ما يقتبسه الشرحُ في الكتاب بحرفه، وكلُّ آيةٍ بنصّ المجمع.
+   ولّدته: tools/arabic_library_quran_conditions_fix.mjs --sql (القراراتُ فيه صراحةً · قبل وبعد عُرض على المالك · ${day})
+
+   ${parts.length} أجزاءٍ ثمّ حارسٌ عامّ: كلُّ جزءٍ كتبٌ مع أسئلتها في معاملةٍ واحدة — فلا يُرى كتابٌ معدَّلٌ وأسئلتُه قديمة.
+   تُرسل الأجزاءُ واحداً واحداً لحجمها، ويُشغَّل الملفُّ كلُّه مرّةً واحدةً إن شئت (فيكون معاملةً واحدة).
+   🔒 حرّاس: كلُّ نصٍّ وحقلٍ بصمتُه بصمتُه يومَ التجربة، وبصمةُ الناتج ما قِيس · لا سؤالَ ضغطٍ أو حكمٍ في هذه الكتب ·
+      لا إجابةَ على سؤالٍ يُعدَّل · وفي آخر كلّ جزءٍ وفي الحارس العامّ: كلُّ ما يقتبسه شرحٌ بين «» في الكتاب، وكلُّ آيةٍ في
+      سؤالٍ نصُّ المجمع (بصمتُها من المسموح)، ولا نسخةَ قديمةً في مقطع — وإلّا لا يُكتب شيءٌ من ذلك الجزء.
+   ♻️ يُعاد تشغيلُه: ما بصمتُه بصمةُ الناتج يُتجاوز.
+   🔤 النصوصُ بـbase64: توحيدُ يونيكود في قناةٍ يمرّ بها الملفّ يقلب ترتيبَ الحركات في نصّ المجمع.
+   ══════════════════════════════════════════════════════════ */
+
+${parts.join('\n')}
+${final}`;
 }
 
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
