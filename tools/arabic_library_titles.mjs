@@ -40,21 +40,25 @@ const STOP = new Set(['عليه', 'عليها', 'عليهما', 'عليهم', '�
 const stem = t => t.replace(/^[وفبلك]?ال/, '').replace(/^[وف]/, '').replace(/[هة]$/, '').replace(/ا$/, '');
 const surahKey = s => sk(s).replace(/^ال/, '').replace(/ة$/, 'ه');
 
-function honor(title){
-  const tk = tokens(title), out = [];
+export function honor(title){
+  /* التسليمُ يعمّ ما قبله من الأسماء: «عَلَيْهِ» الاسمَ الأقرب · «عَلَيْهِمَا» الاسمين الأقربين · «عَلَيْهِمْ» ما قبله كلَّه —
+     «إِبْرَاهِيمُ وَإِسْمَاعِيلُ عَلَيْهِمَا السَّلَامُ» · «زَكَرِيَّا وَبِشَارَةُ يَحْيَى عَلَيْهِمَا السَّلَامُ» */
+  const tk = tokens(title), out = [], names = [];
   for(let i = 0; i < tk.length; i++){
     const n = tk[i] === 'ذو' && tk[i + 1] === 'الكفل' ? 'ذوالكفل' : nameOf(tk[i]);
     if(!n) continue;
     if(tk[i - 1] === 'بن' || tk[i + 1] === 'بن' || /^(ابي|ابو|ابا|ام)$/.test(tk[i - 1] ?? '')) { out.push({ n, ok: true, why: 'اسمُ رجلٍ («بن» · «أبو»)' }); continue; }
-    let j = i + 1, group = 1;
-    while(tk[j] && nameOf(tk[j])) { j++; group++; }   // «إبراهيمُ وإسماعيلُ عليهما السلام»
-    const h = tk[j], hs = tk[j + 1] === 'السلام';
-    const ok = n === 'محمد' ? /ﷺ|صلي الله عليه وسلم/.test(sk(title)) || /ﷺ/.test(title)
-             : hs && (h === 'عليه' || h === 'عليهما' || h === 'عليهم');
     const prev = tk.slice(Math.max(0, i - 2), i).join(' ');
-    out.push({ n, ok, why: ok ? '' : prev === 'نبي الله' ? 'نبيُّ الله بلا «عليه السلام»' : 'بلا «عليه السلام»', group });
-    i = j - 1 + (ok ? 2 : 0);
+    names.push({ n, at: i, ok: n === 'محمد' && /ﷺ/.test(title), prev });
   }
+  for(let h = 0; h < tk.length; h++){
+    const k = { 'عليه': 1, 'عليهما': 2, 'عليهم': Infinity }[tk[h]];
+    if(!k || tk[h + 1] !== 'السلام') continue;
+    const open = names.filter(x => x.at < h && !x.ok).reverse();
+    open.slice(0, k).forEach(x => { x.ok = true; });
+  }
+  for(const x of names)
+    out.push({ n: x.n, ok: x.ok, why: x.ok ? '' : x.prev === 'نبي الله' ? 'نبيُّ الله بلا «عليه السلام»' : 'بلا «عليه السلام»' });
   const seen = new Set();
   for(const [w, why] of Object.entries(NOT_ESTABLISHED)){
     const k = tk.findIndex(t => t === w || stem(t) === stem(w));
@@ -64,7 +68,7 @@ function honor(title){
   return out;
 }
 
-function quranRuns(title, V){
+export function quranRuns(title, V){
   const w0 = String(title).normalize('NFC').split(/\s+/).filter(Boolean), w = [];
   for(let i = 0; i < w0.length; i++) w.push(T.quoteSkeleton(w0[i]) === 'ي' && w0[i + 1] ? w0[i] + ' ' + w0[++i] : w0[i]);   // «يَا لَيْتَ» = «يَٰلَيۡتَ»
   const q = w.map(x => T.quoteSkeleton(x.replace(' ', ''))), hits = [];
