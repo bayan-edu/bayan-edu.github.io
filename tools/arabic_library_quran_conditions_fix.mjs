@@ -482,10 +482,10 @@ export async function run(cfg = {}){
     for(const op of ops){
       const [kind] = op;
       if(kind === 'stem' || kind === 'ex'){ const r = get(kind); if(op.length === 3 && M(r.x) !== M(op[1])) fail(`س${q} ${kind} ليس ما قيس`); r.now = expandQ(op.at(-1)); continue; }
-      if(kind === 'opt'){
-        const r = get('opt', op[1]);
-        if(!r){ fail(`س${q} لا خيار ${op[1]}`); continue; }
-        if(op.length === 4 && M(r.x) !== M(op[2])) fail(`س${q} الخيار ${op[1]} ليس «${op[2]}» بل «${r.x}»`);
+      if(kind === 'opt' || kind === 'bank'){       // 'bank': العمودُ الثاني في سؤال التوصيل (question_keys.bank[k].t)
+        const r = fields.find(x => x.f === kind && x.p === op[1]);
+        if(!r){ fail(`س${q} لا ${kind} ${op[1]}`); continue; }
+        if(op.length === 4 && M(r.x) !== M(op[2])) fail(`س${q} ${kind} ${op[1]} ليس «${op[2]}» بل «${r.x}»`);
         r.now = expandQ(op.at(-1)); continue;
       }
       if(kind === 'seg'){
@@ -523,7 +523,8 @@ export async function run(cfg = {}){
     for(const r of fields.filter(r => r.now !== r.x)){
       const e = trimEdit(r.x, r.now);
       if(Q.applyEdits(r.x, [e]) !== r.now) fail(`⑥ س${q} ${r.f} محاكاةُ SQL لا تعطي النصَّ الجديد`);
-      qplan.push({ q, lesson, f: r.f, oid: r.oid, md5_old: r.m, md5_new: md5(r.now), at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64'), now: r.now });
+      qplan.push({ q, lesson, f: r.f, oid: r.oid, ...(r.f === 'bank' ? { k: String(r.p) } : {}),
+                   md5_old: r.m, md5_new: md5(r.now), at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64'), now: r.now });
       if(md5(r.x) !== r.m) fail(`س${q} ${r.f} بصمتُه في التصدير غيرُ ما قيس`);
     }
     for(const r of fields) finalNow.set(`${q}|${r.f}|${r.p}`, r.now);
@@ -573,7 +574,8 @@ export async function run(cfg = {}){
       md.push(`**السؤال ${x.q}** (${x.kind})`, '');
       for(const j of judged.filter(j => j.startsWith(`س${x.q} `))) md.push(`- 📏 ${j.replace(/^س\d+ /, '')}`);
       for(const r of x.fields){
-        const name = r.f === 'stem' ? 'السؤال' : r.f === 'ex' ? 'الشرح' : `الخيار ${r.p}${r.ok ? ' ✓' : ''}`;
+        const name = r.f === 'stem' ? 'السؤال' : r.f === 'ex' ? 'الشرح' : r.f === 'bank' ? `العمود الثاني ${r.p}`
+                   : `الخيار ${r.p}${r.ok ? ' ✓' : ''}`;
         if(r.now === r.x) { if(r.f === 'opt') md.push(`- ${name}: ${fmt(r.x)}`); continue; }
         md.push(`- ${name} — قبل: ${fmt(r.x)}`, `  بعد: **${fmt(r.now)}**`);
       }
@@ -651,6 +653,8 @@ function partSql({ k, N, n, lessons, plan, qplan, allowed, qids, dry }){
     edits: p.edits.map(e => ({ at: e.at, len: e.len, b: Buffer.from(e.text, 'utf8').toString('base64') })) })).join(',\n') + '\n]';
   const quiz = '[\n' + qplan.map(({ now, ...r }) => '  ' + Q.asciiJson(r)).join(',\n') + '\n]';
   if((books + quiz).includes('$kf$')) throw new Error('$kf$');
+  /* العمودُ الثاني في سؤال التوصيل (question_keys.bank: [{k, t}]) — يُكتب في SQL حين يكون في الدفعة وحده */
+  const BK = qplan.some(r => r.f === 'bank');
   return `-- ── الجزء ${k} من ${N}: الكتب ${lessons.join(' · ')} ──
 do $do$
 declare
@@ -686,13 +690,15 @@ begin
   end loop;
 
   for r in select * from jsonb_to_recordset($kf$${quiz}$kf$::jsonb)
-             as x(q bigint, lesson bigint, f text, oid bigint, md5_old text, md5_new text, at int, len int, b text)
+             as x(q bigint, lesson bigint, f text, oid bigint, ${BK ? 'k text, ' : ''}md5_old text, md5_new text, at int, len int, b text)
   loop
     if not exists (select 1 from items i join questions x on x.quiz_id = i.quiz_id where i.lesson_id = r.lesson and x.id = r.q) then
       raise exception 'السؤال % ليس من الكتاب % — لا يُكتب شيء', r.q, r.lesson; end if;
     if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
     elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
-    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
+    elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;${BK ? `
+    elsif r.f = 'bank' then select e->>'t' into b from question_keys k cross join lateral jsonb_array_elements(k.bank) e
+                             where k.question_id = r.q and e->>'k' = r.k for update of k;` : ''}
     else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
     if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
     if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
@@ -701,7 +707,11 @@ begin
     b := overlay(b placing convert_from(decode(r.b, 'base64'), 'UTF8') from r.at + 1 for r.len);
     if md5(b) <> r.md5_new then raise exception 'السؤال % (%): الناتجُ غيرُ ما قِيس — لا يُكتب شيء', r.q, r.f; end if;
     if r.f = 'stem' then update questions set body = b where id = r.q;
-    elsif r.f = 'opt' then update options set body = b where id = r.oid;
+    elsif r.f = 'opt' then update options set body = b where id = r.oid;${BK ? `
+    elsif r.f = 'bank' then
+      update question_keys k set bank = (select jsonb_agg(case when e->>'k' = r.k then jsonb_set(e, '{t}', to_jsonb(b)) else e end order by n)
+                                           from jsonb_array_elements(k.bank) with ordinality as z(e, n))
+       where k.question_id = r.q;` : ''}
     else update question_keys set explanation = b where question_id = r.q; end if;
     nq := nq + 1;
   end loop;
