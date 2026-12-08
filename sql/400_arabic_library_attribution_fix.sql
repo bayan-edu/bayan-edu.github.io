@@ -331,8 +331,8 @@ begin
     if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
     elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
     elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
-    elsif r.f = 'bank' then select e->>'t' into b from question_keys k cross join lateral jsonb_array_elements(k.bank) e
-                             where k.question_id = r.q and e->>'k' = r.k for update of k;
+    elsif r.f = 'bank' then select j->>'t' into b from question_keys k cross join lateral jsonb_array_elements(k.bank) j
+                             where k.question_id = r.q and j->>'k' = r.k for update of k;
     else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
     if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
     if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
@@ -343,8 +343,8 @@ begin
     if r.f = 'stem' then update questions set body = b where id = r.q;
     elsif r.f = 'opt' then update options set body = b where id = r.oid;
     elsif r.f = 'bank' then
-      update question_keys k set bank = (select jsonb_agg(case when e->>'k' = r.k then jsonb_set(e, '{t}', to_jsonb(b)) else e end order by n)
-                                           from jsonb_array_elements(k.bank) with ordinality as z(e, n))
+      update question_keys k set bank = (select jsonb_agg(case when j->>'k' = r.k then jsonb_set(j, '{t}', to_jsonb(b)) else j end order by n)
+                                           from jsonb_array_elements(k.bank) with ordinality as z(j, n))
        where k.question_id = r.q;
     else update question_keys set explanation = b where question_id = r.q; end if;
     nq := nq + 1;
@@ -558,8 +558,8 @@ begin
     if r.f = 'stem' then select x.body into b from questions x where x.id = r.q for update;
     elsif r.f = 'opt' then select o.body into b from options o where o.id = r.oid and o.question_id = r.q for update;
     elsif r.f = 'ex' then select k.explanation into b from question_keys k where k.question_id = r.q for update;
-    elsif r.f = 'bank' then select e->>'t' into b from question_keys k cross join lateral jsonb_array_elements(k.bank) e
-                             where k.question_id = r.q and e->>'k' = r.k for update of k;
+    elsif r.f = 'bank' then select j->>'t' into b from question_keys k cross join lateral jsonb_array_elements(k.bank) j
+                             where k.question_id = r.q and j->>'k' = r.k for update of k;
     else raise exception 'حقلٌ لا يُعرف: %', r.f; end if;
     if not found then raise exception 'السؤال % (%) لا يوجد', r.q, r.f; end if;
     if md5(b) = r.md5_new then sq := sq + 1; continue; end if;
@@ -570,8 +570,8 @@ begin
     if r.f = 'stem' then update questions set body = b where id = r.q;
     elsif r.f = 'opt' then update options set body = b where id = r.oid;
     elsif r.f = 'bank' then
-      update question_keys k set bank = (select jsonb_agg(case when e->>'k' = r.k then jsonb_set(e, '{t}', to_jsonb(b)) else e end order by n)
-                                           from jsonb_array_elements(k.bank) with ordinality as z(e, n))
+      update question_keys k set bank = (select jsonb_agg(case when j->>'k' = r.k then jsonb_set(j, '{t}', to_jsonb(b)) else j end order by n)
+                                           from jsonb_array_elements(k.bank) with ordinality as z(j, n))
        where k.question_id = r.q;
     else update question_keys set explanation = b where question_id = r.q; end if;
     nq := nq + 1;
