@@ -12,12 +12,12 @@
 
    🔒 حرّاس: كلُّ نسخةٍ بصمتُها بصمةُ يوم الفحص أو بصمةُ الناتج، وإلّا لا يُكتب شيء · وبعد الكتابة النسخُ الأربع = الناتج.
    ♻️ يُعاد تشغيلُه: ما صار ناتجاً يُتجاوز، ولا يُحفظ في السجلّ مرّتين.
-   (2026-12-07)
+   (2026-12-08)
    ══════════════════════════════════════════════════════════ */
 
 do $do$
 declare
-  r record; t text; s text; c text; p record; nl int := 0; nk int := 0; nh int := 0; ns int := 0; v_bad text;
+  r record; t text; s text; c text; pr record; nl int := 0; nk int := 0; nh int := 0; ns int := 0; v_bad text;
 begin
   if exists (select 1 from lessons where id = any(array[2735,2740,2749,2753,2765,2773,2805,2811,2818,2819,3119,3135]::bigint[]) and (pass_mark is null or pass_mark < 80)) then
     raise exception 'حدُّ الإنجاز في أحد الكتب دون ٨٠ — حارسُه يرفض التحديث · لا يُكتب شيء'; end if;
@@ -81,14 +81,14 @@ begin
       end if;
       if (select count(*) from passages x where x.quiz_id = r.quiz) <> jsonb_array_length(r.passages) then
         raise exception 'الدرس %: مقاطعُ الاختبار غيرُ ما فُحص — لا يُكتب شيء', r.lesson; end if;
-      for p in select x.* from passages x where x.quiz_id = r.quiz
+      for pr in select x.* from passages x where x.quiz_id = r.quiz
                   and x.id in (select (e)::bigint from jsonb_array_elements_text(r.passages) e) for update
       loop
-        if md5(p.title) is distinct from r.md5_new then
-          if md5(p.title) is distinct from r.md5_old then raise exception 'المقطع %: عنوانُه تغيّر — لا يُكتب شيء', p.id; end if;
+        if md5(pr.title) is distinct from r.md5_new then
+          if md5(pr.title) is distinct from r.md5_old then raise exception 'المقطع %: عنوانُه تغيّر — لا يُكتب شيء', pr.id; end if;
           insert into passage_history (passage_id, title, body, media_url, kind, replaced_by)
-          values (p.id, p.title, p.body, p.media_url, p.kind, null);
-          update passages set title = t where id = p.id; nh := nh + 1;
+          values (pr.id, pr.title, pr.body, pr.media_url, pr.kind, null);
+          update passages set title = t where id = pr.id; nh := nh + 1;
         end if;
       end loop;
     end if;
