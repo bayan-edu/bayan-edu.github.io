@@ -10,7 +10,7 @@
    في SQL — وكلُّه في معاملةٍ واحدة:
      ① لكلّ كتاب: مادّةُ نصٍّ واحدة · بصمتُه قبلُ = ما قيس · يُكتب النصُّ · بصمتُه بعدُ = بصمةُ الفاحص
         (النصُّ يُرسَل بحروفه بين $b$…$b$ — وهو NFC لا مصحفَ فيه، فلا تبدّله القناة، والبصمةُ شاهد)
-     ② المقتبساتُ المذكورة تُبدَّل بموضعها (بالبصمة لا بالنصّ)
+     ② المقتبساتُ المذكورة تُبدَّل بموضعها (بالبصمة لا بالنصّ) — وبصمةُ الحمولة كلِّها شاهدٌ أنّها وصلت كما أُرسلت
      ③ حارسُ «»: كلُّ مقتبَسٍ في سؤالٍ حيٍّ على هذه الكتب كان في الكتاب قبلُ ⇐ هو في الكتاب بعدُ (كـsegGuard)
    report: يرفع ③ قائمةً بما انكسر (ليُكتب له quotes.json) · dry: يرفع استثناءً في آخره · real: يكتب ويسجّل في sql_log
    ══════════════════════════════════════════════════════════ */
@@ -49,7 +49,7 @@ ${MODE === 'real' ? '' : `
    ══════════════════════════════════════════════════════════ */
 do $do$
 declare
-  r record; m text; full text; k int; nb int := 0; nq int := 0; bad text := ''; nbad int := 0; pre int := 0;
+  r record; m text; fq text; k int; nb int := 0; nq int := 0; bad text := ''; nbad int := 0; pre int := 0;
 begin
   create temp table _old on commit drop as
     select i.lesson_id, i.body from items i where i.kind = 'text' and i.lesson_id in (${ids});
@@ -69,9 +69,13 @@ ${books.map(b => `    (${b.id}, '${b.md5_old}', '${b.md5_new}', $b$${b.body}$b$)
   if nb <> ${books.length} then raise exception 'كُتب % كتاباً لا ${books.length} — لا يُكتب شيء', nb; end if;
 ${quotes.length ? `
   /* المقتبسات: يُبدَّل ما بين «» حروفاً، ويبقى ما حولها من ترقيم */
-  for r in select * from (values
-${quotes.map(q => `    (${q.q}, '${q.f}', '${q.key}', $q$${q.now}$q$)`).join(',\n')}
-  ) v(q, f, key, now) loop
+  create temp table _qv on commit drop as select * from (values
+${quotes.map((q, i) => `    (${i + 1}, ${q.q}, '${q.f}', '${q.key}', $q$${q.now}$q$)`).join(',\n')}
+  ) v(i, q, f, key, now);
+  select md5(string_agg(now, '|' order by i)) into m from _qv;
+  if m is distinct from '${md5(quotes.map(q => q.now).join('|'))}' then
+    raise exception 'المقتبسات: وصلت غيرَ ما أُرسل (القناة؟) — لا يُكتب شيء'; end if;
+  for r in select * from _qv order by i loop
     select x into m from (
       select (regexp_matches(case r.f when 'b' then q.body else kk.explanation end, '«([^»]+)»', 'g'))[1] as x
       from questions q left join question_keys kk on kk.question_id = q.id where q.id = r.q and q.retired_at is null) s
@@ -98,13 +102,13 @@ ${quotes.map(q => `    (${q.q}, '${q.f}', '${q.key}', $q$${q.now}$q$)`).join(',\
     cross join lateral (values ('b', q.body), ('e', kk.explanation)) f(f, x)
     where q.retired_at is null and f.x is not null
   loop
-    for full in select mm[1] from regexp_matches(r.x, '«([^»]+)»', 'g') mm loop
-      for m in select unnest(string_to_array(full, '…')) loop
+    for fq in select mm[1] from regexp_matches(r.x, '«([^»]+)»', 'g') mm loop
+      for m in select unnest(string_to_array(fq, '…')) loop
         if length(${G('m')}) <= 3 then continue; end if;
         if position(' ' || ${G('m')} || ' ' in ' ' || r.go || ' ') = 0 then pre := pre + 1; continue; end if;
         if position(' ' || ${G('m')} || ' ' in ' ' || r.gn || ' ') = 0 then
           nbad := nbad + 1;
-          bad := bad || E'\\n' || r.id || '|' || r.f || '|' || left(md5(full), 8) || '|' || ${G('m')};
+          bad := bad || E'\\n' || r.id || '|' || r.f || '|' || left(md5(fq), 8) || '|' || ${G('m')};
         end if;
       end loop;
     end loop;
