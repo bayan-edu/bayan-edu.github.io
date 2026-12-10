@@ -2,1296 +2,2263 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مختبر قياس الرقم الهيدروجيني (pH) للمياه</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>مختبر الرقم الهيدروجيني (pH) للمياه</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!--
-  مختبر pH ثلاثيّ الأبعاد — بيان
-  ═══════════════════════════════
+  مختبر الرقم الهيدروجيني — بيان · الإصدار الثاني (٩ ديسمبر ٢٠٢٦)
+  ═══════════════════════════════════════════════════════════════
   قراراتٌ تُشرح هنا لأنّها لا تُقرأ من الشيفرة:
 
   ① المحرّك محلّيّ لا من CDN — ../vendor/three/three.min.js
-     محاكيات بيان تُحمَّل في iframe بـ sandbox="allow-scripts" بلا
-     allow-same-origin ⇒ الأصل معتم، فجلب وحدة ESM يسقط في فحص CORS.
-     لذلك نسخةٌ كلاسيكية تُسنِد window.THREE، ووسم <script> عاديّ.
+     المحاكي يُحمَّل في iframe بـ sandbox="allow-scripts" بلا allow-same-origin ⇒ الأصلُ معتم،
+     فجلبُ وحدة ESM يسقط في فحص CORS. لذلك نسخةٌ كلاسيكية تُسنِد window.THREE.
 
-  ② الماء جسمٌ مُعتِم (opaque) والزجاج شفّافٌ بانكسارٍ حقيقيّ (transmission).
-     السبب تقنيّ: three.js لا يُدخل الأجسام الشفّافة في مخزن الانكسار،
-     فلو جُعل الماء شفّافاً لاختفى خلف زجاج الكأس. وبالمُعتِم يُرى الماء
-     منكسراً عبر الزجاج كما في الواقع.
-     ونتيجته: ما يغطس تحت السطح لا يُرى — فالفقاعات والرذاذ تُولد
-     فوق السطح لا تحته، وهو ما تراه العين فعلاً في سائلٍ ملوَّن.
+  ② الماء جسمٌ مُعتِم والزجاج شفّافٌ بانكسار (transmission) — three.js لا يُدخل الأجسام
+     الشفّافة في مخزن الانكسار، فلو شفّ الماء لاختفى خلف الزجاج. ولهذا يولد الرذاذ
+     والزبد فوق السطح لا تحته.
 
-  ③ الصوت مُركَّب بـ WebAudio لا ملفّات — لا شبكة، ولا وزن، ويُبنى
-     عند أوّل لمسةٍ من الطالب (سياسة المتصفّحات في التشغيل التلقائيّ).
+  ③ الإرشادُ الصوتيّ ملفّاتٌ ثابتة (ph-water-voice/‹مفتاح›.mp3 بصوت Sulafat) تُشغَّل بعنصر <audio>
+     واحدٍ يُعاد استعماله — لا WebAudio: فكُّ الملفّ بـ decodeAudioData يحتاج fetch، والأصلُ
+     المعتم يُسقطه في CORS؛ أمّا الوسائطُ فتُحمَّل بلا CORS. والعنصرُ الواحد يُفتح بأوّل لمسة
+     فيبقى مفتوحاً (سياسة التشغيل التلقائيّ، ولا سيّما iOS).
+     والنصُّ مصدرُه ph-water-voice/script.js: منه الشرحُ المكتوب (show) ومنه وُلّد الصوت (say)،
+     و`node tools/sim_voice.mjs sims/ph-water-voice --check` يصيح إن افترقا.
+     🔑 بصيغة المتكلّمين («نغمس · نقيس»): الإطارُ لا يعرف جنسَ الطالب، والصوتُ يُظهر ما يُخفيه الخطّ.
 
-  ④ عقد بيان: postMessage({bayanSim:'done'}) عند اكتمال ثلاث قراءات
-     لعيّنةٍ واحدة — «فتحَ» ليست «تعلّم».
+  ④ المؤثّرات مُركَّبة بـ WebAudio لا ملفّات — لا شبكة ولا وزن، ويُبنى السياق عند أوّل لمسة.
+
+  ⑤ الماء لا يتلوّن بالقياس. الجهازُ يقيس ولا يُضيف كاشفاً — وكان الإصدارُ الأوّل يصبغ الكأس
+     بلون الرقم فيوحي بغير ما يقع. فاللونُ في الواجهة وحدها: حلقةُ الضوء تحت الكأس، والقراءةُ،
+     والمدرّج. ولونُ الكاشف العامّ في المقدّمة مسمًّى باسمه.
+
+  ⑥ المعايرةُ مرّةً، والشطفُ بين عيّنةٍ وأخرى — وكان الإصدارُ الأوّل يطلب «المعايرة» مع كلّ عيّنة.
+     في المختبر يُعايَر الجهاز في أوّل الجلسة، ويُشطف المجسّ بالماء المقطّر كلّما انتقل إلى عيّنةٍ
+     جديدة. فالكأسُ نفسها والإيماءةُ نفسها، والاسمُ صادق.
+
+  ⑦ قراءاتُ العيّنة الواحدة متقاربة: لكلّ عيّنةٍ رقمٌ حقيقيٌّ واحدٌ داخل مدى الكتاب يُختار عند
+     أوّل غمسة، والقراءاتُ حوله بانحرافٍ صغير (±٠٫٠٤ تقريباً). وكان الإصدارُ الأوّل يختار كلَّ
+     قراءةٍ من المدى كلِّه، فتقفز المياهُ الجوفيّة بين ٦ و٨٫٥ في ثلاث غمسات من الكأس نفسها.
+
+  ⑧ التوقّعُ قبل القياس — ثلاثةُ أزرار ثمّ مقارنةٌ بالنتيجة. «توقّعْ ثمّ قِسْ ثمّ فسّر» يجعل الرقمَ
+     جواباً عن سؤالٍ طرحه الطالب، لا رقماً يُنسخ.
+
+  ⑨ لا localStorage: الأصلُ المعتم يرمي SecurityError عند لمسه. فالحالةُ في الذاكرة وحدها.
+
+  ⑩ عقد بيان: postMessage({bayanSim:'done'}) عند اكتمال ثلاث قراءاتٍ لعيّنةٍ واحدة —
+     «فتحَ» ليست «تعلّم».
 -->
 <style>
   :root{
-    --bg-page:#EEF3F1;
-    --panel:#FFFFFF;
-    --ink:#16302E;
-    --ink-soft:#516864;
-    --ink-faint:#7C918D;
-    --teal-900:#0E3B39;
-    --teal-700:#1B5450;
-    --teal-500:#2D8C8C;
-    --teal-100:#DCEEEC;
-    --info-bg:#EAF3F2;
-    --line:#D7E1DE;
-    --danger:#AE3B26;
-    --danger-bg:#F8E6E1;
-    --radius-sm:8px;
-    --radius-md:14px;
+    color-scheme:dark;
+    --bg:#05080F;
+    --bg-2:#0A1122;
+    --glass:rgba(17,26,48,.66);
+    --glass-2:rgba(24,35,64,.82);
+    --line:rgba(150,172,255,.13);
+    --line-2:rgba(150,172,255,.26);
+    --ink:#EEF2FF;
+    --ink-2:#B8C2E2;
+    --ink-3:#7F8BB1;
+    --mint:#5BF0C0;
+    --cyan:#53D3F5;
+    --violet:#A08BFF;
+    --amber:#FFC25C;
+    --rose:#FF7A8E;
+    --acid:#FF8A4C;
+    --neutral:#6BE38F;
+    --base:#6E8FFF;
+    --ind:#7BC943;
+    --r1:12px; --r2:16px; --r3:22px;
+    --ui:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+    --disp:'Alexandria','IBM Plex Sans Arabic',sans-serif;
+    --spectrum:linear-gradient(90deg,#D62839,#F3801E,#E9DA1C,#7BC943,#17A3A0,#2F67D2,#762593);
+    --ease:cubic-bezier(.2,.8,.25,1);
   }
 
   *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html,body{margin:0;}
   body{
-    margin:0;
-    background:var(--bg-page);
-    color:var(--ink);
-    font-family:'Tajawal', sans-serif;
-    line-height:1.7;
+    font-family:var(--ui); color:var(--ink); line-height:1.7;
+    background:
+      radial-gradient(900px 520px at 92% -12%, rgba(83,211,245,.15), transparent 62%),
+      radial-gradient(760px 520px at -6% 112%, rgba(160,139,255,.14), transparent 60%),
+      var(--bg);
+    min-height:100vh; overflow-x:hidden;
     -webkit-font-smoothing:antialiased;
   }
+  button{font-family:inherit; color:inherit; cursor:pointer;}
+  button:focus-visible, input:focus-visible{outline:2px solid var(--cyan); outline-offset:3px;}
+  .ltr{direction:ltr; unicode-bidi:isolate; display:inline-block;}
 
-  .wrap{max-width:860px; margin:0 auto; padding:0 20px 64px;}
+  .app{display:flex; flex-direction:column; min-height:100vh;}
 
-  header.hero{background:linear-gradient(160deg, #1E7F96 0%, #125064 55%, #0B3540 100%); color:#EAF5F3; padding:40px 20px 20px; margin-bottom:34px;}
-  header.hero::after{
-    content:""; display:block; height:10px; margin-top:22px;
-    background-image:repeating-linear-gradient(90deg, rgba(234,245,243,0.55) 0 1.5px, transparent 1.5px 16px);
-    opacity:0.7;
+  /* ═════ الشريط ═════ */
+  .bar{
+    position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; gap:14px;
+    padding:9px 16px;
+    background:rgba(5,8,15,.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
   }
-  .hero-inner{max-width:860px; margin:0 auto; position:relative;}
-  .eyebrow{font-size:13px; color:#9CCFC9; margin:0 0 10px; font-weight:500;}
-  h1{font-size:clamp(23px,4vw,32px); font-weight:900; margin:0 0 12px; letter-spacing:-0.01em;}
-  .hero p.lead{font-size:15px; color:#C4DEDA; max-width:58ch; margin:0; }
+  .brand{display:flex; align-items:center; gap:10px; min-width:0;}
+  .brand svg{flex-shrink:0; filter:drop-shadow(0 4px 12px rgba(83,211,245,.35));}
+  .brand-t{display:flex; flex-direction:column; line-height:1.25; min-width:0;}
+  .brand-t b{font-family:var(--disp); font-weight:700; font-size:14.5px; white-space:nowrap;}
+  .brand-t small{font-size:11.5px; color:var(--ink-3); white-space:nowrap;}
 
-  #sndBtn{
-    position:absolute; top:0; left:0;
-    background:rgba(255,255,255,0.10); color:#EAF5F3; border:1px solid rgba(234,245,243,0.32);
-    font-size:12.5px; padding:6px 12px; border-radius:999px; backdrop-filter:blur(3px);
+  .tabs{
+    margin-inline:auto; position:relative; display:flex; gap:2px; padding:4px;
+    background:rgba(255,255,255,.035); border:1px solid var(--line); border-radius:999px;
   }
-  #sndBtn:hover{background:rgba(255,255,255,0.18); border-color:rgba(234,245,243,0.6);}
-  #sndBtn.off{opacity:0.65;}
-
-  h2.section-title{font-size:18px; font-weight:700; margin:0 0 4px; display:flex; align-items:baseline; gap:10px;}
-  .step-num{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:26px; height:26px; border-radius:50%;
-    background:var(--teal-100); color:var(--teal-700);
-    font-size:13px; font-weight:700; flex-shrink:0;
+  .tab{
+    position:relative; z-index:1; border:0; background:none; color:var(--ink-2);
+    font-size:13.5px; font-weight:600; padding:7px 16px; border-radius:999px;
+    transition:color .25s ease;
   }
-  .section-hint{font-size:13.5px; color:var(--ink-faint); margin:0 0 16px; padding-right:36px;}
-  section.step{margin-bottom:38px;}
-
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-md); padding:18px 20px;}
-
-  button{
-    font-family:inherit; font-size:14px; font-weight:500; color:var(--ink);
-    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-sm);
-    padding:9px 16px; cursor:pointer; transition:border-color .15s ease, background .15s ease, transform .15s ease, box-shadow .15s ease;
+  .tab[aria-selected="true"]{color:#fff;}
+  .tab-ink{
+    position:absolute; z-index:0; top:4px; bottom:4px; border-radius:999px;
+    background:linear-gradient(135deg, rgba(91,240,192,.22), rgba(83,211,245,.16));
+    box-shadow:inset 0 0 0 1px rgba(91,240,192,.42), 0 6px 18px rgba(83,211,245,.16);
+    transition:left .45s var(--ease), width .45s var(--ease);
   }
-  button:hover{border-color:var(--ink-faint);}
-  button:active{transform:scale(0.98);}
-  button:focus-visible{outline:2px solid var(--teal-500); outline-offset:2px;}
-
-  .sample-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(104px,1fr)); gap:10px;}
-  .sample-btn{display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 12px;}
-  .sample-btn:hover{transform:translateY(-2px); box-shadow:0 6px 14px rgba(14,59,57,0.10);}
-  .sample-btn .name{font-size:13px; font-weight:700;}
-  .sample-btn .sub{font-size:11px; color:var(--ink-faint); font-weight:400;}
-  .sample-btn.selected{border-color:var(--teal-500); background:var(--teal-100); box-shadow:0 4px 12px rgba(45,140,140,0.18);}
-  .sample-btn.selected .sub{color:var(--teal-700);}
-  .sample-btn .done-tag{font-size:10.5px; color:var(--teal-700); font-weight:700;}
-
-  #calHint{
-    font-size:13px; color:var(--teal-700); background:var(--info-bg);
-    border-radius:var(--radius-sm); padding:8px 12px; margin:0 0 12px;
-    transition:background .25s ease, color .25s ease;
+  .tools{display:flex; gap:6px;}
+  .icon-btn{
+    width:38px; height:38px; display:grid; place-items:center; border-radius:12px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink);
+    transition:background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease;
   }
-  #calHint.ok{background:#E3F4EA; color:#1C6B45;}
+  .icon-btn:hover{border-color:var(--line-2); background:rgba(255,255,255,.07);}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn[aria-pressed="false"]{color:var(--ink-3);}
+  .icon-btn .slash{opacity:0; transition:opacity .2s ease;}
+  .icon-btn[aria-pressed="false"] .slash{opacity:1;}
 
-  /* ── المسرح ثلاثيّ الأبعاد ── */
+  main{flex:1; min-height:0; position:relative;}
+  .screen{display:none;}
+  .screen.on{display:block; animation:screenIn .55s var(--ease);}
+  @keyframes screenIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+
+  /* ═════ الأزرار ═════ */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height:44px; padding:0 18px; border-radius:14px; font-size:14.5px; font-weight:700;
+    background:rgba(255,255,255,.05); border:1px solid var(--line-2); color:var(--ink);
+    transition:transform .18s var(--ease), box-shadow .25s ease, background .2s ease, border-color .2s ease;
+  }
+  .btn:hover{background:rgba(255,255,255,.09); transform:translateY(-1px);}
+  .btn:active{transform:translateY(0) scale(.98);}
+  .btn.primary{
+    border:0; color:#03241B;
+    background:linear-gradient(135deg, #5BF0C0, #53D3F5);
+    box-shadow:0 10px 26px rgba(83,211,245,.26), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .btn.primary:hover{box-shadow:0 14px 32px rgba(83,211,245,.36), inset 0 1px 0 rgba(255,255,255,.5);}
+  .btn:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+  .btn.pulse{animation:pulse 1.6s ease-in-out 3;}
+  @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(83,211,245,.26);} 50%{box-shadow:0 0 0 8px rgba(91,240,192,.18), 0 14px 34px rgba(83,211,245,.45);}}
+
+  /* ═════ المرشد: شرحٌ مكتوبٌ لما يُقال ═════ */
+  .guide{
+    display:flex; align-items:flex-start; gap:11px;
+    padding:10px 12px 10px 10px; border-radius:16px;
+    background:rgba(9,15,30,.84); border:1px solid var(--line-2);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 14px 34px rgba(0,0,0,.35);
+    transition:opacity .35s ease, transform .35s var(--ease);
+  }
+  .guide.idle{opacity:0; transform:translateY(-6px); pointer-events:none;}
+  .g-ava{
+    flex-shrink:0; width:34px; height:34px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; gap:2.5px;
+    background:conic-gradient(from 210deg, #5BF0C0, #53D3F5, #A08BFF, #5BF0C0);
+    box-shadow:0 0 0 3px rgba(91,240,192,.12);
+  }
+  .g-ava i{display:block; width:3px; height:8px; border-radius:2px; background:#03241B; opacity:.85;}
+  .guide.speaking .g-ava i{animation:eq .9s ease-in-out infinite;}
+  .guide.speaking .g-ava i:nth-child(2){animation-delay:.15s;}
+  .guide.speaking .g-ava i:nth-child(3){animation-delay:.3s;}
+  .guide.speaking .g-ava i:nth-child(4){animation-delay:.45s;}
+  @keyframes eq{0%,100%{height:6px;} 50%{height:16px;}}
+  .g-text{margin:0; flex:1; min-width:0; font-size:14px; line-height:1.75; color:var(--ink);}
+  .g-text span{transition:opacity .3s ease;}
+  .g-text .past{opacity:.55;}
+  .g-replay{
+    flex-shrink:0; width:30px; height:30px; display:grid; place-items:center; border-radius:10px;
+    background:rgba(255,255,255,.05); border:1px solid var(--line); color:var(--ink-2);
+  }
+  .g-replay:hover{color:#fff; border-color:var(--line-2);}
+
+  /* ═════ المقدّمة ═════ */
+  .intro-grid{
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.06fr); gap:22px;
+    padding:18px 22px 22px; max-width:1180px; margin:0 auto;
+  }
+  .intro-text{display:flex; flex-direction:column; gap:14px; min-width:0;}
+  .eyebrow{margin:0; font-size:12.5px; font-weight:600; color:var(--mint); letter-spacing:.01em; display:flex; align-items:center; gap:8px;}
+  .eyebrow::before{content:""; width:18px; height:2px; border-radius:2px; background:var(--mint);}
+  h1{font-family:var(--disp); font-weight:800; font-size:clamp(24px,3.1vw,34px); line-height:1.3; margin:0;}
+  .ph-word{
+    background:var(--spectrum); -webkit-background-clip:text; background-clip:text; color:transparent;
+    direction:ltr; unicode-bidi:isolate; display:inline-block; padding-inline:2px;
+  }
+  .lead{margin:0; font-size:15.5px; color:var(--ink-2); line-height:1.85;}
+  [data-cue]{border-radius:16px; transition:box-shadow .4s ease, background .4s ease;}
+  [data-cue].cue-on{box-shadow:0 0 0 1px rgba(91,240,192,.55), 0 0 32px rgba(91,240,192,.16); background-color:rgba(91,240,192,.05);}
+  .lead[data-cue], h1[data-cue]{margin-inline:-8px; padding:4px 8px;}
+
+  .zones{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:2px;}
+  .zone{
+    position:relative; overflow:hidden; text-align:start;
+    display:flex; flex-direction:column; gap:2px; padding:12px 12px 11px;
+    border-radius:16px; background:var(--glass); border:1px solid var(--line);
+    transition:transform .2s var(--ease), border-color .2s ease, background .2s ease;
+  }
+  .zone::before{content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--c);}
+  .zone::after{content:""; position:absolute; width:90px; height:90px; border-radius:50%; inset-inline-end:-30px; bottom:-46px; background:var(--c); opacity:.14; filter:blur(8px);}
+  .zone:hover{transform:translateY(-2px); border-color:var(--line-2);}
+  .zone b{font-family:var(--disp); font-size:15px; font-weight:700; color:var(--c);}
+  .zone span{font-size:12.5px; color:var(--ink-2);}
+  .zone.acid{--c:var(--acid);} .zone.neutral{--c:var(--neutral);} .zone.base{--c:var(--base);}
+
+  .fact{display:flex; gap:13px; align-items:center; padding:12px 14px; background:var(--glass); border:1px solid var(--line);}
+  .fact-ico{
+    flex-shrink:0; width:54px; height:54px; border-radius:15px; display:grid; place-items:center;
+    font-family:var(--disp); font-weight:800; font-size:17px; color:#fff;
+    background:linear-gradient(135deg, rgba(255,138,76,.9), rgba(214,40,57,.9));
+    box-shadow:0 8px 22px rgba(214,40,57,.28);
+  }
+  .fact p{margin:0; font-size:13.5px; color:var(--ink-2); line-height:1.8;}
+  .fact p b{color:var(--ink); font-weight:600;}
+  .intro-actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+  .intro-vis{display:flex; flex-direction:column; gap:12px; min-width:0;}
+  .beaker-card{
+    position:relative; display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:10px; align-items:center;
+    padding:14px 16px; border-radius:var(--r3); border:1px solid var(--line);
+    background:
+      radial-gradient(420px 260px at 30% 60%, color-mix(in srgb, var(--ind) 22%, transparent), transparent 70%),
+      var(--glass);
+    transition:background .5s ease;
+    overflow:hidden;
+  }
+  #ionCanvas{display:block; width:100%; height:250px; order:2;}
+  .readout{order:1; display:flex; flex-direction:column; gap:6px; align-items:flex-start;}
+  .readout .k{font-size:12px; color:var(--ink-3); font-weight:600;}
+  .big{display:flex; align-items:baseline; gap:8px; line-height:1;}
+  .big b{font-family:var(--disp); font-size:54px; font-weight:800; color:var(--ind); text-shadow:0 0 28px color-mix(in srgb, var(--ind) 45%, transparent); font-variant-numeric:tabular-nums; transition:color .3s ease;}
+  .big small{font-size:15px; color:var(--ink-3); font-weight:600; direction:ltr;}
+  .verdict{font-size:13px; font-weight:700; padding:3px 11px; border-radius:999px; color:#06111F; background:var(--ind); transition:background .3s ease;}
+  .ratio{margin:0; font-size:12.8px; color:var(--ink-2); line-height:1.75;}
+  .legend{display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--ink-3); margin-top:2px;}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .legend i{width:12px; height:12px; border-radius:50%; flex-shrink:0;}
+  .ind-tag{position:absolute; top:10px; inset-inline-end:12px; font-size:11px; color:var(--ink-3); background:rgba(0,0,0,.25); border:1px solid var(--line); padding:1px 9px; border-radius:999px;}
+
+  .scale-ctl{padding:12px 14px 6px; border-radius:var(--r3); background:var(--glass); border:1px solid var(--line);}
+  .scale-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; font-size:12.5px; color:var(--ink-3);}
+  .scale-head b{color:var(--ink-2); font-weight:600;}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:42px; margin:0; background:transparent; cursor:pointer; touch-action:pan-y;}
+  input[type=range]::-webkit-slider-runnable-track{height:14px; border-radius:999px; background:var(--spectrum); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+  input[type=range]::-moz-range-track{height:14px; border-radius:999px; background:var(--spectrum); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:30px; height:30px; margin-top:-8px; border-radius:50%;
+    background:#fff; border:5px solid var(--ind);
+    box-shadow:0 0 0 6px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.45);
+    transition:transform .15s ease;
+  }
+  input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12);}
+  input[type=range]::-moz-range-thumb{width:20px; height:20px; border-radius:50%; background:#fff; border:5px solid var(--ind); box-shadow:0 0 0 6px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.45);}
+  .ticks{display:flex; justify-content:space-between; padding:0 9px; margin-top:-4px; font-size:11px; color:var(--ink-3); font-variant-numeric:tabular-nums;}
+  .ticks span{width:14px; text-align:center;}
+  .ticks span.seven{color:var(--neutral); font-weight:700;}
+  .examples{position:relative; height:62px; margin:6px 15px 4px;}
+  .ex{
+    position:absolute; transform:translateX(-50%); white-space:nowrap;
+    display:flex; align-items:center; gap:6px; padding:3px 10px 3px 8px;
+    font-size:11.8px; color:var(--ink-2); border-radius:999px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line);
+    transition:background .2s ease, border-color .2s ease, color .2s ease, transform .2s var(--ease);
+  }
+  .ex i{width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c);}
+  .ex::before{content:""; position:absolute; left:50%; top:-7px; width:1px; height:6px; background:var(--line-2);}
+  .ex.row2{top:31px;} .ex.row2::before{top:-38px; height:37px;}
+  .ex:hover,.ex.near{color:#fff; border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent);}
+
+  /* ═════ المختبر ═════ */
+  .lab-grid{
+    display:grid; gap:12px; padding:12px 14px 14px;
+    grid-template-columns:316px minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"steps stage" "samples stage" "result stage" "result compare";
+  }
+  .a-steps{grid-area:steps;} .a-samples{grid-area:samples;} .a-result{grid-area:result; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(160,190,230,.28) transparent;}
+  .a-stage{grid-area:stage; position:relative; min-height:0; display:flex; flex-direction:column;}
+  .a-compare{grid-area:compare;}
+  .panel{background:var(--glass); border:1px solid var(--line); border-radius:var(--r2);}
+
+  .steps{list-style:none; margin:0; padding:6px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;}
+  .steps li{
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px; border-radius:11px;
+    font-size:11.5px; color:var(--ink-3); text-align:center; line-height:1.3;
+    transition:background .3s ease, color .3s ease;
+  }
+  .steps .n{
+    width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
+    font-size:11.5px; font-weight:700; border:1.5px solid var(--line-2); color:var(--ink-3);
+    transition:all .3s ease;
+  }
+  .steps li.now{color:#fff; background:rgba(91,240,192,.08);}
+  .steps li.now .n{border-color:var(--mint); color:var(--mint); box-shadow:0 0 0 4px rgba(91,240,192,.14);}
+  .steps li.done{color:var(--ink-2);}
+  .steps li.done .n{background:var(--mint); border-color:var(--mint); color:#03241B; font-size:0;}
+  .steps li.done .n::after{content:"✓"; font-size:12px;}
+
+  .samples-h{display:flex; justify-content:space-between; align-items:baseline; padding:0 4px 6px;}
+  .samples-h h2{margin:0; font-size:14px; font-family:var(--disp); font-weight:700;}
+  .samples-h span{font-size:12px; color:var(--ink-3); font-variant-numeric:tabular-nums;}
+  .samples{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+  .sample{
+    position:relative; display:flex; align-items:center; gap:8px; text-align:start;
+    padding:5px 7px 5px 5px; min-height:42px; min-width:0; border-radius:13px;
+    background:rgba(255,255,255,.035); border:1px solid var(--line);
+    transition:border-color .2s ease, background .2s ease, transform .18s var(--ease);
+  }
+  .sample:hover{border-color:var(--line-2); background:rgba(255,255,255,.06);}
+  .sample:active{transform:scale(.98);}
+  .sample.sel{border-color:rgba(91,240,192,.7); background:linear-gradient(135deg, rgba(91,240,192,.14), rgba(83,211,245,.06)); box-shadow:0 0 0 3px rgba(91,240,192,.1);}
+  .sample svg{flex-shrink:0;}
+  .s-t{display:flex; flex-direction:column; min-width:0; line-height:1.3;}
+  .s-t b{font-size:12.6px; font-weight:600; line-height:1.35;}
+  .s-t small{font-size:10.5px; color:var(--ink-3);}
+  .s-stat{
+    margin-inline-start:auto; flex-shrink:0; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums;
+    min-width:30px; text-align:center; padding:1px 6px; border-radius:999px; color:var(--ink-3);
+  }
+  .s-stat.part{color:var(--amber); background:rgba(255,194,92,.1);}
+  .s-stat.full{color:#06111F; background:var(--c);}
+
+  .result{padding:14px;}
+  .r-empty{display:flex; gap:10px; align-items:center; color:var(--ink-3); font-size:13px; line-height:1.7;}
+  .r-empty svg{flex-shrink:0; opacity:.7;}
+  .r-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+  .r-name{font-family:var(--disp); font-weight:700; font-size:14.5px;}
+  .link-btn{border:0; background:none; color:var(--cyan); font-size:12.5px; font-weight:600; padding:4px 6px; border-radius:8px;}
+  .link-btn:hover{background:rgba(83,211,245,.1);}
+  .r-main{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .r-avg{font-family:var(--disp); font-size:36px; font-weight:800; line-height:1; color:var(--c, var(--ink)); text-shadow:0 0 22px color-mix(in srgb, var(--c, #fff) 40%, transparent); font-variant-numeric:tabular-nums;}
+  .r-unit{font-size:11.5px; color:var(--ink-3); line-height:1.35;}
+  .r-unit b{display:block; color:var(--ink-2); font-size:12.5px; direction:ltr; text-align:start;}
+  .r-band{margin-inline-start:auto; font-size:12.5px; font-weight:700; color:#06111F; background:var(--c, #fff); padding:3px 10px; border-radius:999px;}
+  .r-trials{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+  .chip{font-size:12px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.05); border:1px solid var(--line); color:var(--ink-2); font-variant-numeric:tabular-nums; animation:pop .4s var(--ease);}
+  .chip.empty{border-style:dashed; color:var(--ink-3); animation:none;}
+  @keyframes pop{from{opacity:0; transform:scale(.7);} to{opacity:1; transform:none;}}
+  .r-pred{margin:10px 0 0; font-size:12.8px; color:var(--ink-2);}
+  .r-pred .ok{color:var(--neutral); font-weight:700;}
+  .r-pred .no{color:var(--amber); font-weight:700;}
+  .r-why{margin:10px 0 0; padding:10px 12px; border-radius:12px; font-size:13px; line-height:1.85; color:var(--ink-2); background:rgba(83,211,245,.06); border:1px solid rgba(83,211,245,.16);}
+  .r-why b{color:var(--cyan); display:block; font-size:12px; margin-bottom:2px;}
+
+  /* المسرح */
   #stage{
-    position:relative; width:100%;
-    height:clamp(330px, 54vw, 470px);
-    border:1px solid var(--line); border-radius:var(--radius-md);
-    overflow:hidden; background:linear-gradient(180deg,#7FA2A2 0%, #BACFCD 100%);
-    touch-action:none;
+    position:relative; flex:1; min-height:300px; border-radius:var(--r3); overflow:hidden;
+    border:1px solid var(--line); background:#070B16;
+    box-shadow:0 24px 60px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.02);
   }
-  #lab{display:block; width:100%; height:100%; cursor:default;}
-  #lab.grabbable{cursor:grab;}
-  #lab.grabbing{cursor:grabbing;}
-
-  #labels{position:absolute; inset:0; pointer-events:none;}
+  #lab3d{display:block; width:100%; height:100%; touch-action:pan-y; -webkit-user-select:none; user-select:none;}
+  #lab3d.grab{cursor:grab;} #lab3d.grabbing{cursor:grabbing;}
+  #labels{position:absolute; inset:0; pointer-events:none; overflow:hidden;}
   .cup-tag{
-    position:absolute; transform:translate(-50%,-100%);
-    background:rgba(255,255,255,0.88); border:1px solid var(--line);
-    border-radius:999px; padding:2px 11px; font-size:12px; font-weight:700;
-    color:var(--teal-900); white-space:nowrap; box-shadow:0 2px 6px rgba(14,59,57,0.12);
-    transition:opacity .3s ease;
+    position:absolute; transform:translate(-50%,-100%); white-space:nowrap;
+    display:flex; align-items:center; gap:6px; padding:3px 11px; border-radius:999px;
+    font-size:12px; font-weight:700; color:var(--ink);
+    background:rgba(9,15,30,.78); border:1px solid var(--line-2);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    transition:opacity .35s ease, border-color .25s ease, box-shadow .25s ease;
   }
-  .cup-tag .badge{font-weight:500; font-size:11px; color:var(--ink-faint); margin-inline-start:5px;}
-  .cup-tag.lit{border-color:var(--teal-500); color:var(--teal-700);}
+  .cup-tag .badge{font-weight:600; font-size:11px; color:var(--ink-3);}
+  /* المسرحُ الضيّق: الاسمُ فوق حالته، فلا تتراكب لافتتا الكأسين */
+  #stage.narrow .cup-tag{flex-direction:column; gap:0; line-height:1.3; padding:3px 10px 4px; border-radius:12px;}
+  #stage.narrow .cup-tag .badge{font-size:10.5px;}
+  .cup-tag.lit{border-color:var(--mint); box-shadow:0 0 0 3px rgba(91,240,192,.16);}
+  .cup-tag.lit .badge{color:var(--mint);}
+
+  .lab-guide{position:absolute; top:12px; right:12px; z-index:5; max-width:min(440px, 58%); transition:opacity .35s ease;}
+  .a-stage:has(#stage.dipping) .lab-guide{opacity:.28;}
+  .live{
+    position:absolute; top:12px; left:12px; z-index:4;
+    min-width:148px; padding:8px 14px 9px; border-radius:16px;
+    background:rgba(6,10,22,.8); border:1px solid var(--line-2);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    opacity:0; transform:translateY(-6px); transition:opacity .3s ease, transform .3s var(--ease);
+    pointer-events:none;
+  }
+  .live.on{opacity:1; transform:none;}
+  .live .k{font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:6px;}
+  .live .k i{width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 8px var(--amber); animation:blink 1s ease-in-out infinite;}
+  .live.stable .k i{background:var(--mint); box-shadow:0 0 8px var(--mint); animation:none;}
+  @keyframes blink{50%{opacity:.25;}}
+  .live .v{display:flex; align-items:baseline; gap:6px; line-height:1.1;}
+  .live .v b{font-family:var(--disp); font-size:34px; font-weight:800; color:var(--c, #fff); font-variant-numeric:tabular-nums; text-shadow:0 0 22px color-mix(in srgb, var(--c, #fff) 45%, transparent);}
+  .live .v small{font-size:12px; color:var(--ink-3); direction:ltr;}
 
   #dragHint{
-    position:absolute; pointer-events:none; transform:translate(-50%,-50%);
-    background:rgba(14,59,57,0.82); color:#EAF5F3; font-size:12px; font-weight:500;
-    padding:4px 12px; border-radius:999px; white-space:nowrap;
+    position:absolute; z-index:3; pointer-events:none; transform:translate(-50%,-50%);
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+    background:rgba(91,240,192,.92); color:#03241B; font-size:12.5px; font-weight:700;
+    padding:5px 12px; border-radius:999px; box-shadow:0 8px 22px rgba(91,240,192,.3);
     animation:bob 1.8s ease-in-out infinite; transition:opacity .4s ease;
   }
-  @keyframes bob{0%,100%{margin-top:0;} 50%{margin-top:-7px;}}
+  @keyframes bob{0%,100%{margin-top:0;} 50%{margin-top:-8px;}}
 
-  #liveRead{
-    position:absolute; bottom:12px; left:50%; transform:translateX(-50%);
-    display:flex; align-items:baseline; gap:8px;
-    background:rgba(11,42,40,0.86); color:#EAF5F3; border-radius:999px;
-    padding:6px 18px; box-shadow:0 4px 14px rgba(11,42,40,0.28);
-    opacity:0; transition:opacity .3s ease; pointer-events:none;
+  .dips{
+    position:absolute; z-index:4; bottom:12px; left:50%; transform:translateX(-50%);
+    display:flex; gap:8px; padding:6px; border-radius:18px;
+    background:rgba(6,10,22,.72); border:1px solid var(--line);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    transition:opacity .3s ease, transform .3s var(--ease);
   }
-  #liveRead.on{opacity:1;}
-  #liveRead .v{font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.02em;}
-  #liveRead .u{font-size:12px; color:#9CCFC9;}
-  #liveRead .s{font-size:12px; color:#9CCFC9; margin-inline-start:6px;}
+  .dips.off{opacity:0; transform:translate(-50%, 10px); pointer-events:none;}
+  .dips.busy{opacity:.45; pointer-events:none;}
+  .dip{
+    display:flex; align-items:center; gap:7px; height:40px; padding:0 14px; border-radius:13px; white-space:nowrap;
+    font-size:13px; font-weight:700; border:1px solid var(--line-2); background:rgba(255,255,255,.05);
+    transition:background .2s ease, border-color .2s ease, opacity .2s ease, transform .15s ease;
+  }
+  .dip:hover{background:rgba(255,255,255,.1);}
+  .dip:active{transform:scale(.97);}
+  .dip.go{border-color:rgba(91,240,192,.75); background:rgba(91,240,192,.14); box-shadow:0 0 0 3px rgba(91,240,192,.1);}
+  .dip:disabled{opacity:.38; cursor:not-allowed;}
+  .dip .dot{width:9px; height:9px; border-radius:50%; background:var(--c, var(--mint));}
 
-  #glLoading, #glFail{
-    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    flex-direction:column; gap:10px; text-align:center; padding:24px;
-    background:linear-gradient(180deg,#E4EEEC 0%, #CFDEDC 100%); color:var(--teal-700); font-size:14px;
+  .predict{
+    position:absolute; z-index:9; bottom:14px; left:50%; transform:translateX(-50%);
+    width:min(440px, calc(100% - 24px)); padding:14px 16px 15px; border-radius:20px;
+    background:rgba(9,15,30,.9); border:1px solid rgba(91,240,192,.45);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 0 6px rgba(91,240,192,.06);
+    animation:sheetIn .45s var(--ease);
   }
-  #glFail{font-size:13.5px; color:var(--danger); background:var(--danger-bg);}
-  [hidden]{display:none !important;}   /* لأنّ display:flex أعلاه يبطل خاصية hidden */
-  .spinner{width:26px; height:26px; border-radius:50%; border:3px solid var(--teal-100); border-top-color:var(--teal-500); animation:spin 0.9s linear infinite;}
+  @keyframes sheetIn{from{opacity:0; transform:translate(-50%, 16px);} to{opacity:1; transform:translate(-50%,0);}}
+  .predict .p-k{margin:0; font-size:12px; color:var(--mint); font-weight:700;}
+  .predict .p-q{margin:2px 0 11px; font-size:14.5px; font-weight:600;}
+  .p-opts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;}
+  .p-opts button{
+    display:flex; flex-direction:column; align-items:center; gap:5px; padding:10px 6px;
+    border-radius:14px; font-size:13.5px; font-weight:700;
+    background:rgba(255,255,255,.04); border:1px solid var(--line-2);
+    transition:transform .18s var(--ease), border-color .2s ease, background .2s ease;
+  }
+  .p-opts button:hover{transform:translateY(-2px); border-color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent);}
+  .p-opts i{width:16px; height:16px; border-radius:50%; background:var(--c); box-shadow:0 0 12px var(--c);}
+  .p-opts small{display:block; font-size:10.5px; font-weight:500; color:var(--ink-3); margin-top:-2px;}
+  .sr-only{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
+
+  #glLoading,#glFail{
+    position:absolute; inset:0; z-index:8; display:flex; flex-direction:column; gap:12px;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:radial-gradient(500px 300px at 50% 40%, #13203D, #070B16); color:var(--ink-2); font-size:14px;
+  }
+  #glFail{color:var(--rose);}
+  #stage.nogl #glFail{inset:12px 12px auto 12px; padding:10px 14px; border-radius:14px; gap:4px; font-size:13px; background:rgba(9,15,30,.9);}
+  #stage.nogl .live{top:auto; bottom:76px; left:50%; transform:translateX(-50%);}
+  #stage.nogl .dips,#stage.nogl .live{z-index:9;}
+  .spinner{width:30px; height:30px; border-radius:50%; border:3px solid rgba(255,255,255,.1); border-top-color:var(--mint); animation:spin .9s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
+  .err{
+    position:absolute; z-index:10; top:50%; left:50%; transform:translate(-50%,-50%);
+    padding:8px 16px; border-radius:999px; font-size:13px; font-weight:700; color:#2A0610;
+    background:var(--rose); box-shadow:0 10px 30px rgba(255,122,142,.35); pointer-events:none;
+    opacity:0; transition:opacity .25s ease;
+  }
+  .err.on{opacity:1; animation:shake .4s ease;}
+  @keyframes shake{0%,100%{margin-left:0;} 25%{margin-left:-6px;} 75%{margin-left:6px;}}
 
-  .dip-actions{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
-  .dip-actions button{font-weight:700; color:var(--teal-700); border-color:var(--teal-100); background:var(--info-bg);}
-  .dip-actions button:hover{border-color:var(--teal-500);}
-  .dip-actions button:disabled{opacity:.45; cursor:not-allowed;}
+  /* المدرّج */
+  .compare{padding:10px 16px 8px;}
+  .c-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; font-size:12.5px;}
+  .c-head b{font-weight:600; color:var(--ink-2);}
+  .c-head span{color:var(--ink-3); font-size:12px;}
+  .c-scale{position:relative; margin:4px 4px 0;}
+  .c-pins{position:relative; height:8px;}
+  .pin{
+    position:absolute; transform:translateX(-50%); white-space:nowrap; z-index:1;
+    font-size:11px; font-weight:600; line-height:1.6; padding:0 7px; border-radius:6px;
+    background:rgba(9,15,30,.92); border:1px solid var(--c); color:var(--ink);
+    animation:pinIn .5s var(--ease);
+  }
+  @keyframes pinIn{from{opacity:0;} to{opacity:1;}}
+  .pin.cur{box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent);}
+  .leaders{position:absolute; inset:0; overflow:visible; pointer-events:none; opacity:.85;}
+  .c-bar{position:relative; height:12px; border-radius:999px; background:var(--spectrum); box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);}
+  .c-dot{position:absolute; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px var(--c), 0 0 12px var(--c);}
+  .c-range{position:absolute; top:-4px; bottom:-4px; border:1.5px dashed rgba(255,255,255,.8); border-radius:8px; transition:left .4s var(--ease), width .4s var(--ease), opacity .3s ease; min-width:6px;}
+  .c-ticks{display:flex; justify-content:space-between; margin-top:4px; font-size:10.8px; color:var(--ink-3); font-variant-numeric:tabular-nums;}
+  .c-ticks span{width:12px; text-align:center;}
 
-  .drag-instructions{font-size:12.5px; color:var(--ink-faint); margin:10px 2px 0;}
-  #errMsg{display:none; margin-top:10px; font-size:13.5px; color:var(--danger); background:var(--danger-bg); border-radius:var(--radius-sm); padding:8px 12px;}
-  #errMsg.show{display:block; animation:shake .35s ease;}
-  @keyframes shake{0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);}}
+  /* ═════ الشاشات العريضة: تطبيقٌ بارتفاع الإطار ═════ */
+  @media (min-width:880px) and (min-height:500px){
+    .app{height:100vh; min-height:0;}
+    .screen.on{height:100%;}
+    #intro.on{overflow:auto;}
+    #lab.on .lab-grid{height:100%;}
+  }
 
-  #resultCard{display:none; margin-top:20px;}
-  #resultCard.show{display:block; animation:rise .45s cubic-bezier(.2,.8,.3,1);}
-  @keyframes rise{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
-  .result-top{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
-  #colorDot{width:46px; height:46px; border-radius:50%; border:1px solid var(--line); flex-shrink:0; transition:background .5s ease, box-shadow .5s ease;}
-  #phValue{font-size:30px; font-weight:900; font-variant-numeric:tabular-nums;}
-  #classText{font-size:14px; color:var(--ink-soft); margin:4px 0 0;}
-  #trialsRow{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;}
-  .trial-chip{background:var(--teal-100); color:var(--teal-700); border-radius:var(--radius-sm); padding:4px 11px; font-size:12.5px; font-weight:500; animation:pop .3s cubic-bezier(.2,1.4,.5,1);}
-  @keyframes pop{from{opacity:0; transform:scale(.7);} to{opacity:1; transform:none;}}
-
-  #markersLayer{position:relative; height:34px; transition:height .3s ease;}
-  .pin{position:absolute; bottom:0; display:flex; flex-direction:column; align-items:center; transform:translateX(-50%); animation:pin-in .4s cubic-bezier(.2,1.3,.4,1);}
-  @keyframes pin-in{from{opacity:0; transform:translateX(-50%) translateY(-8px);} to{opacity:1;}}
-  .pin-label{font-size:11px; font-weight:700; color:var(--ink); background:var(--panel); border-radius:6px; padding:1px 7px; white-space:nowrap; margin-bottom:2px; border:1.5px solid;}
-  .pin-stem{width:1.5px; opacity:0.85;}
-  .pin-arrow{width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent;}
-  .pin-dot{width:7px; height:7px; border-radius:50%; margin-top:-3px;}
-
-  #scaleBar{height:20px; border-radius:6px;}
-  .scale-ticks{display:flex; justify-content:space-between; margin-top:6px; font-size:11.5px; color:var(--ink-faint);}
-
-  footer{text-align:center; font-size:12.5px; color:var(--ink-faint); margin-top:48px;}
-
-  @media (prefers-reduced-motion: reduce){* {transition:none !important; animation:none !important;}}
-  @media (max-width:480px){
-    header.hero{padding:32px 16px 18px;}
-    #sndBtn{position:static; margin-top:12px;}
-    .section-hint{padding-right:0;}
+  /* ═════ الشاشات الضيّقة ═════ */
+  @media (max-width:879px){
+    .intro-grid{grid-template-columns:minmax(0,1fr); padding:14px 14px 20px;}
+    /* العيّناتُ شريطٌ أفقيٌّ فوق المسرح: يختار الطالبُ ويرى الكأسَ تمتلئ دون أن يمرّر الصفحة */
+    .lab-grid{
+      grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"samples" "stage" "steps" "result" "compare";
+      grid-template-rows:none; padding:10px;
+    }
+    .samples{
+      display:flex; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity;
+      padding-bottom:6px; scrollbar-width:thin; scrollbar-color:rgba(160,190,230,.28) transparent;
+    }
+    .sample{flex:0 0 auto; width:136px; scroll-snap-align:start;}
+    .a-stage{min-height:0;}
+    #stage{flex:none; height:clamp(290px, calc(100vh - 256px), 460px);}   /* ما بقي تحت الشريط والعيّنات والدليل */
+    .lab-guide{position:static; max-width:none; margin-bottom:8px;}
+    .lab-guide .guide.idle{display:none;}
+    .a-result{overflow:visible;}
+  }
+  /* الهاتف في إطار الدرس (٦٠٠ بكسل): شريطٌ واحد، والعيّنات والمسرح وأزرار الغمس كلّها في أوّل نظرة.
+     واسمُ المختبر يحمله عنوانُ المقدّمة والتبويب، فيكفي الشعار هنا */
+  @media (max-width:620px){
+    .bar{gap:8px; padding:7px 10px;}
+    .brand-t{display:none;}
+    .tabs{flex:1 1 auto; min-width:0; margin:0; justify-content:center;}
+    .tab{flex:1 1 auto; padding:6px 9px; font-size:12.5px; white-space:nowrap;}
+    .icon-btn{width:34px; height:34px; border-radius:11px;}
+    .samples-h{padding:0 4px 4px;}
+    .samples-h h2{font-size:13px;}
+    #stage{height:clamp(270px, 54vh, 400px);}
+    .beaker-card{grid-template-columns:minmax(0,1fr);}
+    #ionCanvas{order:1; height:210px;}
+    .readout{order:2;}
+    .zones{gap:7px;}
+    .zone{padding:10px 9px;}
+    .examples{height:auto; margin:8px 0 4px; display:flex; flex-wrap:wrap; gap:6px;}
+    .ex{position:static; transform:none;}
+    .ex::before{display:none;}
+    .dip{padding:0 10px; font-size:12.5px;}
+    .live{min-width:0; padding:6px 11px;}
+    .live .v b{font-size:26px;}
+  }
+  @media (max-width:360px){
+    .tab{padding:6px 6px; font-size:11.5px;}
+    .bar{gap:6px; padding:7px 8px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;}
   }
 </style>
 </head>
 <body>
+<div class="app">
+  <p id="srStatus" class="sr-only" role="status"></p>
 
-<header class="hero">
-  <div class="hero-inner">
-    <p class="eyebrow">علوم متكاملة · الصف الأول الثانوي</p>
-    <h1>مختبر قياس الرقم الهيدروجيني (pH) للمياه</h1>
-    <p class="lead">امسك جهاز القياس واسحبه بيدك، اغمس مِجسّه في الكأس، واستمع إلى الجهاز وهو يستقرّ على القراءة.</p>
-    <button id="sndBtn" type="button" aria-pressed="true">🔊 الصوت يعمل</button>
-  </div>
-</header>
-
-<div class="wrap">
-
-  <section class="step" aria-labelledby="step1-title">
-    <h2 class="section-title" id="step1-title"><span class="step-num">١</span>اختيار عينة الماء</h2>
-    <p class="section-hint">اختيار عينة غير الماء المقطر يستدعي معايرة الجهاز أولًا بغمسه في كأس الماء المقطر.</p>
-    <div class="sample-grid" id="sampleGrid"></div>
-  </section>
-
-  <section class="step" aria-labelledby="step2-title">
-    <h2 class="section-title" id="step2-title"><span class="step-num">٢</span>القياس</h2>
-    <p id="calHint">اختر عينة ماء لبدء القياس.</p>
-
-    <div id="stage">
-      <canvas id="lab"></canvas>
-      <div id="labels"></div>
-      <div id="dragHint" style="display:none;">امسك الجهاز واسحبه</div>
-      <div id="liveRead"><span class="v">—</span><span class="u">pH</span><span class="s"></span></div>
-      <div id="glLoading"><div class="spinner"></div><span>يُهيَّأ المختبر…</span></div>
-      <div id="glFail" hidden>
-        <strong>تعذّر تشغيل العرض ثلاثيّ الأبعاد على هذا الجهاز.</strong>
-        <span>يحتاج المحاكي إلى دعم WebGL. جرّب متصفّحاً حديثاً أو فعّل تسريع الرسوم.</span>
-      </div>
+  <header class="bar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F3801E"/><stop offset=".35" stop-color="#E9DA1C"/>
+          <stop offset=".6" stop-color="#7BC943"/><stop offset="1" stop-color="#2F67D2"/></linearGradient></defs>
+        <rect x="1" y="1" width="32" height="32" rx="10" fill="#0E1629" stroke="rgba(150,172,255,.25)"/>
+        <path d="M17 6.5c3.6 4.6 6.6 8.2 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.8 3-7.4 6.6-12z" fill="url(#lg)"/>
+        <path d="M14 19.5a3.2 3.2 0 0 0 3 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>
+      </svg>
+      <span class="brand-t"><b>مختبر الرقم الهيدروجيني</b><small>علوم متكاملة · الصف الأول الثانوي</small></span>
     </div>
 
-    <div class="dip-actions">
-      <button id="dipCalBtn" type="button">⬇ اغمس في كأس المعايرة</button>
-      <button id="dipSampleBtn" type="button">⬇ اغمس في كأس العينة</button>
+    <div class="tabs" role="tablist" aria-label="أقسام المحاكاة">
+      <span class="tab-ink" aria-hidden="true"></span>
+      <button class="tab" role="tab" id="tabIntro" aria-controls="intro" aria-selected="true">ما الرقم الهيدروجيني؟</button>
+      <button class="tab" role="tab" id="tabLab" aria-controls="lab" aria-selected="false" tabindex="-1">المختبر</button>
     </div>
-    <p class="drag-instructions">تلميح: امسك الجهاز من جسمه واسحبه فوق الكأس ثم أفلته — أو استعمل الزرّين أعلاه. كرّر الغمس في كأس العينة ثلاث مرات لتسجيل متوسط القراءات.</p>
-    <div id="errMsg"></div>
 
-    <div id="resultCard" class="panel">
-      <div class="result-top">
-        <div id="colorDot"></div>
-        <div>
-          <div style="display:inline-flex; align-items:baseline; gap:6px;">
-            <span id="phValue">-</span>
-            <span style="font-size:13px; color:var(--ink-soft);">pH (متوسط القراءات)</span>
+    <div class="tools">
+      <button class="icon-btn" id="voiceBtn" type="button" aria-pressed="true" aria-label="الإرشاد الصوتي" title="الإرشاد الصوتي">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/>
+          <path class="slash" d="M3 3l18 18" stroke="var(--rose)"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="sfxBtn" type="button" aria-pressed="true" aria-label="المؤثرات الصوتية" title="المؤثرات الصوتية">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>
+          <path class="slash" d="M3 3l18 18" stroke="var(--rose)"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ═════════ المقدّمة ═════════ -->
+    <section id="intro" class="screen on" role="tabpanel" aria-labelledby="tabIntro">
+      <div class="intro-grid">
+        <div class="intro-text">
+          <p class="eyebrow">قبل المختبر</p>
+          <h1 data-cue="i1">ما الرقم الهيدروجيني <span class="ph-word">(pH)</span>؟</h1>
+          <p class="lead" data-cue="i2">رقم يتدرّج عادة من ٠ إلى ١٤. وهو يخبرنا: أحمضيّ المحلول أم متعادل أم قاعديّ؟</p>
+
+          <div class="zones" data-cue="i3">
+            <button class="zone acid" type="button" data-ph="3"><b>حمضيّ</b><span>أقل من ٧</span></button>
+            <button class="zone neutral" type="button" data-ph="7"><b>متعادل</b><span>٧ تمامًا</span></button>
+            <button class="zone base" type="button" data-ph="11"><b>قاعديّ</b><span>أكبر من ٧</span></button>
           </div>
-          <p id="classText"></p>
+
+          <div class="fact" data-cue="i4">
+            <div class="fact-ico" aria-hidden="true">×١٠</div>
+            <p><b>كل درجة نزولًا تعني تركيزًا لأيونات الهيدروجين أكبر بعشر مرات.</b> فتركيزها عند ٤ أكبر منه في الماء النقي بألف مرة، لا بثلاث.</p>
+          </div>
+
+          <div class="intro-actions">
+            <button class="btn primary" id="playIntro" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+              <span>الشرح الصوتي</span>
+            </button>
+            <button class="btn" id="toLab" type="button">
+              <span>إلى المختبر</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
+            </button>
+          </div>
+          <div class="intro-guide" id="introGuideSlot"></div>
         </div>
-        <button id="resetBtn" style="display:none; margin-right:auto;">إعادة قياس هذه العينة</button>
-      </div>
-      <div id="trialsRow"></div>
-    </div>
-  </section>
 
-  <section class="step" aria-labelledby="step3-title">
-    <h2 class="section-title" id="step3-title"><span class="step-num">٣</span>مقياس الرقم الهيدروجيني</h2>
-    <p class="section-hint">متوسط كل عينة تم اختبارها يظهر على المدرّج بعلامة مضيئة، لمقارنة العينات بسهولة.</p>
-    <div class="scale-wrap" dir="ltr">
-      <div id="markersLayer"></div>
-      <div id="scaleBar"></div>
-      <div class="scale-ticks">
-        <span>0</span><span>2</span><span>4</span><span>6</span><span>7</span><span>8</span><span>10</span><span>12</span><span>14</span>
-      </div>
-    </div>
-  </section>
+        <div class="intro-vis">
+          <div class="beaker-card" data-cue="i5">
+            <span class="ind-tag">لون الكاشف العام</span>
+            <canvas id="ionCanvas" aria-hidden="true"></canvas>
+            <div class="readout">
+              <span class="k">الرقم الهيدروجيني</span>
+              <div class="big"><b id="phBig">٧٫٠</b><small>pH</small></div>
+              <span class="verdict" id="phVerdict">متعادل</span>
+              <p class="ratio" id="phRatio"></p>
+              <div class="legend">
+                <span><i style="background:#FFD9CC"></i>أيون الهيدروجين <span class="ltr">H⁺</span></span>
+                <span><i style="background:#D3E0FF"></i>أيون الهيدروكسيد <span class="ltr">OH⁻</span></span>
+              </div>
+            </div>
+          </div>
 
-  <footer>مدى قيم pH لكل عينة مبني على القيم التقريبية الواردة في كتاب العلوم المتكاملة — الصف الأول الثانوي.</footer>
+          <div class="scale-ctl">
+            <div class="scale-head"><b>المدرّج</b><span>أمثلة من حياتنا — اللمس ينقل المؤشر إليها</span></div>
+            <input type="range" id="phSlider" min="0" max="14" step="0.1" value="7" dir="ltr" aria-label="الرقم الهيدروجيني">
+            <div class="ticks" id="ticks" dir="ltr"></div>
+            <div class="examples" id="examples" dir="ltr"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ المختبر ═════════ -->
+    <section id="lab" class="screen" role="tabpanel" aria-labelledby="tabLab">
+      <div class="lab-grid">
+
+        <div class="a-steps panel">
+          <ol class="steps" id="steps">
+            <li data-s="pick"><span class="n">١</span><span>العيّنة</span></li>
+            <li data-s="predict"><span class="n">٢</span><span>التوقّع</span></li>
+            <li data-s="prep"><span class="n">٣</span><span id="prepLabel">المعايرة</span></li>
+            <li data-s="read"><span class="n">٤</span><span id="readLabel">القراءات</span></li>
+          </ol>
+        </div>
+
+        <div class="a-samples">
+          <div class="samples-h"><h2>عيّنات الماء</h2><span id="doneCount"></span></div>
+          <div class="samples" id="samples"></div>
+        </div>
+
+        <div class="a-result panel">
+          <div class="result" id="result">
+            <div class="r-empty" id="rEmpty">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-8.5V3"/><path d="M7.5 14h9"/></svg>
+              <span>هنا تظهر قراءات العيّنة ومتوسطها، ثم سبب رقمها.</span>
+            </div>
+            <div id="rBody" hidden>
+              <div class="r-head"><span class="r-name" id="rName"></span><button class="link-btn" id="resetBtn" type="button" hidden>إعادة القياس</button></div>
+              <div class="r-main">
+                <span class="r-avg" id="rAvg">—</span>
+                <span class="r-unit"><b>pH</b>المتوسط</span>
+                <span class="r-band" id="rBand" hidden></span>
+              </div>
+              <div class="r-trials" id="rTrials"></div>
+              <p class="r-pred" id="rPred" hidden></p>
+              <p class="r-why" id="rWhy" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="a-stage">
+          <div class="lab-guide" id="labGuideSlot"></div>
+          <div id="stage">
+            <canvas id="lab3d" aria-label="مختبر ثلاثي الأبعاد: جهاز قياس وكأسان"></canvas>
+            <div id="labels"></div>
+            <div id="dragHint" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.5 15.6a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>
+              <span>الجهاز يُسحب باليد</span>
+            </div>
+            <div class="live" id="live" aria-hidden="true">
+              <span class="k"><i></i><span id="liveK">يستقر…</span></span>
+              <div class="v"><b id="liveV">—</b><small>pH</small></div>
+            </div>
+            <div class="dips off" id="dips">
+              <button class="dip" id="dipCal" type="button"><span class="dot" style="--c:#BFE9F5"></span><span id="dipCalT">المعايرة</span></button>
+              <button class="dip" id="dipSample" type="button"><span class="dot" id="dipSampleDot"></span><span id="dipSampleT">القراءة</span></button>
+            </div>
+            <div class="predict" id="predict" hidden>
+              <p class="p-k">توقّعك قبل القياس</p>
+              <p class="p-q"><span id="predName"></span>: أحمضيّة أم متعادلة أم قاعديّة؟</p>
+              <div class="p-opts">
+                <button type="button" data-p="acid" style="--c:var(--acid)"><i></i>حمضيّة<small>أقل من ٦٫٥</small></button>
+                <button type="button" data-p="neutral" style="--c:var(--neutral)"><i></i>متعادلة<small>من ٦٫٥ إلى ٧٫٥</small></button>
+                <button type="button" data-p="base" style="--c:var(--base)"><i></i>قاعديّة<small>أكبر من ٧٫٥</small></button>
+              </div>
+            </div>
+            <div class="err" id="err" role="alert"></div>
+            <div id="glLoading"><div class="spinner"></div><span>يُهيّأ المختبر…</span></div>
+            <div id="glFail" hidden>
+              <strong>تعذّر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز.</strong>
+              <span>القياس يعمل بالأزرار في الأسفل، والأرقام تظهر كاملة.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="a-compare panel compare">
+          <div class="c-head"><b>المدرّج: كل عيّنة اكتملت قراءاتها</b><span id="cNote"></span></div>
+          <div class="c-scale" dir="ltr">
+            <div class="c-pins" id="pins"></div>
+            <div class="c-bar"><div class="c-range" id="cRange" hidden></div></div>
+            <div class="c-ticks" id="cTicks"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- المرشد: عنصرٌ واحدٌ يُنقل إلى خانة الشاشة الظاهرة -->
+  <div class="guide idle" id="guide" aria-live="polite">
+    <span class="g-ava" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <p class="g-text" id="guideText"></p>
+    <button class="g-replay" id="guideReplay" type="button" aria-label="إعادة الإرشاد" title="إعادة الإرشاد">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>
+    </button>
+  </div>
 </div>
 
+<script src="ph-water-voice/script.js"></script>
 <script src="../vendor/three/three.min.js"></script>
 <script>
 (function(){
 "use strict";
 
-var THREE = window.THREE;
 var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-var TS = RM ? 0.25 : 1;                       /* معامل الزمن — يُقصّر كلّ حركة عند طلب تقليل الحركة */
+var TS = RM ? 0.25 : 1;                         /* معامل الزمن — يُقصّر كلّ حركة عند طلب تقليل الحركة */
+var $ = function(id){ return document.getElementById(id); };
 
 /* ════════════════ ١ · البيانات ════════════════ */
 
+/* مدى كلّ عيّنة من كتاب العلوم المتكاملة — الصف الأول الثانوي (كما في الإصدار الأوّل) */
 var SAMPLES = [
-  {name:"الماء المقطر", sub:"pure water", range:[7,7],     tint:"#AECFD6"},
-  {name:"ماء البحر",    sub:"sea water",  range:[7.5,8.4], tint:"#2E8F97"},
-  {name:"مياه الأنهار", sub:"rivers",     range:[6.8,7.8], tint:"#5EB6C6"},
-  {name:"مياه البحيرات",sub:"lakes",      range:[7.3,8.5], tint:"#4CA6A0"},
-  {name:"المياه الجوفية",sub:"ground water",range:[6,8.5], tint:"#AFC7CC"},
-  {name:"مياه السحب",   sub:"clouds",     range:[4.5,5],   tint:"#C3DEE6"},
-  {name:"مياه المناجم", sub:"mine water", range:[3,4],     tint:"#B97A4A"}
+  {name:"الماء المقطر",   sub:"pure water",   range:[7,7],     tint:"#8FC3D6"},
+  {name:"ماء البحر",      sub:"sea water",    range:[7.5,8.4], tint:"#2A9FB0"},
+  {name:"مياه الأنهار",   sub:"rivers",       range:[6.8,7.8], tint:"#67BDD0"},
+  {name:"مياه البحيرات",  sub:"lakes",        range:[7.3,8.5], tint:"#4DAE9B"},
+  {name:"المياه الجوفية", sub:"ground water", range:[6,8.5],   tint:"#8FB4B8"},
+  {name:"مياه السحب",     sub:"clouds",       range:[4.5,5],   tint:"#A3C9DC"},
+  {name:"مياه المناجم",   sub:"mine water",   range:[3,4],     tint:"#B9773F"}
 ];
 
-var STOPS = [
-  {ph:0,h:0,s:70,l:42},{ph:2,h:12,s:75,l:44},{ph:4,h:32,s:82,l:50},
-  {ph:6,h:56,s:78,l:50},{ph:7,h:120,s:45,l:38},{ph:8,h:168,s:45,l:38},
-  {ph:10,h:205,s:50,l:42},{ph:12,h:232,s:45,l:45},{ph:14,h:272,s:40,l:45}
+/* ألوانُ الكاشف العامّ لكلّ رقمٍ صحيح من ٠ إلى ١٤ — ومنها يُرسم المدرّج في كلّ موضع (مصدرٌ واحد) */
+var IND = ["#D62839","#E5412D","#EE5F24","#F3801E","#F7A01B","#F6C31A","#E9DA1C","#7BC943",
+           "#2BB673","#17A3A0","#1C87CF","#2F67D2","#4949BF","#6236AA","#762593"];
+
+/* أمثلةٌ من الحياة على مدرّج المقدّمة — قيمٌ تقريبيّة شائعة */
+var EXAMPLES = [
+  {name:"عصير الليمون", ph:2},  {name:"الخل", ph:3},     {name:"القهوة", ph:5},
+  {name:"الماء النقي", ph:7},   {name:"ماء البحر", ph:8}, {name:"الصابون", ph:10},
+  {name:"الأمونيا", ph:11},     {name:"مبيّض الملابس", ph:12.5}
 ];
 
-/* اللون يُحسب مرّةً بصيغة HSL ثم يُصرف إلى CSS أو إلى THREE —
-   لأنّ THREE.Color لا يقرأ صيغة hsl الحديثة بالمسافات. */
-function phHSL(ph){
+var PRED = {acid:"حمضيّة", neutral:"متعادلة", base:"قاعديّة"};
+var SHORT = ["المقطر", "البحر", "الأنهار", "البحيرات", "الجوفية", "السحب", "المناجم"];   /* أسماءُ لافتات المدرّج */
+
+/* ── الأرقام الهنديّة (حكمُ الهوية اللغويّة §١١) ── */
+var AR_D = "٠١٢٣٤٥٦٧٨٩";
+function ar(s){ return String(s).replace(/[0-9]/g, function(d){ return AR_D[d]; }).replace(/\./g, "٫"); }
+function arFix(v, d){ return ar(Number(v).toFixed(d)); }
+function arInt(n){ return ar(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "٬")).replace(/٫/g, "٬"); }
+
+/* ── الألوان ── */
+function hexRgb(h){ var n = parseInt(h.slice(1), 16); return [n>>16 & 255, n>>8 & 255, n & 255]; }
+var IND_RGB = IND.map(hexRgb);
+function indRgb(ph){
   ph = Math.max(0, Math.min(14, ph));
-  for(var i=0;i<STOPS.length-1;i++){
-    var a=STOPS[i], b=STOPS[i+1];
-    if(ph>=a.ph && ph<=b.ph){
-      var t=(ph-a.ph)/(b.ph-a.ph);
-      return {h:a.h+(b.h-a.h)*t, s:a.s+(b.s-a.s)*t, l:a.l+(b.l-a.l)*t};
-    }
-  }
-  return {h:0,s:0,l:50};
+  var i = Math.min(13, Math.floor(ph)), t = ph - i, a = IND_RGB[i], b = IND_RGB[i+1];
+  return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
 }
-function phCss(ph){ var c=phHSL(ph); return "hsl("+Math.round(c.h)+" "+Math.round(c.s)+"% "+Math.round(c.l)+"%)"; }
-function phColor(ph, out){ var c=phHSL(ph); return (out||new THREE.Color()).setHSL(c.h/360, c.s/100, c.l/100); }
+function indCss(ph, alpha){
+  var c = indRgb(ph).map(Math.round);
+  return alpha === undefined ? "rgb("+c.join(",")+")" : "rgba("+c.join(",")+","+alpha+")";
+}
+var SPECTRUM = "linear-gradient(90deg," + IND.map(function(c, i){ return c+" "+(i/14*100).toFixed(2)+"%"; }).join(",") + ")";
+document.documentElement.style.setProperty("--spectrum", SPECTRUM);
 
-function classify(ph){
-  if(ph<3) return "حمضية قوية جدًا";
-  if(ph<5) return "حمضية قوية";
-  if(ph<6.5) return "حمضية خفيفة";
-  if(ph<=7.5) return "متعادلة";
-  if(ph<=9) return "قاعدية خفيفة";
-  if(ph<=11) return "قاعدية قوية";
-  return "قاعدية قوية جدًا";
+/* ── التصنيف ── الدرجاتُ السبع للعرض، والأصنافُ الثلاثة للتوقّع.
+   «حموضتها عالية» لا «حمضٌ قويّ»: القوّةُ في الكيمياء تفكّكُ الحمض لا انخفاضُ رقمه، والخلطُ بينهما مفهومٌ خاطئ شائع. */
+function band(ph){
+  if(ph < 3)    return "حموضتها عالية جدًا";
+  if(ph < 5)    return "حموضتها عالية";
+  if(ph < 6.5)  return "حموضتها خفيفة";
+  if(ph <= 7.5) return "قريبة من التعادل";
+  if(ph <= 9)   return "قاعديتها خفيفة";
+  if(ph <= 11)  return "قاعديتها عالية";
+  return "قاعديتها عالية جدًا";
+}
+function broad(ph){ return ph < 6.5 ? "acid" : ph <= 7.5 ? "neutral" : "base"; }
+/* الأصنافُ التي يمرّ بها مدى الكتاب: مدى الأنهار (٦٫٨–٧٫٨) متعادلٌ وقاعديّ معاً، والجوفيّةُ الثلاثة.
+   فتوقّعٌ يقع في أحدها «قريب» لا «مخالف» — مداها تفاوتُ أنهارٍ كثيرة، وعيّنتُنا واحدةٌ منها. */
+function classesOf(r){
+  var out = [broad(r[0])];
+  if(r[0] < 6.5 && r[1] > 7.5) out.push("neutral");
+  if(out.indexOf(broad(r[1])) < 0) out.push(broad(r[1]));
+  return out;
 }
 
-/* ════════════════ ٢ · الصوت — مُركَّب لا مُنزَّل ════════════════
-   لا ملفّات صوتية: كلّ أثرٍ يُولَّد بـ WebAudio. لا شبكة ولا وزن،
-   والسياق يُنشأ عند أوّل لمسةٍ لأنّ المتصفّحات تمنع التشغيل قبلها. */
+/* ════════════════ ٢ · المؤثّرات — مُركَّبة لا مُنزَّلة ════════════════ */
 
 var Snd = (function(){
-  var ctx=null, master=null, noiseBuf=null, enabled=true;
-
+  var ctx = null, master = null, noiseBuf = null, enabled = true, duck = 1;
+  function level(){ return enabled ? 0.8 * duck : 0; }
   function ensure(){
     if(!enabled) return null;
-    if(ctx){ if(ctx.state==="suspended") ctx.resume(); return ctx; }
+    if(ctx){ if(ctx.state === "suspended") ctx.resume(); return ctx; }
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return null;
     try{ ctx = new AC(); }catch(e){ return null; }
-    master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
-    var n = Math.floor(ctx.sampleRate * 1.5), d;
+    master = ctx.createGain(); master.gain.value = level(); master.connect(ctx.destination);
+    var n = Math.floor(ctx.sampleRate * 1.5);
     noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
-    d = noiseBuf.getChannelData(0);
+    var d = noiseBuf.getChannelData(0);
     for(var i=0;i<n;i++) d[i] = Math.random()*2-1;
     return ctx;
   }
-
   function tone(o){
     var c = ensure(); if(!c) return;
     var t0 = c.currentTime + (o.at||0);
     var osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || "sine";
     osc.frequency.setValueAtTime(o.f, t0);
-    if(o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.to), t0 + o.dur);
+    if(o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t0 + o.dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,o.gain), t0 + (o.attack||0.008));
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.gain), t0 + (o.attack||0.008));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
     var last = g;
-    if(o.lp){ var f = c.createBiquadFilter(); f.type="lowpass"; f.frequency.value=o.lp; g.connect(f); last=f; }
+    if(o.lp){ var f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; g.connect(f); last = f; }
     osc.connect(g); last.connect(master);
     osc.start(t0); osc.stop(t0 + o.dur + 0.05);
   }
-
   function noise(o){
     var c = ensure(); if(!c) return;
     var t0 = c.currentTime + (o.at||0);
     var src = c.createBufferSource(); src.buffer = noiseBuf;
     src.playbackRate.value = o.rate || 1;
     var f = c.createBiquadFilter();
-    f.type = o.filter || "bandpass";
-    f.Q.value = o.q || 1;
+    f.type = o.filter || "bandpass"; f.Q.value = o.q || 1;
     f.frequency.setValueAtTime(o.f0, t0);
-    f.frequency.exponentialRampToValueAtTime(Math.max(40,o.f1||o.f0), t0 + o.dur);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, o.f1||o.f0), t0 + o.dur);
     var g = c.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,o.gain), t0 + (o.attack||0.012));
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.gain), t0 + (o.attack||0.012));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t0); src.stop(t0 + o.dur + 0.05);
   }
-
-  /* قطرةٌ تسقط: تردّدٌ يصعد سريعاً ثم يخفت — هذا ما يجعل الأذن تسمع «الماء» */
-  function plink(at, base, gain){
-    tone({f:base, to:base*2.6, dur:0.085, at:at, gain:gain, type:"sine", attack:0.004});
-  }
+  function plink(at, base, gain){ tone({f:base, to:base*2.6, dur:0.085, at:at, gain:gain, attack:0.004}); }
+  var lastTick = 0;
 
   return {
     get on(){ return enabled; },
-    toggle:function(){
-      enabled = !enabled;
-      if(master) master.gain.value = enabled ? 0.85 : 0;
-      if(enabled) ensure();
-      return enabled;
-    },
+    toggle:function(){ enabled = !enabled; if(master) master.gain.value = level(); if(enabled) ensure(); return enabled; },
+    duck:function(v){ duck = v; if(master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.12); },
     wake:function(){ ensure(); },
-    click:function(){ tone({f:520, to:380, dur:0.05, gain:0.07, type:"triangle"}); },
+    click:function(){ tone({f:520, to:380, dur:0.05, gain:0.06, type:"triangle"}); },
+    tick:function(){ var t = performance.now(); if(t - lastTick < 45) return; lastTick = t; tone({f:1800, to:1500, dur:0.025, gain:0.018, type:"triangle"}); },
+    swoosh:function(){ noise({f0:500, f1:2200, dur:0.3, gain:0.05, q:0.7}); },
     grab:function(){ tone({f:300, to:220, dur:0.06, gain:0.08, type:"triangle"}); noise({f0:2600, f1:1200, dur:0.05, gain:0.03, q:0.8}); },
-    dock:function(){ tone({f:140, to:95, dur:0.14, gain:0.10, type:"sine"}); noise({f0:900, f1:300, dur:0.09, gain:0.035, q:0.7}); },
+    dock:function(){ tone({f:140, to:95, dur:0.14, gain:0.1}); noise({f0:900, f1:300, dur:0.09, gain:0.035, q:0.7}); },
     splash:function(s){
       s = s || 1;
-      tone({f:170, to:95, dur:0.22, gain:0.16*s, type:"sine"});
-      noise({f0:2600, f1:420, dur:0.42, gain:0.30*s, q:1.1});
-      noise({f0:900, f1:260, dur:0.30, at:0.03, gain:0.14*s, q:0.6, filter:"lowpass"});
+      tone({f:170, to:95, dur:0.22, gain:0.16*s});
+      noise({f0:2600, f1:420, dur:0.42, gain:0.3*s, q:1.1});
+      noise({f0:900, f1:260, dur:0.3, at:0.03, gain:0.14*s, q:0.6, filter:"lowpass"});
       for(var i=0;i<4;i++) plink(0.05+i*0.055+Math.random()*0.03, 620+Math.random()*760, 0.055*s);
     },
-    fizz:function(){
-      for(var i=0;i<6;i++) plink(i*0.09+Math.random()*0.05, 900+Math.random()*900, 0.028);
+    fizz:function(){ for(var i=0;i<6;i++) plink(i*0.09+Math.random()*0.05, 900+Math.random()*900, 0.028); },
+    pour:function(){
+      noise({f0:700, f1:1500, dur:0.9, gain:0.07, q:0.9, attack:0.08});
+      for(var i=0;i<7;i++) plink(0.1+i*0.11+Math.random()*0.05, 500+Math.random()*500, 0.025);
     },
+    drain:function(){ noise({f0:1400, f1:300, dur:0.5, gain:0.05, q:0.8, attack:0.04}); },
     drip:function(){ plink(0, 520+Math.random()*300, 0.07); },
     lift:function(){ noise({f0:400, f1:1600, dur:0.28, gain:0.05, q:0.8}); },
     beep:function(){
-      tone({f:1046, dur:0.055, gain:0.10, type:"square", lp:3000});
-      tone({f:1046, dur:0.055, at:0.10, gain:0.10, type:"square", lp:3000});
+      tone({f:1046, dur:0.055, gain:0.09, type:"square", lp:3000});
+      tone({f:1046, dur:0.055, at:0.1, gain:0.09, type:"square", lp:3000});
     },
     chime:function(){
-      var n=[659.25, 830.6, 987.77, 1318.5];
-      for(var i=0;i<n.length;i++) tone({f:n[i], dur:0.55, at:i*0.085, gain:0.075, type:"triangle", lp:4200});
+      var n = [659.25, 830.6, 987.77, 1318.5];
+      for(var i=0;i<n.length;i++) tone({f:n[i], dur:0.6, at:i*0.085, gain:0.07, type:"triangle", lp:4200});
     },
+    pick:function(){ tone({f:660, to:990, dur:0.12, gain:0.06, type:"sine"}); },
     err:function(){
-      tone({f:196, to:150, dur:0.26, gain:0.13, type:"sawtooth", lp:620});
-      tone({f:150, to:110, dur:0.26, at:0.14, gain:0.11, type:"sawtooth", lp:520});
+      tone({f:196, to:150, dur:0.26, gain:0.12, type:"sawtooth", lp:620});
+      tone({f:150, to:110, dur:0.26, at:0.14, gain:0.1, type:"sawtooth", lp:520});
     }
   };
 })();
 
-/* ════════════════ ٣ · الواجهة ثنائية الأبعاد ════════════════ */
+/* ════════════════ ٣ · المرشد الصوتيّ ════════════════
+   عنصرُ <audio> واحد يُعاد استعماله (رأس الملفّ ③). والشرحُ المكتوب يظهر سواءٌ عمل الصوتُ أم أُطفئ:
+   مع الصوت جملةً جملة كما تُقال، وبدونه السلسلةُ كلُّها دفعةً واحدة — فلا ينتظر الطالبُ صوتاً لن يأتي. */
 
-var state = {selected:null, calibrated:false, trials:[]};
-var results = {};                              /* idx → متوسط */
-var $ = function(id){ return document.getElementById(id); };
+var Voice = (function(){
+  var DATA = window.PH_VOICE || {clips:{}};
+  var CLIPS = DATA.clips || {};
+  var BASE = "ph-water-voice/";
+  var el = new Audio();
+  el.preload = "auto";
+  var enabled = true, queue = [], cur = null, lastChain = [], hooks = null, gapT = 0, token = 0, unlocked = false;
+  var box = $("guide"), text = $("guideText");
 
-var grid=$("sampleGrid"), calHint=$("calHint"), errMsg=$("errMsg"),
-    resultCard=$("resultCard"), trialsRow=$("trialsRow"), resetBtn=$("resetBtn"),
-    dragHintEl=$("dragHint"), sndBtn=$("sndBtn");
-
-$("scaleBar").style.background =
-  "linear-gradient(to right, " + STOPS.map(function(s){return phCss(s.ph)+" "+(s.ph/14*100)+"%";}).join(", ") + ")";
-
-function miniCupSVG(idx, color){
-  var clipId = "miniClip"+idx;
-  return '<svg viewBox="0 0 70 90" width="52" height="66" aria-hidden="true">'
-    + '<defs><clipPath id="'+clipId+'"><path d="M9,9 L61,9 L52,79 L18,79 Z"/></clipPath>'
-    + '<linearGradient id="g'+clipId+'" x1="0" y1="0" x2="1" y2="0">'
-    + '<stop offset="0%" stop-color="#fff" stop-opacity=".55"/><stop offset="45%" stop-color="#8FA6A3" stop-opacity=".12"/>'
-    + '<stop offset="100%" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>'
-    + '<ellipse cx="35" cy="81" rx="17" ry="4" fill="#14302E" opacity="0.10"/>'
-    + '<ellipse cx="35" cy="79" rx="16" ry="4.5" fill="#AEC4C1" opacity="0.5"/>'
-    + '<rect x="0" y="30" width="70" height="55" fill="'+color+'" clip-path="url(#'+clipId+')"/>'
-    + '<ellipse cx="35" cy="30" rx="21" ry="4.5" fill="'+color+'"/>'
-    + '<ellipse cx="35" cy="30" rx="21" ry="4.5" fill="#fff" opacity=".22"/>'
-    + '<path d="M9,9 L61,9 L52,79 L18,79 Z" fill="url(#g'+clipId+')" clip-path="url(#'+clipId+')"/>'
-    + '<path d="M9,9 L61,9 L52,79 L18,79 Z" fill="none" stroke="var(--ink-faint)" stroke-width="1.6"/>'
-    + '<ellipse cx="35" cy="79" rx="17" ry="4" fill="none" stroke="var(--ink-faint)" stroke-width="1.3"/>'
-    + '<ellipse cx="35" cy="9" rx="26" ry="5" fill="none" stroke="var(--ink-faint)" stroke-width="1.6"/>'
-    + '</svg>';
-}
-
-function updateCalHint(){
-  calHint.classList.remove("ok");
-  if(state.selected===null){ calHint.textContent = "اختر عينة ماء لبدء القياس."; return; }
-  if(state.selected===0){ calHint.textContent = "هذه عينة الماء المقطر نفسها، فلا حاجة إلى معايرة — اغمس الجهاز فيها مباشرة."; return; }
-  if(!state.calibrated){ calHint.textContent = "اغمس الجهاز أولًا في كأس الماء المقطر لمعايرته، ثم انقله إلى كأس العينة."; return; }
-  calHint.classList.add("ok");
-  calHint.textContent = "تمت المعايرة ✓ — اسحب الجهاز إلى كأس العينة لتسجيل القراءة.";
-}
-
-function showErr(msg){
-  if(msg){
-    errMsg.classList.remove("show"); void errMsg.offsetWidth;   /* لتُعاد الرجّة في كلّ خطأ */
-    errMsg.textContent = msg; errMsg.classList.add("show");
+  function setSpeaking(on){
+    box.classList.toggle("speaking", !!on);
+    Snd.duck(on ? 0.45 : 1);
   }
-  else { errMsg.classList.remove("show"); }
-}
-
-function buildSampleButtons(){
-  SAMPLES.forEach(function(s, idx){
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sample-btn";
-    btn.innerHTML = miniCupSVG(idx, s.tint)
-      + '<span class="name">'+s.name+'</span>'
-      + '<span class="sub">'+s.sub+'</span>'
-      + '<span class="done-tag" data-done></span>';
-    btn.addEventListener("click", function(){
-      Snd.wake(); Snd.click();
-      selectSample(idx, btn);
+  /* في السلسلة تُضاف الجملةُ الجديدة وحدها: إعادةُ بناء ما قبلها تجعل قارئَ الشاشة يعيده */
+  function render(ids, upto){
+    if(upto !== undefined && upto > 0 && text.children.length === upto && CLIPS[ids[upto]]){
+      Array.prototype.forEach.call(text.children, function(c){ c.className = "past"; });
+      var sp = document.createElement("span"); sp.textContent = CLIPS[ids[upto]].show + " ";
+      text.appendChild(sp); box.classList.remove("idle"); replayTab(); return;
+    }
+    text.innerHTML = "";
+    ids.forEach(function(id, k){
+      if(!CLIPS[id]) return;
+      var s = document.createElement("span");
+      s.textContent = CLIPS[id].show + " ";
+      if(upto !== undefined && k < upto) s.className = "past";
+      if(upto !== undefined && k > upto) return;
+      text.appendChild(s);
     });
-    grid.appendChild(btn);
-  });
-}
-
-function selectSample(idx, btn){
-  state.selected = idx;
-  state.trials = [];
-  Array.prototype.forEach.call(grid.children, function(c){ c.classList.remove("selected"); });
-  btn.classList.add("selected");
-
-  resultCard.classList.remove("show");
-  showErr("");
-  state.calibrated = (idx === 0);
-  updateCalHint();
-  Lab.onSampleSelected(idx);
-}
-
-function updateResults(){
-  var trials = state.trials;
-  var avg = trials.reduce(function(a,b){return a+b;},0)/trials.length;
-  avg = Math.round(avg*100)/100;
-
-  trialsRow.innerHTML = "";
-  trials.forEach(function(t,i){
-    var chip = document.createElement("span");
-    chip.className = "trial-chip";
-    chip.textContent = "تجربة "+(i+1)+": "+t.toFixed(1);
-    trialsRow.appendChild(chip);
-  });
-
-  $("phValue").textContent = avg.toFixed(2);
-  $("classText").textContent = classify(avg);
-  var css = phCss(avg), hsl = phHSL(avg);
-  $("colorDot").style.background = css;
-  $("colorDot").style.boxShadow = "0 0 0 5px hsla("+Math.round(hsl.h)+", "+Math.round(hsl.s)+"%, "+Math.round(hsl.l)+"%, 0.18)";
-  resultCard.classList.add("show");
-
-  results[state.selected] = avg;
-  layoutMarkers();
-  markSampleDone(state.selected, trials.length);
-
-  resetBtn.style.display = trials.length>=3 ? "inline-flex" : "none";
-  if(trials.length>=3){
-    Snd.chime();
-    try{ window.parent.postMessage({ bayanSim:"done" }, "*"); }catch(e){}
+    box.classList.toggle("idle", !text.textContent.trim());
+    replayTab();
   }
-  return avg;
+  function replayTab(){ var b = $("guideReplay"); if(b) b.tabIndex = box.classList.contains("idle") ? -1 : 0; }
+  function stop(){
+    token++;
+    clearTimeout(gapT);
+    queue = []; cur = null;
+    try{ el.pause(); }catch(e){}
+    setSpeaking(false);
+  }
+  function next(my, ids, k){
+    if(my !== token) return;
+    if(k >= ids.length){ cur = null; setSpeaking(false); if(hooks && hooks.done) hooks.done(); return; }
+    var id = ids[k];
+    cur = id;
+    render(ids, k);
+    if(hooks && hooks.cue) hooks.cue(id, k);
+    if(!enabled){ return; }
+    var advanced = false;
+    function go(){
+      if(advanced || my !== token) return;
+      advanced = true;
+      gapT = setTimeout(function(){ next(my, ids, k+1); }, 260);
+    }
+    el.onended = go;
+    el.onerror = function(){ fallback(); };
+    function fallback(){                 /* ملفٌّ غاب أو رُفض تشغيله ⇒ وقتُ قراءة الجملة ثم التالية */
+      if(advanced || my !== token) return;
+      setSpeaking(false);
+      gapT = setTimeout(go, Math.min(7000, 900 + CLIPS[id].show.length * 55));
+    }
+    el.muted = false;
+    el.src = BASE + id + ".mp3";
+    setSpeaking(true);
+    var p;
+    try{ p = el.play(); }catch(e){ fallback(); return; }
+    if(p && p.then) p.then(function(){ unlocked = true; }, function(){ fallback(); });
+  }
+
+  return {
+    has:function(id){ return !!CLIPS[id]; },
+    /* say(["r1"]) · say(["i1","i2"], {cue:fn, done:fn}) — يقطع ما قبله */
+    say:function(ids, h){
+      ids = [].concat(ids).filter(function(id){ return CLIPS[id]; });
+      if(!ids.length) return;
+      stop();
+      lastChain = ids.slice(); hooks = h || null;
+      if(!enabled){
+        render(ids);
+        ids.forEach(function(id, k){ if(hooks && hooks.cue) hooks.cue(id, k); });
+        if(hooks && hooks.done) hooks.done();
+        return;
+      }
+      next(token, ids, 0);
+    },
+    replay:function(){ if(lastChain.length) this.say(lastChain, hooks); },
+    stop:stop,
+    clear:function(){ stop(); text.innerHTML = ""; box.classList.add("idle"); lastChain = []; hooks = null; replayTab(); },
+    get on(){ return enabled; },
+    toggle:function(){
+      enabled = !enabled;
+      if(!enabled){ var keep = lastChain; stop(); if(keep.length) render(keep); }
+      return enabled;
+    },
+    /* اللمسةُ الأولى تفتح العنصر: يُشغَّل صامتاً فتعمل الجملُ اللاحقة بعد انتظارٍ أو حركة (iOS خاصّة).
+       ويُعاد في كلّ لمسةٍ حتى ينجح — فالضغطُ باللمس ليس إيماءةً عند بعض المتصفّحات، ورفعُ الإصبع إيماءة.
+       ولا يوقف العنصرَ إن بدأت جملةٌ في أثناء ذلك (token تغيّر). */
+    unlock:function(){
+      if(unlocked || cur) return;
+      var my = token;
+      try{
+        el.muted = true; el.src = BASE + "e_pick.mp3";
+        var p = el.play();
+        var undo = function(ok){
+          if(ok) unlocked = true;
+          if(my === token){ try{ el.pause(); }catch(e){} el.muted = false; }
+        };
+        if(p && p.then) p.then(function(){ undo(true); }, function(){ undo(false); }); else undo(true);
+      }catch(e){ el.muted = false; }
+    },
+    mount:function(slot){ if(box.parentNode !== slot) slot.appendChild(box); }
+  };
+})();
+
+/* ════════════════ ٤ · التبويب ════════════════ */
+
+var tabs = {intro:$("tabIntro"), lab:$("tabLab")};
+var screens = {intro:$("intro"), lab:$("lab")};
+var ink = document.querySelector(".tab-ink");
+var current = "intro";
+
+function placeInk(){
+  var t = tabs[current], r = t.getBoundingClientRect(), p = t.parentNode.getBoundingClientRect();
+  ink.style.left = (r.left - p.left) + "px";
+  ink.style.width = r.width + "px";
 }
-
-function markSampleDone(idx, n){
-  var btn = grid.children[idx]; if(!btn) return;
-  var tag = btn.querySelector("[data-done]");
-  if(tag) tag.textContent = n>=3 ? "✓ اكتملت" : (n ? n+"/٣" : "");
-}
-
-function layoutMarkers(){
-  var layer = $("markersLayer");
-  layer.innerHTML = "";
-  var entries = Object.keys(results).map(function(k){ return {idx:+k, avg:results[k]}; });
-  entries.sort(function(a,b){ return a.avg-b.avg; });
-  var placed = [], maxTier = 0;
-  entries.forEach(function(e){
-    var x = e.avg/14*100, tier = 0;
-    while(placed.some(function(p){ return p.tier===tier && Math.abs(p.x-x) < 9; }) && tier<3){ tier++; }
-    placed.push({x:x, tier:tier});
-    maxTier = Math.max(maxTier, tier);
-    var color = phCss(e.avg), stemHeight = 10 + tier*24;
-
-    var pin = document.createElement("div");
-    pin.className = "pin"; pin.style.left = x+"%";
-
-    var label = document.createElement("span");
-    label.className = "pin-label"; label.style.borderColor = color;
-    label.textContent = SAMPLES[e.idx].name + " · " + e.avg.toFixed(1);
-
-    var stem = document.createElement("div");
-    stem.className = "pin-stem"; stem.style.height = stemHeight+"px"; stem.style.background = color;
-
-    var arrow = document.createElement("div");
-    arrow.className = "pin-arrow";
-    arrow.style.borderTop = "8px solid "+color;
-    arrow.style.filter = "drop-shadow(0 0 4px "+color+") drop-shadow(0 0 8px "+color+")";
-
-    var dot = document.createElement("div");
-    dot.className = "pin-dot"; dot.style.background = color;
-    dot.style.filter = "drop-shadow(0 0 5px "+color+")";
-
-    pin.appendChild(label); pin.appendChild(stem); pin.appendChild(arrow); pin.appendChild(dot);
-    layer.appendChild(pin);
+function show(which, opts){
+  if(which === current && !(opts && opts.force)) return;
+  current = which;
+  Object.keys(tabs).forEach(function(k){
+    var on = k === which;
+    tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+    tabs[k].tabIndex = on ? 0 : -1;
+    screens[k].classList.toggle("on", on);
   });
-  layer.style.height = (34 + maxTier*24) + "px";
+  placeInk();
+  Voice.clear();             /* لا يعبر كلامُ شاشةٍ إلى الأخرى، ولا يعيد زرُّ الإعادة غيرَ ما قيل فيها */
+  if(which === "lab"){
+    Intro.pause();
+    Voice.mount($("labGuideSlot"));
+    Lab.show();
+    App.enterLab();
+  } else {
+    Lab.hide();
+    Voice.mount($("introGuideSlot"));
+    Intro.resume();
+  }
+  window.scrollTo(0, 0);
 }
-
-resetBtn.addEventListener("click", function(){
-  Snd.click();
-  state.trials = [];
-  delete results[state.selected];
-  resultCard.classList.remove("show");
-  markSampleDone(state.selected, 0);
-  layoutMarkers();
-  Lab.resetSampleWater();
-  resetBtn.style.display = "none";
+tabs.intro.addEventListener("click", function(){ firstTouch(); Snd.swoosh(); show("intro"); });
+tabs.lab.addEventListener("click", function(){ firstTouch(); Snd.swoosh(); show("lab"); });
+document.querySelector(".tabs").addEventListener("keydown", function(e){
+  if(e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  var to = current === "intro" ? "lab" : "intro";
+  firstTouch(); show(to); tabs[to].focus(); e.preventDefault();
 });
+window.addEventListener("resize", placeInk);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(placeInk);
 
-$("dipCalBtn").addEventListener("click", function(){ Lab.dipInto("cal"); });
-$("dipSampleBtn").addEventListener("click", function(){ Lab.dipInto("sample"); });
+/* كلُّ لمسةٍ تحاول فتحَ الصوت حتى ينفتح (Voice.unlock يقف وحده بعد النجاح) */
+function firstTouch(){ Snd.wake(); Voice.unlock(); }
+document.addEventListener("pointerdown", firstTouch, {capture:true});
+document.addEventListener("pointerup", firstTouch, {capture:true});
+document.addEventListener("keydown", firstTouch, {capture:true});
 
-sndBtn.addEventListener("click", function(){
+$("voiceBtn").addEventListener("click", function(){
+  var on = Voice.toggle();
+  this.setAttribute("aria-pressed", on ? "true" : "false");
+  Snd.click();
+});
+$("sfxBtn").addEventListener("click", function(){
   var on = Snd.toggle();
-  sndBtn.textContent = on ? "🔊 الصوت يعمل" : "🔇 الصوت متوقف";
-  sndBtn.setAttribute("aria-pressed", on ? "true" : "false");
-  sndBtn.classList.toggle("off", !on);
+  this.setAttribute("aria-pressed", on ? "true" : "false");
   if(on) Snd.click();
 });
+$("guideReplay").addEventListener("click", function(){ Snd.click(); Voice.replay(); });
 
-/* ════════════════ ٤ · المختبر ثلاثيّ الأبعاد ════════════════ */
+/* ════════════════ ٥ · المقدّمة: الكاشف والأيونات ════════════════ */
+
+var Intro = (function(){
+  var slider = $("phSlider"), big = $("phBig"), verdict = $("phVerdict"), ratio = $("phRatio");
+  var card = document.querySelector(".beaker-card");
+  var cv = $("ionCanvas"), cx = cv.getContext("2d");
+  var W = 0, H = 0, dpr = 1, raf = 0, running = true, last = 0;
+  var ph = 7, shown = 7, anim = null;
+  var N = 30, parts = [];
+
+  /* المدرّج: علاماتٌ وأمثلة */
+  var ticks = $("ticks"), cTicks = $("cTicks");
+  for(var i=0;i<=14;i++){
+    var s = document.createElement("span"); s.textContent = ar(i); if(i === 7) s.className = "seven"; ticks.appendChild(s);
+    if(i % 2 === 0 || i === 7){ var c = document.createElement("span"); c.textContent = ar(i); cTicks.appendChild(c); }
+  }
+  var exBox = $("examples"), exEls = [];
+  EXAMPLES.forEach(function(x, k){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "ex" + (k % 2 ? " row2" : "");
+    b.style.left = (x.ph/14*100) + "%";
+    b.style.setProperty("--c", indCss(x.ph));
+    b.innerHTML = "<i></i>";
+    b.appendChild(document.createTextNode(x.name));
+    b.setAttribute("aria-label", x.name + " — " + arFix(x.ph, x.ph % 1 ? 1 : 0));
+    b.addEventListener("click", function(){ Snd.click(); animateTo(x.ph, 700); });
+    exBox.appendChild(b); exEls.push(b);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".zone"), function(z){
+    z.addEventListener("click", function(){ Snd.click(); animateTo(+z.getAttribute("data-ph"), 700); });
+  });
+
+  /* الجسيمات: المواضعُ نسبيّةٌ في السائل، والنوعُ بالترتيب: أوّلُ nH منها أيوناتُ هيدروجين */
+  for(var p=0;p<N;p++){
+    parts.push({u:Math.random(), v:0.12+Math.random()*0.82, du:(Math.random()-0.5)*0.06, dv:(Math.random()-0.5)*0.05,
+                h:p < N/2, f:1, ph:Math.random()*6.28});
+  }
+  /* نصيبُ أيونات الهيدروجين من مجموع الأيونين: [H⁺]/([H⁺]+[OH⁻]) عند ٢٥°س — نسبةٌ حقيقيّة لا رسمٌ تقريبيّ */
+  function hShare(v){ return 1 / (1 + Math.pow(10, 2*(v - 7))); }
+
+  function resize(){
+    var r = cv.getBoundingClientRect();
+    if(!r.width) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  window.addEventListener("resize", resize);
+
+  /* «بـ١٬٠٠٠ مرة» · «بنحو ٣٠٠ مرة» · «بمرتين» — العاملُ ١٠ أُسّ الفرق، لا عاملُ الرقم المقرَّب.
+     والمعدودُ على قاعدته: مرتين · ٣–١٠ مرات · ١١ فما فوق مرة (والمئات والآلاف مرة). */
+  function times(diff){
+    var x = Math.pow(10, diff), exact = Math.abs(diff - Math.round(diff)) < 1e-6;
+    if(x < 1.8) return null;
+    var n = x < 10 ? Math.round(x) : Number(x.toPrecision(1));
+    var r = n % 100, word;
+    if(n === 2) return exact ? "بمرتين" : "بنحو مرتين";
+    if(n <= 10 || (r >= 3 && r <= 10)) word = "مرات";
+    else word = "مرة";
+    return (exact ? "بـ" : "بنحو ") + arInt(n) + " " + word;
+  }
+
+  function setPh(v, fromUser){
+    v = Math.round(Math.max(0, Math.min(14, v))*10)/10;
+    if(fromUser && anim){ anim = null; }
+    if(v !== ph && fromUser) Snd.tick();
+    ph = v;
+    if(+slider.value !== v) slider.value = v;
+    var col = indCss(v);
+    document.documentElement.style.setProperty("--ind", col);
+    big.textContent = arFix(v, 1);
+    var d = Math.abs(7 - v), t;
+    /* بالتركيز لا بالعدد (أكثرُ السائل لا يُصغّر رقمه)، وفي القاعديّ يُذكر الهيدروجين أيضاً: القاعدةُ فيها أيوناتُ هيدروجين، لكنّها أقلّ */
+    if(v < 7){
+      verdict.textContent = "حمضيّ · " + band(v).replace("قريبة من التعادل", "قريب من التعادل").replace("حموضتها", "حموضته");
+      t = times(d);
+      ratio.textContent = t ? "تركيز أيونات الهيدروجين فيه أكبر مما في الماء النقي " + t + "." : "تركيز أيونات الهيدروجين فيه أكبر قليلًا مما في الماء النقي.";
+    } else if(v > 7){
+      verdict.textContent = "قاعديّ · " + band(v).replace("قريبة من التعادل", "قريب من التعادل").replace("قاعديتها", "قاعديته");
+      t = times(d);
+      ratio.textContent = t ? "تركيز أيونات الهيدروكسيد فيه أكبر مما في الماء النقي " + t + ". وتركيز أيونات الهيدروجين أصغر بالقدر نفسه."
+                            : "تركيز أيونات الهيدروكسيد فيه أكبر قليلًا مما في الماء النقي، وأيونات الهيدروجين أقل قليلًا.";
+    } else {
+      verdict.textContent = "متعادل";
+      ratio.textContent = "تركيز أيونات الهيدروجين فيه يساوي تركيز أيونات الهيدروكسيد، كما في الماء النقي.";
+    }
+    exEls.forEach(function(b, k){ b.classList.toggle("near", Math.abs(EXAMPLES[k].ph - v) < 0.26); });
+  }
+  slider.addEventListener("input", function(){ setPh(+slider.value, true); });
+
+  function animateTo(to, ms, then){
+    var from = ph, t0 = performance.now(), d = Math.max(1, ms*TS);
+    anim = {to:to};
+    var my = anim;
+    (function step(now){
+      if(anim !== my) return;
+      var k = Math.min(1, (now - t0)/d), e = k<0.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2;
+      setPh(from + (to - from)*e, false);
+      if(k < 1) requestAnimationFrame(step); else { anim = null; if(then) then(); }
+    })(t0);
+  }
+
+  /* ── الرسم ── */
+  function beakerGeo(){
+    var bh = Math.min(H*0.84, W*0.95), bwTop = bh*0.78, bwBot = bh*0.66;
+    var cxm = W/2, y0 = (H - bh)/2 + 4, y1 = y0 + bh;
+    return {cx:cxm, y0:y0, y1:y1, top:bwTop/2, bot:bwBot/2, liq:y0 + bh*0.24, r:14};
+  }
+  function xAt(g, y, side){ var t = (y - g.y0)/(g.y1 - g.y0), hw = g.top + (g.bot - g.top)*t; return g.cx + side*hw; }
+
+  function draw(t){
+    if(!W) return;
+    cx.clearRect(0, 0, W, H);
+    var g = beakerGeo();
+    shown += (ph - shown) * 0.12;
+    var rgb = indRgb(shown).map(Math.round), col = "rgb("+rgb.join(",")+")";
+
+    /* بركةُ ضوءٍ تحت الكأس */
+    var glow = cx.createRadialGradient(g.cx, g.y1, 4, g.cx, g.y1, g.top*1.5);
+    glow.addColorStop(0, "rgba("+rgb.join(",")+",.42)"); glow.addColorStop(1, "rgba("+rgb.join(",")+",0)");
+    cx.fillStyle = glow; cx.beginPath(); cx.ellipse(g.cx, g.y1, g.top*1.5, g.top*0.34, 0, 0, 6.2832); cx.fill();
+
+    /* السائل */
+    var wave = RM ? function(){ return 0; } : function(x){ return Math.sin(x*0.045 + t*1.8)*2.2 + Math.sin(x*0.09 - t*1.3)*1.2; };
+    cx.save();
+    cx.beginPath();
+    var xl = xAt(g, g.liq, -1), xr = xAt(g, g.liq, 1);
+    cx.moveTo(xl, g.liq + wave(xl));
+    for(var x = xl; x <= xr; x += 4) cx.lineTo(x, g.liq + wave(x));
+    cx.lineTo(xAt(g, g.y1 - g.r, 1), g.y1 - g.r);
+    cx.quadraticCurveTo(g.cx + g.bot, g.y1, g.cx + g.bot - g.r, g.y1);
+    cx.lineTo(g.cx - g.bot + g.r, g.y1);
+    cx.quadraticCurveTo(g.cx - g.bot, g.y1, xAt(g, g.y1 - g.r, -1), g.y1 - g.r);
+    cx.closePath();
+    var lg = cx.createLinearGradient(0, g.liq, 0, g.y1);
+    lg.addColorStop(0, "rgba("+rgb.join(",")+",.92)");
+    lg.addColorStop(1, "rgba("+rgb.map(function(c){ return Math.round(c*0.55); }).join(",")+",.96)");
+    cx.fillStyle = lg; cx.fill();
+    cx.clip();
+
+    /* الأيونات */
+    var nH = Math.round(N * hShare(shown));
+    /* الأيونُ الآخرُ موجودٌ دائماً وإن قلّ كثيراً: لا حمضَ بلا هيدروكسيد ولا قاعدةَ بلا هيدروجين */
+    if(shown < 7) nH = Math.min(N - 1, nH); else if(shown > 7) nH = Math.max(1, nH);
+    var dt = Math.min(0.05, t - last); last = t;
+    for(var i=0;i<N;i++){
+      var p = parts[i], wantH = i < nH;
+      if(p.h !== wantH){ p.f -= dt*5; if(p.f <= 0){ p.h = wantH; p.f = 0; } }
+      else if(p.f < 1) p.f = Math.min(1, p.f + dt*5);
+      if(!RM){ p.u += p.du*dt; p.v += p.dv*dt; }
+      p.du += (Math.random()-0.5)*dt*0.3; p.dv += (Math.random()-0.5)*dt*0.3;
+      p.du = Math.max(-0.08, Math.min(0.08, p.du)); p.dv = Math.max(-0.06, Math.min(0.06, p.dv));
+      if(p.u < 0.04 || p.u > 0.96) p.du *= -1;
+      if(p.v < 0.10 || p.v > 0.95) p.dv *= -1;
+      p.u = Math.max(0.04, Math.min(0.96, p.u)); p.v = Math.max(0.1, Math.min(0.95, p.v));
+      var y = g.liq + (g.y1 - g.liq)*p.v;
+      var x0 = xAt(g, y, -1) + 12, x1 = xAt(g, y, 1) - 12;
+      var px = x0 + (x1 - x0)*p.u, py = y + (RM ? 0 : Math.sin(t*1.4 + p.ph)*1.5);
+      var r = (p.h ? 9.5 : 11) * (0.35 + 0.65*p.f);
+      cx.globalAlpha = 0.25 + 0.75*p.f;
+      cx.fillStyle = p.h ? "#FFD9CC" : "#D3E0FF";
+      cx.beginPath(); cx.arc(px, py, r, 0, 6.2832); cx.fill();
+      if(p.f > 0.6){
+        cx.fillStyle = p.h ? "#A32A12" : "#1F3C9E";
+        cx.font = "700 " + (p.h ? 9 : 8.5) + "px system-ui, sans-serif";
+        cx.textAlign = "center"; cx.textBaseline = "middle";
+        cx.fillText(p.h ? "H⁺" : "OH⁻", px, py + 0.5);
+      }
+    }
+    cx.globalAlpha = 1;
+    /* لمعةُ السطح */
+    cx.strokeStyle = "rgba(255,255,255,.45)"; cx.lineWidth = 1.5;
+    cx.beginPath();
+    for(x = xl; x <= xr; x += 4){ var yy = g.liq + wave(x); if(x === xl) cx.moveTo(x, yy); else cx.lineTo(x, yy); }
+    cx.stroke();
+    cx.restore();
+
+    /* الزجاج */
+    cx.lineWidth = 2.2; cx.strokeStyle = "rgba(225,235,255,.62)";
+    cx.beginPath();
+    cx.moveTo(g.cx - g.top - 6, g.y0);
+    cx.quadraticCurveTo(g.cx - g.top, g.y0, g.cx - g.top, g.y0 + 8);
+    cx.lineTo(xAt(g, g.y1 - g.r, -1), g.y1 - g.r);
+    cx.quadraticCurveTo(g.cx - g.bot, g.y1, g.cx - g.bot + g.r, g.y1);
+    cx.lineTo(g.cx + g.bot - g.r, g.y1);
+    cx.quadraticCurveTo(g.cx + g.bot, g.y1, xAt(g, g.y1 - g.r, 1), g.y1 - g.r);
+    cx.lineTo(g.cx + g.top, g.y0 + 8);
+    cx.stroke();
+    /* لمعةٌ عموديّة وعلاماتُ تدريج */
+    var hl = cx.createLinearGradient(g.cx - g.top, 0, g.cx - g.top + 30, 0);
+    hl.addColorStop(0, "rgba(255,255,255,.22)"); hl.addColorStop(1, "rgba(255,255,255,0)");
+    cx.fillStyle = hl;
+    cx.beginPath(); cx.moveTo(g.cx - g.top + 6, g.y0 + 14); cx.lineTo(g.cx - g.top + 22, g.y0 + 14);
+    cx.lineTo(g.cx - g.bot + 20, g.y1 - 14); cx.lineTo(g.cx - g.bot + 6, g.y1 - 14); cx.closePath(); cx.fill();
+    cx.strokeStyle = "rgba(225,235,255,.4)"; cx.lineWidth = 1.2;
+    for(var m=1;m<=5;m++){
+      var my = g.y0 + (g.y1 - g.y0)*(0.18 + m*0.13), mx = xAt(g, my, 1);
+      cx.beginPath(); cx.moveTo(mx - 3, my); cx.lineTo(mx - (m % 2 ? 16 : 10), my); cx.stroke();
+    }
+  }
+
+  function loop(now){
+    raf = 0;
+    if(!running) return;
+    draw(now/1000);
+    raf = requestAnimationFrame(loop);
+  }
+
+  /* ── الشرح الصوتيّ: كلُّ جملةٍ تُضيء ما تتكلّم عنه، والمؤشّرُ يتحرّك معها ── */
+  var CUE_DEMO = {
+    i3: function(){ animateTo(7, 900); },
+    i4: function(){ animateTo(7, 400, function(){ setTimeout(function(){ animateTo(4, 2600); }, 500); }); },
+    i5: function(){ animateTo(2, 900, function(){ animateTo(12.5, 5200); }); },
+    i6: function(){ animateTo(7, 900); $("toLab").classList.add("pulse"); }
+  };
+  function cue(id){
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cue]"), function(el){
+      el.classList.toggle("cue-on", el.getAttribute("data-cue") === id);
+    });
+    if(CUE_DEMO[id] && Voice.on) CUE_DEMO[id]();
+  }
+  function clearCues(){
+    Array.prototype.forEach.call(document.querySelectorAll(".cue-on"), function(el){ el.classList.remove("cue-on"); });
+  }
+  $("playIntro").addEventListener("click", function(){
+    firstTouch(); Snd.click();
+    $("toLab").classList.remove("pulse");
+    Voice.say(["i1","i2","i3","i4","i5","i6"], {cue:cue, done:function(){ setTimeout(clearCues, 1600); }});
+    if(!Voice.on) animateTo(4, 1200);
+  });
+  $("toLab").addEventListener("click", function(){ firstTouch(); Snd.swoosh(); show("lab"); });
+
+  resize();
+  setPh(7, false);
+
+  return {
+    pause:function(){ running = false; if(raf) cancelAnimationFrame(raf); raf = 0; clearCues(); },
+    resume:function(){ running = true; resize(); if(!raf) raf = requestAnimationFrame(loop); }
+  };
+})();
+
+/* ════════════════ ٦ · حالةُ المختبر ومنطقُه ════════════════ */
+
+var state = {
+  sel: null,          /* العيّنة المختارة */
+  calibrated: false,  /* عُويِر الجهاز مرّةً في الجلسة */
+  probeOn: null,      /* بقايا أيّ عيّنةٍ على المجسّ (null = نظيف) */
+  pred: {},           /* idx → acid|neutral|base */
+  res: {}             /* idx → {truth, trials:[]} */
+};
+
+var App = (function(){
+  var grid = $("samples"), steps = $("steps"), predictEl = $("predict"), dips = $("dips");
+  var dipCal = $("dipCal"), dipSample = $("dipSample");
+  var welcomed = false, errT = 0;
+
+  function cupSvg(color){
+    return '<svg width="24" height="29" viewBox="0 0 30 36" aria-hidden="true">'
+      + '<path d="M5 6h20l-2.6 25a3 3 0 0 1-3 2.6h-8.8a3 3 0 0 1-3-2.6z" fill="rgba(255,255,255,.05)" stroke="rgba(220,232,255,.55)" stroke-width="1.3"/>'
+      + '<path d="M6.6 15h16.8l-1.7 16a2 2 0 0 1-2 1.7h-9.4a2 2 0 0 1-2-1.7z" fill="'+color+'" opacity=".9"/>'
+      + '<path d="M6.6 15h16.8" stroke="rgba(255,255,255,.55)" stroke-width="1"/>'
+      + '<path d="M3.5 6h23" stroke="rgba(220,232,255,.7)" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+
+  SAMPLES.forEach(function(s, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sample";
+    b.innerHTML = cupSvg(s.tint) + '<span class="s-t"><b></b></span><span class="s-stat"></span>';
+    b.querySelector("b").textContent = s.name;
+    b.addEventListener("click", function(){ firstTouch(); select(i); });
+    grid.appendChild(b);
+  });
+
+  function trials(i){ return (state.res[i] && state.res[i].trials) || []; }
+  /* ok: وافق صنفَ المتوسّط · near: خالفه لكنّه من أصناف مدى الكتاب · no: خارجها */
+  function predVerdict(i){
+    var p = state.pred[i], a = avg(i), b = broad(a);
+    if(p === b) return "ok";
+    /* المقدّمةُ تعلّم الحدَّ عند ٧ تماماً: من توقّع «حمضيّة» فجاء ٦٫٨ فقد صدق جهتَه، وإن دخل نطاقَ التعادل */
+    if(b === "neutral" && ((p === "acid" && a < 7) || (p === "base" && a > 7))) return "side";
+    return classesOf(SAMPLES[i].range).indexOf(p) >= 0 ? "near" : "no";
+  }
+  /* المتوسّطُ مقرَّباً إلى منزلتين — هو المعروض، فالصنفُ والحلقةُ والدبّوسُ تُحكم عليه لا على ما وراءه (٦٫٤٩٥ يُعرض ٦٫٥٠ فهو متعادل) */
+  function avg(i){ var t = trials(i); return t.length ? Math.round(t.reduce(function(a,b){ return a+b; }, 0)/t.length*100)/100 : null; }
+  function complete(i){ return trials(i).length >= 3; }
+  function needsRinse(){ return state.sel !== null && state.sel !== 0 && !complete(state.sel) && state.calibrated && state.probeOn !== null && state.probeOn !== state.sel; }
+  function prepDone(){ return state.sel === 0 ? true : state.calibrated && !needsRinse(); }
+
+  /* ── العرض ── */
+  function refresh(){
+    var sel = state.sel, n = sel === null ? 0 : trials(sel).length;
+    /* بطاقات العيّنات */
+    Array.prototype.forEach.call(grid.children, function(b, i){
+      b.classList.toggle("sel", i === sel);
+      var st = b.querySelector(".s-stat"), t = trials(i);
+      st.className = "s-stat";
+      st.style.removeProperty("--c");
+      if(t.length >= 3){ st.className += " full"; st.style.setProperty("--c", indCss(avg(i))); st.textContent = arFix(avg(i), 2); }
+      else if(t.length){ st.className += " part"; st.textContent = ar(t.length) + "/٣"; }
+      else st.textContent = "";
+      b.setAttribute("aria-pressed", i === sel ? "true" : "false");
+    });
+    var done = SAMPLES.filter(function(s, i){ return complete(i); }).length;
+    $("doneCount").textContent = done ? ar(done) + " من ٧ اكتملت" : "";
+
+    /* الخطوات */
+    var st = {pick: sel !== null, predict: sel !== null && (!!state.pred[sel] || complete(sel)),
+              prep: sel !== null && (prepDone() || complete(sel)), read: sel !== null && complete(sel)};
+    $("prepLabel").textContent = sel === 0 ? "الجهاز جاهز" : !state.calibrated ? "المعايرة" : needsRinse() ? "الشطف" : "الجهاز جاهز";
+    $("readLabel").textContent = "القراءات " + ar(n) + "/٣";
+    var nowSet = false;
+    ["pick","predict","prep","read"].forEach(function(k){
+      var li = steps.querySelector('[data-s="'+k+'"]');
+      li.classList.toggle("done", st[k]);
+      var now = !st[k] && !nowSet; if(now) nowSet = true;
+      li.classList.toggle("now", now);
+    });
+
+    /* زرّا الغمس — اسمُ ما سيقع لا اسمُ الكأس */
+    var asking = !predictEl.hidden;
+    dips.classList.toggle("off", sel === null || asking || !Lab.ready());
+    dips.inert = dips.classList.contains("off");          /* المخفيُّ لا يُبلغ بالمفتاح Tab */
+    dips.classList.toggle("busy", Lab.busy() || Lab.rejecting());
+    dipCal.hidden = sel === 0;
+    $("dipCalT").textContent = !state.calibrated ? "المعايرة" : needsRinse() ? "الشطف" : "غمس في الماء المقطر";
+    dipCal.classList.toggle("go", sel !== null && sel !== 0 && !prepDone());
+    $("dipSampleT").textContent = sel === null ? "القراءة" : complete(sel) ? "اكتملت القراءات" : "القراءة " + ar(n + 1) + " من ٣";
+    $("dipSampleDot").style.setProperty("--c", sel === null ? "#fff" : SAMPLES[sel].tint);
+    dipSample.classList.toggle("go", sel !== null && prepDone() && !complete(sel));
+    /* الزرُّ المركَّز يُعطَّل بالقراءة الثالثة ⇒ يسقط التركيزُ إلى الصفحة ويخرج Tab من الإطار: يُنقل إلى بطاقة العيّنة */
+    if(sel !== null && complete(sel) && document.activeElement === dipSample) grid.children[sel].focus({preventScroll:true});
+    dipSample.disabled = sel !== null && complete(sel);
+
+    renderResult();
+    renderScale();
+  }
+
+  function renderResult(){
+    var sel = state.sel, body = $("rBody");
+    var t = sel === null ? [] : trials(sel);
+    $("rEmpty").hidden = sel !== null;
+    body.hidden = sel === null;
+    if(sel === null) return;
+    $("rName").textContent = "عيّنة " + SAMPLES[sel].name;
+    var a = avg(sel), c = a === null ? null : indCss(a);
+    $("rAvg").textContent = a === null ? "—" : arFix(a, 2);
+    $("result").style.setProperty("--c", c || "var(--ink)");
+    var bd = $("rBand"); bd.hidden = a === null; if(a !== null) bd.textContent = band(a);
+    var tr = $("rTrials"); tr.innerHTML = "";
+    for(var k=0;k<3;k++){
+      var chip = document.createElement("span");
+      chip.className = "chip" + (k < t.length ? "" : " empty");
+      chip.textContent = (k === 0 ? "الأولى" : k === 1 ? "الثانية" : "الثالثة") + ": " + (k < t.length ? arFix(t[k], 2) : "…");
+      tr.appendChild(chip);
+    }
+    $("resetBtn").hidden = !t.length;
+    var pr = $("rPred"), why = $("rWhy");
+    if(complete(sel) && state.pred[sel]){
+      var v = predVerdict(sel), got = broad(a) === "neutral" ? "قريبة من التعادل" : PRED[broad(a)];
+      pr.hidden = false;
+      pr.innerHTML = "";
+      pr.appendChild(document.createTextNode("توقعت: " + PRED[state.pred[sel]] + " · "));
+      var s = document.createElement("span"); s.className = v === "ok" ? "ok" : "no";
+      s.textContent = v === "ok" ? "✓ وافقه القياس" : v === "no" ? "القياس: " + got : "قريب، والقياس: " + got;
+      pr.appendChild(s);
+    } else pr.hidden = true;
+    var w = window.PH_VOICE && window.PH_VOICE.clips["why" + sel];
+    why.hidden = !(complete(sel) && w);
+    if(!why.hidden){ why.innerHTML = "<b>لماذا هذا الرقم؟</b>"; why.appendChild(document.createTextNode(w.show)); }
+  }
+
+  function spread(items, W, gap){
+    var groups = items.map(function(o){ return {m:[o]}; });
+    function width(g){ return g.m.reduce(function(t, o){ return t + o.w; }, 0) + gap*(g.m.length - 1); }
+    function place(g){
+      var ww = width(g), c = g.m.reduce(function(t, o){ return t + o.x; }, 0)/g.m.length;
+      g.left = Math.max(0, Math.min(W - ww, c - ww/2)); g.w = ww;
+    }
+    groups.forEach(place);
+    for(var merged = true; merged; ){
+      merged = false;
+      for(var k=1; k<groups.length; k++){
+        if(groups[k-1].left + groups[k-1].w + gap > groups[k].left){
+          groups[k-1].m = groups[k-1].m.concat(groups[k].m); groups.splice(k, 1); place(groups[k-1]); merged = true; break;
+        }
+      }
+    }
+    groups.forEach(function(g){ var x = g.left; g.m.forEach(function(o){ o.pos = x + o.w/2; x += o.w + gap; }); });
+  }
+
+  /* المدرّج: لافتةٌ لكلّ عيّنةٍ اكتملت، وإطارٌ متقطّعٌ لمدى العيّنة المختارة في الكتاب */
+  function renderScale(){
+    var layer = $("pins"); layer.innerHTML = "";
+    var list = SAMPLES.map(function(s, i){ return {i:i, a:complete(i) ? avg(i) : null}; })
+                      .filter(function(e){ return e.a !== null; })
+                      .sort(function(x, y){ return x.a - y.a; });
+    /* اللافتاتُ صفٌّ واحدٌ يحفظ الترتيب، وخطٌّ يصل كلَّ لافتةٍ بنقطتها — فالعيّناتُ المتقاربة (٧–٨) لا تتراكم طبقاتٍ تأكل المسرح.
+       وإن ضاق الصفّ عنها كلّها فصفّان بالتناوب. */
+    var W = layer.clientWidth || 600, GAP = 6, ROW = 23, DROP = 14;
+    var items = list.map(function(e){
+      var sp = document.createElement("span");
+      sp.className = "pin" + (e.i === state.sel ? " cur" : "");
+      sp.style.setProperty("--c", indCss(e.a));
+      sp.setAttribute("dir", "rtl");
+      sp.textContent = SHORT[e.i] + " " + arFix(e.a, 2);
+      layer.appendChild(sp);
+      return {e:e, el:sp, w:sp.offsetWidth || 70, x:e.a/14*W};
+    });
+    var need = items.reduce(function(t, o){ return t + o.w + GAP; }, 0);
+    var rows = need <= W ? 1 : 2;
+    for(var r=0; r<rows; r++) spread(items.filter(function(o, k){ return k % rows === r; }), W, GAP);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "leaders"); svg.setAttribute("width", W); svg.setAttribute("height", rows*ROW + DROP);
+    items.forEach(function(o, k){
+      var row = k % rows, top = row*ROW;
+      o.el.style.left = o.pos + "px"; o.el.style.top = top + "px";
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "path"), y0 = top + 19, y1 = rows*ROW + DROP;
+      p.setAttribute("d", "M" + o.pos.toFixed(1) + " " + y0 + " L" + o.pos.toFixed(1) + " " + (y0 + 4) + " L" + o.x.toFixed(1) + " " + (y1 - 3) + " L" + o.x.toFixed(1) + " " + y1);
+      p.setAttribute("stroke", indCss(o.e.a)); p.setAttribute("fill", "none"); p.setAttribute("stroke-width", "1.4");
+      svg.appendChild(p);
+    });
+    layer.appendChild(svg);
+    layer.style.height = list.length ? (rows*ROW + DROP) + "px" : "8px";
+    var bar = document.querySelector(".c-bar");
+    Array.prototype.forEach.call(bar.querySelectorAll(".c-dot"), function(d){ d.remove(); });
+    list.forEach(function(e){
+      var d = document.createElement("span"); d.className = "c-dot";
+      d.style.left = (e.a/14*100) + "%"; d.style.setProperty("--c", indCss(e.a));
+      bar.appendChild(d);
+    });
+    var rg = $("cRange"), note = $("cNote");
+    if(state.sel === null){ rg.hidden = true; note.textContent = list.length ? "" : "تظهر هنا العيّنات بعد قياسها"; return; }
+    var r = SAMPLES[state.sel].range;
+    rg.hidden = false;
+    rg.style.left = (r[0]/14*100) + "%";
+    rg.style.width = ((r[1]-r[0])/14*100) + "%";
+    note.textContent = r[0] === r[1]
+      ? "قيمة " + SAMPLES[state.sel].name + " في الكتاب: " + ar(r[0])
+      : "مدى " + SAMPLES[state.sel].name + " في الكتاب: من " + ar(r[0]) + " إلى " + ar(r[1]);
+  }
+
+  /* ── الاختيار والتوقّع ── */
+  function select(i){
+    if(Lab.busy()) return;
+    Snd.pick();
+    var prev = state.sel;
+    if(prev === i){ refresh(); return; }
+    hideErr();
+    state.sel = i;
+    predictEl.hidden = true;
+    Lab.setSample(i, prev);
+    if(!complete(i) && !state.pred[i]){
+      $("predName").textContent = "عيّنة " + SAMPLES[i].name;     /* فتتّفق «أحمضيّة» مع «ماء البحر» */
+      predictEl.hidden = false;
+      /* المسرحُ ما زال يُهيّأ: يُسأل السؤالُ حين تظهر خياراته */
+      if(Lab.ready()) Voice.say("predict");
+      else Lab.whenReady(function(){ if(state.sel === i && !predictEl.hidden) Voice.say("predict"); });
+    } else if(complete(i)){
+      Voice.say("e_full");
+    } else instruct();
+    refresh();
+  }
+  Array.prototype.forEach.call(predictEl.querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){
+      var i = state.sel; if(i === null) return;
+      state.pred[i] = b.getAttribute("data-p");
+      hideErr();
+      Snd.click();
+      predictEl.hidden = true;
+      refresh();
+      instruct();
+      /* الزرُّ المركَّز اختفى مع الورقة: التركيزُ إلى الخطوة التالية */
+      var nx = (dipCal.hidden || prepDone()) ? dipSample : dipCal;
+      try{ nx.focus({preventScroll:true}); }catch(e){}
+    });
+  });
+
+  /* ما الخطوةُ التالية؟ — تُقال بعد التوقّع وبعد كلّ تغيّرٍ يحتاج إرشاداً */
+  function instruct(){
+    var i = state.sel; if(i === null) return;
+    if(i === 0) return Voice.say("solo");
+    if(!state.calibrated) return Voice.say("cal");
+    if(needsRinse()) return Voice.say("rinse");
+    if(Voice.has("ready")) Voice.say("ready"); else Voice.clear();     /* لا يبقى تحت العيّنة الجديدة كلامُ السابقة */
+  }
+
+  /* ── الغمس: أيُّ غمسةٍ هذه؟ أم يُمنع؟ ── */
+  function plan(kind){
+    var i = state.sel;
+    if(i === null) return {error:"e_pick", msg:"نختار عيّنة الماء أولًا"};
+    if(!complete(i) && !state.pred[i]) return {error:"e_predict", msg:"نسجل التوقع أولًا"};
+    if(kind === "cal"){
+      if(!state.calibrated) return {mode:"cal", target:7.00};
+      if(needsRinse()) return {mode:"rinse", target:7.00};
+      return {mode:"plain", target:7.00};
+    }
+    if(complete(i)) return {error:"e_full", msg:"اكتملت القراءات الثلاث", soft:true};
+    if(i !== 0 && !state.calibrated) return {error:"e_cal", msg:"لم يُعايَر الجهاز بعد"};
+    if(needsRinse()) return {error:"e_rinse", msg:"المجس يحتاج الشطف أولًا"};
+    var r = state.res[i] || (state.res[i] = {truth:null, trials:[]});
+    if(r.truth === null){
+      var rg = SAMPLES[i].range, pad = Math.min(0.1, (rg[1]-rg[0])/4);
+      r.truth = i === 0 ? 7 : rg[0] + pad + Math.random()*(rg[1] - rg[0] - 2*pad);
+    }
+    /* انحرافٌ صغيرٌ حول الرقم الحقيقيّ (رأس الملفّ ⑦) — مجموعُ ثلاثة أرقامٍ عشوائيّة يقارب التوزيعَ الطبيعيّ */
+    var noise = (Math.random() + Math.random() + Math.random() - 1.5) * (i === 0 ? 0.02 : 0.05);
+    var v = Math.round((r.truth + noise)*100)/100;
+    return {mode:"read", target:Math.max(0, Math.min(14, v))};
+  }
+
+  function showErr(msg){
+    var e = $("err"); clearTimeout(errT);
+    e.textContent = msg; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on");
+    errT = setTimeout(function(){ e.classList.remove("on"); }, 2600);
+  }
+  /* التنبيهُ يزول حين يُصلَح سببُه، لا يبقى فوق ورقة التوقّع */
+  function hideErr(){ clearTimeout(errT); $("err").classList.remove("on"); }
+  function srSay(t){ var e = $("srStatus"); e.textContent = ""; setTimeout(function(){ e.textContent = t; }, 60); }
+
+  /* بعد أن تستقرّ القراءة — قبل أن يرتفع الجهاز */
+  function applied(kind, p){
+    var i = state.sel;
+    if(p.mode === "cal"){
+      state.calibrated = true; state.probeOn = null;
+      Voice.say(i !== null && !complete(i) ? "calok" : []);
+      srSay("تمّت المعايرة: " + arFix(7, 2));
+    } else if(p.mode === "rinse"){
+      state.probeOn = null;
+      Voice.say(i !== null && !complete(i) ? "rinsed" : []);
+      srSay("صار المجس نظيفًا");
+    } else if(p.mode === "plain"){
+      state.probeOn = null;
+    } else if(p.mode === "read"){
+      if(i === 0) state.calibrated = true;
+      state.probeOn = i === 0 ? null : i;      /* بقايا الماء المقطّر على المجسّ هي ماءُ الشطف نفسه */
+      var r = state.res[i]; r.trials.push(p.target);
+      var n = r.trials.length;
+      /* القارئُ الآليّ لا يرى الشاشة الحيّة: الرقمُ يُعلَن */
+      srSay("القراءة " + ["الأولى","الثانية","الثالثة"][n-1] + ": " + arFix(p.target, 2) +
+            (n === 3 ? ". المتوسط " + arFix(avg(i), 2) + "، " + band(avg(i)) : ""));
+      if(n === 1) Voice.say("r1");
+      else if(n === 2) Voice.say("r2");
+      else {
+        var chain = ["res_" + broad(avg(i)), "pred_" + predVerdict(i), "why" + i];
+        var all = SAMPLES.every(function(s, k){ return complete(k); });
+        chain.push(all ? "all" : "next");
+        Voice.say(chain);
+        Snd.chime();
+        try{ window.parent.postMessage({ bayanSim:"done" }, "*"); }catch(e){}
+      }
+    }
+    refresh();
+  }
+
+  function tryDip(kind){
+    var p = plan(kind);
+    if(p.error){
+      showErr(p.msg);
+      Voice.say(p.error);
+      if(!p.soft) Snd.err();
+      if(p.error === "e_predict"){
+        predictEl.hidden = false; refresh();
+        try{ predictEl.querySelector("button").focus({preventScroll:true}); }catch(e){}
+      }
+      return null;
+    }
+    hideErr();
+    return p;
+  }
+
+  dipCal.addEventListener("click", function(){ firstTouch(); Snd.click(); Lab.dipVia("cal"); });
+  dipSample.addEventListener("click", function(){ firstTouch(); Snd.click(); Lab.dipVia("sample"); });
+
+  $("resetBtn").addEventListener("click", function(){
+    var i = state.sel; if(i === null || Lab.busy()) return;
+    Snd.click();
+    state.res[i].trials = [];                /* الرقمُ الحقيقيّ يبقى: الكأسُ نفسها لا يتغيّر رقمها بإعادة قياسها */
+    Lab.resetSample();
+    Voice.clear();
+    refresh();
+  });
+
+  /* اللافتاتُ بالبكسل: تُعاد إذا تغيّر عرضُ المدرّج وحده (لا ارتفاعُه — فهي التي تغيّره) */
+  var scaleW = 0;
+  if(window.ResizeObserver) new ResizeObserver(function(){
+    var w = $("pins").clientWidth; if(w && Math.abs(w - scaleW) > 1){ scaleW = w; renderScale(); }
+  }).observe($("pins"));
+
+  return {
+    refresh:refresh,
+    tryDip:tryDip,
+    applied:applied,
+    trials:trials,
+    avg:avg,
+    complete:complete,
+    /* كلُّ دخولٍ يعيد الطالبَ إلى خطوته: الترحيبُ أوّلَ مرّةٍ يُسمع فيها حقّاً، وبعده ما ينتظره الآن */
+    enterLab:function(){
+      refresh();
+      Lab.whenReady(function(){ setTimeout(function(){
+        if(current !== "lab" || Lab.busy()) return;
+        if(state.sel === null){ if(!welcomed){ welcomed = true; Voice.say("welcome"); } }
+        else if(!predictEl.hidden) Voice.say("predict");
+        else if(complete(state.sel)) Voice.say("e_full");
+        else instruct();
+      }, 350); });
+    }
+  };
+})();
+
+/* ════════════════ ٧ · المختبر ثلاثيّ الأبعاد ════════════════ */
 
 var Lab = (function(){
-
+  var THREE = window.THREE;
   var LEVEL   = 1.42;      /* ارتفاع سطح الماء داخل الكأس */
   var RIM     = 2.225;     /* حافّة الكأس */
   var R_SURF  = 0.832;     /* نصف قطر السطح عند هذا الارتفاع */
-  var CUP_X   = {cal: 1.35, sample: -1.35, solo: 0.0};
-  var HOME    = new THREE.Vector3(2.85, 0.10, -0.35);
-  var TIP_IN  = 1.06;      /* ارتفاع طرف المجسّ حين يكون مغموراً */
-  var HOVER_Y = 2.50;
+  var BASE_Y  = 0.14;      /* قاعُ الماء */
+  var CUP_X   = {cal:1.35, sample:-1.35, solo:0};
+  var HOME, TIP_IN = 1.06, HOVER_Y = 2.5;
 
   var renderer, scene, camera, clock, raycaster, ndc, dragPlane, envTex;
-  var bench, deviceG, probeMat, ledMat, lcdCtx, lcdTex;
-  var cups = {}, tweens = [], parts = [], partGeo, camSway = {x:0,y:0, tx:0, ty:0};
-  var lcd = {text:"----", cal:false, hold:false, last:""};
-  var busy = false, dragging = false, grabOff = new THREE.Vector3(), pointerId = null;
-  var hinted = false, ready = false;
-  var canvas = $("lab"), stage = $("stage"), labels = $("labels");
-  var tagCal, tagSample;
-  var readEl = $("liveRead"), readV = readEl.querySelector(".v"), readS = readEl.querySelector(".s");
-  var tmpV = new THREE.Vector3(), tmpC = new THREE.Color();
+  var deviceG, bodyMat, probeMat, ledMat, lcdCtx, lcdTex;
+  var cups = {}, tweens = [], parts = [], partGeo;
+  var lcd = {text:"----", cal:false, hold:false};
+  var busy = false, dragging = false, hover = false, pointerId = null, hinted = false, ready = false, started = false, visible = false, raf = 0;
+  var grabOff, dragGoal, lastPos, vel = 0, tilt = 0;
+  var canvas = $("lab3d"), stage = $("stage"), labels = $("labels"), hintEl = $("dragHint");
+  var liveEl = $("live"), liveV = $("liveV"), liveK = $("liveK");
+  var tagCal, tagSample, tmpV, glassMat, gradMat;
+  var camSway = {x:0, y:0, tx:0, ty:0};
+  /* الإطار يترك أعلى المسرح للمرشد: الجهازُ وهو في الماء تبقى شاشتُه تحته، والكؤوسُ فوق زرّي الغمس */
+  var CAM_Y = 1.8, camNow = {x:0.35, y:CAM_Y, k:1}, camGoal = {x:0.35, y:CAM_Y, k:1};
+  var CAM_DIR, TARGET, NEED_W = 4.1, NEED_H = 2.6, camDist = 8;
 
-  /* ── مساعدات الحركة ───────────────────────────── */
+  /* ── الحركة ── */
   function easeOut(k){ return 1 - Math.pow(1-k, 3); }
   function easeIn(k){ return k*k*k; }
   function easeInOut(k){ return k<0.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2; }
-
   function tween(dur, ease, step){
-    return new Promise(function(done){
-      tweens.push({t:0, d:Math.max(0.016, dur*TS/1000), e:ease||easeInOut, s:step, done:done});
-    });
-  }
-  function moveDevice(to, dur, ease, onStep){
-    var from = deviceG.position.clone();
-    return tween(dur, ease, function(k){
-      deviceG.position.lerpVectors(from, to, k);
-      if(onStep) onStep(k, deviceG.position);
-    });
+    return new Promise(function(done){ tweens.push({t:0, d:Math.max(0.016, dur*TS/1000), e:ease||easeInOut, s:step, done:done}); });
   }
   function wait(ms){ return tween(ms, null, null); }
-
+  function moveDevice(to, dur, ease, onStep){
+    var from = deviceG.position.clone();
+    return tween(dur, ease, function(k){ deviceG.position.lerpVectors(from, to, k); if(onStep) onStep(k, deviceG.position); });
+  }
   function updateTweens(dt){
-    for(var i=tweens.length-1; i>=0; i--){
-      var tw = tweens[i];
-      tw.t += dt;
+    for(var i=tweens.length-1;i>=0;i--){
+      var tw = tweens[i]; tw.t += dt;
       var k = Math.min(1, tw.t/tw.d);
       if(tw.s) tw.s(tw.e(k), k);
-      if(k>=1){ tweens.splice(i,1); tw.done(); }
+      if(k >= 1){ tweens.splice(i, 1); tw.done(); }
     }
   }
 
-  /* ── نسائج مرسومة على canvas ───────────────────── */
-  function texFromCanvas(cv, repeatX){
-    var t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    if(repeatX){ t.wrapS = THREE.RepeatWrapping; t.repeat.x = repeatX; }
-    return t;
-  }
-
+  /* ── نسائج مرسومة ── */
+  function texFrom(cv){ var t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
   function benchTexture(){
     var cv = document.createElement("canvas"); cv.width = cv.height = 512;
     var c = cv.getContext("2d");
-    c.fillStyle = "#C6C3B8"; c.fillRect(0,0,512,512);
-    var i, x, y, r;
-    for(i=0;i<2600;i++){
-      x = Math.random()*512; y = Math.random()*512; r = Math.random()*1.7+0.2;
-      c.fillStyle = "rgba("+(Math.random()>0.5?"120,126,120":"200,196,186")+","+(0.05+Math.random()*0.22)+")";
-      c.beginPath(); c.arc(x,y,r,0,6.284); c.fill();
+    c.fillStyle = "#1A2236"; c.fillRect(0, 0, 512, 512);
+    for(var i=0;i<3200;i++){
+      c.fillStyle = "rgba(" + (Math.random() > 0.5 ? "120,140,190" : "8,12,22") + "," + (0.05 + Math.random()*0.16) + ")";
+      c.beginPath(); c.arc(Math.random()*512, Math.random()*512, Math.random()*1.4 + 0.2, 0, 6.284); c.fill();
     }
-    for(i=0;i<14;i++){   /* عروقٌ باهتة تكسر رتابة السطح */
-      c.strokeStyle = "rgba(150,155,150,"+(0.04+Math.random()*0.05)+")";
-      c.lineWidth = 0.6+Math.random()*1.6; c.beginPath();
-      x = Math.random()*512; y = Math.random()*512; c.moveTo(x,y);
-      for(var j=0;j<5;j++){ x += (Math.random()-0.5)*220; y += (Math.random()-0.5)*220; c.lineTo(x,y); }
-      c.stroke();
-    }
-    var t = texFromCanvas(cv);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6,3);
+    var t = texFrom(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3);
     return t;
   }
-
   function backdropTexture(){
-    var cv = document.createElement("canvas"); cv.width = 8; cv.height = 256;
+    var cv = document.createElement("canvas"); cv.width = 1024; cv.height = 512;
     var c = cv.getContext("2d");
-    var g = c.createLinearGradient(0,0,0,256);
-    g.addColorStop(0, "#4E6F71"); g.addColorStop(0.45, "#7FA2A2"); g.addColorStop(1, "#BACFCD");
-    c.fillStyle = g; c.fillRect(0,0,8,256);
-    return texFromCanvas(cv);
+    var g = c.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, "#05080F"); g.addColorStop(0.55, "#0C1428"); g.addColorStop(1, "#16213D");
+    c.fillStyle = g; c.fillRect(0, 0, 1024, 512);
+    /* شبكةٌ خافتة وأشرطةُ ضوء — جدارُ مختبرٍ ليليّ */
+    c.strokeStyle = "rgba(120,150,255,.05)"; c.lineWidth = 1;
+    for(var x=0;x<1024;x+=32){ c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); }
+    for(var y=0;y<512;y+=32){ c.beginPath(); c.moveTo(0, y); c.lineTo(1024, y); c.stroke(); }
+    var strips = [[150,"83,211,245"],[330,"160,139,255"],[700,"91,240,192"],[880,"83,211,245"]];
+    strips.forEach(function(s){
+      var lg = c.createLinearGradient(s[0]-60, 0, s[0]+60, 0);
+      lg.addColorStop(0, "rgba("+s[1]+",0)"); lg.addColorStop(0.5, "rgba("+s[1]+",.20)"); lg.addColorStop(1, "rgba("+s[1]+",0)");
+      c.fillStyle = lg; c.fillRect(s[0]-60, 40, 120, 330);
+      c.fillStyle = "rgba("+s[1]+",.55)"; c.fillRect(s[0]-1.5, 60, 3, 290);
+    });
+    return texFrom(cv);
   }
-
   function radialTexture(inner, outer){
     var cv = document.createElement("canvas"); cv.width = cv.height = 128;
-    var c = cv.getContext("2d");
-    var g = c.createRadialGradient(64,64,0,64,64,64);
+    var c = cv.getContext("2d"), g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, inner); g.addColorStop(0.55, inner); g.addColorStop(1, outer);
-    c.fillStyle = g; c.fillRect(0,0,128,128);
-    var t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    return texFrom(cv);
   }
-
+  function ringTexture(){
+    var cv = document.createElement("canvas"); cv.width = cv.height = 256;
+    var c = cv.getContext("2d"), g = c.createRadialGradient(128, 128, 70, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.62, "rgba(255,255,255,.0)");
+    g.addColorStop(0.78, "rgba(255,255,255,.95)"); g.addColorStop(0.84, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+    return texFrom(cv);
+  }
   function gradTexture(){
     var cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
     var c = cv.getContext("2d");
-    c.clearRect(0,0,512,128);
-    c.strokeStyle = "rgba(255,255,255,0.88)";
-    var marks = [0.08, 0.20, 0.32, 0.44, 0.56, 0.68, 0.80, 0.92];
+    c.strokeStyle = "rgba(255,255,255,.85)";
+    var marks = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92];
     for(var i=0;i<marks.length;i++){
-      var y = 128 - marks[i]*128, long = (i%2===1);
-      c.lineWidth = long ? 3.0 : 2.2; c.beginPath();
-      c.moveTo(18, y); c.lineTo(18 + (long?70:38), y); c.stroke();
+      var y = 128 - marks[i]*128, long = i % 2 === 1;
+      c.lineWidth = long ? 3 : 2.2; c.beginPath(); c.moveTo(18, y); c.lineTo(18 + (long ? 70 : 38), y); c.stroke();
     }
-    return texFromCanvas(cv);
+    return texFrom(cv);
   }
-
   function facePlateTexture(){
-    var W = 256, H = 674;
-    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var W = 256, H = 674, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var c = cv.getContext("2d");
-    c.fillStyle = "#2B3138"; c.fillRect(0,0,W,H);
-    var g = c.createLinearGradient(0,0,W,H);
-    g.addColorStop(0,"rgba(255,255,255,0.10)"); g.addColorStop(0.5,"rgba(255,255,255,0.02)"); g.addColorStop(1,"rgba(0,0,0,0.14)");
-    c.fillStyle = g; c.fillRect(0,0,W,H);
-    /* نافذة الشاشة — الشاشة نفسها لوحٌ مستقلّ فوقها */
-    c.fillStyle = "#0C1512";
-    c.beginPath(); c.roundRect(24, 108, W-48, 160, 10); c.fill();
-    c.strokeStyle = "rgba(0,0,0,0.6)"; c.lineWidth = 3; c.stroke();
-    /* كتابات */
-    c.fillStyle = "#D7DEE2"; c.textAlign = "center";
+    c.fillStyle = "#1E2533"; c.fillRect(0, 0, W, H);
+    var g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "rgba(255,255,255,.10)"); g.addColorStop(0.5, "rgba(255,255,255,.02)"); g.addColorStop(1, "rgba(0,0,0,.16)");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#060A10"; c.beginPath();
+    if(c.roundRect) c.roundRect(24, 108, W-48, 160, 12); else c.rect(24, 108, W-48, 160);   /* iOS 15 بلا roundRect */
+    c.fill();
+    c.fillStyle = "#DDE5F2"; c.textAlign = "center";
     c.font = "bold 30px sans-serif"; c.fillText("pH METER", W/2, 470);
-    c.font = "500 19px sans-serif"; c.fillStyle = "#8FA0A8";
-    c.fillText("BAYAN  BX-7", W/2, 500);
-    c.font = "bold 15px sans-serif"; c.fillStyle = "#7E8C94";
-    c.fillText("0.00 — 14.00 pH", W/2, 630);
-    /* رموز الأزرار */
-    c.font = "bold 16px sans-serif"; c.fillStyle = "#9FB0B8";
-    c.fillText("CAL", 74, 400); c.fillText("ON", 182, 400);
-    c.strokeStyle = "rgba(255,255,255,0.16)"; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(20, 530); c.lineTo(W-20, 530); c.stroke();
-    return texFromCanvas(cv);
+    c.font = "500 19px sans-serif"; c.fillStyle = "#8C9AB5"; c.fillText("BAYAN  BX-9", W/2, 500);
+    c.font = "bold 15px sans-serif"; c.fillStyle = "#7A88A2"; c.fillText("0.00 — 14.00 pH  ·  ATC", W/2, 630);
+    c.font = "bold 16px sans-serif"; c.fillStyle = "#9FB0C8"; c.fillText("CAL", 74, 400); c.fillText("HOLD", 182, 400);
+    c.strokeStyle = "rgba(83,211,245,.5)"; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(30, 530); c.lineTo(W-30, 530); c.stroke();
+    return texFrom(cv);
   }
-
   function lcdTexture(){
     var cv = document.createElement("canvas"); cv.width = 320; cv.height = 200;
     lcdCtx = cv.getContext("2d");
-    var t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    return t;
+    return texFrom(cv);
   }
-
   function drawLcd(){
     var c = lcdCtx; if(!c) return;
-    c.fillStyle = "#16281F"; c.fillRect(0,0,320,200);
-    var g = c.createLinearGradient(0,0,0,200);
-    g.addColorStop(0,"rgba(255,255,255,0.09)"); g.addColorStop(0.45,"rgba(255,255,255,0.01)"); g.addColorStop(1,"rgba(0,0,0,0.22)");
-    c.fillStyle = g; c.fillRect(0,0,320,200);
-
+    c.fillStyle = "#0D1F1A"; c.fillRect(0, 0, 320, 200);
+    var g = c.createLinearGradient(0, 0, 0, 200);
+    g.addColorStop(0, "rgba(255,255,255,.08)"); g.addColorStop(0.45, "rgba(255,255,255,.01)"); g.addColorStop(1, "rgba(0,0,0,.25)");
+    c.fillStyle = g; c.fillRect(0, 0, 320, 200);
     c.textAlign = "right"; c.textBaseline = "alphabetic";
-    c.font = "bold 92px 'Courier New', monospace";
-    c.fillStyle = "rgba(155,242,206,0.09)";
-    c.fillText("88.8", 248, 138);
-    c.fillStyle = "#A6F7D6";
-    c.shadowColor = "#3BE0A0"; c.shadowBlur = 14;
-    c.fillText(lcd.text, 248, 138);
-    c.shadowBlur = 0;
-    c.font = "bold 28px 'Courier New', monospace";
-    c.fillStyle = "#A6F7D6"; c.fillText("pH", 306, 138);
-
+    c.font = "bold 84px 'Courier New', monospace";
+    c.fillStyle = "rgba(155,242,206,.08)"; c.fillText("88.88", 262, 134);
+    c.fillStyle = "#A8FBDA"; c.shadowColor = "#3BE0A0"; c.shadowBlur = 16;
+    c.fillText(lcd.text, 262, 134); c.shadowBlur = 0;
+    c.font = "bold 24px 'Courier New', monospace"; c.fillText("pH", 310, 134);
     c.textAlign = "left"; c.font = "bold 19px 'Courier New', monospace";
-    c.fillStyle = lcd.cal ? "#A6F7D6" : "rgba(155,242,206,0.16)";
-    c.fillText("CAL", 16, 34);
-    c.fillStyle = lcd.hold ? "#A6F7D6" : "rgba(155,242,206,0.16)";
-    c.fillText("HOLD", 82, 34);
-    c.strokeStyle = "rgba(155,242,206,0.55)"; c.lineWidth = 2;
-    c.strokeRect(258, 18, 40, 18); c.fillStyle = "rgba(155,242,206,0.55)";
-    c.fillRect(298, 23, 4, 8); c.fillRect(261, 21, 28, 12);
-
-    c.font = "17px 'Courier New', monospace"; c.fillStyle = "rgba(155,242,206,0.7)";
+    c.fillStyle = lcd.cal ? "#A8FBDA" : "rgba(155,242,206,.15)"; c.fillText("CAL", 16, 34);
+    c.fillStyle = lcd.hold ? "#A8FBDA" : "rgba(155,242,206,.15)"; c.fillText("HOLD", 82, 34);
+    c.strokeStyle = "rgba(155,242,206,.55)"; c.lineWidth = 2;
+    c.strokeRect(258, 18, 40, 18); c.fillStyle = "rgba(155,242,206,.55)"; c.fillRect(298, 23, 4, 8); c.fillRect(261, 21, 28, 12);
+    c.font = "17px 'Courier New', monospace"; c.fillStyle = "rgba(155,242,206,.7)";
     c.fillText("25.0°C", 16, 182); c.fillText("ATC", 250, 182);
     lcdTex.needsUpdate = true;
   }
-
-  /* القراءة الحيّة في DOM — بالخطّ العربيّ وبحجمٍ يُقرأ من آخر الصفّ */
-  function liveRead(text, status){
-    if(text === null){ readEl.classList.remove("on"); return; }
-    readV.textContent = text;
-    readS.textContent = status || "";
-    readEl.classList.add("on");
+  function setLcd(text, o){
+    o = o || {};
+    if("cal" in o) lcd.cal = o.cal;
+    if("hold" in o) lcd.hold = o.hold;
+    lcd.text = text; drawLcd();
+  }
+  function live(v, stable, label){
+    if(v === null){ liveEl.classList.remove("on"); return; }
+    liveEl.classList.add("on");
+    liveEl.classList.toggle("stable", !!stable);
+    liveV.textContent = typeof v === "number" ? arFix(v, 2) : v;
+    liveEl.style.setProperty("--c", typeof v === "number" ? indCss(v) : "#fff");
+    liveK.textContent = label || (stable ? "قراءة مستقرة" : "يستقر…");
   }
 
-  function setLcd(text, opts){
-    opts = opts || {};
-    if("cal" in opts) lcd.cal = opts.cal;
-    if("hold" in opts) lcd.hold = opts.hold;
-    if(text === lcd.last && !("cal" in opts) && !("hold" in opts)) return;
-    lcd.text = text; lcd.last = text;
-    drawLcd();
-  }
-
-  /* ── بيئة الإضاءة: غرفة استوديو صغيرة تُخبز في خريطة انعكاس ──
-     بلا هذه الخريطة يبدو الزجاج بلاستيكاً — الانعكاس هو ما يقول «زجاج». */
+  /* ── بيئةُ الانعكاس: غرفةُ استوديو صغيرة — بلاها يبدو الزجاج بلاستيكاً ── */
   function buildEnv(){
-    var pm = new THREE.PMREMGenerator(renderer);
-    var s = new THREE.Scene();
-    var room = new THREE.Mesh(new THREE.BoxGeometry(14,10,14),
-      new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(0.42), side:THREE.BackSide}));
+    var pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene();
+    var room = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 14),
+      new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(0.12), side:THREE.BackSide}));
     s.add(room);
-    function panel(w,h,val,px,py,pz,rx,ry){
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-        new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(val), side:THREE.DoubleSide}));
-      m.position.set(px,py,pz); m.rotation.set(rx||0, ry||0, 0); s.add(m);
+    function panel(w, h, col, px, py, pz, rx, ry){
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:col, side:THREE.DoubleSide}));
+      m.position.set(px, py, pz); m.rotation.set(rx||0, ry||0, 0); s.add(m);
     }
-    panel(9, 2.6, 7.5,  0, 4.85, 0.6, Math.PI/2);        /* نيون السقف */
-    panel(9, 1.6, 4.0,  0, 4.85, -3.2, Math.PI/2);
-    panel(3.2, 6, 3.2, -6.6, 1.2, 1.0, 0, Math.PI/2);     /* صندوق ضوء جانبيّ */
-    panel(3.2, 6, 2.0,  6.6, 1.2, -0.8, 0, -Math.PI/2);
-    panel(9, 4, 0.9,    0, 1.0, -6.6);
-    panel(14, 14, 0.14, 0, -4.9, 0, -Math.PI/2);          /* أرضٌ داكنة */
+    panel(9, 2.4, new THREE.Color().setScalar(6.5), 0, 4.85, 0.6, Math.PI/2);
+    panel(9, 1.2, new THREE.Color(0.9, 2.4, 3.2), 0, 4.85, -3.2, Math.PI/2);
+    panel(3.2, 6, new THREE.Color(1.2, 2.8, 3.4), -6.6, 1.2, 1, 0, Math.PI/2);
+    panel(3.2, 6, new THREE.Color(2.4, 1.9, 3.6), 6.6, 1.2, -0.8, 0, -Math.PI/2);
+    panel(9, 4, new THREE.Color().setScalar(0.5), 0, 1, -6.6);
+    panel(14, 14, new THREE.Color().setScalar(0.06), 0, -4.9, 0, -Math.PI/2);
     var tex = pm.fromScene(s, 0.02).texture;
-    pm.dispose();
-    room.geometry.dispose();
+    pm.dispose(); room.geometry.dispose();
     return tex;
   }
 
-  /* ── الكأس ───────────────────────────────────── */
-  var glassMat, gradMat;
-
-  /* الماء مُعتِمٌ (رأس الملفّ ②) فلا يخفت لونه بالعمق تلقائياً —
-     فنخبز الخفوت في ألوان الرؤوس: قاعٌ داكن وسطحٌ فاتح. */
+  /* ── الكأس ── الماءُ مُعتِمٌ (رأس الملفّ ②)، فالخفوتُ بالعمق يُخبز في ألوان الرؤوس */
   function shadeByDepth(geo, y0, y1, flat){
     var pos = geo.attributes.position, col = new Float32Array(pos.count*3), v;
     for(var i=0;i<pos.count;i++){
-      v = (flat !== undefined) ? flat : 0.28 + 0.72*Math.pow((pos.getY(i)-y0)/(y1-y0), 1.6);
+      v = flat !== undefined ? flat : 0.3 + 0.7*Math.pow((pos.getY(i) - y0)/(y1 - y0), 1.6);
       col[i*3] = col[i*3+1] = col[i*3+2] = v;
     }
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   }
+  /* نصفُ قطر الجدار الداخليّ عند ارتفاعٍ ما — يتّسع الماءُ مع الكأس وهو يمتلئ */
+  function innerR(y){ return 0.72 + (Math.max(0.2, y) - 0.2)/1.94*0.185; }
 
-  function makeCup(tintCss){
+  function makeCup(tint, ringColor){
     var g = new THREE.Group();
+    var prof = [[0.0001,0],[0.58,0],[0.72,0.055],[0.8,0.17],[0.975,2.16],[1,RIM],[0.93,RIM],[0.905,2.14],[0.72,0.2],[0.655,0.135],[0.0001,0.125]];
+    var glass = new THREE.Mesh(new THREE.LatheGeometry(prof.map(function(p){ return new THREE.Vector2(p[0], p[1]); }), 96), glassMat);
+    glass.renderOrder = 2; g.add(glass);
+    var gradMesh = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.85, 0.6), new THREE.Vector2(0.973, 2)], 96), gradMat);
+    gradMesh.renderOrder = 3; g.add(gradMesh);
 
-    var prof = [[0.0001,0],[0.58,0],[0.72,0.055],[0.80,0.17],[0.975,2.16],
-                [1.0,RIM],[0.93,RIM],[0.905,2.14],[0.72,0.20],[0.655,0.135],[0.0001,0.125]];
-    var pts = prof.map(function(p){ return new THREE.Vector2(p[0], p[1]); });
-    var glass = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), glassMat);
-    glass.renderOrder = 2;
-    g.add(glass);
-
-    /* شريط التدريج — لوحٌ شفّاف يُرسم فوق الزجاج */
-    var gradGeo = new THREE.LatheGeometry(
-      [new THREE.Vector2(0.850, 0.60), new THREE.Vector2(0.973, 2.00)], 96);
-    var gradMesh = new THREE.Mesh(gradGeo, gradMat);
-    gradMesh.renderOrder = 3;
-    g.add(gradMesh);
-
-    /* الماء: جسمٌ مُعتِم (انظر رأس الملفّ ②) */
-    var waterMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color().setStyle(tintCss),
-      roughness: 0.11, metalness: 0.0, clearcoat: 0.75, clearcoatRoughness: 0.05,
-      envMapIntensity: 0.95, vertexColors: true
-    });
-    var h = LEVEL - 0.14;
+    var water = new THREE.Group(); g.add(water);
+    var mat = new THREE.MeshPhysicalMaterial({color:new THREE.Color(tint), roughness:0.1, metalness:0, clearcoat:0.8,
+      clearcoatRoughness:0.05, envMapIntensity:0.9, vertexColors:true});
+    var h = LEVEL - BASE_Y;
     var sideGeo = new THREE.CylinderGeometry(R_SURF, 0.712, h, 88, 24, true);
     shadeByDepth(sideGeo, -h/2, h/2);
-    var side = new THREE.Mesh(sideGeo, waterMat);
-    side.position.y = 0.14 + h/2;
-    var botGeo = new THREE.CircleGeometry(0.712, 88);
-    botGeo.rotateX(-Math.PI/2); shadeByDepth(botGeo, 0, 1, 0.34);
-    var bot = new THREE.Mesh(botGeo, waterMat);
-    bot.position.y = 0.141;
-    var surfGeo = new THREE.RingGeometry(0.004, R_SURF, 88, 16);
-    surfGeo.rotateX(-Math.PI/2); shadeByDepth(surfGeo, 0, 1, 1.0);
-    var surf = new THREE.Mesh(surfGeo, waterMat);
-    surf.position.y = LEVEL;
-    g.add(side); g.add(bot); g.add(surf);
-
-    /* أنصاف الأقطار تُحسب مرّةً — تُقرأ كلّ إطارٍ في حساب الموج */
+    var side = new THREE.Mesh(sideGeo, mat);
+    var botGeo = new THREE.CircleGeometry(0.712, 88); botGeo.rotateX(-Math.PI/2); shadeByDepth(botGeo, 0, 1, 0.34);
+    var bot = new THREE.Mesh(botGeo, mat); bot.position.y = BASE_Y + 0.001;
+    var surfGeo = new THREE.RingGeometry(0.004, R_SURF, 88, 16); surfGeo.rotateX(-Math.PI/2); shadeByDepth(surfGeo, 0, 1, 1);
+    var surf = new THREE.Mesh(surfGeo, mat);
+    water.add(side); water.add(bot); water.add(surf);
     var pos = surfGeo.attributes.position, radii = new Float32Array(pos.count);
-    for(var i=0;i<pos.count;i++){
-      radii[i] = Math.sqrt(pos.getX(i)*pos.getX(i) + pos.getZ(i)*pos.getZ(i));
-    }
+    for(var i=0;i<pos.count;i++) radii[i] = Math.hypot(pos.getX(i), pos.getZ(i));
 
-    /* ظلٌّ ملامس + بركة ضوءٍ ملوّنة (caustic) — الزجاج لا يُلقي ظلاً مقنعاً */
-    var shadow = new THREE.Mesh(new THREE.CircleGeometry(1.22, 48),
-      new THREE.MeshBasicMaterial({map: radialTexture("rgba(10,32,30,0.55)","rgba(10,32,30,0)"),
-        transparent:true, depthWrite:false}));
-    shadow.rotation.x = -Math.PI/2; shadow.position.y = 0.006; shadow.renderOrder = -2;
-    g.add(shadow);
+    var shadow = new THREE.Mesh(new THREE.CircleGeometry(1.25, 48), new THREE.MeshBasicMaterial({
+      map:radialTexture("rgba(0,0,0,.6)", "rgba(0,0,0,0)"), transparent:true, depthWrite:false}));
+    shadow.rotation.x = -Math.PI/2; shadow.position.y = 0.006; shadow.renderOrder = -3; g.add(shadow);
 
-    var caustic = new THREE.Mesh(new THREE.CircleGeometry(0.82, 40),
-      new THREE.MeshBasicMaterial({map: radialTexture("rgba(255,255,255,0.34)","rgba(255,255,255,0)"),
-        transparent:true, depthWrite:false, blending: THREE.AdditiveBlending,
-        color: new THREE.Color().setStyle(tintCss)}));
-    caustic.rotation.x = -Math.PI/2; caustic.position.set(0.12, 0.011, 0.10); caustic.renderOrder = -1;
-    g.add(caustic);
+    /* حلقةُ الضوء: موضعُ الغمس — تنبض حين يقترب الجهاز، وتأخذ لونَ الرقم حين تكتمل القراءات (رأس الملفّ ⑤) */
+    var ringMat = new THREE.MeshBasicMaterial({map:ringTexture(), color:new THREE.Color(ringColor), transparent:true,
+      opacity:0.55, depthWrite:false, blending:THREE.AdditiveBlending});
+    var ring = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.7), ringMat);
+    ring.rotation.x = -Math.PI/2; ring.position.y = 0.012; ring.renderOrder = -2; g.add(ring);
+    var caustic = new THREE.Mesh(new THREE.CircleGeometry(0.82, 40), new THREE.MeshBasicMaterial({
+      map:radialTexture("rgba(255,255,255,.34)", "rgba(255,255,255,0)"), transparent:true, depthWrite:false,
+      blending:THREE.AdditiveBlending, color:new THREE.Color(tint)}));
+    caustic.rotation.x = -Math.PI/2; caustic.position.set(0.12, 0.011, 0.1); caustic.renderOrder = -1; g.add(caustic);
 
-    return {
-      group:g, mat:waterMat, surf:surf, surfGeo:surfGeo, radii:radii,
-      caustic:caustic, ripples:[], lift:0, t:0, tint:tintCss
-    };
+    return {group:g, water:water, mat:mat, side:side, surf:surf, surfGeo:surfGeo, radii:radii, h:h,
+            ring:ring, ringMat:ringMat, ringGoal:new THREE.Color(ringColor), near:0,
+            caustic:caustic, ripples:[], lift:0, fill:1, ftok:0, t:0,
+            dropMat:new THREE.MeshPhysicalMaterial({color:new THREE.Color(tint), roughness:0.06, clearcoat:1, envMapIntensity:1.8})};
   }
 
-  /* ── الجهاز ──────────────────────────────────── */
-  function roundedSlab(w,h,d,r,bevel){
-    var s = new THREE.Shape(), x=-w/2, y=-h/2;
-    s.moveTo(x+r, y);
-    s.lineTo(x+w-r, y); s.quadraticCurveTo(x+w, y, x+w, y+r);
+  /* ── الجهاز ── */
+  function roundedSlab(w, h, d, r, bevel){
+    var s = new THREE.Shape(), x = -w/2, y = -h/2;
+    s.moveTo(x+r, y); s.lineTo(x+w-r, y); s.quadraticCurveTo(x+w, y, x+w, y+r);
     s.lineTo(x+w, y+h-r); s.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
     s.lineTo(x+r, y+h); s.quadraticCurveTo(x, y+h, x, y+h-r);
     s.lineTo(x, y+r); s.quadraticCurveTo(x, y, x+r, y);
-    var g = new THREE.ExtrudeGeometry(s, {depth: Math.max(0.002, d-2*bevel), bevelEnabled:true,
+    var g = new THREE.ExtrudeGeometry(s, {depth:Math.max(0.002, d - 2*bevel), bevelEnabled:true,
       bevelThickness:bevel, bevelSize:bevel, bevelSegments:3, curveSegments:10});
     g.center(); g.computeVertexNormals();
     return g;
   }
-
   function makeDevice(){
     var g = new THREE.Group();
-    function add(mesh, x, y, z){ mesh.position.set(x||0, y||0, z||0); mesh.castShadow = true; g.add(mesh); return mesh; }
-
-    var bodyMat = new THREE.MeshPhysicalMaterial({color:0xE0912F, roughness:0.38, metalness:0.05,
-      clearcoat:0.7, clearcoatRoughness:0.25, envMapIntensity:1.0});
-    var darkMat = new THREE.MeshPhysicalMaterial({color:0x2A3036, roughness:0.55, metalness:0.15, envMapIntensity:0.8});
-    var rubberMat = new THREE.MeshStandardMaterial({color:0x1E2429, roughness:0.85, metalness:0.0});
-    var steelMat = new THREE.MeshStandardMaterial({color:0xB9C0C4, roughness:0.26, metalness:0.92, envMapIntensity:1.3});
-    probeMat = new THREE.MeshPhysicalMaterial({color:0xC9D0D4, roughness:0.3, metalness:0.9, envMapIntensity:1.2});
+    function add(m, x, y, z){ m.position.set(x||0, y||0, z||0); m.castShadow = true; g.add(m); return m; }
+    bodyMat = new THREE.MeshPhysicalMaterial({color:0xE9EEF5, roughness:0.32, metalness:0.02, clearcoat:0.9,
+      clearcoatRoughness:0.18, envMapIntensity:0.9, emissive:0x53D3F5, emissiveIntensity:0});
+    var darkMat = new THREE.MeshPhysicalMaterial({color:0x1D2432, roughness:0.5, metalness:0.2, envMapIntensity:0.8});
+    var rubberMat = new THREE.MeshStandardMaterial({color:0x151A24, roughness:0.85});
+    var steelMat = new THREE.MeshStandardMaterial({color:0xBFC7CF, roughness:0.24, metalness:0.92, envMapIntensity:1.3});
+    var accent = new THREE.MeshStandardMaterial({color:0x53D3F5, emissive:0x1C8FB0, emissiveIntensity:0.6, roughness:0.3});
+    probeMat = new THREE.MeshPhysicalMaterial({color:0xC9D0D6, roughness:0.3, metalness:0.9, envMapIntensity:1.2});
 
     add(new THREE.Mesh(roundedSlab(0.46, 1.25, 0.26, 0.13, 0.035), bodyMat), 0, 2.05, 0);
-    add(new THREE.Mesh(roundedSlab(0.40, 1.02, 0.03, 0.06, 0.008),
-        new THREE.MeshStandardMaterial({map: facePlateTexture(), roughness:0.45, metalness:0.1})), 0, 2.10, 0.126);
-
-    var lcdPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.187),
-      new THREE.MeshBasicMaterial({map: lcdTex, toneMapped:false}));
+    add(new THREE.Mesh(roundedSlab(0.4, 1.02, 0.03, 0.06, 0.008),
+      new THREE.MeshStandardMaterial({map:facePlateTexture(), roughness:0.45, metalness:0.1})), 0, 2.1, 0.126);
+    var lcdPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.187), new THREE.MeshBasicMaterial({map:lcdTex, toneMapped:false}));
     lcdPlane.position.set(0, 2.335, 0.143); g.add(lcdPlane);
-    var lcdGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.215),
-      new THREE.MeshPhysicalMaterial({color:0xffffff, transparent:true, opacity:0.10,
-        roughness:0.02, metalness:0, clearcoat:1, envMapIntensity:2.2}));
+    var lcdGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.215), new THREE.MeshPhysicalMaterial({
+      color:0xffffff, transparent:true, opacity:0.1, roughness:0.02, clearcoat:1, envMapIntensity:2.2}));
     lcdGlass.position.set(0, 2.335, 0.147); g.add(lcdGlass);
-
     var btnGeo = new THREE.CylinderGeometry(0.045, 0.048, 0.022, 20);
-    var b1 = new THREE.Mesh(btnGeo, new THREE.MeshStandardMaterial({color:0x2E6EA8, roughness:0.4}));
-    b1.rotation.x = Math.PI/2; add(b1, -0.11, 2.075, 0.137);
-    var b2 = new THREE.Mesh(btnGeo, new THREE.MeshStandardMaterial({color:0xB03A2B, roughness:0.4}));
-    b2.rotation.x = Math.PI/2; add(b2, 0.11, 2.075, 0.137);
-
+    var b1 = new THREE.Mesh(btnGeo, new THREE.MeshStandardMaterial({color:0x2E7DD8, roughness:0.4})); b1.rotation.x = Math.PI/2; add(b1, -0.11, 2.075, 0.137);
+    var b2 = new THREE.Mesh(btnGeo, new THREE.MeshStandardMaterial({color:0x3A4458, roughness:0.4})); b2.rotation.x = Math.PI/2; add(b2, 0.11, 2.075, 0.137);
     ledMat = new THREE.MeshStandardMaterial({color:0x2F3A38, emissive:0x000000, roughness:0.25});
-    var led = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), ledMat);
-    led.position.set(0, 1.90, 0.134); g.add(led);
-
+    var led = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), ledMat); led.position.set(0, 1.9, 0.134); g.add(led);
     add(new THREE.Mesh(roundedSlab(0.22, 0.13, 0.22, 0.05, 0.02), darkMat), 0, 2.735, 0);
+    add(new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.012, 8, 40), accent), 0, 1.44, 0).rotation.x = Math.PI/2;
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.095, 0.15, 24), rubberMat), 0, 1.37, 0);
-    add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 1.24, 24), probeMat), 0, 0.70, 0);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 1.24, 24), probeMat), 0, 0.7, 0);
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.055, 24), steelMat), 0, 0.33, 0);
-    add(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 24),
-        new THREE.MeshStandardMaterial({color:0xE8E4DA, roughness:0.7})), 0, 0.20, 0);
-
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.058, 22, 16),
-      new THREE.MeshPhysicalMaterial({color:0x1B2E2A, roughness:0.04, metalness:0.1,
-        clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:2.0}));
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 24), new THREE.MeshStandardMaterial({color:0xE8E4DA, roughness:0.7})), 0, 0.2, 0);
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.058, 22, 16), new THREE.MeshPhysicalMaterial({
+      color:0x1B2E2A, roughness:0.04, metalness:0.1, clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:2}));
     bulb.scale.y = 0.95; add(bulb, 0, 0.078, 0);
-
     g.traverse(function(o){ if(o.isMesh) o.castShadow = true; });
     return g;
   }
-
   function makeStand(){
     var g = new THREE.Group();
-    var steel = new THREE.MeshStandardMaterial({color:0x9AA4A8, roughness:0.32, metalness:0.9, envMapIntensity:1.2});
-    var dark  = new THREE.MeshStandardMaterial({color:0x323A3E, roughness:0.6, metalness:0.4});
-    function add(m,x,y,z,rx){ m.position.set(x,y,z); if(rx) m.rotation.x = rx; m.castShadow = true; g.add(m); return m; }
-    add(new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.062, 36), dark), 3.25, 0.031, -0.35);
-    add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 2.10, 18), steel), 3.25, 1.09, -0.35);
+    var steel = new THREE.MeshStandardMaterial({color:0x9AA6B2, roughness:0.3, metalness:0.9, envMapIntensity:1.2});
+    var dark = new THREE.MeshStandardMaterial({color:0x232B3B, roughness:0.55, metalness:0.4});
+    function add(m, x, y, z, rx){ m.position.set(x, y, z); if(rx) m.rotation.x = rx; m.castShadow = true; g.add(m); return m; }
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.062, 36), dark), 3.25, 0.031, -0.35);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 2.1, 18), steel), 3.25, 1.09, -0.35);
     add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.048, 0.048), steel), 3.05, 1.98, -0.35);
     add(new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.022, 10, 34), steel), 2.85, 1.98, -0.35, -Math.PI/2);
     return g;
   }
 
-  /* ── تركيب المشهد ─────────────────────────────── */
+  /* ── المشهد ── */
   function buildScene(){
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8FAEAD);
-    scene.fog = new THREE.Fog(0x9BB7B6, 12, 28);
+    scene.background = new THREE.Color(0x070B16);
+    scene.fog = new THREE.Fog(0x0A1122, 11, 27);
     scene.environment = envTex;
 
-    var back = new THREE.Mesh(new THREE.PlaneGeometry(46, 22),
-      new THREE.MeshBasicMaterial({map: backdropTexture(), fog:true}));
+    var back = new THREE.Mesh(new THREE.PlaneGeometry(46, 22), new THREE.MeshBasicMaterial({map:backdropTexture(), fog:true}));
     back.position.set(0, 7, -8); scene.add(back);
 
-    bench = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 10),
-      new THREE.MeshStandardMaterial({map: benchTexture(), color:0xFFFFFF, roughness:0.68, metalness:0.02, envMapIntensity:0.42}));
-    bench.position.set(0, -0.25, -1.2);
-    bench.receiveShadow = true;
-    scene.add(bench);
+    var bench = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 10), new THREE.MeshPhysicalMaterial({
+      map:benchTexture(), color:0xFFFFFF, roughness:0.36, metalness:0.08, clearcoat:0.6, clearcoatRoughness:0.35, envMapIntensity:0.55}));
+    bench.position.set(0, -0.25, -1.2); bench.receiveShadow = true; scene.add(bench);
+    var edge = new THREE.Mesh(new THREE.BoxGeometry(26, 0.03, 0.03), new THREE.MeshBasicMaterial({color:0x53D3F5, transparent:true, opacity:0.55}));
+    edge.position.set(0, -0.01, 3.79); scene.add(edge);
 
-    var edge = new THREE.Mesh(new THREE.BoxGeometry(26, 0.08, 0.1),
-      new THREE.MeshStandardMaterial({color:0x8FA09C, roughness:0.5, metalness:0.3}));
-    edge.position.set(0, -0.02, 3.8); scene.add(edge);
-
-    /* الإضاءة: مفتاحٌ يُلقي الظلّ، ومالئٌ بارد، ونصف كرةٍ تُلطّف القيعان */
-    var key = new THREE.DirectionalLight(0xFFF6EA, 2.25);
-    key.position.set(3.4, 6.2, 4.2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -6; key.shadow.camera.right = 6;
-    key.shadow.camera.top = 6; key.shadow.camera.bottom = -3;
+    var key = new THREE.DirectionalLight(0xFFF3E4, 2.3);
+    key.position.set(3.2, 6.6, 4.4); key.castShadow = true;
+    var small = Math.min(stage.clientWidth || document.documentElement.clientWidth || 800, 900) < 640;   /* المسرحُ مخفيٌّ أثناء التهيئة في المقدّمة */
+    key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+    key.shadow.camera.left = -6; key.shadow.camera.right = 6; key.shadow.camera.top = 6; key.shadow.camera.bottom = -3;
     key.shadow.camera.near = 0.5; key.shadow.camera.far = 22;
-    key.shadow.bias = -0.0006; key.shadow.normalBias = 0.022;
-    key.shadow.radius = 2.2;
+    key.shadow.bias = -0.0006; key.shadow.normalBias = 0.022; key.shadow.radius = 2.4;
     scene.add(key);
-    scene.add(new THREE.DirectionalLight(0xCFE7E6, 0.9).translateX(-5).translateY(3).translateZ(2.5));
-    scene.add(new THREE.HemisphereLight(0xFFFFFF, 0x6E807D, 0.45));
-    var rim = new THREE.PointLight(0xBFE9FF, 12, 14, 2);
-    rim.position.set(-2.6, 3.0, -2.6); scene.add(rim);
+    scene.add(new THREE.DirectionalLight(0x9FC4FF, 0.55).translateX(-5).translateY(3).translateZ(2.5));
+    scene.add(new THREE.HemisphereLight(0xA9BEFF, 0x0B0F1A, 0.4));
+    var rimA = new THREE.PointLight(0x53D3F5, 20, 14, 2); rimA.position.set(-2.8, 3, -2.4); scene.add(rimA);
+    var rimB = new THREE.PointLight(0xA08BFF, 16, 14, 2); rimB.position.set(2.6, 2.8, -2.6); scene.add(rimB);
 
-    glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xFFFFFF, metalness: 0, roughness: 0.02,
-      transmission: 1.0, thickness: 0.28, ior: 1.5,
-      clearcoat: 1.0, clearcoatRoughness: 0.03,
-      envMapIntensity: 1.6, side: THREE.DoubleSide, transparent: false
-    });
-    gradMat = new THREE.MeshBasicMaterial({map: gradTexture(), transparent:true,
-      opacity:0.85, depthWrite:false, side:THREE.DoubleSide});
+    glassMat = new THREE.MeshPhysicalMaterial({color:0xFFFFFF, metalness:0, roughness:0.02, transmission:1, thickness:0.28,
+      ior:1.5, clearcoat:1, clearcoatRoughness:0.03, envMapIntensity:1.7, side:THREE.DoubleSide});
+    gradMat = new THREE.MeshBasicMaterial({map:gradTexture(), transparent:true, opacity:0.8, depthWrite:false, side:THREE.DoubleSide});
 
-    cups.cal = makeCup(SAMPLES[0].tint);
-    cups.sample = makeCup(SAMPLES[1].tint);
+    cups.cal = makeCup(SAMPLES[0].tint, 0x5BF0C0);
+    cups.sample = makeCup(SAMPLES[1].tint, 0xBFD8FF);
     cups.cal.group.position.set(CUP_X.cal, 0, 0);
     cups.sample.group.position.set(CUP_X.sample, 0, 0);
-    cups.cal.group.visible = false;
+    cups.sample.fill = 0; cups.sample.water.visible = false;
     scene.add(cups.cal.group); scene.add(cups.sample.group);
 
-    ["cal","sample"].forEach(function(k){
-      var cup = cups[k];
-      cup.side = cup.group.children[2];           /* جسم الماء — يُمدّ حين يغطس المجسّ */
-      cup.h = LEVEL - 0.14;
-      cup.dropMat = new THREE.MeshPhysicalMaterial({
-        color: cup.mat.color.clone(), roughness:0.06, metalness:0, clearcoat:1, envMapIntensity:1.8});
-    });
-
-    lcdTex = lcdTexture();
-    drawLcd();
-    deviceG = makeDevice();
-    deviceG.scale.setScalar(1.18);
-    deviceG.position.copy(HOME);
-    scene.add(deviceG);
+    lcdTex = lcdTexture(); drawLcd();
+    deviceG = makeDevice(); deviceG.scale.setScalar(1.05); deviceG.position.copy(HOME); scene.add(deviceG);
     scene.add(makeStand());
-
     partGeo = new THREE.SphereGeometry(1, 10, 8);
 
-    /* بطاقتا الكأسين — نصٌّ عربيّ في DOM يُسقَط فوق المشهد */
-    tagCal = mkTag("معايرة — ماء مقطّر");
-    tagSample = mkTag("اختر عينة أولًا");
-    tagCal.style.opacity = 0;
+    tagCal = mkTag("ماء مقطر"); tagCal.lastChild.textContent = "للمعايرة والشطف";
+    tagSample = mkTag("كأس العيّنة"); tagSample.lastChild.textContent = "فارغة";
   }
-
   function mkTag(txt){
-    var d = document.createElement("div");
-    d.className = "cup-tag";
-    d.appendChild(document.createTextNode(txt));
-    var b = document.createElement("span"); b.className = "badge"; d.appendChild(b);
+    var d = document.createElement("div"); d.className = "cup-tag";
+    var b = document.createElement("b"); b.textContent = txt; d.appendChild(b);
+    var s = document.createElement("span"); s.className = "badge"; d.appendChild(s);
     labels.appendChild(d);
     return d;
   }
 
-  /* ── الماء: موجٌ وجسيمات ───────────────────────── */
+  /* ── الماء: موجٌ وجسيماتٌ وامتلاء ── */
   function ripple(cup, amp){ cup.ripples.push({t:0, amp:amp, life:1.6}); }
-
-  function updateCup(cup, dt){
+  function updateCup(cup, dt, t){
     if(!cup.group.visible) return;
     cup.t += dt;
+    /* الحلقة: تقترب من لونها وتنبض بالقرب */
+    cup.ringMat.color.lerp(cup.ringGoal, Math.min(1, dt*4));
+    var nearGoal = cup.near, base = RM ? 0.45 : 0.38 + 0.12*Math.sin(t*2.2 + cup.group.position.x);
+    cup.ringMat.opacity += ((nearGoal ? (RM ? 0.95 : 0.95 + 0.05*Math.sin(t*8)) : base) - cup.ringMat.opacity) * Math.min(1, dt*8);
+    cup.ring.scale.setScalar(1 + (nearGoal ? (RM ? 0.06 : 0.06 + 0.03*Math.sin(t*8)) : 0));
+    if(!cup.water.visible) return;
     var rip = cup.ripples, i;
-    for(i=rip.length-1;i>=0;i--){ rip[i].t += dt; if(rip[i].t > rip[i].life) rip.splice(i,1); }
-
-    var pos = cup.surfGeo.attributes.position, radii = cup.radii, R = R_SURF;
+    for(i=rip.length-1;i>=0;i--){ rip[i].t += dt; if(rip[i].t > rip[i].life) rip.splice(i, 1); }
+    var pos = cup.surfGeo.attributes.position, radii = cup.radii;
     for(i=0;i<pos.count;i++){
-      var r = radii[i], u = r/R;
-      var wave = 0.0032*Math.sin(r*7.0 - cup.t*1.7) + 0.0022*Math.sin(r*11.3 + cup.t*1.15);
-      for(var j=0;j<rip.length;j++){
-        var rp = rip[j];
-        wave += rp.amp * Math.sin(r*9.0 - rp.t*11.0) * Math.exp(-3.1*rp.t) * Math.exp(-1.2*r);
-      }
-      wave *= 1 - Math.pow(u, 10);                    /* الحافّة ملتصقةٌ بالجدار */
-      pos.setY(i, 0.011*Math.pow(u, 6) + wave);       /* + هلال الماء عند الزجاج */
+      var r = radii[i], u = r/R_SURF;
+      var wave = RM ? 0 : 0.0032*Math.sin(r*7 - cup.t*1.7) + 0.0022*Math.sin(r*11.3 + cup.t*1.15);
+      for(var j=0;j<rip.length;j++){ var rp = rip[j]; wave += rp.amp*Math.sin(r*9 - rp.t*11)*Math.exp(-3.1*rp.t)*Math.exp(-1.2*r); }
+      wave *= 1 - Math.pow(u, 10);
+      pos.setY(i, 0.011*Math.pow(u, 6) + wave);
     }
     pos.needsUpdate = true;
     cup.surfGeo.computeVertexNormals();
-
-    cup.surf.position.y = LEVEL + cup.lift;
-    cup.side.scale.y = (cup.h + cup.lift)/cup.h;
-    cup.side.position.y = 0.14 + (cup.h + cup.lift)/2;
-    var pulse = 1 + 0.03*Math.sin(cup.t*1.3) + (rip.length ? 0.06*Math.exp(-3*rip[rip.length-1].t) : 0);
-    cup.caustic.scale.setScalar(pulse);
+    /* الامتلاء: الارتفاعُ يتبع fill، والعرضُ يتبع جدارَ الكأس عند ذلك الارتفاع */
+    var top = BASE_Y + cup.fill*cup.h + cup.lift, hh = Math.max(0.002, top - BASE_Y);
+    var s = Math.min(1.004, innerR(top)/innerR(LEVEL));
+    cup.side.scale.set(s, hh/cup.h, s);
+    cup.side.position.y = BASE_Y + hh/2;
+    cup.surf.position.y = top; cup.surf.scale.set(s, 1, s);
+    cup.caustic.scale.setScalar((1 + (RM ? 0 : 0.03*Math.sin(cup.t*1.3)) + (rip.length ? 0.06*Math.exp(-3*rip[rip.length-1].t) : 0)) * (0.3 + 0.7*cup.fill));
+    cup.caustic.material.opacity = cup.fill;
   }
-
   function spawn(cup, kind, x, y, z, vx, vy, vz, r, life){
     var m = new THREE.Mesh(partGeo, cup.dropMat);
-    m.position.set(x,y,z); m.scale.setScalar(r);
-    scene.add(m);
-    parts.push({m:m, v:new THREE.Vector3(vx,vy,vz), kind:kind, life:life||2.5, t:0, r:r, cup:cup});
-    return m;
+    m.position.set(x, y, z); m.scale.setScalar(r); scene.add(m);
+    parts.push({m:m, v:new THREE.Vector3(vx, vy, vz), kind:kind, life:life||2.5, t:0, r:r, cup:cup});
   }
-
   function updateParts(dt){
     for(var i=parts.length-1;i>=0;i--){
       var p = parts[i]; p.t += dt;
       if(p.kind === "drop" || p.kind === "fall"){
-        p.v.y -= 6.2*dt;
-        p.m.position.addScaledVector(p.v, dt);
+        p.v.y -= 6.2*dt; p.m.position.addScaledVector(p.v, dt);
         var floor = 0.02;
         if(p.kind === "drop") floor = LEVEL;
-        else {
-          var over = nearestCup(p.m.position.x);
-          if(over){ floor = LEVEL; p.cup = cups[over]; p.kind = "drop"; }
-        }
+        else { var over = nearestCup(p.m.position.x); if(over && cups[over].water.visible){ floor = LEVEL; p.cup = cups[over]; p.kind = "drop"; } }
         if(p.m.position.y <= floor){
-          if(p.kind === "drop"){ ripple(p.cup, 0.012); }
-          else if(Math.random()<0.6){ Snd.drip(); }
-          scene.remove(p.m); parts.splice(i,1); continue;
+          if(p.kind === "drop") ripple(p.cup, 0.012); else if(Math.random() < 0.6) Snd.drip();
+          scene.remove(p.m); parts.splice(i, 1); continue;
         }
       } else if(p.kind === "foam"){
         p.m.position.x += p.v.x*dt; p.m.position.z += p.v.z*dt;
-        p.m.position.y = p.cup.group.position.y + LEVEL + p.cup.lift + p.r*0.35;
-        var k = p.t/p.life;
-        p.m.scale.setScalar(p.r * (1 - Math.max(0, (k-0.7)/0.3)));
+        p.m.position.y = LEVEL + p.cup.lift + p.r*0.35;
+        var k = p.t/p.life; p.m.scale.setScalar(p.r*(1 - Math.max(0, (k - 0.7)/0.3)));
       } else if(p.kind === "hang"){
         p.m.position.copy(deviceG.position).add(p.v);
-        if(p.t > p.life){
-          p.kind = "fall"; p.v.set(0, -0.15, 0);
-          p.m.position.copy(deviceG.position).add(new THREE.Vector3(0, 0.02, 0));
-        }
+        if(p.t > p.life){ p.kind = "fall"; p.v.set(0, -0.15, 0); p.m.position.copy(deviceG.position).add(new THREE.Vector3(0, 0.02, 0)); }
         continue;
       }
-      if(p.t > p.life && p.kind !== "fall"){ scene.remove(p.m); parts.splice(i,1); }
+      if(p.t > p.life && p.kind !== "fall"){ scene.remove(p.m); parts.splice(i, 1); }
     }
   }
-
   function enterWater(cup){
-    Snd.splash(1);
-    ripple(cup, 0.062);
-    cup.lift = 0.022;
+    Snd.splash(1); ripple(cup, 0.062); cup.lift = 0.022;
     var cx = cup.group.position.x, i, a, sp;
-    for(i=0;i<9;i++){                                   /* رذاذٌ يقفز فوق السطح */
+    for(i=0;i<9;i++){
       a = Math.random()*6.283; sp = 0.35 + Math.random()*0.5;
-      spawn(cup, "drop", cx + Math.cos(a)*0.12, LEVEL + 0.03, Math.sin(a)*0.12,
-            Math.cos(a)*sp, 1.1 + Math.random()*1.4, Math.sin(a)*sp, 0.018 + Math.random()*0.016);
+      spawn(cup, "drop", cx + Math.cos(a)*0.12, LEVEL + 0.03, Math.sin(a)*0.12, Math.cos(a)*sp, 1.1 + Math.random()*1.4, Math.sin(a)*sp, 0.018 + Math.random()*0.016);
     }
-    for(i=0;i<12;i++){                                  /* زبدٌ على السطح — لا فقاعاتٌ تحته (رأس الملفّ ②) */
-      a = Math.random()*6.283;
-      var rr = 0.10 + Math.random()*0.30;
-      spawn(cup, "foam", cx + Math.cos(a)*rr, LEVEL, Math.sin(a)*rr,
-            Math.cos(a)*0.09, 0, Math.sin(a)*0.09, 0.012 + Math.random()*0.018, 0.9 + Math.random()*0.9);
+    for(i=0;i<12;i++){
+      a = Math.random()*6.283; var rr = 0.1 + Math.random()*0.3;
+      spawn(cup, "foam", cx + Math.cos(a)*rr, LEVEL, Math.sin(a)*rr, Math.cos(a)*0.09, 0, Math.sin(a)*0.09, 0.012 + Math.random()*0.018, 0.9 + Math.random()*0.9);
     }
     setTimeout(function(){ Snd.fizz(); }, 260);
   }
-
   function exitWater(cup){
-    ripple(cup, 0.030);
-    cup.lift = 0;
-    Snd.lift();
-    probeMat.roughness = 0.10;
-    probeMat.color.setHex(0xAFB9BE);
-    spawn(cup, "hang", 0, 0, 0, 0, 0.02, 0, 0.026, 0.7);   /* قطرةٌ تتعلّق بالطرف ثمّ تسقط */
+    ripple(cup, 0.03); cup.lift = 0; Snd.lift();
+    probeMat.roughness = 0.1;
+    spawn(cup, "hang", 0, 0, 0, 0, 0.02, 0, 0.026, 0.7);
   }
-
-  function tintWater(cup, color, dur){
-    var from = cup.mat.color.clone();
-    tween(dur||500, easeInOut, function(k){
-      cup.mat.color.lerpColors(from, color, k);
+  function setWater(cup, tint, dur){
+    var to = new THREE.Color(tint), from = cup.mat.color.clone();
+    return tween(dur, easeInOut, function(k){
+      cup.mat.color.lerpColors(from, to, k);
       cup.caustic.material.color.copy(cup.mat.color);
       cup.dropMat.color.copy(cup.mat.color);
     });
   }
+  /* تعبئةٌ واحدةٌ نافذة: اختيارٌ جديدٌ في أثناء التفريغ يأخذ القيادة، والقديمةُ تكمل زمنها بلا أثر */
+  function fillTo(cup, v, dur){
+    var from = cup.fill, my = ++cup.ftok;
+    if(v > 0) cup.water.visible = true;
+    return tween(dur, easeInOut, function(k){ if(cup.ftok === my) cup.fill = from + (v - from)*k; })
+      .then(function(){ if(cup.ftok === my && v <= 0) cup.water.visible = false; });
+  }
 
-  /* ── تسلسل الغمس ──────────────────────────────── */
-  function r1(v){ return Math.round(v*10)/10; }
-  function fmt(v){ return Math.max(0, Math.min(14, v)).toFixed(1); }
-
-  function readSequence(target, label){
-    setLcd("--.-", {hold:false});
-    liveRead("—", "المجسّ يستقرّ…");
-    return wait(300).then(function(){
-      return tween(1200, null, function(k){
-        var noise = (1-k)*(1-k)*2.4*(Math.random()-0.5);
-        var shown = fmt(target + noise);
-        setLcd(shown);
-        liveRead(shown, "المجسّ يستقرّ…");
+  /* ── الغمس ── */
+  function fmt(v){ return Math.max(0, Math.min(14, v)).toFixed(2); }
+  /* المجسّ لا يعطي رقمه فوراً: يقترب منه أُسّيّاً وضجيجُه يخفت — ثمّ يثبت فيصفر */
+  function readSequence(target, from, mode){
+    live(null);
+    setLcd("--.--", {hold:false});
+    return wait(260).then(function(){
+      return tween(1500, function(k){ return k; }, function(k){
+        var settle = 1 - Math.exp(-4.2*k), jitter = (1-k)*(1-k)*0.35*(Math.random()-0.5);
+        var v = from + (target - from)*settle + jitter;
+        setLcd(fmt(v)); live(Math.max(0, Math.min(14, v)), false);
       });
     }).then(function(){
-      setLcd(fmt(target), {hold:true});
-      liveRead(fmt(target), label);
+      setLcd(fmt(target), {hold:true, cal: lcd.cal || mode === "cal" || (mode === "read" && state.sel === 0)});
+      live(target, true, mode === "cal" ? "تمت المعايرة ✓" : mode === "rinse" ? "المجس نظيف ✓" : "قراءة مستقرة ✓");
       Snd.beep();
     });
   }
+  function focus(cx){ camGoal.x = cx*0.22 + 0.3; camGoal.y = CAM_Y + 0.1; camGoal.k = 0.98; stage.classList.add("dipping"); }
+  function unfocus(){ camGoal.x = 0.35; camGoal.y = CAM_Y; camGoal.k = 1; stage.classList.remove("dipping"); }
+  function shake(){
+    var x0 = deviceG.position.x;
+    return tween(420, function(k){ return k; }, function(k){ deviceG.position.x = x0 + Math.sin(k*Math.PI*6)*0.09*(1-k); });
+  }
+  function goHome(){ return moveDevice(HOME.clone(), 640, easeInOut).then(function(){ Snd.dock(); }); }
 
-  function dip(kind){
-    busy = true; showErr(""); hideHint();
+  var lastValue = 7;
+  function dip(kind, p){
+    busy = true; hideHint(); App.refresh();
     var cup = cups[kind], cx = cup.group.position.x, splashed = false;
-    setLcd("----", {hold:false});
     focus(cx);
-
     return moveDevice(new THREE.Vector3(cx, HOVER_Y, 0), 430, easeOut)
     .then(function(){
-      return moveDevice(new THREE.Vector3(cx, TIP_IN, 0), 560, easeIn, function(k, p){
-        if(!splashed && p.y <= LEVEL + 0.03){ splashed = true; enterWater(cup); }
+      return moveDevice(new THREE.Vector3(cx, TIP_IN, 0), 560, easeIn, function(k, pos){
+        if(!splashed && pos.y <= LEVEL + 0.03){ splashed = true; enterWater(cup); }
       });
     })
+    .then(function(){ return readSequence(p.target, lastValue, p.mode); })
     .then(function(){
-      var target = kind === "cal"
-        ? r1(6.9 + Math.random()*0.2)
-        : (function(){ var rg = SAMPLES[state.selected].range; return r1(rg[0] + Math.random()*(rg[1]-rg[0])); })();
-      return readSequence(target, kind === "cal" ? "تمّت المعايرة ✓" : "قراءة مستقرّة ✓")
-             .then(function(){ return target; });
-    })
-    .then(function(target){
-      if(kind === "cal"){
-        state.calibrated = true;
-        ledMat.emissive.setHex(0x30E08C);
-        setLcd(fmt(target), {cal:true});
-        updateCalHint();
-        tagCal.classList.add("lit");
-        tagCal.lastChild.textContent = "✓ معايَر";
-      } else {
-        state.trials.push(target);
-        var avg = updateResults();
-        tintWater(cup, phColor(avg), 700);
-        tagSample.lastChild.textContent = state.trials.length + "/٣";
-      }
-      return wait(560);
+      lastValue = p.target;
+      if(p.mode === "cal" || (p.mode === "read" && state.sel === 0)){ ledMat.emissive.setHex(0x30E08C); }
+      App.applied(kind, p);
+      tintRing();
+      return wait(650);
     })
     .then(function(){
       var crossed = false;
-      return moveDevice(new THREE.Vector3(cx, HOVER_Y + 0.15, 0), 620, easeOut, function(k, p){
-        if(!crossed && p.y > LEVEL + 0.02){ crossed = true; exitWater(cup); }
+      return moveDevice(new THREE.Vector3(cx, HOVER_Y + 0.15, 0), 620, easeOut, function(k, pos){
+        if(!crossed && pos.y > LEVEL + 0.02){ crossed = true; exitWater(cup); }
       });
     })
     .then(function(){ unfocus(); return moveDevice(HOME.clone(), 820, easeInOut); })
     .then(function(){
       Snd.dock();
-      setLcd("----", {hold:false});
-      liveRead(null);
-      busy = false;
+      setLcd("----", {hold:false}); live(null);
+      busy = false; App.refresh();
     });
   }
-
-  /* التقريب على الكأس أثناء القياس ثم العودة */
-  function focus(cx){
-    camGoal.x = cx*0.5 + 0.18; camGoal.y = 1.95; camGoal.k = 1.12;
-  }
-  function unfocus(){ camGoal.x = 0.35; camGoal.y = 1.30; camGoal.k = 1; }
-
-  function shake(){
-    var x0 = deviceG.position.x;
-    return tween(420, function(k){ return k; }, function(k){
-      deviceG.position.x = x0 + Math.sin(k*Math.PI*6) * 0.09 * (1-k);
-    });
+  function attempt(kind){
+    if(!kind) return false;
+    if(kind === "cal" && !cups.cal.group.visible) return false;
+    var p = App.tryDip(kind);
+    /* الرفضُ حركةٌ لها وقتها (هزّةٌ ثمّ عودة): لا غمسةَ ولا سحبَ يبدأ فوقها فتتنازعان موضعَ الجهاز */
+    /* ولا يُقفل اختيارُ العيّنة: «نختار عيّنة الماء أولًا» تطلبه في الحال */
+    if(!p){ rejecting = true; App.refresh(); shake().then(goHome).then(function(){ rejecting = false; App.refresh(); }); return true; }
+    dip(kind, p);
+    return true;
   }
 
-  function goHome(){
-    return moveDevice(HOME.clone(), 640, easeInOut).then(function(){ Snd.dock(); });
+  /* لونُ حلقة العيّنة: لونُ متوسّطها إن اكتملت، وإلّا ضوءٌ محايد */
+  function tintRing(){
+    var i = state.sel;
+    cups.sample.ringGoal.set(i !== null && App.complete(i) ? indCss(App.avg(i)) : "#BFD8FF");
+    tagCal.lastChild.textContent = state.calibrated ? (state.probeOn !== null && state.sel !== null && state.probeOn !== state.sel && state.sel !== 0 && !App.complete(state.sel) ? "للشطف" : "✓ تمّت المعايرة") : "للمعايرة";
+    tagCal.classList.toggle("lit", state.sel !== null && state.sel !== 0 && !App.complete(state.sel) && (!state.calibrated || (state.probeOn !== null && state.probeOn !== state.sel)));
+    var n = i === null ? 0 : App.trials(i).length;
+    tagSample.lastChild.textContent = i === null ? "فارغة" : n >= 3 ? "✓ " + arFix(App.avg(i), 2) : ar(n) + "/٣";
+    measureTags();
   }
 
-  /* ── المسك والإفلات ───────────────────────────── */
-  var TARGET = new THREE.Vector3(0.35, 1.30, 0);
-  var camNow = {x:0.35, y:1.30, k:1}, camGoal = {x:0.35, y:1.30, k:1};
-  var CAM_DIR = new THREE.Vector3(-0.16, 0.36, 1).normalize();
-  var NEED_W = 4.05, NEED_H = 2.5, camDist = 8, tilt = 0, tiltGoal = 0, lastX = 0;
-
+  /* ── المسك والسحب ── */
   function pointerNDC(e){
     var r = canvas.getBoundingClientRect();
     ndc.x = ((e.clientX - r.left)/r.width)*2 - 1;
     ndc.y = -((e.clientY - r.top)/r.height)*2 + 1;
   }
-  function hitDevice(){
-    raycaster.setFromCamera(ndc, camera);
-    return raycaster.intersectObject(deviceG, true).length > 0;
-  }
-  function onPlane(out){
-    raycaster.setFromCamera(ndc, camera);
-    return raycaster.ray.intersectPlane(dragPlane, out);
-  }
+  function hitDevice(){ raycaster.setFromCamera(ndc, camera); return raycaster.intersectObject(deviceG, true).length > 0; }
+  function onPlane(out){ raycaster.setFromCamera(ndc, camera); return raycaster.ray.intersectPlane(dragPlane, out); }
   function nearestCup(x){
     var best = null, bd = 1e9;
     ["cal","sample"].forEach(function(k){
@@ -1301,219 +2268,298 @@ var Lab = (function(){
     });
     return bd < 1.05 ? best : null;
   }
+  var rejecting = false;
+  function canGrab(){ return ready && !busy && !rejecting && state.sel !== null && $("predict").hidden; }
+
+  /* اللمس: التمريرُ مسموحٌ فوق المسرح (touch-action: pan-y)، إلّا إذا بدأ على الجهاز — فهناك يُمنع ليُسحب الجهاز لا الصفحة */
+  canvas.addEventListener("touchstart", function(e){
+    if(!ready || e.touches.length !== 1) return;
+    pointerNDC(e.touches[0]);
+    if(canGrab() && hitDevice()) e.preventDefault();
+  }, {passive:false});
 
   function onDown(e){
-    Snd.wake();
-    if(!ready || busy) return;
+    if(!ready || busy || rejecting) return;
     pointerNDC(e);
     if(!hitDevice()) return;
+    if(!canGrab()){
+      if(state.sel === null){ App.tryDip("sample"); }
+      else if(!$("predict").hidden){ App.tryDip("sample"); }
+      return;
+    }
     if(!onPlane(tmpV)) return;
     dragging = true; pointerId = e.pointerId;
     grabOff.copy(deviceG.position).sub(tmpV);
-    lastX = deviceG.position.x;
-    canvas.setPointerCapture(e.pointerId);
+    dragGoal.copy(deviceG.position); lastPos.copy(deviceG.position);
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     canvas.classList.add("grabbing");
     hideHint(); Snd.grab();
     e.preventDefault();
   }
-
   function onMove(e){
     var r = canvas.getBoundingClientRect();
-    camSway.tx = (((e.clientX - r.left)/r.width)*2 - 1) * 0.40;
-    camSway.ty = (-((e.clientY - r.top)/r.height)*2 + 1) * 0.22;
+    if(e.pointerType === "mouse"){
+      camSway.tx = (((e.clientX - r.left)/r.width)*2 - 1)*0.4;
+      camSway.ty = (-((e.clientY - r.top)/r.height)*2 + 1)*0.2;
+    }
     if(!ready) return;
     pointerNDC(e);
     if(!dragging){
-      canvas.classList.toggle("grabbable", !busy && hitDevice());
+      var h = !busy && hitDevice();
+      if(h !== hover){ hover = h; canvas.classList.toggle("grab", h && canGrab()); }
       return;
     }
     if(!onPlane(tmpV)) return;
-    var p = tmpV.add(grabOff);
-    deviceG.position.x = Math.max(-2.55, Math.min(3.25, p.x));
-    deviceG.position.y = Math.max(0.10, Math.min(3.05, p.y));
-    tiltGoal = Math.max(-0.11, Math.min(0.11, (deviceG.position.x - lastX) * -1.3));
-    lastX = deviceG.position.x;
-
-    var k = nearestCup(deviceG.position.x);
-    tagCal.classList.toggle("lit", k === "cal" || state.calibrated);
-    tagSample.classList.toggle("lit", k === "sample");
+    tmpV.add(grabOff);
+    dragGoal.set(Math.max(-2.6, Math.min(3.3, tmpV.x)), Math.max(0.1, Math.min(3.05, tmpV.y)), 0);
   }
-
-  function onUp(e){
+  function onUp(){
     if(!dragging) return;
-    dragging = false; tiltGoal = 0;
-    if(pointerId !== null && canvas.releasePointerCapture) {
-      try{ canvas.releasePointerCapture(pointerId); }catch(err){}
-    }
+    dragging = false;
+    try{ if(pointerId !== null) canvas.releasePointerCapture(pointerId); }catch(err){}
     pointerId = null;
     canvas.classList.remove("grabbing");
-    tagSample.classList.remove("lit");
-    if(!state.calibrated) tagCal.classList.remove("lit");
-
+    cups.cal.near = cups.sample.near = 0; tagSample.classList.remove("lit");
     var k = nearestCup(deviceG.position.x);
-    if(!tryDip(k)) goHome();
+    if(!attempt(k)) goHome();
   }
 
-  /* يُستدعى من الإفلات ومن زرّ الغمس معاً — فحصٌ واحدٌ لا فحصان يفترقان */
-  function tryDip(kind){
-    if(state.selected === null){ showErr("اختر عينة ماء أولًا"); Snd.err(); return false; }
-    if(!kind) return false;
-    if(kind === "cal" && !cups.cal.group.visible){
-      showErr("لا كأس معايرة مع الماء المقطر — اغمس الجهاز في كأس العينة مباشرة."); Snd.err(); return false;
-    }
-    if(kind === "sample" && !state.calibrated){
-      showErr("اغمس الجهاز في كأس الماء المقطر أولًا للمعايرة");
-      Snd.err(); shake().then(goHome); return true;
-    }
-    if(kind === "sample" && state.trials.length >= 3){
-      showErr("اكتملت ثلاث قراءات لهذه العينة — اضغط «إعادة قياس هذه العينة» للبدء من جديد.");
-      Snd.err(); return false;
-    }
-    dip(kind);
-    return true;
-  }
-
-  /* ── الكاميرا والبطاقات ───────────────────────── */
+  /* ── الكاميرا ── */
   function fitCamera(){
     if(!renderer) return;
     var w = stage.clientWidth, h = stage.clientHeight;
     if(!w || !h) return;
+    stageW = w; stageH = h;
+    stage.classList.toggle("narrow", w < 520);
+    measureTags();
     camera.aspect = w/h;
-    var t = Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
-    var narrow = camera.aspect < 1.35;            /* الشاشة الضيّقة: نضحّي بقاعدة الحامل لا بالكأسين */
-    camDist = Math.max((narrow ? 2.62 : NEED_H)/t, (narrow ? 3.35 : NEED_W)/(t*camera.aspect));
+    var t = Math.tan(THREE.MathUtils.degToRad(camera.fov)/2), narrow = camera.aspect < 1.35;
+    camDist = Math.max((narrow ? 2.7 : NEED_H)/t, (narrow ? 3.75 : NEED_W)/(t*camera.aspect));
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   }
-
+  /* المقاسُ محفوظٌ من fitCamera: قراءتُه هنا بعد كتابة موضع اللافتة تفرض حسابَ التخطيط في كلّ إطار */
+  var stageW = 0, stageH = 0;
+  /* نصفُ عرض كلّ لافتةٍ محفوظ: يُقاس حين يتغيّر نصُّها أو المسرح، لا في كلّ إطار */
+  function measureTags(){
+    [tagCal, tagSample, hintEl].forEach(function(el){ if(el) el.hw = el.offsetWidth/2; });
+  }
   function project(x, y, el){
     tmpV.set(x, y, 0).project(camera);
-    el.style.left = ((tmpV.x*0.5+0.5) * stage.clientWidth).toFixed(1) + "px";
-    el.style.top  = ((-tmpV.y*0.5+0.5) * stage.clientHeight).toFixed(1) + "px";
+    var px = (tmpV.x*0.5 + 0.5)*stageW, m = (el.hw || 0) + 6;
+    if(stageW > 2*m) px = Math.max(m, Math.min(stageW - m, px));       /* لا تخرج لافتةٌ عن حافة المسرح */
+    el.style.left = px.toFixed(1) + "px";
+    el.style.top = ((-tmpV.y*0.5 + 0.5)*stageH).toFixed(1) + "px";
   }
+  function showHint(){ if(hinted) return; hintEl.hidden = false; hintEl.style.opacity = "1"; hintEl.hw = hintEl.offsetWidth/2; }
+  function hideHint(){ if(hinted) return; hinted = true; hintEl.style.opacity = "0"; setTimeout(function(){ hintEl.hidden = true; }, 400); }
 
-  function showHint(){
-    if(hinted) return;
-    dragHintEl.style.display = "block"; dragHintEl.style.opacity = "1";
-  }
-  function hideHint(){
-    hinted = true; dragHintEl.style.opacity = "0";
-    setTimeout(function(){ dragHintEl.style.display = "none"; }, 400);
-  }
-
-  /* ── الحلقة ───────────────────────────────────── */
+  /* ── الحلقة ── */
   function animate(){
-    requestAnimationFrame(animate);
-    var dt = Math.min(0.1, clock.getDelta());   /* سقفٌ للخطوة: على جهازٍ بطيء تبطؤ الحركة ولا تقفز */
+    raf = 0;
+    if(!visible) return;
+    raf = requestAnimationFrame(animate);
+    var dt = Math.min(0.1, clock.getDelta()), t = clock.elapsedTime;
     updateTweens(dt);
-    updateCup(cups.cal, dt);
-    updateCup(cups.sample, dt);
+
+    if(dragging){
+      /* الجهازُ يلحق اليدَ بنابضٍ لا يقفز إليها، ويميل مع سرعتها */
+      var f = 1 - Math.exp(-dt*16);
+      deviceG.position.x += (dragGoal.x - deviceG.position.x)*f;
+      deviceG.position.y += (dragGoal.y - deviceG.position.y)*f;
+      vel = (deviceG.position.x - lastPos.x)/Math.max(dt, 0.001);
+      lastPos.copy(deviceG.position);
+      var k = nearestCup(deviceG.position.x);
+      cups.cal.near = k === "cal" ? 1 : 0; cups.sample.near = k === "sample" ? 1 : 0;
+      tagSample.classList.toggle("lit", k === "sample");
+    } else vel *= Math.max(0, 1 - dt*8);
+    var tiltGoal = Math.max(-0.16, Math.min(0.16, -vel*0.05));
+    tilt += (tiltGoal - tilt)*Math.min(1, dt*10);
+    deviceG.rotation.z = tilt;
+    bodyMat.emissiveIntensity += (((hover && canGrab()) || dragging ? 0.16 : 0) - bodyMat.emissiveIntensity)*Math.min(1, dt*8);
+
+    updateCup(cups.cal, dt, t);
+    updateCup(cups.sample, dt, t);
     updateParts(dt);
 
-    tilt += (tiltGoal - tilt) * Math.min(1, dt*9);
-    deviceG.rotation.z = tilt;
-
-    camSway.x += (camSway.tx - camSway.x) * Math.min(1, dt*2.4);
-    camSway.y += (camSway.ty - camSway.y) * Math.min(1, dt*2.4);
+    camSway.x += (camSway.tx - camSway.x)*Math.min(1, dt*2.4);
+    camSway.y += (camSway.ty - camSway.y)*Math.min(1, dt*2.4);
     var ck = Math.min(1, dt*2.2);
-    camNow.x += (camGoal.x - camNow.x)*ck;
-    camNow.y += (camGoal.y - camNow.y)*ck;
-    camNow.k += (camGoal.k - camNow.k)*ck;
+    camNow.x += (camGoal.x - camNow.x)*ck; camNow.y += (camGoal.y - camNow.y)*ck; camNow.k += (camGoal.k - camNow.k)*ck;
     TARGET.set(camNow.x, camNow.y, 0);
     camera.position.copy(TARGET).addScaledVector(CAM_DIR, camDist*camNow.k);
     camera.position.x += camSway.x; camera.position.y += camSway.y;
     camera.lookAt(TARGET);
 
-    project(cups.cal.group.position.x, RIM + 0.30, tagCal);
-    project(cups.sample.group.position.x, RIM + 0.30, tagSample);
-    if(!hinted && dragHintEl.style.display !== "none") project(deviceG.position.x, 3.40, dragHintEl);
+    project(cups.cal.group.position.x, RIM + 0.32, tagCal);
+    project(cups.sample.group.position.x, RIM + 0.32, tagSample);
+    if(!hintEl.hidden) project(deviceG.position.x, stageW < 520 ? 3.95 : 3.45, hintEl);   /* أعلى في الضيّق: فوق لافتة الكأس */
 
     renderer.render(scene, camera);
   }
 
-  /* ── الإقلاع ──────────────────────────────────── */
+  /* بلا WebGL يبقى المختبرُ قابلاً للإكمال: الأزرارُ تقيس، واللوحةُ الحيّة تعرض الرقم، والتنبيهُ شريطٌ لا غطاء */
+  var noGL = false;
   function fail(){
-    $("glLoading").style.display = "none";
-    $("glFail").hidden = false;
+    $("glLoading").hidden = true; $("glFail").hidden = false;
+    noGL = true; stage.classList.add("nogl");
+    var q = waiting; waiting = []; q.forEach(function(fn){ fn(); });
+    App.refresh();
   }
 
-  function init(){
+  /* برامجُ التظليل تُبنى في الخلفيّة قبل أوّل رسم. فبناؤها في أوّل إطارٍ يجمّد الصفحة ثوانيَ على بطاقات
+     الرسم المدمجة (٦٫٥ ث على Intel HD 520): لا ترحيبٌ يُسمع ولا زرٌّ يستجيب.
+     ولكلّ مادّةٍ نسختان: للشاشة، ولمرور الانكسار الذي يُرسم في هدفٍ خارج الشاشة بلا ضبط ألوان.
+     وبلا KHR_parallel_shader_compile لا يُنتظر شيء: compileAsync في r160 ينتظر حينها إلى الأبد. */
+  var pendingWarm = null;
+  function warm(done){
+    var over = false, finish = function(){ if(over) return; over = true; done(); };
+    if(!renderer.compileAsync || !renderer.extensions.has("KHR_parallel_shader_compile")){
+      /* Firefox وغيره: البناءُ يحجب لا محالة — فيُبدأ الآن (لا يحجب حتى أوّل استعمال)، ويُتمّ خلف مؤشّر التحميل
+         حين يُفتح المختبر، لا في أوّل إطارٍ بعد أن يختفي المؤشّر */
+      try{ renderer.compile(scene, camera); }catch(e){}
+      pendingWarm = function(){
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          fitCamera();
+          var rt = new THREE.WebGLRenderTarget(4, 4);
+          try{ renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(scene, camera); }catch(e){}
+          rt.dispose(); finish();
+        }); });
+      };
+      if(visible){ var f = pendingWarm; pendingWarm = null; f(); }
+      return;
+    }
+    setTimeout(finish, 20000);
+    try{
+      var rt = new THREE.WebGLRenderTarget(4, 4);
+      var compileFor = function(target){
+        var prev = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        var p = renderer.compileAsync(scene, camera);
+        renderer.setRenderTarget(prev);
+        return p;
+      };
+      compileFor(rt);                                   /* يبدأ ولا يُنتظر هنا: يُبنى مع نسخة الشاشة معاً */
+      compileFor(null)
+        .then(function(){ return compileFor(rt); })
+        .then(function(){ rt.dispose(); finish(); }, finish);
+    }catch(e){ finish(); }
+  }
+
+  function init(then){
+    if(!THREE){ fail(); return; }
     try{
       renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:false, powerPreference:"high-performance"});
       if(!renderer.getContext()) throw new Error("no gl");
     }catch(e){ fail(); return; }
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-
+    HOME = new THREE.Vector3(2.85, 0.1, -0.35);
+    tmpV = new THREE.Vector3(); grabOff = new THREE.Vector3(); dragGoal = new THREE.Vector3(); lastPos = new THREE.Vector3();
+    CAM_DIR = new THREE.Vector3(-0.16, 0.36, 1).normalize(); TARGET = new THREE.Vector3(0.35, CAM_Y, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     camera = new THREE.PerspectiveCamera(38, 1.6, 0.1, 60);
-    raycaster = new THREE.Raycaster();
-    ndc = new THREE.Vector2();
-    dragPlane = new THREE.Plane(new THREE.Vector3(0,0,1), 0);
+    raycaster = new THREE.Raycaster(); ndc = new THREE.Vector2();
+    dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     clock = new THREE.Clock();
-
     envTex = buildEnv();
     buildScene();
     fitCamera();
-
     window.addEventListener("resize", fitCamera);
     if(window.ResizeObserver) new ResizeObserver(fitCamera).observe(stage);
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
-    canvas.addEventListener("pointercancel", function(){ if(dragging){ dragging=false; tiltGoal=0; canvas.classList.remove("grabbing"); goHome(); } });
-    canvas.addEventListener("pointerleave", function(){ camSway.tx = 0; camSway.ty = 0; });
-
-    $("glLoading").style.display = "none";
-    ready = true;
-    animate();
+    canvas.addEventListener("pointercancel", function(){ if(dragging){ dragging = false; canvas.classList.remove("grabbing"); cups.cal.near = cups.sample.near = 0; tagSample.classList.remove("lit"); goHome(); } });
+    canvas.addEventListener("pointerleave", function(){ camSway.tx = 0; camSway.ty = 0; if(hover){ hover = false; canvas.classList.remove("grab"); } });
+    warm(function(){
+      $("glLoading").hidden = true;
+      ready = true;
+      if(state.sel !== null) api.setSample(state.sel, null);   /* اختيارٌ سبق اكتمالَ التهيئة */
+      App.refresh();
+      var q = waiting; waiting = [];
+      q.forEach(function(fn){ fn(); });
+      if(then) then();
+    });
+  }
+  var waiting = [];
+  function start(){
+    started = true;
+    init(function(){ if(visible && !raf){ fitCamera(); clock.getDelta(); raf = requestAnimationFrame(animate); } });
   }
 
-  return {
-    init: init,
-    ready: function(){ return ready; },
-    dipInto: function(kind){
-      if(!ready || busy || dragging) return;
-      Snd.wake(); Snd.click();
-      if(!tryDip(kind)) goHome();
+  var api = {
+    ready:function(){ return ready || noGL; },
+    busy:function(){ return busy || dragging; },
+    rejecting:function(){ return rejecting; },
+    show:function(){
+      visible = true;
+      if(!started){ requestAnimationFrame(function(){ if(!started) start(); }); return; }
+      if(pendingWarm){ var f = pendingWarm; pendingWarm = null; f(); return; }
+      if(ready){ fitCamera(); clock.getDelta(); if(!raf) raf = requestAnimationFrame(animate); }
     },
-    onSampleSelected: function(idx){
-      var s = SAMPLES[idx], solo = (idx === 0);
-      cups.sample.tint = s.tint;
-      tintWater(cups.sample, new THREE.Color().setStyle(s.tint), 450);
+    /* يُهيّأ المختبرُ والطالبُ في المقدّمة، فيكون جاهزاً حين ينتقل إليه */
+    prewarm:function(){ if(!started) start(); },
+    whenReady:function(fn){ if(ready || noGL) fn(); else waiting.push(fn); },
+    hide:function(){ visible = false; if(raf) cancelAnimationFrame(raf); raf = 0; },
+    dipVia:function(kind){
+      if(noGL){
+        var p = App.tryDip(kind);
+        if(p){
+          App.applied(kind, p);
+          live(p.target, true, p.mode === "cal" ? "تمّت المعايرة" : p.mode === "rinse" ? "صار المجس نظيفًا" : "قراءة مستقرة");
+        }
+        return;
+      }
+      if(!ready || busy || dragging || rejecting) return;
+      if(!attempt(kind)) goHome();
+    },
+    setSample:function(i, prev){
+      if(!ready) return;
+      var s = SAMPLES[i], solo = i === 0, cup = cups.sample;
+      tagSample.firstChild.textContent = s.name;
+      measureTags();
       cups.cal.group.visible = !solo;
       tagCal.style.opacity = solo ? "0" : "1";
-      tagCal.classList.remove("lit");
-      tagCal.lastChild.textContent = "";
-      tagSample.firstChild.nodeValue = s.name;
-      tagSample.lastChild.textContent = results[idx] !== undefined ? "✓" : "";
-      ledMat.emissive.setHex(solo ? 0x30E08C : 0x000000);
-      setLcd("----", {cal: solo, hold:false});
-      tween(520, easeInOut, (function(){
-        var from = cups.sample.group.position.x, to = solo ? CUP_X.solo : CUP_X.sample;
-        return function(k){ cups.sample.group.position.x = from + (to-from)*k; };
-      })());
-      if(!busy && !dragging) goHome();
+      ledMat.emissive.setHex(state.calibrated || solo ? 0x30E08C : 0x000000);
+      setLcd("----", {cal:state.calibrated, hold:false});
+      var from = cup.group.position.x, to = solo ? CUP_X.solo : CUP_X.sample;
+      tween(560, easeInOut, function(k){ cup.group.position.x = from + (to - from)*k; });
+      /* تُفرَغ الكأسُ ثمّ تُملأ بالعيّنة الجديدة */
+      var empty = cup.fill > 0.02 && prev !== null && prev !== undefined;
+      (empty ? (Snd.drain(), fillTo(cup, 0, 420)) : Promise.resolve()).then(function(){
+        if(state.sel !== i) return;
+        cup.mat.color.set(s.tint); cup.caustic.material.color.set(s.tint); cup.dropMat.color.set(s.tint);
+        Snd.pour();
+        return fillTo(cup, 1, 900);
+      });
+      tintRing();
+      if(!busy && !dragging && !rejecting && deviceG.position.distanceTo(HOME) > 0.01) goHome();
       showHint();
     },
-    resetSampleWater: function(){
-      if(state.selected === null) return;
-      tintWater(cups.sample, new THREE.Color().setStyle(SAMPLES[state.selected].tint), 450);
-      tagSample.lastChild.textContent = "";
+    resetSample:function(){
+      if(!ready || state.sel === null) return;
+      var s = SAMPLES[state.sel], cup = cups.sample;
+      Snd.drain();
+      fillTo(cup, 0, 380).then(function(){ Snd.pour(); return fillTo(cup, 1, 800); });
+      setWater(cup, s.tint, 300);
+      tintRing();
     }
   };
+  return api;
 })();
 
-/* ════════════════ ٥ · الإقلاع ════════════════ */
-buildSampleButtons();
-layoutMarkers();
-Lab.init();
+/* ════════════════ ٨ · الإقلاع ════════════════ */
+Voice.mount($("introGuideSlot"));
+App.refresh();
+placeInk();
+Intro.resume();
+setTimeout(function(){
+  var go = function(){ Lab.prewarm(); };
+  if(window.requestIdleCallback) requestIdleCallback(go, {timeout:2500}); else go();
+}, 1500);
 
 })();
 </script>
-
 </body>
 </html>

@@ -1,0 +1,192 @@
+{
+ "voice": "Sulafat",
+ "model": "gemini-2.5-flash-tts",
+ "language": "ar-001",
+ "clips": {
+  "all": {
+   "hash": "51733deafc8de949",
+   "ms": 7584,
+   "bytes": 30336
+  },
+  "cal": {
+   "hash": "91f2ca8271da7cdf",
+   "ms": 8304,
+   "bytes": 33216
+  },
+  "calok": {
+   "hash": "4eabab9b433a4370",
+   "ms": 4944,
+   "bytes": 19776
+  },
+  "e_cal": {
+   "hash": "d4242a1b1c034ff2",
+   "ms": 5424,
+   "bytes": 21696
+  },
+  "e_full": {
+   "hash": "205cb886c37ecdb0",
+   "ms": 7752,
+   "bytes": 31008
+  },
+  "e_pick": {
+   "hash": "f110fa6fd952f334",
+   "ms": 5760,
+   "bytes": 23040
+  },
+  "e_predict": {
+   "hash": "adf5121148d9cc31",
+   "ms": 3864,
+   "bytes": 15456
+  },
+  "e_rinse": {
+   "hash": "c30698c1623d212d",
+   "ms": 5544,
+   "bytes": 22176
+  },
+  "i1": {
+   "hash": "17fd89c8d30f226d",
+   "ms": 8424,
+   "bytes": 33696
+  },
+  "i2": {
+   "hash": "bb08a6c76b54749c",
+   "ms": 14400,
+   "bytes": 57600
+  },
+  "i3": {
+   "hash": "739956f62a910195",
+   "ms": 9360,
+   "bytes": 37440
+  },
+  "i4": {
+   "hash": "a288180f4533e5e7",
+   "ms": 13512,
+   "bytes": 54048
+  },
+  "i5": {
+   "hash": "01910716612a9001",
+   "ms": 11280,
+   "bytes": 45120
+  },
+  "i6": {
+   "hash": "f84b6d03d0b39d36",
+   "ms": 6504,
+   "bytes": 26016
+  },
+  "next": {
+   "hash": "c3b10745be3962a5",
+   "ms": 5760,
+   "bytes": 23040
+  },
+  "pred_near": {
+   "hash": "5df24fd743f78c4f",
+   "ms": 10272,
+   "bytes": 41088
+  },
+  "pred_no": {
+   "hash": "e8ebf1bb790ff5d1",
+   "ms": 6912,
+   "bytes": 27648
+  },
+  "pred_ok": {
+   "hash": "adf0cc5b94fd35a0",
+   "ms": 3672,
+   "bytes": 14688
+  },
+  "pred_side": {
+   "hash": "22578fec62d9a17c",
+   "ms": 8232,
+   "bytes": 32928
+  },
+  "predict": {
+   "hash": "09c1e079f71f1be1",
+   "ms": 8280,
+   "bytes": 33120
+  },
+  "r1": {
+   "hash": "de0c0925d2eef92e",
+   "ms": 9072,
+   "bytes": 36288
+  },
+  "r2": {
+   "hash": "92b7064560183a42",
+   "ms": 7272,
+   "bytes": 29088
+  },
+  "ready": {
+   "hash": "50a99c190feccd90",
+   "ms": 5184,
+   "bytes": 20736
+  },
+  "res_acid": {
+   "hash": "95271502a6bcb6be",
+   "ms": 8232,
+   "bytes": 32928
+  },
+  "res_base": {
+   "hash": "c4d1db2059017bce",
+   "ms": 8424,
+   "bytes": 33696
+  },
+  "res_neutral": {
+   "hash": "876a883f52bd44a8",
+   "ms": 9792,
+   "bytes": 39168
+  },
+  "rinse": {
+   "hash": "2c32bbf791006614",
+   "ms": 8232,
+   "bytes": 32928
+  },
+  "rinsed": {
+   "hash": "8c4a6200619b9f0b",
+   "ms": 8400,
+   "bytes": 33600
+  },
+  "solo": {
+   "hash": "27812e7a33461491",
+   "ms": 9384,
+   "bytes": 37536
+  },
+  "welcome": {
+   "hash": "0c461e4a8f3d181c",
+   "ms": 8040,
+   "bytes": 32160
+  },
+  "why0": {
+   "hash": "15dabfc7503e4821",
+   "ms": 12000,
+   "bytes": 48000
+  },
+  "why1": {
+   "hash": "186f20ec84ab924e",
+   "ms": 11064,
+   "bytes": 44256
+  },
+  "why2": {
+   "hash": "bd8c29c12780301f",
+   "ms": 10584,
+   "bytes": 42336
+  },
+  "why3": {
+   "hash": "97f6c4390f99a66a",
+   "ms": 14832,
+   "bytes": 59328
+  },
+  "why4": {
+   "hash": "0f685e994b3cb004",
+   "ms": 10872,
+   "bytes": 43488
+  },
+  "why5": {
+   "hash": "e857e51136aea233",
+   "ms": 10752,
+   "bytes": 43008
+  },
+  "why6": {
+   "hash": "d76d795f848054eb",
+   "ms": 11424,
+   "bytes": 45696
+  }
+ }
+}
