@@ -6,6 +6,13 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8790", "--directory", "dist"],
       "port": 8790
+    },
+    {
+      "name": "voice-ph",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/voice_editor.mjs", "sims/ph-water-voice", "--port", "8791"],
+      "port": 8791,
+      "url": "http://127.0.0.1:8791"
     }
   ]
 }
