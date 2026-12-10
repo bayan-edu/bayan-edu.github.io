@@ -13,6 +13,8 @@
       (AGENTS ⑤). ومقطعٌ بلا نصّ (يتيم) يصيح كذلك.
    🔑 الدخولُ بحساب الخدمة (`GOOGLE_SA_FILE` في `.env.local` — يُقرأ ولا يُطبع منه شيء)، والطلبُ والردُّ بمنطق `tts` نفسِه
       (`ttsRequest` لا · فالتوجيهُ هنا توجيهُ المحاكي، و`readTts` نعم: يفكّ الصوت ويقيس مدّته من إطاراته).
+   🔑 **محرّكان، يختارهما اسمُ الصوت:** اسمٌ كاملٌ من Chirp 3 HD (`ar-XA-Chirp3-HD-Sulafat`) يُرسَل نصُّه وحده بلا توجيهٍ
+      ولا نموذج — فالنصُّ نفسُه هو ما يُقال، واللهجةُ تُكتب فيه. واسمٌ مجرّد (`Sulafat`) يذهب إلى `gemini-2.5-flash-tts` مع `prompt`.
    ⚠️ حصّةُ `gemini-2.5-flash-tts` نحو عشرة طلباتٍ في الدقيقة (قِيس ٢٨ أكتوبر — `core.js` عند `retryable`) ⇒ طلبٌ كلَّ ٦٫٥ ثانية،
       و429/503 يُعادان بما تقوله Google.
    ══════════════════════════════════════════════════════════ */
@@ -39,8 +41,10 @@ const ctx = { window: {} };
 runInNewContext(readFileSync(join(DIR, 'script.js'), 'utf8'), ctx, { filename: 'script.js' });
 const S = Object.values(ctx.window).find(v => v && typeof v === 'object' && v.clips);
 if(!S) throw new Error('script.js assigns no window.* object with clips');
-for(const k of ['voice', 'model', 'language', 'prompt'])
+const CHIRP = /-Chirp3-HD-/.test(S.voice || '');
+for(const k of CHIRP ? ['voice', 'language'] : ['voice', 'model', 'language', 'prompt'])
   if(typeof S[k] !== 'string' || !S[k]) throw new Error(`script.js: missing ${k}`);
+if(CHIRP && (S.prompt || S.model)) throw new Error('script.js: a Chirp 3 HD voice takes no prompt or model — the text is all it reads');
 const KEY_RX = /^[a-z][a-z0-9_]{0,31}$/;
 const clips = Object.entries(S.clips);
 for(const [k, c] of clips){
@@ -91,14 +95,16 @@ if(!process.env.GOOGLE_SA_FILE) throw new Error('GOOGLE_SA_FILE is not set — r
 
 const { token } = await saToken(process.env.GOOGLE_SA_FILE);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const GAP = 6500;
+const GAP = CHIRP ? 400 : 6500;
 let last = 0;
 
-console.log(`${todo.length} clip(s) · ${S.voice} · ${S.model} · ${S.language}`);
+console.log(`${todo.length} clip(s) · ${S.voice} · ${CHIRP ? 'Chirp 3 HD' : S.model} · ${S.language}`);
 for(const [k, c] of todo){
-  const body = JSON.stringify({ input: { prompt: S.prompt, text: c.say },
-                                voice: { languageCode: S.language, name: S.voice, model_name: S.model },
-                                audioConfig: { audioEncoding: 'MP3' } });
+  const body = JSON.stringify(CHIRP
+    ? { input: { text: c.say }, voice: { languageCode: S.language, name: S.voice }, audioConfig: { audioEncoding: 'MP3' } }
+    : { input: { prompt: S.prompt, text: c.say },
+        voice: { languageCode: S.language, name: S.voice, model_name: S.model },
+        audioConfig: { audioEncoding: 'MP3' } });
   let out = null;
   for(let attempt = 0; attempt < 5 && !out; attempt++){
     const wait = last + GAP - Date.now();
