@@ -623,7 +623,7 @@ export const saveQuestion = o => db.rpc('save_question', {
   p_passage:     o.passage ?? null,
   p_objective:   o.objective ?? null,
   p_points:      o.points  ?? 1,
-  p_lang:        o.lang    ?? 'ar',
+  p_lang:        o.lang    ?? null,   /* 🆕 b271 · لا «ar» هنا: الغائبُ يأخذ لغةَ مادّته في القاعدة (409)، والتعديلُ يُبقي المخزون */
   p_difficulty:  o.difficulty ?? null,
   p_image:       o.image   ?? null,
   p_video:       o.video   ?? null,
@@ -637,7 +637,7 @@ export const savePassage = o => db.rpc('save_passage', {
   p_id: o.id ?? null, p_quiz: o.quiz, p_title: o.title ?? null,
   p_body: o.body ?? null, p_media: o.media ?? null,
   p_kind: o.kind ?? 'text',
-  p_lang: o.lang ?? 'ar', p_position: o.position ?? 0 });
+  p_lang: o.lang ?? null, p_position: o.position ?? 0 });   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
 
 export const deletePassage = id => db.rpc('delete_passage', { p_id: id });
 
@@ -668,7 +668,7 @@ export const saveItem = o => db.rpc('save_item', {
   p_title: o.title, p_description: o.description ?? null,
   p_url: o.url ?? null, p_body: o.body ?? null, p_quiz: o.quiz ?? null,
   p_position: o.position ?? 0, p_duration: o.duration ?? null,
-  p_lang: o.lang ?? 'ar', p_official: o.official ?? false,
+  p_lang: o.lang ?? null, p_official: o.official ?? false,   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
   p_is_graded: o.isGraded ?? false, p_required: o.required ?? false,
   p_visibility: o.visibility ?? 'private' });
 /* 🆕 b199 · وسورُ الآيات في النصّ (188): دالّتُها بعد `save_item` لا وسيطٌ فيها، وحارسُها حارسُها.
@@ -727,7 +727,7 @@ export const saveCard = o => db.rpc('save_card', {
   p_id: o.id ?? null, p_deck: o.deck ?? null,
   p_front: o.front, p_back: o.back,
   p_note: o.note ?? null, p_audio: o.audio ?? null,
-  p_image: o.image ?? null, p_lang: o.lang ?? 'ar',
+  p_image: o.image ?? null, p_lang: o.lang ?? null,   // 🆕 b271 · والغائبُ: لغةُ المادّة إنشاءً، والمخزونُ تعديلاً (409)
   /* 🆕 b135 · صورةُ الوجه (عمودُ `160`، ومعاملُها في `save_card`).
      🔑 والتُّساعيّةُ تستقبل نداءَ الثمانية بقيمةٍ افتراضية — فلا نافذةَ
         عطلٍ بين رفع هذه النسخة ورفع تلك. */

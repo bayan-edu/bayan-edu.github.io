@@ -10,7 +10,8 @@ import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, ICONS, KINDS, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, shape, icon,
          skeleton, waiting, G, N, NW, fmt,
-         sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir } from './ui.js';
+         sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
+         enSubject, KINDS_EN } from './ui.js';
 import { startQuiz } from './quiz.js';
 import { mediaUrl, isManaged, accents, speak, playAudio, bookVoice } from './media.js';
 import { isSim, openSim } from './simulations.js';
@@ -1485,7 +1486,13 @@ function canEmbed(i){
       عائلةُ معنًى — ومحايدٌ بنصّه أصدق من أخضرَ يُضعف الأخضر حيث
       يُحكَم به فعلاً (طبقة الأدوار في base.css).
    ومصادرُ المنصّة لا author لها أصلاً، فتمرّ بلا سطر. */
-const credit = i => !i.author ? ''
+const credit = (i, en) => !i.author ? ''
+  /* 🆕 b271 · وفي المادّة الإنجليزيّة (`enSubject` · ui.js) بفاصلها «·» وبلا جنس: «your teacher» واحدةٌ للمعلّم والمعلّمة، فلا
+     `G()`. والاسمُ معزولٌ (`bdi`) — أكثرُ أسماء المؤلّفين عربيّة، وتجاوُرُها في سطرٍ إنجليزيّ يقلب ما حولها */
+  : en ? ` · by <bdi>${esc(i.author)}</bdi>`
+      + (i.from_my_mentor ? ', your teacher' : '')
+      + (i.reviewed       ? ' · approved by Bayan' : '')
+      + (i.draft          ? ' · draft' : '')
   : `، أ. ${esc(i.author)}`
   /* 🆕 124 · والصيغةُ تُقرأ من المادة الحاضرة لا من المصدر: `list_items`
      لا تحمل صيغةَ المؤلّف، و`S.subj.mentor_g` هي نفسُها — إذ الشارةُ
@@ -1494,8 +1501,10 @@ const credit = i => !i.author ? ''
   + (i.reviewed       ? '، اعتمدته بيان' : '')
   + (i.draft          ? '، مسودّة'       : '');
 
-/* صفٌّ واحد للرسميّ وللإضافة — ونسختان تتفارقان دائماً. */
-const itmRow = i => `
+/* صفٌّ واحد للرسميّ وللإضافة — ونسختان تتفارقان دائماً.
+   🆕 b271 · و`en` للمادّة الإنجليزيّة: الأرقامُ غربيّة، والفاصلُ «·» (`joinList` · ui.js: «،» بين كلماتٍ إنجليزيّة غريبةٌ عليها)،
+   وسهمُ «يُفتح في الصفحة» يشير يميناً — الصفحةُ يساراً إلى يمين، فالأمامُ يمين. و«↗» (يُفتح خارجها) و«▶» كما هما في اللسانين */
+const itmRow = (i, en) => `
       <div class="itm ${i.kind==='quiz'?'quiz':''}" data-i="${i.id}">
         <div class="itm-ic">${ICONS[i.kind]||'•'}</div>
         <div style="flex:1">
@@ -1503,13 +1512,16 @@ const itmRow = i => `
           ${/* 🆕 b179 · والفاصلُ «،» (التعليلُ عند `joinList` في ui.js) — والأجزاءُ مصفوفةٌ
                 تُجمع لا أسطرٌ تتجاور: الفاصلةُ تلتصق بما قبلها، ومسافةُ السطر بين قطعتين
                 كانت تقع قبلها («شرح مرئي ، ٨ دقائق»). والنقطةُ كانت تحتملها فلم تُرَ. */''}
-          <div class="itm-m">${[KINDS[i.kind]||i.kind,
+          <div class="itm-m">${(en ? [KINDS_EN[i.kind]||KINDS[i.kind]||i.kind,
+            i.duration ? `${i.duration} min` : '',
+            i.is_graded ? 'counts toward your result' : '',
+            i.required && !i.is_graded ? 'required' : ''] : [KINDS[i.kind]||i.kind,
             i.duration ? N(i.duration,'دقيقة','دقيقتان','دقائق','دقيقة') : '',
             i.is_graded ? 'يُحتسب في النتيجة' : '',
-            i.required && !i.is_graded ? 'إلزامي' : ''].filter(Boolean).join('، ')}${credit(i)}</div>
+            i.required && !i.is_graded ? 'إلزامي' : '']).filter(Boolean).join(en ? ' · ' : '، ')}${credit(i, en)}</div>
         </div>
         <div class="itm-s" data-s="${i.id}">${i.status==='completed'?'✔'
-          :((canEmbed(i)||isSim(i))?'▶':((i.kind==='quiz'||i.kind==='text')?'←':'↗'))}</div>
+          :((canEmbed(i)||isSim(i))?'▶':((i.kind==='quiz'||i.kind==='text')?(en?'→':'←'):'↗'))}</div>
       </div>
       ${(canEmbed(i)||isSim(i))?`<div class="embed-slot" id="slot-${i.id}"></div>`:''}`;
 
@@ -1530,21 +1542,26 @@ export function openLesson(l){
      البوّابة، فلا تُحسب في مقامها وإلا نقصت نسبةُ طالبٍ لأنّ
      معلّمه أضاف مصدراً. */
   const done   = items.filter(i=>i.status==='completed').length;
+  /* 🆕 b271 · **ودرسُ المادّة الإنجليزيّة بالإنجليزيّة يساراً** (`enSubject` · ui.js — والقرارُ والحدُّ هناك). بعد `nav()` لأنّها تردّه.
+     والرأسُ فوقه (`head`) إطارُ المنصّة: عنوانُ الدرس واسمُ المادّة فيه بلسانهما (`dir="auto"`)، فلا يُمسّ */
+  const en = enSubject(S.subj), num = en ? String : AR;
+  if(en) contentDir(true);
 
   app.innerHTML = `
     ${/* 🆕 b139 · والفتاتُ يقول فعلَه لا وِجهتَه — فالمادةُ في البرواز
           فوقه، **واسمٌ يُكتب مرّتين في شاشةٍ واحدة يُقرأ سهواً.** */''}
-    <div class="crumb" id="bk">→ عودة</div>
+    <div class="crumb" id="bk">${en ? '← Back' : '→ عودة'}</div>
     ${/* 🆕 b123 · `dir="auto"` — وعلّتُها في بطاقة الدرس (`lcard`). */''}
     ${/* 🔓 b139 · وسقط هنا أيضاً — قرارُ صاحب المنصّة. ومن بلغ الدرسَ
           فقد اختاره، فبطاقةٌ تصفه فوق مصادره تؤخّر ما جاء له. */''}
-    <div class="grp">مصادر الدرس <span class="chip">${AR(done)} / ${AR(items.length)}</span></div>
-      ${items.map(itmRow).join("")}
-    ${!items.length?'<div class="status">لم تُضف مصادر لهذا الدرس بعد</div>':''}
-    ${extras.length?`<div class="grp" style="margin-top:22px">إضافات المعلمين
-        <span class="chip">${AR(extras.length)}</span></div>
-      ${extras.map(itmRow).join("")}`:''}
-    <p class="hint">المطلوب ${AR(l.pass_mark)}٪ في الاختبار لإتمام الدرس</p>`;
+    <div class="grp">${en ? 'Lesson resources' : 'مصادر الدرس'} <span class="chip">${num(done)} / ${num(items.length)}</span></div>
+      ${items.map(i => itmRow(i, en)).join("")}
+    ${!items.length?`<div class="status">${en ? 'No resources in this lesson yet' : 'لم تُضف مصادر لهذا الدرس بعد'}</div>`:''}
+    ${extras.length?`<div class="grp" style="margin-top:22px">${en ? 'Added by teachers' : 'إضافات المعلمين'}
+        <span class="chip">${num(extras.length)}</span></div>
+      ${extras.map(i => itmRow(i, en)).join("")}`:''}
+    <p class="hint">${en ? `Score ${l.pass_mark}% on the quiz to finish this lesson`
+                         : `المطلوب ${AR(l.pass_mark)}٪ في الاختبار لإتمام الدرس`}</p>`;
 
   document.getElementById("bk").onclick = ()=>loadLessons(S.subj);
   /* البحثُ في الاثنين معاً — وقصرُه على items كان يُسقط كلَّ نقرةٍ
@@ -1564,6 +1581,10 @@ export function openLesson(l){
 export async function openItem(i){
   if(i.kind==='quiz' && i.quiz_id){
     api.markItemOpened(i.id);
+    /* 🆕 b271 · **واختبارُ المادّة الإنجليزيّة يُفتح يميناً كما كان** — صفحاتُه لم تُنقل بعد (المرحلة الثانية)، و`startQuiz` لا تمرّ
+       بـ`nav()` التي تردّ الاتجاه: فلولا هذا لرُسمت أسئلتُه العربيّةُ في `#app` يساراً ورثته من الدرس. ومكتبةُ `sk_read` لا تدخل هنا:
+       اختبارُها يضع اتّجاهَه بنفسه (`libEN` · quiz.js) */
+    if(enSubject(S.subj)) contentDir(false);
     return startQuiz({ id:i.quiz_id, item_id:i.id });
   }
 
@@ -1582,11 +1603,12 @@ export async function openItem(i){
     window.open(siteUrl(i.url),'_blank','noopener');
     await api.markItemCompleted(i.id);
     i.status = 'completed';
-    toast("سُجّل اطّلاعك على المصدر");
+    /* 🆕 b271 · والإشعارُ بلسان المادّة (`toast(…, 'en')` يقلب صندوقَه يساراً) — والمادّةُ مادّةُ الدرس المفتوح */
+    enSubject(S.subj) ? toast("Marked as viewed", 'en') : toast("سُجّل اطّلاعك على المصدر");
     openLesson(S.lesson);
     return;
   }
-  toast("هذا المصدر غير متاح بعد");
+  enSubject(S.subj) ? toast("This resource isn’t available yet", 'en') : toast("هذا المصدر غير متاح بعد");
 }
 
 /* ── الكتاب المقلَّب — مصدرُ «نصّ» (b152) ──
@@ -2050,17 +2072,26 @@ function toggleAudio(i){
   /* نقرةٌ ثانية تطوي — والطيّ يوقف الصوت لأن العنصر يُزال */
   if(slot.firstChild){ slot.innerHTML = ""; return; }
 
+  /* 🆕 b271 · **وفي المادّة الإنجليزيّة بالإنجليزيّة** — المشغّلُ في صفحة الدرس، والمادّةُ مادّتُه (`enSubject` · ui.js). واللسانُ يُمرَّر
+     إلى السطور والتدرّب صريحاً (`attachLines`): مشغّلُها يُستعمل في مراجعة الاختبار أيضاً، وهناك التشخيصُ عربيّ */
+  const en = enSubject(S.subj);
   const src = mediaUrl(i.url);
-  if(!src){ toast("تعذّر الوصول إلى الملف"); return; }
+  if(!src){ en ? toast("The file couldn’t be reached", 'en') : toast("تعذّر الوصول إلى الملف"); return; }
 
   api.markItemOpened(i.id);
 
+  /* 🆕 b271 · والسرعةُ بصيغةٍ واحدة في كلّ أحوالها: «١٫٠» ثمّ «٠٫٧٥» ثمّ «١٫٢٥» ثمّ «١٫٠٠» — كان العودُ إلى الأولى يكتبها بخانتين
+     (`toFixed(2)`) والزرُّ بدأ بخانة. فالعددُ الصحيحُ بخانةٍ واحدة، والكسرُ بما فيه */
+  const rateText = x => {
+    const t = x % 1 ? String(x) : x.toFixed(1);
+    return en ? `Speed ${t}×` : `السرعة ${AR(t).replace('.', '٫')}×`;
+  };
   slot.innerHTML = `
     <div class="aud">
       <audio class="aud-p" controls preload="metadata"></audio>
       <div class="aud-row">
-        <button class="aud-b" data-a="back">⟲ ١٠ ثوان</button>
-        <button class="aud-b" data-a="rate">السرعة ١٫٠×</button>
+        <button class="aud-b" data-a="back">${en ? '⟲ 10 sec' : '⟲ ١٠ ثوان'}</button>
+        <button class="aud-b" data-a="rate">${rateText(1)}</button>
         <span class="aud-note"></span>
       </div>
     </div>`;
@@ -2078,17 +2109,17 @@ function toggleAudio(i){
 
   au.onerror = () => {
     note.className = "aud-err";
-    note.textContent = "تعذّر تشغيل الملف — يمكنك إبلاغ معلّمك";
+    note.textContent = en ? "The file couldn’t play. You can tell your teacher." : "تعذّر تشغيل الملف — يمكنك إبلاغ معلّمك";
     console.warn("[media] فشل التشغيل:", i.url, "→", src);
   };
 
   /* التسجيل عند الانتهاء لا عند الفتح:
      «فتحَ» ليست «سمعَ»، وإشارةٌ كاذبة أسوأ من إشارةٍ ناقصة. */
   au.onended = async () => {
-    note.textContent = "سُجّل استماعك ✔";
+    note.textContent = en ? "Listening recorded ✔" : "سُجّل استماعك ✔";
     if(i.status === 'completed') return;
     const { error } = await api.markItemCompleted(i.id);
-    if(error){ note.textContent = "لم يُسجَّل — ربما تكون المشكلة في الاتصال"; return; }
+    if(error){ note.textContent = en ? "Not recorded. The connection may be the problem." : "لم يُسجَّل — ربما تكون المشكلة في الاتصال"; return; }
     i.status = 'completed';
     const s = document.querySelector(`[data-s="${i.id}"]`);
     if(s) s.textContent = '✔';
@@ -2105,13 +2136,13 @@ function toggleAudio(i){
   slot.querySelector('[data-a="rate"]').onclick = e => {
     r = (r + 1) % RATES.length;
     au.playbackRate = RATES[r];
-    e.target.textContent = "السرعة " + AR(String(RATES[r].toFixed(2))).replace(".","٫") + "×";
+    e.target.textContent = rateText(RATES[r]);
   };
 
   /* 🆕 b218 · سطورُ المقطع بأسماء قائليها و«⟲ السطر»، والنصُّ بخيار المعلّم (`lines_player.js` · 197 · 198) — إن كُتبت له
      سطور. يُحمَّل بعد المشغّل فلا يؤخّره، وتعذُّرُه يترك المشغّلَ كما كان */
   if(isManaged(i.url)) import('./lines_player.js')
-    .then(m => m.attachLines(slot.querySelector('.aud'), au, i))
+    .then(m => m.attachLines(slot.querySelector('.aud'), au, i, { en }))
     .catch(e => console.warn('[lines]', e));
   /* 🆕 b234 · سؤالُ الفكرة العامة في صدر المشغّل (`gist.js` · 202) — لكلّ مقطعٍ يُشغَّل هنا، مرفوعاً أو رابطاً مباشراً؛
      يوجّه الاستماعَ الأوّل ولا يُسجَّل. وتعذُّرُه يترك المشغّلَ كما كان */
@@ -2242,21 +2273,26 @@ function loadLessonDeck(l){
   host.className = 'deck-card';
   host.setAttribute('role', 'button');
   host.tabIndex = 0;
+  /* 🆕 b271 · وفي المادّة الإنجليزيّة بالإنجليزيّة (صفحةُ الدرس · `openLesson`)، والسهمُ يشير يميناً: الأمامُ في الصفحة اليسرى يمين.
+     والعنوانُ معزول (`bdi`): عنوانُ درسٍ عربيٌّ في مادّةٍ إنجليزيّة لا يقلب ما بعده */
+  const en = enSubject(S.subj);
   host.innerHTML = `
     <div class="deck-ic">${DECK_IMG}</div>
     <div class="deck-txt">
-      <div class="deck-t">بطاقات ${esc(l.title)}</div>
-      <div class="deck-m">${N(n,'بطاقة','بطاقتان','بطاقات','بطاقة')}، تعود إليك بالتباعد</div>
+      <div class="deck-t">${en ? `Cards: <bdi>${esc(l.title)}</bdi>` : `بطاقات ${esc(l.title)}`}</div>
+      <div class="deck-m">${en ? `${n} ${n === 1 ? 'card' : 'cards'} · they come back to you over time`
+                               : `${N(n,'بطاقة','بطاقتان','بطاقات','بطاقة')}، تعود إليك بالتباعد`}</div>
     </div>
-    <div class="deck-go">←</div>`;
+    <div class="deck-go">${en ? '→' : '←'}</div>`;
 
   const anchor = app.querySelector('.hint');
   anchor ? anchor.before(host) : app.append(host);
 
-  const open = () => openLessonDeck(
+  /* 🆕 b271 · وجلسةُ البطاقات عربيّةٌ بعدُ (المرحلة الثالثة) ولا تمرّ بـ`nav()` — فتُفتح يميناً لا بما ورثته صفحةُ الدرس الإنجليزيّة */
+  const open = () => { if(en) contentDir(false); return openLessonDeck(
     { id: S.subj.id, name: S.subj.name },
     l,
-    () => openLesson(l));                       // العودة إلى الدرس لا إلى «تذكّرها»
+    () => openLesson(l)); };                    // العودة إلى الدرس لا إلى «تذكّرها»
 
   host.onclick = open;
   host.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } };

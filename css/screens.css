@@ -656,7 +656,7 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 .itm.quiz .itm-ic{background:var(--accent-fill)}
 .itm-t{font-family:'Almarai';font-weight:700;font-size:var(--fs-ui)}
 .itm-m{font-size:var(--fs-meta);color:var(--text-muted);margin-top:3px}
-.itm-s{margin-right:auto;font-size:1rem;opacity:.8}
+.itm-s{margin-inline-start:auto;font-size:1rem;opacity:.8}   /* 🆕 b271 · منطقيٌّ: صفحةُ الدرس الإنجليزيّة يساراً (`enSubject`) */
 
 /* ═══ الاختبار ═══ */
 .timerbar{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid var(--line);

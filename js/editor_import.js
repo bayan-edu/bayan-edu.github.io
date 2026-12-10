@@ -57,7 +57,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N, authorLang } from './ui.js';
 import { openCourse } from './editor.js';
 import { previewText } from './editor_items.js';
 import { AUDIO_EXT, AUDIO_MAX_MB, audioKey } from './media.js';
@@ -454,7 +454,7 @@ async function previewFromPlan(e, course, parsed){
   const hit = (data || []).filter(x => x.title === l);
   const lesson = hit.length === 1 ? hit[0] : null;
   previewText({
-    course, lesson, btn: b, title: t, lang: lang || 'ar',
+    course, lesson, btn: b, title: t, lang: lang || authorLang(course.subject_id) || 'ar',   // 🆕 b271 · لغةُ المادّة قبل العربيّة (409)
     subtitle: cut(src.description),
     body: String(src.body ?? '').replace(/\r\n?/g, '\n').replace(/^[ \t\n]+|[ \t\n]+$/g, ''),
     quiz: lesson ? (lesson.items || []).some(x => x.kind === 'quiz' && x.quiz_id)

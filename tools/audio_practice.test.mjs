@@ -65,6 +65,13 @@ for(const k of ['denied', 'nomic', 'micfail']){
   const b = lp.match(new RegExp(`\\b${k}: '([^']+)'`))?.[1];
   ok(`رسالةُ ${k} بحرفها في الموضعين`, !!a && a === b, `${a} ≠ ${b}`);
 }
+/* 🆕 b271 · وأختاهما الإنجليزيّتان: `MIC_EN` في وحدة التدرّب ⇐ `READ_EN` في student.js — للمادّة الإنجليزيّة (`enSubject`) */
+const stEn = st.slice(st.indexOf('const READ_EN')), lpEn = lp.slice(lp.indexOf('const MIC_EN'));
+for(const k of ['denied', 'nomic', 'micfail']){
+  const a = stEn.match(new RegExp(`\\n\\s*${k}: '([^']+)'`))?.[1];
+  const b = lpEn.match(new RegExp(`\\b${k}: '([^']+)'`))?.[1];
+  ok(`رسالةُ ${k} الإنجليزيّة بحرفها في الموضعين`, st.includes('const READ_EN') && lp.includes('const MIC_EN') && !!a && a === b, `${a} ≠ ${b}`);
+}
 /* والوعد: لا رفعَ ولا تخزين — فلا نداءَ للقاعدة ولا للمخزن في وحدة التدرّب */
 ok('lines_practice.js لا يستورد api.js ولا يرفع ولا يخزّن',
    !/from '\.\/api\.js'|uploadMedia|uploadRecording|localStorage|indexedDB|sessionStorage/.test(lp));

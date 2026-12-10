@@ -23,7 +23,7 @@
    🆕 b216 · وصوتُ الوجه العربيّ يُولَّد من النموذج نفسِه (`card_voice.js`): مفتاحُه يملأ حقلَ النطق، وحفظُ البطاقة هو الاعتماد.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, backMeta, shrinkFont, examples, pickExample, sayable, sayGroup, bindSay, cardImg, N } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, backMeta, shrinkFont, examples, pickExample, sayable, sayGroup, bindSay, cardImg, N, authorLang } from './ui.js';
 
 import { openCourse, courseTags, toolBtn } from './editor.js';
 import { practiceLinkBox } from './practice_links.js';
@@ -32,6 +32,8 @@ import { cardVoice } from './card_voice.js';
 import { needVoice, deckVoices } from './voice_rows.js';
 
 let ctx = null;   // { course, lessons }
+/* 🆕 b271 · لغةُ مادّة المقرَّر (409 · `authorLang`): بها تبدأ البطاقةُ الجديدة والدفعةُ — وكانتا تبدآن بالعربيّة في كلّ مادّة */
+const subjLang = () => authorLang(ctx?.course?.subject_id) || 'ar';
 let D   = [];     // المجموعات
 let cur = null;   // المجموعة المفتوحة
 let C   = [];     // بطاقاتها
@@ -992,7 +994,7 @@ function pasteBox(){
             <label class="fl">لغة هذه الدفعة</label>
             <select id="lg">
               <option value="ar">عربية</option>
-              <option value="en">إنجليزية</option>
+              <option value="en" ${subjLang() === 'en' ? 'selected' : ''}>إنجليزية</option>
             </select>
           </div>
           <div>
@@ -1057,7 +1059,7 @@ function pasteBox(){
   document.getElementById('sv').onclick = async () => {
     if(!ready.length) return;
     /* الثلاثةُ تُقرأ لحظةَ الحفظ لا عند بناء الشاشة — فقد تُبدَّل بعد الفحص */
-    const lang   = document.getElementById('lg').value || 'ar';
+    const lang   = document.getElementById('lg').value || null;   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
     const lesson = +document.getElementById('ls1').value || null;
     const strand = +document.getElementById('st1').value || null;
 
@@ -1146,8 +1148,8 @@ function cardForm(c){
           <div>
             <label class="fl">اللغة</label>
             <select id="lg">
-              <option value="ar" ${(c?.lang || 'ar') === 'ar' ? 'selected' : ''}>عربية</option>
-              <option value="en" ${c?.lang === 'en' ? 'selected' : ''}>إنجليزية</option>
+              <option value="ar" ${(c?.lang || subjLang()) !== 'en' ? 'selected' : ''}>عربية</option>
+              <option value="en" ${(c?.lang || subjLang()) === 'en' ? 'selected' : ''}>إنجليزية</option>
             </select>
           </div>
           <div>
@@ -1216,7 +1218,7 @@ function cardForm(c){
       audio: stale ? null : document.getElementById('au').value.trim() || null,
       image: document.getElementById('im').value.trim() || null,
       front_image: document.getElementById('imf').value.trim() || null,
-      lang:  document.getElementById('lg').value || 'ar' });
+      lang:  document.getElementById('lg').value || null });   // 🆕 b271 · والغائبُ: لغةُ المادّة إنشاءً، والمخزونُ تعديلاً (409)
     if(error) return toast(error.message, false);
 
     /* 🔑 والبُعدان بعد الحفظ لا معه: البطاقةُ الجديدة لا هُويّةَ لها

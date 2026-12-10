@@ -11,7 +11,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, AR, N, errBox, nav, setWide, scrollTop, srcOf, SAFE_HOSTS,
-         videoOf, VIDEO_HOSTS, ICONS } from './ui.js';
+         videoOf, VIDEO_HOSTS, ICONS, authorLang } from './ui.js';
 import { attachUpload, insertLine } from './upload.js';
 import { openCourse, courseTags } from './editor.js';
 import { bookLook, bookEnd } from './student.js';
@@ -341,7 +341,8 @@ function form(item, official, ro){
     /* الاختبارُ المعتمد لا يُنشأ هنا (بابُه زرُّ «الاختبار» في قائمة الدروس) — فلا تفاصيلَ تُكتب ولا زرَّ حفظٍ معطَّلاً يُرى:
        النموذجُ لافتةٌ تدلّ على البابين */
     const gate = k.needs === 'quiz' && off;
-    const lang = val('ln', item?.lang === 'en' ? 'en' : 'ar');
+    /* 🆕 b271 · والمصدرُ الجديد يبدأ بلغة مادّته (409 · `authorLang`) — وكان يبدأ بالعربيّة في كلّ مادّة */
+    const lang = val('ln', (item ? item.lang : authorLang(ctx.course?.subject_id)) === 'en' ? 'en' : 'ar');
     const req  = val('rq', item?.required ? '1' : '0');
     app.innerHTML = `
       <div class="crumb" id="bk">→ مصادر الدرس</div>
@@ -858,7 +859,7 @@ async function save(item, official, k, ayat, gst = {}){
     quiz: quizId,
     position: item?.position ?? ((D.items || []).length + 1),
     duration: v("du") ? Number(v("du")) : null,
-    lang: v("ln") || 'ar',
+    lang: v("ln") || null,   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
     official, isGraded: false, required: req,
     visibility: official ? 'class' : 'class' });
 

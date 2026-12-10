@@ -20,7 +20,7 @@ import * as P from './audio_practice.js';
 import * as PI from './audio_pitch.js';
 import { pickMime, baseMime, micError } from './recorder.js';
 
-const T = Object.freeze({
+const T_AR = Object.freeze({
   name: 'التدرّب بصوتك',
   /* 🆕 b233 · سطرٌ واحدٌ بنصّ المالك: «بعد الضغط على التدرب بصوتك يكفي عبارة "اسمع... سجل... قارن"» — وسقط معه سطرا
      «التسجيل يبقى على جهازك…» و«لكل سطر زر تسجيل…».
@@ -67,11 +67,54 @@ const T = Object.freeze({
   hi: 'أعلى',
   lo: 'أخفض'
 });
+/* 🆕 b271 · **وألفاظُ اللوحة في المادّة الإنجليزيّة** (`enSubject` · ui.js) — يمرّرها المشغّلُ صريحاً (`ctx.en`)، والمفاتيحُ مفاتيحُ
+   العربيّة نفسُها، والأرقامُ غربيّة. والإنجليزيّةُ بلا جنس: «You record every role» واحدةٌ للجميع، فالتلميحان بلا `G()` */
+const T_EN = Object.freeze({
+  name: 'Practice with your voice',
+  echo: 'Whole dialogue',
+  role: 'Role play',
+  echoTip: () => 'You record every role in your voice',
+  roleTip: () => 'You choose one role from the dialogue and record it in your voice',
+  pick: 'Your role:',
+  go: 'Start',
+  next: 'Next',
+  endRec: 'Finish recording',
+  stop: 'Stop',
+  turn: 'Your turn',
+  yours: 'Your voice',
+  orig: 'Original',
+  ended: 'The dialogue is over.',
+  mix: 'Hear the dialogue with your voice',
+  mixing: 'Playing the dialogue with your voice',
+  again: 'Do the role again',
+  other: 'Another role',
+  stopped: 'Practice stopped.',
+  silent: 'No sound was picked up.',
+  fail: "The file couldn’t play.",
+  their: s => s ? `<bdi>${esc(s)}</bdi>’s turn` : 'Playing the original',
+  lineMic: k => `Practice line ${k + 1}`,
+  lineMine: k => `Hear your voice in line ${k + 1}`,
+  pitchOf: k => `Intonation of line ${k + 1}`,
+  /* «curve» للخطّ المرسوم و«line» لسطر الحوار — كما فرّقت العربيّةُ بين «الخط» و«السطر»: والملاحظتان تُقرآن معاً تحت «Intonation of line 3» */
+  pitchHint: 'A higher curve means a higher voice. Each curve uses its own speaker’s voice range.',
+  pitchNoOrig: 'The original couldn’t be read, so only the curve of your voice is shown.',
+  pitchShort: 'There isn’t enough recorded sound to draw the curve.',
+  pitchTail: 'This line is long, so only its end is drawn. The end shows the sentence’s intonation.',
+  last: s => `Last ${s} seconds`,
+  hi: 'Higher',
+  lo: 'Lower'
+});
 /* رسائلُ الميكروفون رسائلُ القراءة الجهريّة بحرفها (`readAr` في student.js) — والقياسُ يفحص أنّهما واحد */
 const MIC = Object.freeze({
   denied: 'لم يُسمح باستعمال الميكروفون. يمكنك السماح به من إعدادات المتصفح.',
   nomic: 'لا يوجد ميكروفون في هذا الجهاز.',
   micfail: 'تعذّر تشغيل الميكروفون.'
+});
+/* 🆕 b271 · وبالإنجليزيّة رسائلُ القراءة الجهريّة الإنجليزيّة بحرفها (`READ_EN` في student.js) — والقياسُ يفحصهما كأختيهما */
+const MIC_EN = Object.freeze({
+  denied: 'Microphone access is blocked. You can allow it in your browser settings.',
+  nomic: 'No microphone was found on this device.',
+  micfail: 'The microphone could not start.'
 });
 
 const ICO_MIC = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
@@ -100,9 +143,10 @@ async function pcm(buf){
   return { data: mono, rate: ab.sampleRate };
 }
 
-/* host لوحةُ التدرّب (`.al-pr`) · ctx من المشغّل: { el, au, lines(), text(), halt() } ⇒ { show, hide, redraw } */
+/* host لوحةُ التدرّب (`.al-pr`) · ctx من المشغّل: { el, au, en, lines(), text(), halt() } ⇒ { show, hide, redraw } */
 export function mountPractice(host, ctx){
   const { el, au } = ctx;
+  const T = ctx.en ? T_EN : T_AR, MSG = ctx.en ? MIC_EN : MIC;        // 🆕 b271 · لسانُ المادّة من المشغّل لا من `S.subj`
   const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null };   // phase: idle · wait · turn · play · back · mix · done
   const echoT = new Map(), roleT = new Map();                               // رقمُ السطر ⇒ { url, ms, blob } — في الذاكرة وحدها
   const pitch = new Map();                                                  // رقمُ السطر ⇒ { me, og } منحنيا التنغيم
@@ -280,7 +324,7 @@ export function mountPractice(host, ctx){
   function fail(e){
     if(e === ABORT) return;                    // أوقفه `abort` وقد رسم
     settle();
-    S.phase = 'idle'; S.err = e?.mic ? MIC[e.mic] : T.fail;
+    S.phase = 'idle'; S.err = e?.mic ? MSG[e.mic] : T.fail;
     if(!e?.mic) console.warn('[practice]', e);
     draw();
   }

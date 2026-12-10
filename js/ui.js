@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b269";
+export const BUILD = "b271";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -283,6 +283,14 @@ export const KINDS = { pdf:'ملف للقراءة', video:'شرح مرئي', aud
                        mindmap:'خريطة ذهنية', infographic:'إنفوجرافيك',
                        slides:'شرائح عرض', worksheet:'ورقة عمل',
                        simulation:'محاكاة تفاعلية' };
+/* 🆕 b271 · وأسماؤها في المادّة الإنجليزيّة (`enSubject` أدناه) — بالمفاتيح نفسِها، فنمطٌ جديدٌ يُضاف إلى الاثنين معاً،
+   وما غاب هنا يعود إلى العربيّ لا إلى الفراغ (`KINDS_EN[k] || KINDS[k]`) */
+export const KINDS_EN = { pdf:'Reading file', video:'Video lesson', audio:'Audio clip',
+                          image:'Picture', link:'Outside link', text:'Reading text',
+                          quiz:'Diagnostic quiz', recording:'Voice recording',
+                          mindmap:'Mind map', infographic:'Infographic',
+                          slides:'Slides', worksheet:'Worksheet',
+                          simulation:'Simulation' };
 
 /* ── تحويلات نصية ── */
 export const esc  = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
@@ -400,8 +408,13 @@ export function head(t, s, hero, tag){
 }
 
 /* ── إشعار عابر ── */
-export function toast(m){
+/* 🆕 b271 · و`lang` لإشعارٍ إنجليزيّ (`'en'`): الحاويةُ يمنى في إطار المنصّة، فجملةٌ إنجليزيّةٌ فيها تُحاذى يميناً وتقفز
+   نقطتُها الأخيرة إلى أقصى اليسار (فخُّ المحايد · `dirOf` أعلاه). ⚠️ ولا `dir="auto"` للجميع: إشعارٌ عربيٌّ يبدأ باسمٍ
+   لاتينيّ كان سينقلب — فاللسانُ يقوله من كتب الجملة لا أوّلُ محرف. ويُردّ في كلّ نداء: الحاويةُ واحدةٌ للإشعارات كلِّها */
+export function toast(m, lang){
   const t = document.getElementById("toast");
+  if(lang === 'en'){ t.dir = 'ltr'; t.lang = 'en'; }
+  else { t.removeAttribute('dir'); t.removeAttribute('lang'); }
   t.textContent = m;
   t.classList.add("show");
   setTimeout(()=>t.classList.remove("show"), 2800);
@@ -1749,6 +1762,23 @@ export function contentDir(en, withBar = false){
     else { el.removeAttribute('dir'); el.removeAttribute('lang'); }
   }
 }
+
+/* 🆕 b271 · **موادُّ الإنجليزيّة بواجهةٍ إنجليزيّة** — قرارُ المالك (٩ ديسمبر): «نعم ابدأ في English, STEP, English Lab, IELTS
+   مع بقاء شريط المنصّة والتشخيص بالعربية كما في المكتبة». فحدُّ `b260` نفسُه: المحتوى يساراً (`contentDir`) والإطارُ عربيّ.
+   🔑 **بالرمز لا بالنوع ولا بلغة المصدر:** `list_subjects` لا ترسل `family` (والعلّةُ عند `LIBRARIES` في student.js)، ولغةُ
+      المصدر لا تصلح دليلاً — اختباراتُ English التسعة والتسعون كلُّها `ar` (قِيس ٩ ديسمبر). ومادّةٌ إنجليزيّةٌ جديدة تُضاف هنا بسطر.
+   ⚠️ **والمكتبةُ الإنجليزيّة (`sk_read`) ليست منها:** لها لسانُها وألفاظُها (`libEn` · library.js) — «Back to shelves» لا
+      «Back»، ونجومٌ وختامُ كتاب. وخلطُ الاثنين يُدخل ألفاظَ المكتبة دروساً لا رفوفَ لها.
+   ⚠️ **و`S.subj` تبقى على آخر مادّة** (حارسُ `quizInLesson` · quiz.js): فهذا يُسأل حيث المادّةُ مادّةُ الشاشة بيقين — صفحةُ
+      الدرس وما يُفتح منها — وما يُشارَك بين شاشتين (مشغّلُ السطور في مراجعة الاختبار) يأخذ اللسانَ وسيطاً صريحاً لا يقرؤه. */
+const EN_SUBJECTS = new Set(['eg_eng', 'STP1', 'sk_lab', 'sk_ielts']);
+export const enSubject = subj => EN_SUBJECTS.has(subj?.code);
+
+/* 🆕 b271 · **ولغةُ محتوى المادّة في المحرّر** (`subjects.content_lang` · 409 · تصل بـ`author_tree`): بها تبدأ قوائمُ «اللغة» في
+   نماذج النصّ المشترك والمصدر والبطاقة لما يُنشأ — وكانت تبدأ بالعربيّة في كلّ مادّة، فوُلد الإنجليزيُّ ar.
+   ⚠️ وليست هي `enSubject`: تلك تحكم الواجهة (والمكتبةُ الإنجليزيّة لغتُها en ولا تدخلها)، وهذه تحكم وسمَ المحتوى.
+   وقبل تطبيق 409 لا مفتاحَ ⇒ null فيبقى ما كان (العربيّة)، والقاعدةُ بعده تملأ الغائبَ بلغة المادّة على كلّ حال. */
+export const authorLang = sid => (S.tree?.subjects || []).find(s => String(s.id) === String(sid))?.content_lang || null;
 
 // active = مفتاح الوجهة الحالية · النقر على النشط يُعيد التحميل
 export function nav(active, path){

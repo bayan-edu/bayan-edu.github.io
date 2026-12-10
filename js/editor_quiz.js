@@ -43,7 +43,8 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, fmt, AR, errBox, nav, setWide, scrollTop, L,
-                  pgMedia, srcOf, SAFE_HOSTS, optLabel, dirOf, backText, N, icon } from './ui.js';
+                  pgMedia, srcOf, SAFE_HOSTS, optLabel, dirOf, backText, N, icon,
+         authorLang } from './ui.js';
 import { attachUpload } from './upload.js';
 import { openCourse, openTools, toolBtn, cmdHead } from './editor.js';
 import { openItems } from './editor_items.js';
@@ -3275,9 +3276,11 @@ function exportQuiz(){
     quiz: { title: Z.title, minutes: Z.minutes },
     passages: pgs.map((p, i) => ({ ref: 'p' + (i + 1), title: p.title || null,
       body: p.body || null, media: p.media || null,
-      kind: p.kind || 'text', lang: p.lang || 'ar' })),
+      kind: p.kind || 'text', lang: p.lang || null })),   // 🆕 b271 · المخزونُ كما هو — والغائبُ لغةُ المادّة عند الاستيراد (409)
     questions: (Z.questions || []).map(q => {
       const o = { section: q.section || null, kind: q.kind, body: q.body };
+      /* 🆕 b271 · ولغةُ السؤال تُصدَّر — كانت تسقط فيعود الملفُّ المستورَدُ ar كلُّه (`runImport` · 409) */
+      if(q.lang) o.lang = q.lang;
       // بلا هذا السطر تعود النسخة الاحتياطية مفكوكة الخانات كلها
       if(q.variant_key) o.variant = q.variant_key;
       const r = refOf(q.passage_id); if(r) o.passage = r;
@@ -3467,7 +3470,7 @@ async function runImport(p){
       const { data, error } = await api.savePassage({
         quiz: Z.id, title: pg.title || null, body: pg.body || null,
         media: pg.media || null, kind: pg.kind || 'text',
-        lang: pg.lang || 'ar',
+        lang: pg.lang || null,   // 🆕 b271 · والغائبُ لغةُ المادّة في القاعدة (409)
         position: (Z.passages || []).length + k + 1 });
       if(error || !data?.ok){
         stop(`النصّ المشترك ${AR(k+1)}`, error?.message || data?.error, 0); return;
@@ -3490,7 +3493,7 @@ async function runImport(p){
            كوده، فلا ترجمةَ هنا. */
         objective: q._obj ?? null,
         explanation: q.explanation || null, model: q.model || null,
-        difficulty: q.difficulty || null, lang: q.lang || 'ar',
+        difficulty: q.difficulty || null, lang: q.lang || null,   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
         /* 🔴 و‎o.k‎ هنا كذلك — والمسار الثاني كان يسقط بالعلّة نفسها.
            parseImport تشترط المفتاح في الملفّ، ثم يُسقطه هذا السطر. */
         options: (q.options || []).map(o => ({
@@ -3613,6 +3616,10 @@ async function passageRange(pid){
 function passageForm(p, draft){
   const isNew = !p;
   const d = p || draft || {};              // ما يملأ الحقول
+  /* 🆕 b271 · والنصُّ الجديد يبدأ بلغة مادّته (409 · `authorLang`) — وكان يبدأ بالعربيّة في كلّ مادّة. والمادّةُ من الاختبار
+     نفسِه (`quiz_for_edit` ترسلها) فتصدق في الأبواب كلِّها: المحطّةُ تُفتح بلا مقرَّرٍ ذي مادّة، ومحطّاتُ IELTS الثماني
+     إنجليزيّة — والمقرَّرُ والبنكُ بديلان */
+  const pLang = d.lang || authorLang(Z?.subject_id ?? ctx?.bank?.id ?? ctx?.course?.subject_id) || 'ar';
   const r = range(cur, 'passage_id');
   let pk = d.kind && d.kind !== 'text' ? d.kind : null;   // نوع الوسيط المختار
   /* 🆕 b247 · بنكُ اختبار المستوى (214 · ق١٧): نطاقُ كلّ نصٍّ حقلُه هنا — ومنه صعوبةُ أسئلته في المحرّك.
@@ -3651,8 +3658,8 @@ function passageForm(p, draft){
 
       <label class="fl" style="margin-top:16px">اللغة</label>
       <select id="pfLang">
-        <option value="ar" ${d.lang!=='en'?'selected':''}>العربية</option>
-        <option value="en" ${d.lang==='en'?'selected':''}>English</option>
+        <option value="ar" ${pLang!=='en'?'selected':''}>العربية</option>
+        <option value="en" ${pLang==='en'?'selected':''}>English</option>
       </select>
 
       ${TB ? `
@@ -3719,7 +3726,7 @@ function passageForm(p, draft){
       id: p?.id ?? null, quiz: Z.id, title: v("pfTitle") || null,
       body: v("pfBody") || null, media: v("pfMedia") || null,
       kind: words ? 'words' : v("pfMedia") ? (pk || 'audio') : 'text',
-      lang: v("pfLang") || 'ar',
+      lang: v("pfLang") || null,
       position: p?.position ?? ((Z.passages||[]).length + 1) });
     if(error){ toast(error.message); return; }
     if(!data.ok){ toast(data.error); return; }
