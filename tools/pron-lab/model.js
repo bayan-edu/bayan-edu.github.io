@@ -19,7 +19,9 @@ export const PROFILES = Object.freeze({
              vocab: 'vocab_en.json', sil: '[SIL]', minFrames: 3, cardMB: 123 },
   /* والصغيرُ منه (٦ طبقات · ٢٣ مليون معامل) — لا نسخةَ ONNX منشورةً له: يُصدَّر من pytorch_model.bin بـtorch ثمّ يُكمَّم int8.
      ⚠️ بطاقتا النموذجين على Hugging Face لا تذكران رخصة، والشيفرةُ MIT ⇒ يُسأل أصحابُه قبل الاستعمال التجاريّ */
-  tiny: { name: 'charsiu en_w2v2_tiny_fc_10ms (int8 · يُصدَّر)', license: 'MIT؟', kind: 'frames', url: null,
+  tiny: { name: 'charsiu en_w2v2_tiny_fc_10ms (int8 · يُصدَّر)', license: 'MIT؟', kind: 'frames',
+          /* رفعه المالك إلى R2 في ١١ ديسمبر (باسم ‎.bin‎) · SHA-256 يطابق المصدَّر ba38721d… · و CORS يسمح لـbayanclass.com */
+          url: 'https://media.bayanclass.com/models/pron/charsiu_tiny_int8.bin',
           vocab: 'vocab_en.json', sil: '[SIL]', minFrames: 3, cardMB: 24,
           /* طبقةُ تقييمٍ تعلّمت من مصحّحي speechocean762 (train_scorer.py · ٣٢ كيلوبايت) — لهذا النموذج وحده */
           scorer: 'scorer_tiny.json' },

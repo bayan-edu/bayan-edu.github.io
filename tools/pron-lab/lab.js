@@ -15,6 +15,7 @@ const pick = async () => {
   $('url').value = p.url || ''; $('vocabUrl').value = VOCAB_URL[$('profile').value];
   $('loadNote').textContent = !p.url ? 'لا رابطَ بعد: يُصدَّر هذا النموذج ثمّ يُلصق رابطُه' : await isCached(p.url) ? 'محفوظٌ في هذا المتصفّح — لن يُنزَّل ثانية' : `لم يُنزَّل بعد (نحو ${p.cardMB} م.ب)`;
 };
+$('profile').value = 'tiny';   /* الصغيرُ أوّلاً: نموذجُ بيان المختار، ومكانُه R2 */
 $('profile').onchange = pick; pick();
 
 $('load').onclick = async () => {
