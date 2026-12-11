@@ -221,6 +221,23 @@ export function warp(points, mine, ref){
 }
 
 /* خيطٌ واحد من البداية إلى النهاية: logits ⇒ كلمات بدرجاتها. model: { vocab: { 'AA': 3, … }, sil, blank } */
+/* كلمةٌ قيلت مكانها كلمةٌ أخرى (cut بدل pass): طبقةُ التقييم تعلّمت من مصحّحين نادراً ما رأوا كلمةً مستبدَلة،
+   فترفع الأصواتَ القصيرة الضعيفة ظنّاً أنّها سليمة. فإن كانت درجةُ الكلمة الخامّ (متوسّطُ GOP بوزن الإطارات) دون word،
+   وسُمع في نصف أصواتها فأكثر (صوتان على الأقلّ) صوتٌ آخر بدرجةٍ خامّ دون phone ⇐ لا تعلو درجةُ تلك الأصوات على درجتها الخامّ.
+   على ١٠٠٠ تسجيلٍ من speechocean762: تُعلَّم ٦٠٪ من الكلمات التي فيها صوتان خاطئان بيّنان، و٨٪ من الكلمات السليمة. */
+export const REPLACED = { word: 20, phone: 20, frac: 0.5 };
+export function replaced(wds, scored, R = REPLACED){
+  wds.forEach((_, wi) => {
+    const ph = scored.filter(p => p.word === wi && p.b > p.a);
+    const n = ph.reduce((s, p) => s + (p.b - p.a), 0);
+    if(ph.length < 2 || !n) return;
+    const wraw = 100 * Math.exp(ph.reduce((s, p) => s + p.gop * (p.b - p.a), 0) / n);
+    const bad = ph.filter(p => p.heard !== p.id && p.raw < R.phone);
+    if(wraw >= R.word || bad.length < 2 || bad.length < R.frac * ph.length) return;
+    bad.forEach(p => { p.score = Math.min(p.score, p.raw); p.replaced = true; });
+  });
+}
+
 export function judge(logits, T, V, text, dict, model, frameSec){
   const logp = logSoftmax(logits, T, V);
   const { words, oov } = pronounce(text, dict);
@@ -234,7 +251,8 @@ export function judge(logits, T, V, text, dict, model, frameSec){
   /* مع طبقة التقييم: الدرجةُ توقّعُ المصحّحين، و«راجِعه» دون حدّها (إنذارٌ كاذب نحو ١٠٪ على السليم) */
   const sc = model.scorer;
   if(sc && sc.mu.length === 2 * V + 8){
-    learned(logp, V, scored, sc).forEach((y, i) => { scored[i].pred = y; scored[i].score = Math.round(100 * Math.min(1, Math.max(0, y / 2))); });
+    learned(logp, V, scored, sc).forEach((y, i) => { scored[i].pred = y; scored[i].raw = scored[i].score; scored[i].score = Math.round(100 * Math.min(1, Math.max(0, y / 2))); });
+    replaced(wds, scored);
     return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec, { weakBelow: 100 * sc.weakBelow / 2 }), phones: scored, learned: true };
   }
   return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec), phones: scored };

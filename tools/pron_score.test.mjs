@@ -128,5 +128,19 @@ const MODEL = { vocab: ID, sil: '[SIL]' };
   ok('طبقةٌ لا تطابق المفردات تُترك وتبقى الدرجةُ الخام', !bad.learned);
 }
 
+/* ⑦ كلمةٌ مستبدَلة: قال «the cut» والمطلوب «the park». طبقةٌ تحكم على كلّ صوتٍ بأنّه سليم (٢)
+   ⇒ أصواتُ park التي سُمع غيرها تهبط إلى درجتها الخامّ، و the تبقى كما هي، والنطقُ الصحيح لا يتغيّر */
+{
+  const F = 2 * V + 8, always2 = { mu: new Array(F).fill(0), sd: new Array(F).fill(1), W1: Array.from({ length: F }, () => [0]), b1: [0], W2: [0], b2: 2, weakBelow: 1.5 };
+  const say = ph => frames([['SIL', 20], ['DH', 8, 0.9], ['AH', 8, 0.9], ...ph, ['SIL', 20]]);
+  const cut = say([['K', 8, 0.9], ['AH', 12, 0.9], ['T', 8, 0.9]]);
+  const j = P.judge(cut.logits, cut.T, V, 'the park', DICT, { ...MODEL, minFrames: 3, scorer: always2 }, 0.01);
+  ok('cut بدل park: الكلمةُ «راجِعها»', j.words[1].weak.length >= 2 && j.words[1].score < 60, `${j.words[1].score} ${j.words[1].weak.map(p => p.ph)}`);
+  ok('و the لم تتأثّر', j.words[0].score === 100 && !j.words[0].weak.length, `${j.words[0].score}`);
+  const good = say([['P', 8, 0.9], ['AA', 12, 0.9], ['R', 8, 0.9], ['K', 8, 0.9]]);
+  const g = P.judge(good.logits, good.T, V, 'the park', DICT, { ...MODEL, minFrames: 3, scorer: always2 }, 0.01);
+  ok('والنطقُ الصحيح لا يُعلَّم', g.phones.every(p => !p.replaced && p.score === 100), g.phones.map(p => p.score).join());
+}
+
 console.log(`\n${n - bad}/${n}`);
 process.exit(bad ? 1 : 0);
