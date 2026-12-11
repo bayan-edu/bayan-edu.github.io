@@ -2662,7 +2662,7 @@ html.pv-lock{overflow:hidden}
 .al-pc-lg{display:inline-flex;flex-wrap:wrap;gap:4px 14px;margin-inline-start:auto}
 .al-pc-k{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted)}
 .al-pc-k::before{content:"";width:22px;border-radius:6px}
-.al-pc-k.o::before{height:10px;background:var(--text-muted);opacity:.3}
+.al-pc-k.o::before{height:8px;background:var(--text-muted);opacity:.3}
 .al-pc-k.m::before{height:3px;background:var(--accent)}
 .al-pc-g{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .al-pc-s,.al-pc-w{position:absolute;inset:0;width:100%;height:100%}
@@ -2671,7 +2671,9 @@ html.pv-lock{overflow:hidden}
 .al-pc-mid{stroke:var(--line-strong);stroke-width:1}
 .al-pc-q{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
 .al-pc-o,.al-pc-mh,.al-pc-m{stroke-linecap:round;stroke-linejoin:round}
-.al-pc-o{stroke:var(--text-muted);stroke-width:11;opacity:.26}
+.al-pc-o{stroke:var(--text-muted);stroke-width:8;opacity:.3}
+/* 🆕 b276 · أعمدةُ الكلمات في الرسم (`pitch_view.js`) — محايدةٌ: تفصل الكلمات ولا تحكم عليها */
+.al-pc-b{fill:var(--fill)}
 .al-pc-mh{stroke:var(--surface);stroke-width:6.5}
 .al-pc-m{stroke:var(--accent);stroke-width:2.75}
 .al-pc-e{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
@@ -2689,6 +2691,11 @@ html.pv-lock{overflow:hidden}
 @keyframes al-pc-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
 @media (prefers-reduced-motion:reduce){ .al-pc-g.in .al-pc-w,.al-pc-g.in .al-pc-e{animation:none} }
 .al-pc-n{margin:8px 0 0;font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
+/* 🆕 b276 · كلماتُ السطر تحت الرسم، كلٌّ تحت عمودها — وصفّان متناوبان إن ضاقت الأعمدة */
+.al-pc-x{position:relative;height:1.7em;margin:4px 0 0;font-size:var(--fs-meta);color:var(--text-muted)}
+.al-pc-x.r2{height:3.2em}
+.al-pc-x>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.al-pc-x>span.row1{top:1.5em}
 /* 🆕 b273 · نهايةُ السطر بكلمة فوق الخطّين */
 .al-pc-v{margin:0 0 8px;font-weight:700}
 /* 🆕 b273 · مطابقةُ الكلمات (lines_practice.js · heardView) — وهنا حكمٌ على الكلمة لا على الطالب، فلعائلتَي الحكم مكانُهما:
@@ -2709,6 +2716,14 @@ html.pv-lock{overflow:hidden}
 .al-wm-k.w-ok{color:var(--ok)}
 .al-wm-k.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:3px}
 .al-wm-k.w-del{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:3px}
+/* 🆕 b276 · أحكامُ نموذج النطق الثلاثة — قرارُ المالك: «الصحيحة بالأخضر، والخاطئة بالأحمر، والتي فيها صوت خطأ بالأحمر الأفتح».
+   والأحمرُ الأفتح خلفيّةٌ لا لونُ حرف: حرفٌ أحمرُ فاتحٌ على الأبيض دون ٤٫٥ في التباين (#EF4444 ⇒ ٣٫٨). ولكلٍّ علامةٌ غيرُ اللون
+   لمن لا يفرّق الألوان: الأحمرُ خطٌّ تحته، والأفتحُ رقعةٌ حوله، والمحايدُ (لم يُفحص) خطٌّ متقطّع */
+.al-wm-w.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.al-wm-w.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:6px;padding:1px 5px}
+.al-wm-w.w-skip{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:4px}
+.al-wm-k.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.al-wm-k.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:5px;padding:0 5px}
 
 /* ══ المحاكاة التفاعلية داخل الدرس (b57) ══
    .sim.full تُحرّك نفس عنصر DOM إلى ملء الشاشة بـCSS وحده — لا يُعاد

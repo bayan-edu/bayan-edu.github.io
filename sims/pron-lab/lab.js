@@ -1,7 +1,7 @@
-/* مختبرُ النطق — الصفحة (نموذجٌ تجريبيّ · لا يُنشر). المنطقُ في pron_score.js، والتنزيلُ والتشغيلُ في model.js،
+/* مختبرُ النطق — الصفحة (نموذجٌ تجريبيّ · لا يُنشر). المنطقُ في /js/pron_score.js، والتنزيلُ والتشغيلُ في /js/pron_model.js (b276 · يشاركهما «التدرّب بصوتك»)،
    وخطُّ التنغيم من js/audio_pitch.js نفسِه الذي يرسم «التدرّب بصوتك» — فلا يفترق خطّان */
-import { PROFILES, cachedBytes, isCached, createSession, posteriors, arpaVocab } from './model.js';
-import { judge, warp } from './pron_score.js';
+import { PROFILES, cachedBytes, isCached, createSession, posteriors, arpaVocab } from '../../js/pron_model.js';
+import { judge, warp } from '../../js/pron_score.js';
 import { contour, PITCH } from '../../js/audio_pitch.js';
 
 const $ = id => document.getElementById(id);

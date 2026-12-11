@@ -146,15 +146,18 @@ export const contour = (samples, rate = PITCH.rate, o = {}) => semis(clean(track
 
 /* 🆕 b275 · خطوطُ الرسم ⇒ [[{ t, st }…]]: المقاطعُ المجهورة، وما بينها دون `bridgeMs` يُعبر، وما قصُر بعد ذلك عن `minMs` يسقط.
    وهي هي ما يرسمه `geometry` وما يحكم عليه `ending` — فلا يُقال للطالب عن خطٍّ لا يراه */
-export function strokes(c, { hopMs = PITCH.hopMs, bridgeMs = PITCH.bridgeMs, minMs = PITCH.minMs } = {}){
+/* 🆕 b276 · و`jumpSt` قفزةٌ تقطع الخطّ: نغماتٌ بين نقطتين متجاورتين لا يقفزها صوتٌ في عُشر ثانية — والعبورُ (`bridgeMs`) كان
+   يصل طرفي فجوةٍ بينهما خمسُ نغماتٍ أو ستّ فيرسم جرفاً قائماً (لقطةُ المالك · ١١ ديسمبر: «Intonation of line 1, part 4»).
+   وبلا ذكرٍ لا قطع، كما كان */
+export function strokes(c, { hopMs = PITCH.hopMs, bridgeMs = PITCH.bridgeMs, minMs = PITCH.minMs, jumpSt = Infinity } = {}){
   if(!c?.span) return [];
   const [t0, t1] = c.span, gap = Math.max(hopMs * 3, bridgeMs);
   const runs = [];
-  let cur = null, prev = null;
+  let cur = null, prev = null, last = null;
   for(const p of c.points || []){
     if(p.st == null || p.t < t0 || p.t > t1) continue;
-    if(!cur || p.t - prev > gap){ cur = []; runs.push(cur); }
-    cur.push(p); prev = p.t;
+    if(!cur || p.t - prev > gap || Math.abs(p.st - last) > jumpSt){ cur = []; runs.push(cur); }
+    cur.push(p); prev = p.t; last = p.st;
   }
   return runs.filter(r => r[r.length - 1].t - r[0].t >= minMs);
 }
@@ -167,8 +170,9 @@ export function strokes(c, { hopMs = PITCH.hopMs, bridgeMs = PITCH.bridgeMs, min
    فيغلب الأطول. وصوتُ الطالب قيل «هابط» وخطُّه المرسوم مستوٍ: الحكمُ كان على نُتَفٍ لا تُرسم. ⇐ الآن: آخرُ النقاط (`endMs`)
    تُقابَل بأخفض الخطّ وأعلاه في النافذة، **والأحدثُ منهما يحسم**: قاعٌ بعد القمّة ثمّ صعودٌ منه ⇐ صاعد، وقمّةٌ بعد القاع ثمّ
    نزولٌ منها ⇐ هابط · والحركةُ دون `st` نغمةً ونصف ⇐ مستوٍ · والنافذةُ آخرُ عبارةٍ بعد آخر وقفة */
-export function ending(c, { ms = 700, endMs = 100, st = 1.5, k = 2, pauseMs = 250 } = {}){
-  const rs = strokes(c);
+export function ending(c, { ms = 700, endMs = 100, st = 1.5, k = 2, pauseMs = 250, bridgeMs, jumpSt } = {}){
+  /* 🆕 b276 · وخياراتُ الخطوط من الرسم نفسِه إن مُرّرت — فلا يُحكم على خطٍّ غير المرسوم */
+  const rs = strokes(c, { ...(bridgeMs != null && { bridgeMs }), ...(jumpSt != null && { jumpSt }) });
   if(!rs.length) return null;
   const pts = rs.flatMap(r => smooth(r, k)), t1 = pts[pts.length - 1].t;
   /* والنافذةُ لا تعبر وقفة: آخرُ عبارةٍ بعد آخر سكتةٍ أطولَ من `pauseMs` — فلا تُقابَل كلمةٌ بعد السكتة بما قبلها */
@@ -237,7 +241,7 @@ export function smooth(points, k = 2){
    والإحداثيّاتُ كـ`path` (الزمنُ عرضاً، وأنصافُ النغمات ارتفاعاً، والعربيُّ من اليمين)، ونقطةُ التحكّم لا تخرج عن المخطّط.
    و`padY` حاشيةُ الأعلى والأسفل وحدهما (فيهما «أعلى» و«أخفض» في المخطّط) — وبلا ذكرٍ هي `pad` */
 export function geometry(c, { w = 300, h = 90, pad = 6, padY = pad, range = PITCH.range, hopMs = PITCH.hopMs, rtl = false, minMs = PITCH.minMs,
-                                 bridgeMs = PITCH.bridgeMs, step = 2 } = {}){
+                                 bridgeMs = PITCH.bridgeMs, jumpSt = Infinity, step = 2 } = {}){
   if(!c?.span) return { d: '', end: null, segs: 0 };
   const [t0, t1] = c.span, dt = Math.max(1, t1 - t0);
   const X = t => { const x = pad + (t - t0) / dt * (w - 2 * pad); return rtl ? w - x : x; };
@@ -245,7 +249,7 @@ export function geometry(c, { w = 300, h = 90, pad = 6, padY = pad, range = PITC
   const f = v => Math.round(v * 10) / 10;
   const cy = v => Math.max(0, Math.min(h, v));
   /* 🆕 b275 · المقاطعُ من `strokes`: الفجوةُ دون `bridgeMs` تُعبر — وهي ما يحكم عليه `ending` */
-  const kept = strokes(c, { hopMs, bridgeMs, minMs });
+  const kept = strokes(c, { hopMs, bridgeMs, minMs, jumpSt });
   let d = '', end = null;
   for(const r of kept){
     const s = r.filter((_, i) => i % step === 0 || i === r.length - 1).map(p => [X(p.t), Y(p.st)]);
