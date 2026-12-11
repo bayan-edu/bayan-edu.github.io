@@ -9,6 +9,8 @@
    edits.json  حقلٌ يذكر ما تغيّر خارج «» — سؤالٌ أو خيارٌ أو شرح — يُبدَّل كلُّه على بصمته: [{ t: 'q'|'o'|'k', id, md5_old, now }]
                (q = questions.body بمعرّف السؤال · o = options.body بمعرّف الخيار · k = question_keys.explanation بمعرّف السؤال)
    why         ملفٌّ فيه سطورُ «لماذا» لرأس الدفعة (وإلّا فحكمُ ٤٠٥)
+   --patch=<old.json>  [{ id, body }] النصوصُ القديمة بحروفها (بصمتُها = md5_old): لا يُرسَل النصُّ كلُّه بل ما تغيّر منه
+               مواضعَ (موضعٌ بالحرف · طولُ ما يُزال · ما يُوضع) — يُبنى النصُّ في القاعدة من نصّه القائم، وبصمتُه بعدُ هي الشاهد
 
    في SQL — وكلُّه في معاملةٍ واحدة:
      ① لكلّ كتاب: مادّةُ نصٍّ واحدة · بصمتُه قبلُ = ما قيس · يُكتب النصُّ · بصمتُه بعدُ = بصمةُ الفاحص
@@ -27,6 +29,7 @@ const N = arg('n'), MODE = arg('mode') ?? 'report', TITLE = arg('title') ?? '';
 const books = JSON.parse(readFileSync(arg('final'), 'utf8'));
 const quotes = arg('quotes') ? JSON.parse(readFileSync(arg('quotes'), 'utf8')) : [];
 const edits = arg('edits') ? JSON.parse(readFileSync(arg('edits'), 'utf8')) : [];
+const OLD = arg('patch') ? new Map(JSON.parse(readFileSync(arg('patch'), 'utf8')).map(b => [b.id, b.body])) : null;
 const WHY = arg('why') ? readFileSync(arg('why'), 'utf8').trimEnd() : `   لماذا: حكمُ المالك (ع١٠ · ٩ ديسمبر): «افضل ضبط التشكيل مباشرة، بعض الكتب تحتاج تشكيل كامل، وبعضها جزئي وبعضها تصحيح».
    والقاعدةُ spec-arabic-library.md §٢-ب. ضبطٌ تامّ بالإعراب، وتصحيحُ ما أفسده المسحُ والطباعةُ من حروف — كلُّ تغييرٍ في
    الحروف مذكورٌ بسببه في .tts-compare/tashkeel-\${N}/ (التقرير) ومرّ على فاحص الأداة tools/arabic_library_tashkeel_check.mjs
@@ -35,12 +38,50 @@ if(!N || !['report', 'dry', 'real'].includes(MODE)) throw new Error('--n و--mod
 
 for(const b of books){
   if(md5(b.body) !== b.md5_new) throw new Error(`${b.id}: البصمة`);
-  if(b.body !== b.body.normalize('NFC') || /﴿|\$b\$/.test(b.body)) throw new Error(`${b.id}: ليس NFC أو فيه مصحفٌ أو $b$ — يحتاج base64`);
+  /* بالمواضع لا يُرسَل النصُّ كلُّه: يُفحص كلُّ ما يُرسَل منه (أدناه) */
+  if(!OLD && (b.body !== b.body.normalize('NFC') || /﴿|\$b\$/.test(b.body))) throw new Error(`${b.id}: ليس NFC أو فيه مصحفٌ أو $b$ — يحتاج base64 أو --patch`);
 }
 for(const q of quotes) if(q.now !== q.now.normalize('NFC') || /\$q\$/.test(q.now)) throw new Error(`مقتبَسٌ ليس NFC: ${q.key}`);
 for(const e of edits){
   if(!['q', 'o', 'k'].includes(e.t) || !/^[0-9a-f]{32}$/.test(e.md5_old) || !Number.isInteger(e.id)) throw new Error(`حقل: ${JSON.stringify(e).slice(0, 80)}`);
   if(e.now !== e.now.normalize('NFC') || /\$e\$/.test(e.now)) throw new Error(`حقلٌ ليس NFC: ${e.t} ${e.id}`);
+}
+
+/* --patch: فرقُ النصّين قطعاً — كلماتٌ وفواصل، أطولُ تتابعٍ مشترك، وما بينها موضعٌ يُبدَّل (والقطعُ المتقاربة تُضمّ) */
+function ops(a, b){
+  const A = a.split(/(\s+)/), B = b.split(/(\s+)/), n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0, pa = 0, cur = null;
+  const len = x => Array.from(x).length;
+  while(i < n || j < m){
+    if(i < n && j < m && A[i] === B[j]){ if(cur){ out.push(cur); cur = null; } pa += len(A[i]); i++; j++; continue; }
+    if(!cur) cur = { p: pa, n: 0, s: '' };
+    if(j < m && (i === n || L[i][j + 1] >= L[i + 1][j])){ cur.s += B[j]; j++; }
+    else { cur.n += len(A[i]); pa += len(A[i]); i++; }
+  }
+  if(cur) out.push(cur);
+  /* ضمُّ القطع المتقاربة: ما بينهما من النصّ القديم يدخل فيهما */
+  const ca = Array.from(a), merged = [];
+  for(const o of out){
+    const last = merged[merged.length - 1];
+    const gap = last ? ca.slice(last.p + last.n, o.p).join('') : '';
+    if(last && o.p - (last.p + last.n) <= 12 && !/[﴿﴾]/.test(gap)){ last.s += gap + o.s; last.n = o.p + o.n - last.p; }
+    else merged.push({ ...o });
+  }
+  return merged;
+}
+const applyOps = (a, os) => { const c = Array.from(a); for(const o of [...os].sort((x, y) => y.p - x.p)) c.splice(o.p, o.n, ...Array.from(o.s)); return c.join(''); };
+if(OLD) for(const b of books){
+  const a = OLD.get(b.id);
+  if(a === undefined || md5(a) !== b.md5_old) throw new Error(`${b.id}: النصُّ القديم ليس على بصمته`);
+  b.ops = ops(a, b.body);
+  if(md5(applyOps(a, b.ops)) !== b.md5_new) throw new Error(`${b.id}: المواضعُ لا تبني النصَّ الجديد`);
+  /* ما يُرسَل NFC لا مصحفَ فيه — وما يُزال لا مصحفَ فيه كذلك (ما بين ﴿ ﴾ يبقى بحروفه من القاعدة) */
+  for(const o of b.ops){
+    if(o.s !== o.s.normalize('NFC') || /[﴿﴾]|\$p\$/.test(o.s)) throw new Error(`${b.id}: قطعةٌ ليست NFC أو فيها مصحفٌ أو $p$`);
+    if(/[﴿﴾]/.test(Array.from(a).slice(o.p, o.p + o.n).join(''))) throw new Error(`${b.id}: موضعٌ يمسّ ما بين ﴿ ﴾`);
+  }
 }
 
 /* G في SQL: كـsegGuard — بلا ضبط، والألفاتُ ألف، والمقصورةُ ياء، وما ليس حرفاً مسافة */
@@ -60,21 +101,30 @@ ${WHY.replace(/\$\{N\}/g, N)}
    ══════════════════════════════════════════════════════════ */
 do $do$
 declare
-  r record; m text; fq text; k int; nb int := 0; nq int := 0; ne int := 0; bad text := ''; nbad int := 0; pre int := 0;
+  r record; op record; nt text; m text; fq text; k int; nb int := 0; nq int := 0; ne int := 0; bad text := ''; nbad int := 0; pre int := 0;
 begin
   create temp table _old on commit drop as
     select i.lesson_id, i.body from items i where i.kind = 'text' and i.lesson_id in (${ids});
 
-  for r in select * from (values
-${books.map(b => `    (${b.id}, '${b.md5_old}', '${b.md5_new}', $b$${b.body}$b$)`).join(',\n')}
+${OLD ? `  /* المواضع: (كتاب · موضعٌ بالحرف من الصفر · طولُ ما يُزال · ما يُوضع) — تُطبَّق من الآخر إلى الأوّل */
+  create temp table _ops on commit drop as select * from (values
+${books.flatMap(b => b.ops.map(o => `    (${b.id}, ${o.p}, ${o.n}, $p$${o.s}$p$)`)).join(',\n')}
+  ) v(l, p, n, s);
+` : ''}  for r in select * from (values
+${books.map(b => OLD ? `    (${b.id}, '${b.md5_old}', '${b.md5_new}', null::text)` : `    (${b.id}, '${b.md5_old}', '${b.md5_new}', $b$${b.body}$b$)`).join(',\n')}
   ) v(l, o, n, t) loop
     select count(*) into k from items where lesson_id = r.l and kind = 'text';
     if k <> 1 then raise exception 'الكتاب %: موادُّ نصّه % لا واحدة — لا يُكتب شيء', r.l, k; end if;
     select md5(body) into m from items where lesson_id = r.l and kind = 'text' for update;
     if m is distinct from r.o then
       raise exception 'الكتاب %: نصُّه تغيّر منذ القياس — لا يُكتب شيء', r.l; end if;
-    if md5(r.t) is distinct from r.n then raise exception 'الكتاب %: وصل النصُّ غيرَ ما أُرسل (القناة؟) — لا يُكتب شيء', r.l; end if;
-    update items set body = r.t where lesson_id = r.l and kind = 'text';
+${OLD ? `    select body into nt from items where lesson_id = r.l and kind = 'text';
+    for op in select * from _ops where l = r.l order by p desc loop
+      nt := overlay(nt placing op.s from op.p + 1 for op.n);
+    end loop;
+` : `    nt := r.t;
+`}    if md5(nt) is distinct from r.n then raise exception 'الكتاب %: وصل النصُّ غيرَ ما أُرسل (القناة؟) — لا يُكتب شيء', r.l; end if;
+    update items set body = nt where lesson_id = r.l and kind = 'text';
     nb := nb + 1;
   end loop;
   if nb <> ${books.length} then raise exception 'كُتب % كتاباً لا ${books.length} — لا يُكتب شيء', nb; end if;
