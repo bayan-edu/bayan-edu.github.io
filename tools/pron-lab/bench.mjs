@@ -7,7 +7,7 @@
 //        --model /path/model_quantized.onnx --vocab tools/pron-lab/vocab_en.json --dict /path/cmudict.json \
 //        --set tools/pron-lab/samples/set.json [--threads 1] [--human]
 //
-// set.json: [{ "wav": "…", "text": "…", "phones"?: [{ "ph": "P", "acc": 2 }] , "want"?: { "word": 0, "phone": 0, "heard": "B" } }]
+// set.json: [{ "wav": "…", "text": "…", "dict"?: { "word": "P AA R K" }, "phones"?: [{ "ph": "P", "acc": 2 }] , "want"?: { "word": 0, "phone": 0, "heard": "B" } }]
 // ⚠️ «جهازٌ ضعيف» لا يُحاكى هنا: يُقاس خيطٌ واحد على هذا المعالج، ويُضرب في معاملٍ يُذكر صراحةً في التقرير.
 import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -44,7 +44,7 @@ const { session, ms: createMs } = await M.createSession(ort.default ?? ort, byte
 console.log(`# ${profile.name} · ${sizeMB.toFixed(1)} MB · جلسة ${Math.round(createMs)} م.ث · خيوط ${threads}${missing.length ? ` · ⚠️ ليست في المفردات: ${missing.join(' ')}` : ''}`);
 
 const model = { vocab, sil: profile.sil, blank: profile.blank, minFrames: profile.minFrames };
-const rows = [], pairs = [];
+const rows = [], pairs = [], dump = [];
 let wantN = 0, wantOk = 0;
 for(const item of set){
   const x = pcm(resolve(setDir, item.wav));
@@ -53,7 +53,7 @@ for(const item of set){
   if(!rows.length) await M.posteriors(ort.default ?? ort, session, x.subarray(0, 16000));
   const post = await M.posteriors(ort.default ?? ort, session, x);
   const t0 = performance.now();
-  const j = P.judge(post.logits, post.T, post.V, item.text, dict, model, post.frameSec);
+  const j = P.judge(post.logits, post.T, post.V, item.text, item.dict ? { ...dict, ...item.dict } : dict, model, post.frameSec);
   const judgeMs = performance.now() - t0;
   rows.push({ wav: item.wav, sec, ms: post.ms, judgeMs });
   const line = j.words.map(w => `${w.w}:${w.score ?? '—'}${w.weak.length ? `[${w.weak.map(p => `${p.ph}→${p.heardPh}`).join(',')}]` : ''}`).join(' ');
@@ -66,7 +66,15 @@ for(const item of set){
   }
   if(flag('human') && item.phones){
     const ours = j.phones;
-    if(ours.length === item.phones.length) item.phones.forEach((h, i) => pairs.push([ours[i].score, h.acc]));
+    if(ours.length === item.phones.length){
+      const lp = P.logSoftmax(post.logits, post.T, post.V);
+      item.phones.forEach((h, i) => {
+        pairs.push([ours[i].score, h.acc]);
+        const o = ours[i], n = Math.max(1, o.b - o.a);
+        let tgt = 0; for(let t = o.a; t < o.b; t++) tgt += lp[t * post.V + o.id];
+        dump.push({ wav: item.wav, ph: h.ph, acc: h.acc, gop: o.gop, lpp: tgt / n, frames: o.b - o.a, heard: o.heardPh });
+      });
+    }
     else console.log(`   ⚠️ أصواتُنا ${ours.length} وأصواتُهم ${item.phones.length} — التسجيلُ خارج الارتباط`);
   }
 }
@@ -84,3 +92,4 @@ if(pairs.length){
   const rec = err.filter(p => p[0] < 60).length / (err.length || 1), fa = good.filter(p => p[0] < 60).length / (good.length || 1);
   console.log(`## مع المصحّحين: ${n} صوتاً · ارتباط PCC ${r.toFixed(3)} · كُشف ${(100 * rec).toFixed(0)}٪ من أخطائهم (${err.length}) · وإنذارٌ كاذب على ${(100 * fa).toFixed(0)}٪ من السليم`);
 }
+if(arg('dump')) (await import('node:fs')).writeFileSync(resolve(arg('dump')), JSON.stringify(dump));
