@@ -21,13 +21,10 @@ import * as PI from './audio_pitch.js';
 import { pickMime, baseMime, micError } from './recorder.js';
 import * as SE from './speech_engine.js';
 import * as WM from './word_match.js';
-import * as PA from './audio_parts.js';
 import * as PE from './pron_engine.js';
 import * as PV from './pitch_view.js';
-
-/* 🆕 b274 · اسمُ السطر أو جزئه في الألفاظ: «السطر ١» · «السطر ١، الجزء ٢» */
-const ofAr = (k, j) => `السطر ${AR(k + 1)}` + (j == null ? '' : `، الجزء ${AR(j + 1)}`);
-const ofEn = (k, j) => `line ${k + 1}` + (j == null ? '' : `, part ${j + 1}`);
+import * as SU from './sentence_units.js';     // 🆕 b278 · الجملُ بالمعنى لا بالصمت وحده
+import * as SX from './stress.js';             // 🆕 b278 · النبر
 
 const T_AR = Object.freeze({
   name: 'التدرّب بصوتك',
@@ -63,27 +60,29 @@ const T_AR = Object.freeze({
   silent: 'لم يُلتقط صوت.',
   fail: 'تعذّر تشغيل الملف.',
   their: s => s ? `دور <bdi>${esc(s)}</bdi>` : 'يُسمع الأصل',
-  /* 🆕 b274 · والسطرُ الطويلُ أجزاءٌ (`audio_parts.js`): «السطر ١، الجزء ٢» — والوصفُ لقارئ الشاشة يحتفظ برقمَيه
-     (bayan-language-identity §١٣ ④) */
-  lineMic: (k, j) => `التدرّب على ${ofAr(k, j)}`,
-  lineMine: (k, j) => `سماع صوتك في ${ofAr(k, j)}`,
-  partOrig: (k, j) => `سماع الأصل في ${ofAr(k, j)}`,
-  part: j => `الجزء ${AR(j + 1)}`,
   /* 🆕 b223 · خطُّ التنغيم (مختبر الصوتيّات ٦) */
-  pitchOf: (k, j) => `نبرة ${ofAr(k, j)}`,
   pitchNoOrig: 'تعذّرت قراءة الأصل، فيظهر خط صوتك وحده.',
   pitchShort: 'لا يكفي الصوت المسجّل لرسم الخط.',
-  /* 🆕 b230 · نافذةُ السطر الطويل ومحورُ الارتفاع */
+  /* 🆕 b230 · نافذةُ السطر الطويل */
   pitchTail: 'والسطر طويل، فيُرسم آخره، وفيه تظهر نبرة الجملة.',
   last: s => `آخر ${N(s, 'ثانية', 'ثانيتين', 'ثوان', 'ثانية')}`,
-  hi: 'أعلى',
-  lo: 'أخفض',
   /* 🆕 b273 · نهايةُ السطر بكلمة (`PI.ending`) — جوابُ سؤال المالك عن الخطّين: «ماذا يعني هذا للطالب؟».
      و«صوتك» اسمٌ بالكاف فلا `G()` (bayan-language-identity §٤ ①) */
   ends: { rise: 'صاعداً ↗︎', fall: 'هابطاً ↘︎', level: 'مستوياً ←︎' },
   endsBoth: e => `ينتهي الصوتان ${e}.`,
   endsTwo: (o, m) => `ينتهي الأصل ${o}، وينتهي صوتك ${m}.`,
-  endsMine: m => `ينتهي صوتك ${m}.`
+  endsMine: m => `ينتهي صوتك ${m}.`,
+  /* 🆕 b278 · **بطاقةُ الجملة** بطلب المالك (١١ ديسمبر): «appears on a card · no need for "your voice" in front of each sentence».
+     فالجملةُ وحدها في بطاقة، وتحتها ثلاثةُ أزرار مصادر (bayan-language-identity §٦) والتنقّلُ بين الجمل */
+  listen: 'استماع',
+  rec: 'تسجيل',
+  prevU: 'السابقة',
+  nextU: 'التالية',
+  cardOf: (n, m) => `${AR(n)} / ${AR(m)}`,
+  cardAria: (n, m) => `الجملة ${AR(n)} من ${AR(m)}`,
+  hidden: 'نص الجملة لم يظهر بعد.',
+  pitchHead: 'التنغيم',
+  planning: 'تُقسم الجمل…'
 });
 /* 🆕 b271 · **وألفاظُ اللوحة في المادّة الإنجليزيّة** (`enSubject` · ui.js) — يمرّرها المشغّلُ صريحاً (`ctx.en`)، والمفاتيحُ مفاتيحُ
    العربيّة نفسُها، والأرقامُ غربيّة. والإنجليزيّةُ بلا جنس: «You record every role» واحدةٌ للجميع، فالتلميحان بلا `G()` */
@@ -110,25 +109,32 @@ const T_EN = Object.freeze({
   silent: 'No sound was picked up.',
   fail: "The file couldn’t play.",
   their: s => s ? `<bdi>${esc(s)}</bdi>’s turn` : 'Playing the original',
-  lineMic: (k, j) => `Practice ${ofEn(k, j)}`,
-  lineMine: (k, j) => `Hear your voice in ${ofEn(k, j)}`,
-  partOrig: (k, j) => `Hear the original of ${ofEn(k, j)}`,
-  part: j => `Part ${j + 1}`,
-  pitchOf: (k, j) => `Intonation of ${ofEn(k, j)}`,
   /* «curve» للخطّ المرسوم و«line» لسطر الحوار — كما فرّقت العربيّةُ بين «الخط» و«السطر»: والملاحظتان تُقرآن معاً تحت «Intonation of line 3» */
   pitchNoOrig: 'The original couldn’t be read, so only the curve of your voice is shown.',
   pitchShort: 'There isn’t enough recorded sound to draw the curve.',
   pitchTail: 'This line is long, so only its end is drawn. The end shows the sentence’s intonation.',
   last: s => `Last ${s} seconds`,
-  hi: 'Higher',
-  lo: 'Lower',
   /* 🆕 b273 · نهايةُ السطر بكلمة: صاعدةٌ أم هابطة (`PI.ending`) — جوابُ سؤال المالك عن الخطّين: «ماذا يعني هذا للطالب؟» */
   ends: { rise: 'rising ↗︎', fall: 'falling ↘︎', level: 'level →︎' },
   endsBoth: e => `Both end ${e}.`,
   endsTwo: (o, m) => `The original ends ${o}. Yours ends ${m}.`,
   endsMine: m => `Yours ends ${m}.`,
+  /* 🆕 b278 · بطاقةُ الجملة والنبر */
+  listen: 'Listen',
+  rec: 'Record',
+  prevU: 'Previous',
+  nextU: 'Next sentence',
+  cardOf: (n, m) => `${n} / ${m}`,
+  cardAria: (n, m) => `Sentence ${n} of ${m}`,
+  hidden: 'The text of this sentence isn’t shown yet.',
+  pitchHead: 'Intonation',
+  planning: 'Splitting the sentences…',
+  wmHead: 'Words',
+  sHead: 'Stress',
+  sCount: (a, b) => `In the right place in ${a} of ${b} words.`,
+  sOff: (want, said) => `Say <b>${want}</b>, not <b>${said}</b>.`,
+  sHint: 'Big letters show the stressed part. This is a hint from a machine, so trust your ears too.',
   /* 🆕 b273 · مطابقةُ الكلمات (`word_match.js` · `speech_engine.js`) — في المادّة الإنجليزيّة وحدها، فلا نظيرَ عربيّاً لها */
-  wmOf: (k, j) => `Words in ${ofEn(k, j)}`,
   wmCount: (a, b) => `${a} of ${b} words heard`,
   wmBusy: 'Checking your words…',
   wmKey: ['Heard', 'Heard as another word', 'Not heard'],
@@ -197,7 +203,7 @@ async function pcm(buf, rate = PITCH_RATE){
 export function mountPractice(host, ctx){
   const { el, au } = ctx;
   const T = ctx.en ? T_EN : T_AR, MSG = ctx.en ? MIC_EN : MIC;        // 🆕 b271 · لسانُ المادّة من المشغّل لا من `S.subj`
-  const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null, pcOpen: false };   // phase: idle · wait · turn · play · back · mix · done
+  const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null, pcOpen: true, cur: 0 };   // 🆕 b278 · `cur` رقمُ الجملة في البطاقة، والرسمُ مفتوحٌ في أوّل الأمر   // phase: idle · wait · turn · play · back · mix · done
   const echoT = new Map(), roleT = new Map();                               // رقمُ السطر ⇒ { url, ms, blob } — في الذاكرة وحدها
   const pitch = new Map();                                                  // رقمُ السطر ⇒ { me, og } منحنيا التنغيم
   /* 🆕 b273 · مطابقةُ الكلمات: رقمُ السطر ⇒ { busy } أو { r, eng } — نصٌّ في الذاكرة وحدها كالتسجيل.
@@ -208,6 +214,8 @@ export function mountPractice(host, ctx){
      تنزيله أو 'fail'. و`aligned` الوحدة ⇒ { og, me } كلماتُ الأصل وصوتِ الطالب بزمنها — بها يُرسم خطُّ التنغيم كلمةً كلمة،
      و`ogW` كلماتُ الأصل لكلّ وحدةٍ ونصّها، تُحسب مرّةً */
   const aligned = new Map(), ogW = new Map();
+  /* 🆕 b278 · وللنبر: `ogX` صوتُ الأصل في الوحدة بستّة عشر ألفاً وزمنُ إطاره (يُقاس منه البروز)، و`stressed` حكمُ النبر محفوظاً */
+  const ogX = new Map(), stressed = new Map();
   const me = new Audio();
   me.preload = 'auto';
   let run = null, stopTurn = null, hush = null, meOpen = false, orig = null, raw = null, o16 = null;
@@ -232,9 +240,11 @@ export function mountPractice(host, ctx){
     const p = parts.get(k)?.[j];
     return p ? { k, j, start: p.start, end: p.end, text: p.text } : null;
   }
-  const isLong = k => { const sp = L.span(lines(), k, durMs()); return !!sp && sp.end != null && sp.end - sp.start > PA.PARTS.maxMs; };
-  /* الأجزاءُ من وقفات الأصل (`original` — يُقرأ مرّةً واحدة)، وتُعاد إن تغيّرت السطورُ أو كُشف نصُّها: الحدودُ من الصوت فلا
-     تتغيّر بالكشف، والنصُّ وحده يُوزَّع عليها. وبلا أصلٍ مقروء فمن علامات النصّ، أو بالتساوي */
+  /* 🆕 b278 · **والجملُ بالمعنى** (`sentence_units.js`) — شكوى المالك (١١ ديسمبر): «The sentences are not divided upon good breaks.
+     some sentences break between two segments». كانت الحدودُ من وقفات الصوت ثمّ يُوزَّع النصُّ عليها بالنسبة، فانقطعت جملٌ في
+     وسطها. والآن الحدودُ من النصّ (آخرُ الجملة، ثمّ الفاصلة) والزمنُ وحده من الصوت — وفي كلّ سطرٍ له نصّ، لا الطويلِ وحده.
+     وبلا نصٍّ مأذونٍ به يبقى التقسيمُ بالوقفات كما كان. وتغيُّرُ التقسيم (كُشف النصّ) يُسقط ما سُجّل: مفاتيحُ الوحدات تتغيّر */
+  let planned = false;
   function plan(){
     const d = durMs();
     if(!Number.isFinite(d)){
@@ -243,16 +253,28 @@ export function mountPractice(host, ctx){
     }
     const sig = lines().map(l => `${l.start}:${l.end}:${l.text ? l.text.length : '-'}`).join('|') + '@' + Math.round(d);
     if(sig === planSig) return;
+    const first = !planSig;
     planSig = sig;
-    const long = lines().map((l, k) => isLong(k) ? k : -1).filter(k => k >= 0);
-    if(!long.length){ parts.clear(); return; }
     (async () => {
       const o = await original();
       if(planSig !== sig) return;
+      const np = SU.plan(lines(), k => L.span(lines(), k, d), o);
+      if(!first){ clear(echoT); pitch.clear(); said.clear(); aligned.clear(); stressed.clear(); S.chart = null; }
       parts.clear();
-      for(const k of long){ const p = PA.plan(L.span(lines(), k, d), o, lines()[k].text || null); if(p) parts.set(k, p); }
+      np.forEach((v, k) => parts.set(k, v));
+      planned = true;
       if(!host.hidden) draw();
     })();
+  }
+  /* الوحداتُ بترتيبها: سطرٌ موقَّتٌ واحدٌ أو جملُه */
+  function queue(){
+    const q = [];
+    lines().forEach((l, k) => {
+      if(l?.start == null) return;
+      const ps = parts.get(k);
+      if(ps) ps.forEach((_, j) => q.push(uKey(k, j))); else q.push(uKey(k));
+    });
+    return q;
   }
 
   /* ═══════════ الرسم ═══════════ */
@@ -278,13 +300,77 @@ export function mountPractice(host, ctx){
     if(S.mode === 'role' && !rs.length) S.mode = 'echo';
     if(S.role != null && !rs.includes(S.role)) S.role = null;
     let body = '';
-    if(S.mode === 'echo') body = '';
+    if(S.mode === 'echo') body = card();
     else if(!run && S.phase !== 'done') body = `<div class="al-pr-who"><span>${T.pick}</span>${rs.map((r, i) =>
         `<button type="button" class="aud-b" data-p="role" data-r="${i}" aria-pressed="${S.role === r}"><bdi>${esc(r)}</bdi></button>`).join('')}
         <button type="button" class="aud-b primary" data-p="go"${S.role == null ? ' disabled' : ''}>${T.go}</button></div>`;
     host.innerHTML = `${rs.length ? `<div class="al-pr-tabs" role="group" aria-label="${T.name}">${tab('echo', T.echo, T.echoTip())}${tab('role', T.role, T.roleTip())}</div>` : ''}
-      ${body}<div class="al-pr-st" aria-live="polite">${status()}</div>${heardView()}${chart()}`;
+      ${body}${S.mode === 'echo' ? '' : `<div class="al-pr-st" aria-live="polite">${status()}</div>`}`;
     decorate();
+  }
+
+  /* 🆕 b278 · **بطاقةُ الجملة** — ما في ELSA وأخواتها: جملةٌ واحدةٌ أمام الطالب، ثلاثةُ أزرار (استماع · تسجيل · صوتك)، ونتيجتُها
+     تحتها في البطاقة نفسِها (الكلمات · النبر · التنغيم)، ثمّ «التالية». وسقط من كلّ سطرٍ في القائمة ميكروفونُه و«صوتك»: القائمةُ
+     تُقرأ، والبطاقةُ يُتدرّب فيها. والنصُّ يُعرض بنبره إن عُرف (المقطعُ المنبورُ بارز) */
+  function sentence(text){
+    if(!ctx.en || !PE.ready()) return esc(text);
+    const re = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+    let out = '', i = 0, m;
+    while((m = re.exec(text))){
+      out += esc(text.slice(i, m.index));
+      const mk = SX.marks(m[0], SX.digits(PE.entry(m[0])));
+      out += mk ? mk.map(x => x.on ? `<b class="al-st">${esc(x.s)}</b>` : esc(x.s)).join(mk.length > 1 ? '<span class="al-sy" aria-hidden="true">·</span>' : '') : esc(m[0]);
+      i = m.index + m[0].length;
+    }
+    return out + esc(text.slice(i));
+  }
+  function card(){
+    if(!planned) return `<div class="al-cd"><p class="al-pr-msg">${T.planning}</p></div>`;
+    const q = queue();
+    if(!q.length) return '';
+    S.cur = Math.max(0, Math.min(S.cur, q.length - 1));
+    const u = q[S.cur], x = unit(u), l = lines()[x.k], busy = !!run;
+    const rtl = el.querySelector('.al-pls')?.dir === 'rtl';
+    const txt = ctx.text() && x.text ? `<p class="al-cd-t" dir="auto"${ctx.en ? ' lang="en"' : ''}>${sentence(x.text)}</p>`
+      : `<p class="al-cd-t hid">${T.hidden}</p>`;
+    const dis = c => c ? ' disabled' : '';
+    const nav = `<div class="al-cd-nav"><button type="button" class="aud-b" data-p="prevU"${dis(busy || S.cur === 0)}>${T.prevU}</button><button
+      type="button" class="aud-b primary" data-p="nextU"${dis(busy || S.cur === q.length - 1)}>${T.nextU}</button></div>`;
+    const res = S.chart === u ? `${heardView()}${stressView()}${chart()}` : '';
+    return `<section class="al-cd" data-u="${u}" aria-label="${T.cardAria(S.cur + 1, q.length)}">
+      <p class="al-cd-h">${l?.speaker ? `<b class="al-who" dir="auto">${esc(l.speaker)}</b>` : '<span></span>'}<span class="al-cd-n" dir="ltr">${T.cardOf(S.cur + 1, q.length)}</span></p>
+      ${txt}
+      <div class="al-cd-b"${rtl ? ' dir="rtl"' : ''}>
+        <button type="button" class="aud-b" data-p="seg"${dis(busy)}><span aria-hidden="true">▶</span> ${T.listen}</button>
+        <button type="button" class="aud-b primary al-cd-rec" data-p="echo"${dis(busy)}>${ICO_MIC} ${T.rec}</button>
+        ${echoT.has(u) ? `<button type="button" class="aud-b" data-p="mine"${dis(busy)}><span aria-hidden="true">▶</span> ${T.yours}</button>` : ''}
+      </div>
+      <div class="al-pr-st" aria-live="polite">${status()}</div>
+      ${res}${nav}</section>`;
+  }
+
+  /* 🆕 b278 · **النبر** (`stress.js`): يُحكم حين تكتمل أربعة — كلماتُ الطالب بأصواتها (`said`)، وكلماتُ الأصل (`aligned`)،
+     وصوتُ الأصل (`ogX`)، ومنحنيا التنغيم (`pitch`). ويُحفظ الحكم فلا يُعاد في كلّ رسم */
+  function stressOf(u){
+    if(stressed.has(u)) return stressed.get(u);
+    const m = said.get(u), al = aligned.get(u), p = pitch.get(u), sp = unit(u), ox = ogX.get(`${u}|${sp?.text}`);
+    if(!m?.v || !m.d || !al || !p?.me || !ox) return null;
+    const r = SX.judgeWords(sp.text, PE.entry,
+      { ws: m.v, frameSec: m.fs, energy: SX.energyOf(m.d, 16000), pitch: SX.pitchOf(p.me) },
+      { ws: al.og, frameSec: ox.fs, energy: SX.energyOf(ox.d, 16000), pitch: SX.pitchOf(p.og) });
+    stressed.set(u, r);
+    return r;
+  }
+  function stressView(){
+    const u = S.chart;
+    if(!ctx.en || u == null || !matchable(u)) return '';
+    const r = stressOf(u);
+    if(!r) return '';
+    const seen = r.filter(x => x.st), off = seen.filter(x => x.st === 'off');
+    if(!seen.length) return '';
+    return `<section class="al-wm al-sx" lang="en" dir="ltr"><p class="al-wm-h"><b>${T.sHead}</b><span class="al-wm-n">${T.sCount(seen.length - off.length, seen.length)}</span></p>
+      ${off.slice(0, 3).map(x => `<p class="al-sx-o">${T.sOff(esc(x.label), esc(x.said || ''))}</p>`).join('')}
+      <p class="al-pc-n">${T.sHint}</p></section>`;
   }
 
   /* 🆕 b223 · خطُّ التنغيم للسطر الأخير سطراً سطراً: الأصلُ عريضٌ محايد، وصوتُ الطالب رفيعٌ بلون التفاعل فوقه — فيُفرَّق
@@ -315,7 +401,7 @@ export function mountPractice(host, ctx){
     const H = PV.VIEW.h, f = v => Math.round(v * 10) / 10;
     const al = ctx.text() ? aligned.get(k) : null;
     const fr = PV.frame(p.og, p.me, al && p.og ? al : null);
-    const dv = PV.draw(fr, { W, rtl, h: H });
+    const dv = PV.draw(fr, { W, rtl, h: H, dict: ctx.en && PE.ready() ? PE.entry : null });
     /* 🆕 b277 · والملاحظةُ لا تُكتب إلّا لحالٍ يخصّ هذا الرسم (قصيرٌ · بلا أصل · طويلٌ يُرسم آخرُه) — سقط شرحُ الرسم العامّ
        (`pitchHint` · `pitchWords`) من تحته: الطالبُ يقرؤه مرّةً ثمّ يزاحمه في كلّ سطر، والمفتاحُ «الأصل · صوتك» يكفيه */
     const note = !dv.hasMe ? T.pitchShort : [p.og == null ? T.pitchNoOrig : '', fr.trimmed ? T.pitchTail : ''].filter(Boolean).join(' ');
@@ -330,13 +416,12 @@ export function mountPractice(host, ctx){
         `<span class="row${l.row}" style="left:${l.x}%">${esc(l.w)}</span>`).join('')}</div>` : '';
     /* 🆕 b277 · **والرسمُ مطويٌّ** (420 · حكمُ المالك: الصفحةُ مزدحمة): العنوانُ ونهايةُ السطر بكلمة ظاهران — وهما خلاصتُه —
        والرسمُ عند الطلب. وحالُ الطيّ تبقى بين رسمٍ ورسم (`S.pcOpen`)، فمن فتحه وجده مفتوحاً في السطر التالي */
-    return `<details class="al-pc"${S.pcOpen ? ' open' : ''}><summary><b>${T.pitchOf(...kj(k))}</b>${ends ? `<span class="al-pc-v" dir="auto">${ends}</span>` : ''}</summary>
+    return `<details class="al-pc"${S.pcOpen ? ' open' : ''}><summary><b>${T.pitchHead}</b>${ends ? `<span class="al-pc-v" dir="auto">${ends}</span>` : ''}</summary>
       <div class="al-pc-body"><p class="al-pc-lg">${span ? `<span class="al-pc-t">${span}</span>` : ''}${
         dv.hasOg ? `<span class="al-pc-k o">${T.orig}</span>` : ''}${dv.hasMe ? `<span class="al-pc-k m">${T.yours}</span>` : ''}</p>
       <div class="al-pc-g${rtl ? ' rtl' : ''}${fresh ? ' in' : ''}" style="height:${H + 2}px">
         <svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dv.grid}</svg>
-        <span class="al-pc-y hi" aria-hidden="true">${T.hi}</span><span class="al-pc-y lo" aria-hidden="true">${T.lo}</span>
-        <div class="al-pc-w"><svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T.pitchOf(...kj(k))}${
+        <div class="al-pc-w"><svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T.pitchHead}${
           span ? ' · ' + span : ''}">${dv.curves}</svg>${dot(dv.ogEnd, 'o')}${dot(dv.meEnd, 'm')}</div>
       </div>${words}
       ${note ? `<p class="al-pc-n">${note}</p>` : ''}</div></details>`;
@@ -385,7 +470,11 @@ export function mountPractice(host, ctx){
         if(o){
           const a = Math.max(0, Math.floor(sp.start / 1000 * o.rate));
           const b = Math.min(o.data.length, Math.ceil((sp.end ?? durMs()) / 1000 * o.rate));
-          if(b - a > o.rate * 0.3){ const r = await PE.assess(o.data.slice(a, b), ref); og = r?.ok ? r.words : null; }
+          if(b - a > o.rate * 0.3){
+            const d = o.data.slice(a, b), r = await PE.assess(d, ref);
+            og = r?.ok ? r.words : null;
+            if(og) ogX.set(key, { d, fs: r.frameSec });       // 🆕 b278 · للنبر
+          }
         }
         ogW.set(key, og);
       }
@@ -408,15 +497,15 @@ export function mountPractice(host, ctx){
     if(modelOn() && await PE.load()){
       E.pron = 'ready';
       tried = true;
-      let v = null, quiet = false;
+      let v = null, quiet = false, d = null, fs = null;
       try {
-        const d = (await pcm(await t.blob.arrayBuffer(), 16000)).data;
+        d = (await pcm(await t.blob.arrayBuffer(), 16000)).data;
         if(!SE.voiced(d)) quiet = true;
-        else { const a = await PE.assess(d, ref); if(a?.ok) v = a.words; }
+        else { const a = await PE.assess(d, ref); if(a?.ok){ v = a.words; fs = a.frameSec; } }
       } catch(e){ console.warn('[pron]', e); }
       if(echoT.get(k) !== t) return;
       if(quiet || v){
-        said.set(k, quiet ? { quiet: true } : { v, eng: 'model' });
+        said.set(k, quiet ? { quiet: true } : { v, eng: 'model', d, fs });   // 🆕 b278 · والصوتُ وزمنُ الإطار للنبر
         if(S.chart === k) draw();
         if(v) align(k, t, v);
         return;
@@ -476,9 +565,9 @@ export function mountPractice(host, ctx){
 
   function heardView(){
     const k = S.chart;
-    /* والعربيّةُ لا لوحةَ فيها، ولا `wmOf` في ألفاظها — فتخرج قبل العنوان */
+    /* والعربيّةُ لا لوحةَ فيها، ولا `wmHead` في ألفاظها — فتخرج قبل العنوان */
     if(k == null || S.mode !== 'echo' || !echoT.has(k) || !ctx.en || el.querySelector('.al-pls')?.dir !== 'ltr') return '';
-    const head = `<b>${T.wmOf(...kj(k))}</b>`;
+    const head = `<b>${T.wmHead}</b>`;
     const off = wordsOff(k);
     if(off) return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}</p><p class="al-pc-n">${off}</p></section>`;
     if(!matchable(k)) return '';
@@ -573,34 +662,29 @@ export function mountPractice(host, ctx){
     } catch(e){ console.warn('[pitch]', e); }
   }
 
-  /* السطور: زرُّ التسجيل لكلّ سطرٍ موقَّتٍ سطراً سطراً، و«صوتك» لما سُجّل منها · وسطورُ الدور المختار مُعلَّمة */
-  const micB = (k, j) => `<button type="button" class="al-plb al-mic" data-p="echo" aria-label="${T.lineMic(k, j)}">${ICO_MIC}</button>`;
-  const mineB = (k, j) => `<button type="button" class="aud-b al-mine" data-p="mine" aria-label="${T.lineMine(k, j)}">${T.yours}</button>`;
-  /* 🆕 b274 · صفُّ الجزء تحت سطره: ▶ الأصل · الميكروفون · «الجزء ٢» · نصُّه (يُطوى مع نصّ السطور) · «صوتك» */
-  const partRow = (k, j, p) => `<li class="al-ppi" data-k="${k}" data-u="${uKey(k, j)}"><button type="button" class="al-plb"
-      data-p="seg" aria-label="${T.partOrig(k, j)}">▶</button>${micB(k, j)}<span class="al-ppn">${T.part(j)}</span>${
-      p.text ? `<span class="al-t" dir="auto">${esc(p.text)}</span>` : ''}${echoT.has(uKey(k, j)) ? mineB(k, j) : ''}</li>`;
+  /* 🆕 b278 · **السطورُ تُقرأ ولا يُسجَّل منها** — سقط ميكروفونُ كلّ سطرٍ و«صوتك» وصفوفُ الأجزاء (طلبُ المالك: «no need for
+     "your voice" in front of each sentence»)، والتدرّبُ في البطاقة. ويُعلَّم في القائمة سطرُ الجملة المعروضة، والنقرُ على سطرٍ
+     يأتي بجملته الأولى إلى البطاقة. وفي تبادل الأدوار تُعلَّم سطورُ الدور كما كانت */
   function decorate(){
     const on = host.isConnected && !host.hidden;
-    el.querySelectorAll('.al-ppi').forEach(r => r.remove());
+    const q = on && S.mode === 'echo' && planned ? queue() : [];
+    const ck = q.length ? kj(q[Math.min(S.cur, q.length - 1)])[0] : -1;
     el.querySelectorAll('.al-pli').forEach(r => {
       const k = +r.dataset.k, l = lines()[k];
-      r.querySelector('.al-mic')?.remove();
-      r.querySelector('.al-mine')?.remove();
       r.classList.toggle('mine', on && S.mode === 'role' && S.role != null && l?.speaker === S.role);
-      r.classList.remove('parted');
-      if(!on || S.mode !== 'echo' || l?.start == null) return;
-      /* السطرُ الطويل: أجزاؤه تحته ولا ميكروفونَ له — وقبل حسابها لا شيء، فلا يُسجَّل كلُّه ثمّ تظهر الأجزاء */
-      if(isLong(k)){
-        const ps = parts.get(k);
-        if(!ps) return;
-        r.classList.add('parted');
-        r.insertAdjacentHTML('afterend', ps.map((p, j) => partRow(k, j, p)).join(''));
-        return;
-      }
-      r.querySelector('.al-plb')?.insertAdjacentHTML('afterend', micB(k, null));
-      if(echoT.has(uKey(k))) r.insertAdjacentHTML('beforeend', mineB(k, null));
+      r.classList.toggle('cur', k === ck);
     });
+  }
+  /* نقرةٌ على سطرٍ (لا على زرّه) في «الحوار كاملاً» ⇒ جملتُه الأولى في البطاقة */
+  function pickLine(e){
+    if(host.hidden || S.mode !== 'echo' || run || e.target.closest('button')) return;
+    const r = e.target.closest('.al-pli');
+    if(!r || !el.contains(r)) return;
+    const i = queue().findIndex(u => kj(u)[0] === +r.dataset.k);
+    if(i < 0 || i === S.cur) return;
+    S.cur = i; S.chart = queue()[i]; S.msg = S.err = '';
+    draw();
+    host.querySelector('.al-cd')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   const set = (phase, msg = '') => { S.phase = phase; S.msg = msg; draw(); };
@@ -608,9 +692,9 @@ export function mountPractice(host, ctx){
   /* 🆕 b274 · والجزءُ الجاري يُعلَّم صفُّه وحده (`u` '3.1') */
   function mark(u){
     const [k, j] = kj(u);
-    el.querySelectorAll('.al-pli').forEach(r => r.classList.toggle('on', j == null && +r.dataset.k === k));
-    el.querySelectorAll('.al-ppi').forEach(r => r.classList.toggle('on', j != null && r.dataset.u === String(u)));
-    if(k >= 0) try { el.querySelector(j == null ? `.al-pli[data-k="${k}"]` : `.al-ppi[data-u="${u}"]`)?.scrollIntoView({ block: 'nearest' }); } catch(e){}
+    el.querySelectorAll('.al-pli').forEach(r => r.classList.toggle('on', +r.dataset.k === k));
+    /* 🆕 b278 · وفي البطاقة لا يُمرَّر إلى القائمة: الطالبُ ينظر إلى البطاقة */
+    if(k >= 0 && S.mode === 'role') try { el.querySelector(`.al-pli[data-k="${k}"]`)?.scrollIntoView({ block: 'nearest' }); } catch(e){}
   }
   const say = k => { const m = host.querySelector('.al-pr-msg'); if(m) m.innerHTML = T.their(lines()[k]?.speaker); };
   function live(ms){
@@ -738,7 +822,9 @@ export function mountPractice(host, ctx){
 
   /* دورٌ واحد: الميكروفونُ يُطلب الآن ويُغلق عند نهايته ⇒ { blob, ms } أو null بلا صوت.
      🆕 b273 · `hook` { start(), end(aborted) } — سماعُ محرّك المتصفّح يبدأ مع التسجيل ويقف معه، فلا يسمع خارج الدور */
-  async function record(maxMs, sig, hook = null){
+  /* 🆕 b278 · `vad` يقف التسجيلُ وحده بعد سكوتٍ يتلو الكلام (`VAD`) — فلا يضغط الطالبُ «إنهاء التسجيل» في كلّ جملة، كما في
+     تطبيقات النطق. ومتصفّحٌ لا يعطي تحليلاً (سياقُ صوتٍ معلَّق) يبقى على المهلة القصوى كما كان */
+  async function record(maxMs, sig, hook = null, vad = false){
     if(sig.aborted) throw ABORT;
     let stream;
     try {
@@ -766,6 +852,7 @@ export function mountPractice(host, ctx){
         if(closed) return;
         closed = true;
         clearInterval(guard); clearTimeout(cut);
+        try { quiet?.(); } catch(e){}
         release();
         sig.removeEventListener('abort', onAbort);
         stopTurn = null;
@@ -776,7 +863,11 @@ export function mountPractice(host, ctx){
       };
       rec.onstop = close;
       rec.onerror = () => close();
-      rec.onstart = () => { t0 = performance.now(); cut = setTimeout(end, maxMs); live(maxMs); try { hook?.start(); } catch(e){} };
+      let quiet = null;
+      rec.onstart = () => {
+        t0 = performance.now(); cut = setTimeout(end, maxMs); live(maxMs); try { hook?.start(); } catch(e){}
+        if(vad) quiet = listenQuiet(stream, end);
+      };
       sig.addEventListener('abort', onAbort);
       stopTurn = end;
       try { rec.start(); }
@@ -784,10 +875,40 @@ export function mountPractice(host, ctx){
     });
   }
 
+  /* 🆕 b278 · السكوتُ بعد الكلام ⇒ `done()`. الضجيجُ يُقاس في أوّل ثلث ثانية، والكلامُ ما علا عليه ١٢ ديسيبل (ولا يقلّ عن −٥٠)،
+     والوقفُ بعد ١٫٢ ث من السكوت — أطولُ من وقفةٍ بين كلمتين أو عند فاصلة. ⇒ دالّةٌ تُغلق التحليل */
+  const VAD = Object.freeze({ floorMs: 300, overDb: 12, minDb: -50, quietMs: 1200, everyMs: 50 });
+  function listenQuiet(stream, done){
+    let ac = null, iv = 0;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      ac = new AC();
+      ac.resume?.().catch(() => {});
+      const an = ac.createAnalyser();
+      an.fftSize = 1024;
+      ac.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize), t0 = performance.now();
+      let floor = null, fl = [], spoke = false, last = 0;
+      iv = setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        let s = 0;
+        for(let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        const db = 10 * Math.log10(s / buf.length + 1e-12), now = performance.now();
+        if(now - t0 < VAD.floorMs){ fl.push(db); return; }
+        if(floor == null) floor = fl.length ? fl.sort((a, b) => a - b)[Math.floor(fl.length / 2)] : -70;
+        const loud = db > Math.max(VAD.minDb, floor + VAD.overDb);
+        if(loud){ spoke = true; last = now; }
+        else if(spoke && now - last > VAD.quietMs){ clearInterval(iv); done(); }
+      }, VAD.everyMs);
+    } catch(e){ console.warn('[vad]', e); }
+    return () => { clearInterval(iv); try { ac?.close(); } catch(e){} };
+  }
+
   const keep = (map, k, take) => {
     if(map.has(k)) URL.revokeObjectURL(map.get(k).url);
     map.set(k, { url: URL.createObjectURL(take.blob), ms: take.ms, blob: take.blob });
-    if(map === echoT){ pitch.delete(k); said.delete(k); aligned.delete(k); }
+    if(map === echoT){ pitch.delete(k); said.delete(k); aligned.delete(k); stressed.delete(k); }
   };
   const clear = map => { map.forEach(t => URL.revokeObjectURL(t.url)); map.clear(); };
 
@@ -808,9 +929,10 @@ export function mountPractice(host, ctx){
       /* 🆕 b273 · ومحرّكُ المتصفّح يسمع مع التسجيل — على الجهاز أو على خادمه (`speech_engine.js`) */
       const live_ = matchable(k) && !modelOn() && (E.eng === 'local' || E.eng === 'cloud');   // 🆕 b276 · والنموذجُ يُغني عنه
       let ear = null;
+      S.chart = k;
       const take = await record(P.turnMs((sp.end ?? durMs()) - sp.start, au.playbackRate), sig, live_ ? {
         start: () => { ear = SE.listen(SE.LANG, E.eng === 'local'); },
-        end: ab => ab ? ear?.abort() : ear?.stop() } : null);
+        end: ab => ab ? ear?.abort() : ear?.stop() } : null, true);
       if(!take) return finish(T.silent);
       keep(echoT, k, take);
       const t = echoT.get(k), heardP = ear?.done || null;
@@ -886,8 +1008,18 @@ export function mountPractice(host, ctx){
   function onClick(e){
     const b = e.target.closest('button[data-p]');
     if(!b || !el.contains(b) || b.disabled) return;
-    const p = b.dataset.p, row = b.closest('.al-ppi, .al-pli');
+    const p = b.dataset.p, row = b.closest('.al-cd, .al-pli');
     const u = row ? (row.dataset.u ?? row.dataset.k) : null;     // 🆕 b274 · وحدةُ الصفّ: سطرٌ أو جزء
+    /* 🆕 b278 · التنقّلُ بين الجمل */
+    if(p === 'prevU' || p === 'nextU'){
+      if(run) return;
+      S.cur += p === 'nextU' ? 1 : -1;
+      S.chart = queue()[Math.max(0, Math.min(S.cur, queue().length - 1))] ?? null;
+      S.msg = S.err = '';
+      draw();
+      host.querySelector(`[data-p="${p}"]:not([disabled])`)?.focus({ preventScroll: true });
+      return;
+    }
     if(p === 'mode'){
       if(S.mode === b.dataset.m) return;
       abort();
@@ -907,6 +1039,7 @@ export function mountPractice(host, ctx){
     if(p === 'pdl') return pdownload();                      // 🆕 b276 · موافقةُ الطالب على تنزيل نموذج النطق
   }
   el.addEventListener('click', onClick);
+  el.addEventListener('click', pickLine);
   /* 🆕 b277 · حالُ طيّ الرسم — و`toggle` لا يصعد، فيُلتقط في طريقه نزولاً */
   host.addEventListener('toggle', e => { if(e.target.matches?.('details.al-pc')) S.pcOpen = e.target.open; }, true);
 
@@ -916,8 +1049,10 @@ export function mountPractice(host, ctx){
     clearInterval(dog);
     if(run){ const r = run; run = null; r.abort(); }
     stopTurn = null;
-    clear(echoT); clear(roleT); pitch.clear(); said.clear(); parts.clear(); aligned.clear(); ogW.clear(); orig = null; raw = null; o16 = null;
+    clear(echoT); clear(roleT); pitch.clear(); said.clear(); parts.clear(); aligned.clear(); ogW.clear(); ogX.clear(); stressed.clear();
+    orig = null; raw = null; o16 = null;
     el.removeEventListener('click', onClick);
+    el.removeEventListener('click', pickLine);
     try { me.pause(); me.removeAttribute('src'); me.load(); } catch(e){}
     if(hush){ URL.revokeObjectURL(hush); hush = null; }
   }
