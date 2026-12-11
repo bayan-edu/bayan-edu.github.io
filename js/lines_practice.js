@@ -21,6 +21,11 @@ import * as PI from './audio_pitch.js';
 import { pickMime, baseMime, micError } from './recorder.js';
 import * as SE from './speech_engine.js';
 import * as WM from './word_match.js';
+import * as PA from './audio_parts.js';
+
+/* 🆕 b274 · اسمُ السطر أو جزئه في الألفاظ: «السطر ١» · «السطر ١، الجزء ٢» */
+const ofAr = (k, j) => `السطر ${AR(k + 1)}` + (j == null ? '' : `، الجزء ${AR(j + 1)}`);
+const ofEn = (k, j) => `line ${k + 1}` + (j == null ? '' : `, part ${j + 1}`);
 
 const T_AR = Object.freeze({
   name: 'التدرّب بصوتك',
@@ -56,10 +61,14 @@ const T_AR = Object.freeze({
   silent: 'لم يُلتقط صوت.',
   fail: 'تعذّر تشغيل الملف.',
   their: s => s ? `دور <bdi>${esc(s)}</bdi>` : 'يُسمع الأصل',
-  lineMic: k => `التدرّب على السطر ${AR(k + 1)}`,
-  lineMine: k => `سماع صوتك في السطر ${AR(k + 1)}`,
+  /* 🆕 b274 · والسطرُ الطويلُ أجزاءٌ (`audio_parts.js`): «السطر ١، الجزء ٢» — والوصفُ لقارئ الشاشة يحتفظ برقمَيه
+     (bayan-language-identity §١٣ ④) */
+  lineMic: (k, j) => `التدرّب على ${ofAr(k, j)}`,
+  lineMine: (k, j) => `سماع صوتك في ${ofAr(k, j)}`,
+  partOrig: (k, j) => `سماع الأصل في ${ofAr(k, j)}`,
+  part: j => `الجزء ${AR(j + 1)}`,
   /* 🆕 b223 · خطُّ التنغيم (مختبر الصوتيّات ٦) */
-  pitchOf: k => `نبرة السطر ${AR(k + 1)}`,
+  pitchOf: (k, j) => `نبرة ${ofAr(k, j)}`,
   pitchHint: 'ارتفاع الخط ارتفاع الصوت، وكل خط بمدى صوت صاحبه.',
   pitchNoOrig: 'تعذّرت قراءة الأصل، فيظهر خط صوتك وحده.',
   pitchShort: 'لا يكفي الصوت المسجّل لرسم الخط.',
@@ -100,9 +109,11 @@ const T_EN = Object.freeze({
   silent: 'No sound was picked up.',
   fail: "The file couldn’t play.",
   their: s => s ? `<bdi>${esc(s)}</bdi>’s turn` : 'Playing the original',
-  lineMic: k => `Practice line ${k + 1}`,
-  lineMine: k => `Hear your voice in line ${k + 1}`,
-  pitchOf: k => `Intonation of line ${k + 1}`,
+  lineMic: (k, j) => `Practice ${ofEn(k, j)}`,
+  lineMine: (k, j) => `Hear your voice in ${ofEn(k, j)}`,
+  partOrig: (k, j) => `Hear the original of ${ofEn(k, j)}`,
+  part: j => `Part ${j + 1}`,
+  pitchOf: (k, j) => `Intonation of ${ofEn(k, j)}`,
   /* «curve» للخطّ المرسوم و«line» لسطر الحوار — كما فرّقت العربيّةُ بين «الخط» و«السطر»: والملاحظتان تُقرآن معاً تحت «Intonation of line 3» */
   pitchHint: 'A higher curve means a higher voice. Each curve uses its own speaker’s voice range.',
   pitchNoOrig: 'The original couldn’t be read, so only the curve of your voice is shown.',
@@ -117,7 +128,7 @@ const T_EN = Object.freeze({
   endsTwo: (o, m) => `The original ends ${o}. Yours ends ${m}.`,
   endsMine: m => `Yours ends ${m}.`,
   /* 🆕 b273 · مطابقةُ الكلمات (`word_match.js` · `speech_engine.js`) — في المادّة الإنجليزيّة وحدها، فلا نظيرَ عربيّاً لها */
-  wmOf: k => `Words in line ${k + 1}`,
+  wmOf: (k, j) => `Words in ${ofEn(k, j)}`,
   wmCount: (a, b) => `${a} of ${b} words heard`,
   wmBusy: 'Checking your words…',
   wmKey: ['Heard', 'Heard as another word', 'Not heard'],
@@ -127,7 +138,11 @@ const T_EN = Object.freeze({
   wmOffer: mb => `To see which words were heard, download the speech engine once (about ${mb} MB). It stays on this device, and your voice stays here too.`,
   wmGet: 'Download',
   wmDl: p => `Downloading… ${p}%`,
-  wmFail: 'The speech engine couldn’t download.'
+  wmFail: 'The speech engine couldn’t download.',
+  /* 🆕 b274 · ولوحةُ الكلمات تقول لماذا غابت — كانت تغيب بلا كلمة، فبدت الشاشةُ «كما هي» (لقطةُ المالك · ١١ ديسمبر) */
+  wmNoText: 'Word checking starts when the text of this recording is open to you.',
+  wmNone: 'This browser can’t write down speech, so your words aren’t checked here.',
+  wmMissed: 'Your words couldn’t be checked this time. You can record again.'
 });
 /* رسائلُ الميكروفون رسائلُ القراءة الجهريّة بحرفها (`readAr` في student.js) — والقياسُ يفحص أنّهما واحد */
 const MIC = Object.freeze({
@@ -186,6 +201,46 @@ export function mountPractice(host, ctx){
 
   const lines = () => ctx.lines();
   const durMs = () => Number.isFinite(au.duration) ? au.duration * 1000 : Infinity;
+
+  /* 🆕 b274 · **السطرُ الطويلُ أجزاءٌ للتدرّب** (`audio_parts.js`) — حكمُ المالك (١١ ديسمبر): «تقسيم السطر الطويل الى جمل
+     للتدرب لا تزيد عن الحد الوقتي المثالي المطلوب للمقارنة». فكان السطرُ الأوّل في حوار الدرس العاشر (٢١٫٤ ث) يُسجَّل كلُّه،
+     ثمّ تُرسم آخرُ ستّ ثوانٍ من الأصل مقابلَ آخر ٢٨٪ من صوت الطالب بالنسبة — نافذتان لا تقعان على الكلمات نفسها.
+     والآن: سطرٌ أطولُ من ستّ ثوانٍ يُعرض أجزاءً تحته (من وقفات الأصل)، ولكلّ جزءٍ ▶ وميكروفونٌ و«صوتك»، فيُرسم الجزءُ كاملاً.
+     ومفتاحُ ما يُسجَّل ويُرسم ويُطابَق «وحدة»: '3' للسطر كلِّه و'3.1' لجزئه الثاني. رقمُ السطر ⇒ [{ start, end, text }] */
+  const parts = new Map();
+  let planSig = '', planWait = false;
+  const uKey = (k, j = null) => j == null ? String(k) : `${k}.${j}`;
+  const kj = u => { const [a, b] = String(u).split('.'); return [+a, b == null ? null : +b]; };
+  /* الوحدةُ u ⇒ { k, j, start, end, text } أو null */
+  function unit(u){
+    const [k, j] = kj(u), l = lines()[k];
+    if(!l) return null;
+    if(j == null){ const sp = L.span(lines(), k, durMs()); return sp && { k, j, start: sp.start, end: sp.end, text: l.text || null }; }
+    const p = parts.get(k)?.[j];
+    return p ? { k, j, start: p.start, end: p.end, text: p.text } : null;
+  }
+  const isLong = k => { const sp = L.span(lines(), k, durMs()); return !!sp && sp.end != null && sp.end - sp.start > PA.PARTS.maxMs; };
+  /* الأجزاءُ من وقفات الأصل (`original` — يُقرأ مرّةً واحدة)، وتُعاد إن تغيّرت السطورُ أو كُشف نصُّها: الحدودُ من الصوت فلا
+     تتغيّر بالكشف، والنصُّ وحده يُوزَّع عليها. وبلا أصلٍ مقروء فمن علامات النصّ، أو بالتساوي */
+  function plan(){
+    const d = durMs();
+    if(!Number.isFinite(d)){
+      if(!planWait){ planWait = true; au.addEventListener('loadedmetadata', () => { planWait = false; if(!host.hidden) plan(); }, { once: true }); }
+      return;
+    }
+    const sig = lines().map(l => `${l.start}:${l.end}:${l.text ? l.text.length : '-'}`).join('|') + '@' + Math.round(d);
+    if(sig === planSig) return;
+    planSig = sig;
+    const long = lines().map((l, k) => isLong(k) ? k : -1).filter(k => k >= 0);
+    if(!long.length){ parts.clear(); return; }
+    (async () => {
+      const o = await original();
+      if(planSig !== sig) return;
+      parts.clear();
+      for(const k of long){ const p = PA.plan(L.span(lines(), k, d), o, lines()[k].text || null); if(p) parts.set(k, p); }
+      if(!host.hidden) draw();
+    })();
+  }
 
   /* ═══════════ الرسم ═══════════ */
   const btn = (p, label, cls = '') => `<button type="button" class="aud-b${cls}" data-p="${p}">${label}</button>`;
@@ -255,13 +310,13 @@ export function mountPractice(host, ctx){
     const yAt = st => f(H / 2 - st / PI.PITCH.range * (H / 2 - CH.padY));
     const hl = (st, cls) => `<line class="${cls}" x1="0" y1="${yAt(st)}" x2="${W}" y2="${yAt(st)}"/>`;
     const dot = (e, cls) => e ? `<i class="al-pc-e ${cls}" style="left:${f(e[0] / W * 100)}%;top:${f(e[1] / H * 100)}%"></i>` : '';
-    return `<figure class="al-pc"><figcaption><b>${T.pitchOf(k)}</b>${span ? `<span class="al-pc-t">${span}</span>` : ''}<span class="al-pc-lg">${
+    return `<figure class="al-pc"><figcaption><b>${T.pitchOf(...kj(k))}</b>${span ? `<span class="al-pc-t">${span}</span>` : ''}<span class="al-pc-lg">${
         og.d ? `<span class="al-pc-k o">${T.orig}</span>` : ''}${mine.d ? `<span class="al-pc-k m">${T.yours}</span>` : ''}</span></figcaption>
       ${ends ? `<p class="al-pc-v" dir="auto">${ends}</p>` : ''}
       <div class="al-pc-g${rtl ? ' rtl' : ''}${fresh ? ' in' : ''}" style="height:${H + 2}px">
         <svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${hl(3, 'al-pc-q')}${hl(-3, 'al-pc-q')}${hl(0, 'al-pc-mid')}</svg>
         <span class="al-pc-y hi" aria-hidden="true">${T.hi}</span><span class="al-pc-y lo" aria-hidden="true">${T.lo}</span>
-        <div class="al-pc-w"><svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T.pitchOf(k)}${
+        <div class="al-pc-w"><svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T.pitchOf(...kj(k))}${
           span ? ' · ' + span : ''}">${og.d ? `<path class="al-pc-o" d="${og.d}"/>` : ''}${
           mine.d ? `<path class="al-pc-mh" d="${mine.d}"/><path class="al-pc-m" d="${mine.d}"/>` : ''}</svg>${dot(og.end, 'o')}${dot(mine.end, 'm')}</div>
       </div>
@@ -273,8 +328,17 @@ export function mountPractice(host, ctx){
      كلمةٍ من السطر: قيلت · قيل غيرُها (وتحتها ما سُمع) · لم تُسمع. **ولا درجةَ ولا نجاح:** عددُ ما سُمع، والأذنُ مرجعٌ معه.
      ⛔ **في المادّة الإنجليزيّة وحدها** (`ctx.en`) وسطورُها إنجليزيّة (`.al-pls` ltr): محرّكُ Whisper المحمولُ إنجليزيٌّ
         (`whisper-tiny.en`)، ولم يُقرَّر للعربيّة شيء · **وحيث أذن المعلّم بالنصّ** (`ctx.text()`): المطابقةُ تكشف كلماتِ السطر */
-  const matchable = k => ctx.en && ctx.text() && !!lines()[k]?.text && el.querySelector('.al-pls')?.dir === 'ltr'
+  const matchable = u => ctx.en && ctx.text() && !!unit(u)?.text && el.querySelector('.al-pls')?.dir === 'ltr'
     && E.eng != null && E.eng !== 'none';
+  /* 🆕 b274 · ولماذا لا تُطابَق؟ — كانت اللوحةُ تغيب بلا كلمة، فبدت الشاشةُ «كما هي». ⇒ السببُ في سطر، أو null:
+     لا نصَّ مأذوناً به بعد (المعلّمُ لم يكشفه، أو يُكشف بعد الاستماع كاملاً) · أو متصفّحٌ لا يكتب الكلام ولا Whisper فيه.
+     والعربيّةُ لا لوحةَ فيها أصلاً، فلا سبب */
+  function wordsOff(u){
+    if(!ctx.en || el.querySelector('.al-pls')?.dir !== 'ltr') return null;
+    if(!ctx.text() || !unit(u)?.text) return T.wmNoText;
+    if(E.eng === 'none') return T.wmNone;
+    return null;
+  }
   async function engine(){
     if(E.eng == null && ctx.en){ E.eng = await SE.probe(); if(!host.hidden) draw(); }
     return E.eng;
@@ -283,12 +347,13 @@ export function mountPractice(host, ctx){
   /* ما سُمع ⇐ الحكم. `heardP` سماعُ محرّك المتصفّح مع التسجيل (أو null) — وإن لم يكتب شيئاً فWhisper على التسجيل إن كان جاهزاً.
      ويجري بعد سماع الأصل لا معه: Whisper يشغل الصفحة، ووقوفُ المقطع عند حدّه بمؤقّتات الصفحة */
   async function judge(k, t, heardP){
-    const ref = lines()[k]?.text;
+    const ref = unit(k)?.text;
     if(!ref) return;
     said.set(k, { busy: true });
     if(S.chart === k) draw();
-    let text = null, eng = null;
+    let text = null, eng = null, tried = false;           // 🆕 b274 · `tried` حاول محرّكٌ فتعذّر — لا عرضُ تنزيلٍ لم يُقبل بعد
     if(heardP){
+      tried = true;
       const r = await heardP;
       if(r.text != null){ text = r.text; eng = E.eng; }
       else if(r.error !== 'aborted'){ console.warn('[speech]', r.error); E.eng = await SE.probe(); }   // الخادمُ تعذّر ⇒ Whisper
@@ -297,11 +362,13 @@ export function mountPractice(host, ctx){
       E.eng = 'whisper';
       /* 🔴 **وفي الصمت يخترع:** ثلاثُ ثوانٍ صامتة كتب منها «you» (قِيس في العدّة ١٠ ديسمبر) — وكلمةٌ مخترعةٌ قد تطابق كلمةً في
          السطر فتُعدّ مسموعة. ⇒ تسجيلٌ بلا صوتٍ مسموع (`SE.voiced`) لا يُعطى له، وما سُمع فيه لا شيء */
+      tried = true;
       try { const d = (await pcm(await t.blob.arrayBuffer(), 16000)).data; text = SE.voiced(d) ? await SE.whisperText(d) : ''; eng = 'whisper'; }
       catch(e){ console.warn('[speech] Whisper:', e); }
     }
     if(echoT.get(k) !== t) return;                          // سُجّل السطرُ ثانيةً أثناء المطابقة
-    if(text == null) said.delete(k);
+    /* 🆕 b274 · وتعذُّرُ المحرّك يُقال (`miss`) ولا تغيب اللوحةُ بلا كلمة */
+    if(text == null) tried ? said.set(k, { miss: true }) : said.delete(k);
     else said.set(k, { r: WM.matchLine(ref, text), eng });
     if(S.chart === k) draw();
   }
@@ -323,9 +390,14 @@ export function mountPractice(host, ctx){
 
   function heardView(){
     const k = S.chart;
-    if(k == null || S.mode !== 'echo' || !echoT.has(k) || !matchable(k)) return '';
+    /* والعربيّةُ لا لوحةَ فيها، ولا `wmOf` في ألفاظها — فتخرج قبل العنوان */
+    if(k == null || S.mode !== 'echo' || !echoT.has(k) || !ctx.en || el.querySelector('.al-pls')?.dir !== 'ltr') return '';
+    const head = `<b>${T.wmOf(...kj(k))}</b>`;
+    const off = wordsOff(k);
+    if(off) return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}</p><p class="al-pc-n">${off}</p></section>`;
+    if(!matchable(k)) return '';
     const m = said.get(k);
-    const head = `<b>${T.wmOf(k)}</b>`;
+    if(m?.miss) return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}</p><p class="al-pc-n">${T.wmMissed}</p></section>`;
     if(m?.busy) return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}<span class="al-wm-n">${T.wmBusy}</span></p></section>`;
     if(!m?.r){
       if(E.eng !== 'whisper-offer' && E.dl !== 'fail' && E.dl == null) return '';
@@ -365,7 +437,7 @@ export function mountPractice(host, ctx){
 
   /* منحنيا السطر k: صوتُ الطالب من تسجيله، والأصلُ من حدَّي السطر في الملفّ — ويُرسمان إن بقي السطرُ هو المعروض */
   async function analyze(k){
-    const t = echoT.get(k), sp = L.span(lines(), k, durMs());
+    const t = echoT.get(k), sp = unit(k);
     if(!t || !sp) return;
     S.chart = k;
     try {
@@ -385,26 +457,43 @@ export function mountPractice(host, ctx){
   }
 
   /* السطور: زرُّ التسجيل لكلّ سطرٍ موقَّتٍ سطراً سطراً، و«صوتك» لما سُجّل منها · وسطورُ الدور المختار مُعلَّمة */
+  const micB = (k, j) => `<button type="button" class="al-plb al-mic" data-p="echo" aria-label="${T.lineMic(k, j)}">${ICO_MIC}</button>`;
+  const mineB = (k, j) => `<button type="button" class="aud-b al-mine" data-p="mine" aria-label="${T.lineMine(k, j)}">${T.yours}</button>`;
+  /* 🆕 b274 · صفُّ الجزء تحت سطره: ▶ الأصل · الميكروفون · «الجزء ٢» · نصُّه (يُطوى مع نصّ السطور) · «صوتك» */
+  const partRow = (k, j, p) => `<li class="al-ppi" data-k="${k}" data-u="${uKey(k, j)}"><button type="button" class="al-plb"
+      data-p="seg" aria-label="${T.partOrig(k, j)}">▶</button>${micB(k, j)}<span class="al-ppn">${T.part(j)}</span>${
+      p.text ? `<span class="al-t" dir="auto">${esc(p.text)}</span>` : ''}${echoT.has(uKey(k, j)) ? mineB(k, j) : ''}</li>`;
   function decorate(){
     const on = host.isConnected && !host.hidden;
+    el.querySelectorAll('.al-ppi').forEach(r => r.remove());
     el.querySelectorAll('.al-pli').forEach(r => {
       const k = +r.dataset.k, l = lines()[k];
       r.querySelector('.al-mic')?.remove();
       r.querySelector('.al-mine')?.remove();
       r.classList.toggle('mine', on && S.mode === 'role' && S.role != null && l?.speaker === S.role);
+      r.classList.remove('parted');
       if(!on || S.mode !== 'echo' || l?.start == null) return;
-      r.querySelector('.al-plb')?.insertAdjacentHTML('afterend',
-        `<button type="button" class="al-plb al-mic" data-p="echo" aria-label="${T.lineMic(k)}">${ICO_MIC}</button>`);
-      if(echoT.has(k)) r.insertAdjacentHTML('beforeend',
-        `<button type="button" class="aud-b al-mine" data-p="mine" aria-label="${T.lineMine(k)}">${T.yours}</button>`);
+      /* السطرُ الطويل: أجزاؤه تحته ولا ميكروفونَ له — وقبل حسابها لا شيء، فلا يُسجَّل كلُّه ثمّ تظهر الأجزاء */
+      if(isLong(k)){
+        const ps = parts.get(k);
+        if(!ps) return;
+        r.classList.add('parted');
+        r.insertAdjacentHTML('afterend', ps.map((p, j) => partRow(k, j, p)).join(''));
+        return;
+      }
+      r.querySelector('.al-plb')?.insertAdjacentHTML('afterend', micB(k, null));
+      if(echoT.has(uKey(k))) r.insertAdjacentHTML('beforeend', mineB(k, null));
     });
   }
 
   const set = (phase, msg = '') => { S.phase = phase; S.msg = msg; draw(); };
   /* السطرُ الجاري في التدرّب — والمشغّلُ لا يرسمه ما دام التدرّبُ قائماً (`data-busy`) */
-  function mark(k){
-    el.querySelectorAll('.al-pli').forEach(r => r.classList.toggle('on', +r.dataset.k === k));
-    if(k >= 0) try { el.querySelector(`.al-pli[data-k="${k}"]`)?.scrollIntoView({ block: 'nearest' }); } catch(e){}
+  /* 🆕 b274 · والجزءُ الجاري يُعلَّم صفُّه وحده (`u` '3.1') */
+  function mark(u){
+    const [k, j] = kj(u);
+    el.querySelectorAll('.al-pli').forEach(r => r.classList.toggle('on', j == null && +r.dataset.k === k));
+    el.querySelectorAll('.al-ppi').forEach(r => r.classList.toggle('on', j != null && r.dataset.u === String(u)));
+    if(k >= 0) try { el.querySelector(j == null ? `.al-pli[data-k="${k}"]` : `.al-ppi[data-u="${u}"]`)?.scrollIntoView({ block: 'nearest' }); } catch(e){}
   }
   const say = k => { const m = host.querySelector('.al-pr-msg'); if(m) m.innerHTML = T.their(lines()[k]?.speaker); };
   function live(ms){
@@ -589,11 +678,13 @@ export function mountPractice(host, ctx){
      🆕 b229 · **والتسجيلُ يبدأ بالضغطة** — طلبُ المالك (٧ نوفمبر): «عند الضغط على ايقونة الميكروفون ان يبدأ التسجيل مباشرة،
      والزر الاخر مخصص لتشغيل الصوت الاصلي فما الداعي لاعادته قبل التسجيل». فلكلّ زرٍّ فعلُه: ▶ يُسمع الأصل متى شاء الطالب،
      والميكروفونُ يسجّل. وكان الأصلُ يُعاد قبل التسجيل (بحرف الخطّة: «يسمع الأصل، ثمّ يسجّل»)، فيُعاد سطرٌ طويلٌ سمعه للتوّ */
-  async function echo(k){
+  /* 🆕 b274 · `u` وحدةٌ: السطرُ كلُّه ('3') أو جزؤه ('3.1') */
+  async function echo(u){
+    const k = u;
     const { sig, primed } = begin();
     try {
       await primed; await ready(sig);
-      const sp = L.span(lines(), k, durMs());
+      const sp = unit(u);
       if(!sp) return finish();
       mark(k);
       set('wait');
@@ -614,6 +705,15 @@ export function mountPractice(host, ctx){
       analyze(k);                                            // 🆕 b223 · ثمّ خطّا التنغيم بعد المقارنة: يسمع ثمّ يرى
       if(matchable(k)) judge(k, t, heardP);                  // 🆕 b273 · وكلماتُ السطر
     } catch(e){ fail(e); }
+  }
+
+  /* 🆕 b274 · ▶ الجزء: الأصلُ من حدَّي الجزء وحده — جلسةٌ قصيرةٌ كالتدرّب، فإيقافُ المشغّل يوقفه */
+  async function hear(u){
+    const x = unit(u);
+    if(!x) return;
+    const { sig, primed } = begin();
+    try { await primed; await ready(sig); mark(u); set('back', T.orig); await playSeg(x.start, x.end, sig); finish(); }
+    catch(e){ fail(e); }
   }
 
   /* صوتُ الطالب في سطرٍ سجّله — وحده، وخطُّه يعود معه */
@@ -669,7 +769,8 @@ export function mountPractice(host, ctx){
   function onClick(e){
     const b = e.target.closest('button[data-p]');
     if(!b || !el.contains(b) || b.disabled) return;
-    const p = b.dataset.p, row = b.closest('.al-pli');
+    const p = b.dataset.p, row = b.closest('.al-ppi, .al-pli');
+    const u = row ? (row.dataset.u ?? row.dataset.k) : null;     // 🆕 b274 · وحدةُ الصفّ: سطرٌ أو جزء
     if(p === 'mode'){
       if(S.mode === b.dataset.m) return;
       abort();
@@ -682,8 +783,9 @@ export function mountPractice(host, ctx){
     if(p === 'mix') return mix();
     if(p === 'next') return stopTurn?.();
     if(p === 'stop') return abort(T.stopped);
-    if(p === 'echo' && row) return echo(+row.dataset.k);
-    if(p === 'mine' && row) return solo(+row.dataset.k);
+    if(p === 'echo' && row) return echo(u);
+    if(p === 'mine' && row) return solo(u);
+    if(p === 'seg' && row) return hear(u);
     if(p === 'dl') return download();                        // 🆕 b273 · موافقةُ الطالب على تنزيل Whisper
   }
   el.addEventListener('click', onClick);
@@ -694,15 +796,15 @@ export function mountPractice(host, ctx){
     clearInterval(dog);
     if(run){ const r = run; run = null; r.abort(); }
     stopTurn = null;
-    clear(echoT); clear(roleT); pitch.clear(); said.clear(); orig = null;
+    clear(echoT); clear(roleT); pitch.clear(); said.clear(); parts.clear(); orig = null;
     el.removeEventListener('click', onClick);
     try { me.pause(); me.removeAttribute('src'); me.load(); } catch(e){}
     if(hush){ URL.revokeObjectURL(hush); hush = null; }
   }
 
   return {
-    show(){ host.hidden = false; draw(); engine(); },
+    show(){ host.hidden = false; draw(); engine(); plan(); },
     hide(){ abort(); host.hidden = true; decorate(); },
-    redraw: draw
+    redraw(){ draw(); if(!host.hidden) plan(); }
   };
 }

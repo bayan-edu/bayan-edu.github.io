@@ -2638,6 +2638,15 @@ html.pv-lock{overflow:hidden}
 .al-pli.mine{border-inline-start:3px solid var(--accent);padding-inline-start:5px}
 .al-pl[data-busy] .al-plb[data-a="play"],.al-pl[data-busy] [data-a="line"]{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){ .al-pr-dot{animation:none} }
+/* 🆕 b274 · السطرُ الطويلُ أجزاءٌ للتدرّب (lines_practice.js · `partRow`): صفوفٌ تحت سطرها بإزاحةٍ وخطٍّ في أوّلها، بألوان
+   السطر نفسِها — والجاري بلون «المضغوط» كالسطر الجاري. ونصُّ السطر يُطوى إذا قُسّم (`.parted`): نصُّه في أجزائه، فلا يُقرأ مرّتين */
+.al-ppi{display:flex;align-items:center;gap:8px;padding:4px 8px;margin-inline-start:22px;border-inline-start:2px solid var(--line);
+ border-radius:0 9px 9px 0}
+.al-pls[dir="rtl"] .al-ppi{border-radius:9px 0 0 9px}
+.al-ppi.on{background:var(--accent-fill);box-shadow:inset 0 0 0 1px var(--accent-edge)}
+.al-ppi .al-plb{width:32px;height:32px}
+.al-ppn{flex:none;font-size:var(--fs-meta);color:var(--text-muted)}
+.al-pl[data-show] .al-pli.parted .al-t{display:none}
 /* 🆕 b223 · خطُّ التنغيم (audio_pitch.js · مختبر الصوتيّات ٦) — بمهارة الهويّة البصريّة: الخطّان لا يقولان جملةَ حكم، فلا
    `ok` ولا `danger`. صوتُ الطالب ما أنتجه هو، كالخيار المختار قبل التصحيح ⇒ `accent` رفيعاً فوق · والأصلُ مرجعٌ محايد ⇒
    `--text-muted` عريضاً شفيفاً تحته. واللونُ والعرضُ معاً: يُفرَّق بينهما عند عمى الألوان وفي الرماديّ. ولا لونَ جديد.
