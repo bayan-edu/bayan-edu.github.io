@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- مختبرُ النطق — صفحةُ تجربةٍ لا تُنشر (tools/ خارج PUBLISH). تُفتح من خادمٍ محلّيّ في جذر المستودع:
+     npx http-server -p 8080 .   ثمّ   http://localhost:8080/tools/pron-lab/   (الميكروفونُ يحتاج localhost أو https) -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر النطق · تجربة</title>
+<style>
+  :root { --bg: #f7f6f2; --card: #fff; --ink: #1f2a2e; --mute: #6b7478; --line: #e3e0d8; --ok: #2f8f5b; --mid: #c8901e; --bad: #c4473a; --acc: #2b6c8f; --r: 16px; }
+  body { margin: 0; font: 16px/1.6 Cairo, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 16px; }
+  section { background: var(--card); border-radius: var(--r); padding: 16px 20px; box-shadow: 0 1px 4px rgb(0 0 0 / .06); }
+  h1 { font-size: 1.3rem; margin: 0; } h2 { font-size: 1rem; margin: 0 0 8px; }
+  label { display: block; font-size: .9rem; color: var(--mute); margin-top: 8px; }
+  input[type=text], select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+  input[dir=ltr] { direction: ltr; text-align: left; }
+  button { font: inherit; padding: 8px 16px; border-radius: 12px; border: 0; background: var(--acc); color: #fff; cursor: pointer; margin-top: 10px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .note { color: var(--mute); font-size: .9rem; }
+  .words { direction: ltr; display: flex; flex-wrap: wrap; gap: 8px; font-size: 1.3rem; margin: 8px 0; }
+  .w { padding: 2px 10px; border-radius: 10px; background: #eef3f1; }
+  .w.hi { color: var(--ok); } .w.md { color: var(--mid); } .w.lo { color: var(--bad); background: #fbeeec; }
+  table { direction: ltr; border-collapse: collapse; width: 100%; font-size: .9rem; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+  td.lo { color: var(--bad); font-weight: 700; }
+  canvas { width: 100%; height: 180px; background: #fbfaf7; border-radius: 12px; }
+  pre { direction: ltr; text-align: left; white-space: pre-wrap; font-size: .85rem; background: #f2f0ea; padding: 8px; border-radius: 10px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>مختبر النطق · تجربة</h1>
+    <p class="note">يُنزَّل النموذج مرّة ويُحفظ في المتصفّح، ثمّ يُحاذي تسجيلك بالجملة صوتاً صوتاً ويعطي كلّ صوت درجة. لا يخرج الصوت من الجهاز.</p>
+  </section>
+
+  <section>
+    <h2>١ · النموذج</h2>
+    <label>النموذج</label>
+    <select id="profile"></select>
+    <label>رابط الملفّ (اليوم Hugging Face، وغداً R2)</label>
+    <input id="url" type="text" dir="ltr">
+    <label>رابط المفردات · ورابط المعجم</label>
+    <input id="vocabUrl" type="text" dir="ltr">
+    <input id="dictUrl" type="text" dir="ltr" value="https://cdn.jsdelivr.net/npm/charsiu-js@0.2.0/assets/cmudict.json">
+    <label>مكتبة التشغيل (onnxruntime-web)</label>
+    <input id="ortUrl" type="text" dir="ltr" value="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/ort.wasm.min.mjs">
+    <div class="row"><button id="load">نزّل النموذج</button><span id="loadNote" class="note"></span></div>
+  </section>
+
+  <section>
+    <h2>٢ · الجملة والتسجيل</h2>
+    <label>الجملة</label>
+    <input id="text" type="text" dir="ltr" value="Could you pass the salt, please?">
+    <div class="row">
+      <button id="rec" disabled>سجّل</button>
+      <label class="note">أو ملفّ: <input id="file" type="file" accept="audio/*"></label>
+      <label class="note">وصوتُ الأصل (اختياريّ): <input id="ref" type="file" accept="audio/*"></label>
+    </div>
+    <div class="row"><button id="go" disabled>احكم على النطق</button><span id="goNote" class="note"></span></div>
+  </section>
+
+  <section id="out" hidden>
+    <h2>٣ · النتيجة</h2>
+    <div id="words" class="words"></div>
+    <canvas id="pitch" width="840" height="180"></canvas>
+    <p class="note">الخطّ الأزرق صوتك، والرماديّ صوت الأصل إن أُعطي — وكلُّ كلمةٍ من صوتك نُقلت إلى زمن نظيرتها في الأصل.</p>
+    <table id="phones"></table>
+    <pre id="times"></pre>
+  </section>
+</main>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>
