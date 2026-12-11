@@ -93,5 +93,11 @@ export async function assess(samples, text){
   /* والكلمةُ تُعرض كما كُتبت في السطر (`s`: «Don't» لا «don't») — والكلماتُ تُعدّ بنمط `tokens` نفسِه، فإن اختلف العددُ بقيت كما هي */
   const sf = String(text).replace(/[‘’ʼ]/g, "'").match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) || [];
   const v = verdict(j);
-  return { ok: j.ok, oov: j.oov, words: v.map((w, i) => ({ ...w, s: sf.length === v.length ? sf[i] : w.w })) };
+  /* 🆕 b278 — وأصواتُ كلّ كلمةٍ بحدودها (`ph`) و`frameSec`: منها يُقاس النبرُ في `stress.js` */
+  return { ok: j.ok, oov: j.oov, frameSec: post.frameSec,
+    words: v.map((w, i) => ({ ...w, s: sf.length === v.length ? sf[i] : w.w,
+      ph: (j.words[i]?.phones || []).map(p => ({ ph: p.ph, a: p.a, b: p.b })) })) };
 }
+
+/* مدخلُ الكلمة في المعجم بأرقام نبرها ('R IH0 P AO1 R T') — أو null إن لم يُحمَّل أو لم تكن فيه (🆕 b278) */
+export const entry = w => S.dict?.[String(w || '').toLowerCase().replace(/[‘’ʼ]/g, "'")] || null;

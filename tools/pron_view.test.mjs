@@ -68,7 +68,7 @@ const curve = (ms, f) => {
   ok('وارتفاعُ الطالب في كلمته الثانية يقع في الثانية من الأصل', Math.min(...hi) >= 500 && Math.max(...hi) <= 900, `${Math.min(...hi)}–${Math.max(...hi)}`);
   const d = PV.draw(fr, { W: 600 });
   ok('وتُكتب الكلمتان تحت الرسم بالترتيب', d.labels.map(l => l.w).join() === 'a,b' && d.labels[0].x < d.labels[1].x);
-  ok('وعمودٌ لكلّ كلمةٍ أولى من اثنتين', (d.grid.match(/al-pc-b/g) || []).length === 1);
+  ok('ولكلّ كلمةٍ قطعةٌ في قناع الخطّين (b278)', (d.curves.match(/<rect/g) || []).length === 2 && /mask="url\(#pcm\d+\)"/.test(d.curves));
   const r = PV.draw(fr, { W: 600, rtl: true });
   ok('وفي العربيّة يُقرأ من اليمين', r.labels[0].x > r.labels[1].x);
   const s = PV.draw(PV.frame(og, me, { og: [{ ...wO[0], s: 'A' }, wO[1]], me: wM }), { W: 600 });

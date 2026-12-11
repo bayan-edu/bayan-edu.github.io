@@ -2667,18 +2667,18 @@ html.pv-lock{overflow:hidden}
 .al-pc-k::before{content:"";width:22px;border-radius:6px}
 .al-pc-k.o::before{height:8px;background:var(--text-muted);opacity:.3}
 .al-pc-k.m::before{height:3px;background:var(--accent)}
-.al-pc-g{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.al-pc-g{position:relative;overflow:hidden;background:var(--surface);border-radius:12px}   /* 🆕 b278 · بلا إطار: يذوب في البطاقة، وحاشيةُ خطّ الطالب بلونها نفسه */
 .al-pc-s,.al-pc-w{position:absolute;inset:0;width:100%;height:100%}
 .al-pc-s{display:block;overflow:visible}
 .al-pc-mid,.al-pc-q,.al-pc-o,.al-pc-mh,.al-pc-m{fill:none;vector-effect:non-scaling-stroke}
-.al-pc-mid{stroke:var(--line-strong);stroke-width:1}
+.al-pc-mid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}   /* 🆕 b278 · أبهت: الرسمُ للخطّين لا للشبكة */
 .al-pc-q{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
 .al-pc-o,.al-pc-mh,.al-pc-m{stroke-linecap:round;stroke-linejoin:round}
-.al-pc-o{stroke:var(--text-muted);stroke-width:8;opacity:.3}
+.al-pc-o{stroke:var(--text-muted);stroke-width:11;opacity:.22}   /* 🆕 b278 · أعرضُ وأنعم كلقطة المالك */
 /* 🆕 b276 · أعمدةُ الكلمات في الرسم (`pitch_view.js`) — محايدةٌ: تفصل الكلمات ولا تحكم عليها */
 .al-pc-b{fill:var(--fill)}
 .al-pc-mh{stroke:var(--surface);stroke-width:6.5}
-.al-pc-m{stroke:var(--accent);stroke-width:2.75}
+.al-pc-m{stroke:var(--accent);stroke-width:2.5}
 .al-pc-e{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .al-pc-e.o{width:14px;height:14px;background:var(--text-muted);opacity:.4}
 .al-pc-e.m{width:9px;height:9px;background:var(--accent);box-shadow:0 0 0 2.5px var(--surface)}
@@ -2697,7 +2697,7 @@ html.pv-lock{overflow:hidden}
 /* 🆕 b276 · كلماتُ السطر تحت الرسم، كلٌّ تحت عمودها — وصفّان متناوبان إن ضاقت الأعمدة */
 .al-pc-x{position:relative;height:1.7em;margin:4px 0 0;font-size:var(--fs-meta);color:var(--text-muted)}
 .al-pc-x.r2{height:3.2em}
-.al-pc-x>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.al-pc-x>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;color:var(--text)}
 .al-pc-x>span.row1{top:1.5em}
 /* 🆕 b273 · نهايةُ السطر بكلمة فوق الخطّين */
 .al-pc-v{margin:0 0 8px;font-weight:700}
@@ -2712,6 +2712,22 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .al-pc-body{padding-top:8px}
 .al-pc-body>.al-pc-lg{display:flex;justify-content:flex-end;margin:0 0 6px;font-size:var(--fs-meta)}
 @media (prefers-reduced-motion:reduce){ details.al-pc>summary::after{transition:none} }
+/* 🆕 b278 · بطاقةُ الجملة: جملةٌ واحدة، وثلاثةُ أزرار، ونتيجتُها تحتها، ثمّ التنقّل. والنبرُ في النصّ غليظٌ بلون النصّ — لا لونَ عائلة:
+   النبرُ ليس تفاعلاً ولا حكماً (bayan-visual-identity ①) */
+.al-cd{margin:10px 0 0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.al-cd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:var(--fs-meta);color:var(--text-muted)}
+.al-cd-n{font-size:var(--fs-tag);background:var(--fill);border-radius:999px;padding:2px 10px}
+.al-cd-t{margin:0 0 12px;font-size:1.2rem;line-height:1.8;color:var(--text)}
+.al-cd-t.hid{font-size:var(--fs-meta);color:var(--text-muted)}
+.al-st{font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.al-sy{color:var(--text-muted);opacity:.6;margin:0 1px}
+.al-cd-b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.al-cd-b .aud-b{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding-inline:14px}
+.al-cd-nav{display:flex;justify-content:space-between;gap:8px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.al-cd .al-wm,.al-cd .al-pc{margin-top:12px}
+.al-sx-o{margin:4px 0 0}
+.al-pli.cur{box-shadow:inset 3px 0 0 var(--line-strong)}
+.al-pls[dir="rtl"] .al-pli.cur{box-shadow:inset -3px 0 0 var(--line-strong)}
 /* 🆕 b273 · مطابقةُ الكلمات (lines_practice.js · heardView) — وهنا حكمٌ على الكلمة لا على الطالب، فلعائلتَي الحكم مكانُهما:
    ما سُمع بلون `ok` · ما سُمع غيرُه بلون `warn` وتحته خطٌّ متموّج وما سُمع صغيراً تحته · وما لم يُسمع باهتٌ وتحته خطٌّ متقطّع.
    واللونُ لا يحمل الحكم وحده: لكلٍّ خطُّه، فيُفرَّق بينها في الرماديّ وعند عمى الألوان */

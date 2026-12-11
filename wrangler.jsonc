@@ -9,13 +9,20 @@
 //    في الخطوة الأولى، سلوكَ النطاق يومها بعينه.
 //    📌 وطلبُ ملفٍّ غائب (‎.js‎ · صورة) يبقى 404: التحويلُ لطلب التصفّح وحده.
 // 📌 و/privacy.html ⇒ /privacy كما كان (auto-trailing-slash) — قِيس ٢١ أكتوبر.
+// 🆕 b278 · بناءُ الفروع غيرِ الرئيسة في اللوحة صار «npx wrangler preview» وأمرُ بنائه فارغ
+//    (قِيس ١١ ديسمبر في سجلّ af225aba): فطلب `previews` ولم يجد dist/.
+//    ⇒ `previews: {}` يكفيه (الأصولُ تبقى في الأعلى) · و`build.command` يبني dist/ قبل
+//    كلّ رفعٍ من wrangler نفسه، فلا يتوقّف على خانةٍ في اللوحة. وعلى main يُبنى مرّتين
+//    (خانةُ اللوحة ثمّ هذا) — ثانيتان، والناتجُ واحد.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bayan-edu-github-io",
   "compatibility_date": "2026-10-13",
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  "previews": {}
 }

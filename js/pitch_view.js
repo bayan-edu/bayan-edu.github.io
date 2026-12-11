@@ -14,6 +14,13 @@
 
 import * as PI from './audio_pitch.js';
 import { warp } from './pron_score.js';
+import { groups } from './stress.js';
+
+/* 🆕 b278 · **رسمٌ أنعم بطلب المالك ولقطتِه** (١١ ديسمبر): «Can you soften the visualization like the attachment».
+   في اللقطة: خطُّ الأصل عريضٌ رماديٌّ ناعم، وخطُّ الطالب رفيعٌ أزرق فوقه، **والرسمُ قطعٌ لكلّ مجموعة كلمات** تفصل بينها فُرجة،
+   وتحت كلّ قطعةٍ كلماتُها والمنبورُ كبير: «Could you · SEND · the · re-PORT». ⇒ سقطت الأعمدةُ المتناوبة وخطّا ±٣، وصار
+   الخطّان يُقطعان بقناعٍ على حدود المجموعات (`groups` في stress.js): كلمةُ المعنى وحدها، وكلماتُ الربط المتتابعة معاً */
+let uid = 0;
 
 /* `h` ارتفاعُ الرسم · `bridgeMs` العبورُ هنا أوسعُ من ٨٠: الحرفُ المهموس بين كلمتين متّصلتين يبلغ مئةً وخمسين، وكان يقطع خطَّ
    الطالب نُتَفاً (اللقطة) · `jumpSt` أربعُ نغماتٍ في إطارين ⇒ قطع · `minRange`/`maxRange` حدّا المدى بأنصاف النغمات */
@@ -48,7 +55,7 @@ export function frame(og, me, words = null){
 
 /* الرسمُ ⇒ { grid, curves, ogEnd, meEnd, labels, range, ends } — `grid` و`curves` محتوى SVG بإحداثيّات W × h، و`labels`
    [{ w, x (٪), row }] تُكتب تحت الرسم: صفّان متناوبان إن ضاقت كلمةٌ عن عرضها (`charPx` تقديرُ عرض الحرف) */
-export function draw(fr, { W, rtl = false, h = VIEW.h, charPx = 7 } = {}){
+export function draw(fr, { W, rtl = false, h = VIEW.h, charPx = 7, dict = null, gapPx = 4 } = {}){
   const sm = c => c?.span ? { ...c, points: PI.smooth(c.points, VIEW.k) } : c;
   const og = sm(fr.og), me = sm(fr.me);
   const range = rangeOf([og, me]);
@@ -58,26 +65,37 @@ export function draw(fr, { W, rtl = false, h = VIEW.h, charPx = 7 } = {}){
   const go = g(og), gm = g(me);
   const f = v => Math.round(v * 10) / 10;
   const yAt = st => f(h / 2 - st / range * (h / 2 - VIEW.padY));
-  const hl = (st, cls) => `<line class="${cls}" x1="0" y1="${yAt(st)}" x2="${W}" y2="${yAt(st)}"/>`;
-  let bands = '', labels = [];
+  let mask = '', labels = [];
   if(fr.words?.length && og?.span){
     const [t0, t1] = og.span, dt = Math.max(1, t1 - t0);
     const X = t => { const x = VIEW.padX + (t - t0) / dt * (W - 2 * VIEW.padX); return rtl ? W - x : x; };
-    fr.words.forEach((w, i) => {
-      const a = X(w.t0 * 1000), b = X(w.t1 * 1000), x0 = Math.min(a, b), x1 = Math.max(a, b);
-      if(i % 2 === 0) bands += `<rect class="al-pc-b" x="${f(x0)}" y="0" width="${f(Math.max(1, x1 - x0))}" height="${h}"/>`;
-      labels.push({ w: w.s ?? w.w, x: f((x0 + x1) / 2 / W * 100), px: x1 - x0 });
+    const gs = groups(fr.words, dict);
+    const id = `pcm${++uid}`;
+    /* القطعةُ تمتدّ إلى نصف المسافة بينها وبين جارتها، ثمّ تُنقص فُرجةً — فلا يضيع من الخطّ إلّا الفُرجة */
+    const xs = gs.map(gr => [X(gr.t0 * 1000), X(gr.t1 * 1000)].sort((a, b) => a - b));
+    const ord = xs.map((x, i) => i).sort((a, b) => xs[a][0] - xs[b][0]);
+    const cut = ord.map((i, n) => {
+      const prev = n > 0 ? xs[ord[n - 1]] : null, next = n < ord.length - 1 ? xs[ord[n + 1]] : null;
+      const a = prev ? (prev[1] + xs[i][0]) / 2 + gapPx / 2 : 0, b = next ? (xs[i][1] + next[0]) / 2 - gapPx / 2 : W;
+      return [i, a, Math.max(a + 1, b)];
     });
-    /* كلمةٌ أعرضُ من عمودها ⇒ صفّان متناوبان */
+    mask = `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${h}">${cut.map(([, a, b]) =>
+      `<rect x="${f(a)}" y="0" width="${f(b - a)}" height="${h}" fill="#fff"/>`).join('')}</mask></defs>`;
+    mask = { defs: mask, id };
+    labels = gs.map((gr, i) => { const c = cut.find(x => x[0] === i); return { w: gr.label, x: f((c[1] + c[2]) / 2 / W * 100), px: c[2] - c[1] }; });
+    /* مجموعةٌ أعرضُ من قطعتها ⇒ صفّان متناوبان */
     const tight = labels.some(l => l.w.length * charPx > l.px + 4);
     labels = labels.map((l, i) => ({ w: l.w, x: l.x, row: tight ? i % 2 : 0 }));
   }
   /* والحكمُ على آخر السطر بالخطوط المرسومة نفسِها */
   const endOpt = { bridgeMs: VIEW.bridgeMs, jumpSt: VIEW.jumpSt };
   const ends = { og: go.d ? PI.ending(og, endOpt) : null, me: gm.d ? PI.ending(me, endOpt) : null };
+  const lines = `${go.d ? `<path class="al-pc-o" d="${go.d}"/>` : ''}${gm.d ? `<path class="al-pc-mh" d="${gm.d}"/><path class="al-pc-m" d="${gm.d}"/>` : ''}`;
   return {
-    grid: `${bands}${hl(3, 'al-pc-q')}${hl(-3, 'al-pc-q')}${hl(0, 'al-pc-mid')}`,
-    curves: `${go.d ? `<path class="al-pc-o" d="${go.d}"/>` : ''}${gm.d ? `<path class="al-pc-mh" d="${gm.d}"/><path class="al-pc-m" d="${gm.d}"/>` : ''}`,
-    ogEnd: go.end, meEnd: gm.end, hasOg: !!go.d, hasMe: !!gm.d, labels, range, ends
+    grid: hl0(yAt, W),
+    curves: mask ? `${mask.defs}<g mask="url(#${mask.id})">${lines}</g>` : lines,
+    ogEnd: go.end, meEnd: gm.end, hasOg: !!go.d, hasMe: !!gm.d, labels, range, ends, segs: labels.length
   };
 }
+/* خطُّ الوسط وحده، باهتاً — سقط خطّا ±٣ (b278) */
+const hl0 = (yAt, W) => `<line class="al-pc-mid" x1="0" y1="${yAt(0)}" x2="${W}" y2="${yAt(0)}"/>`;
