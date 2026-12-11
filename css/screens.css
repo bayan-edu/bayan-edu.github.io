@@ -2680,6 +2680,26 @@ html.pv-lock{overflow:hidden}
 @keyframes al-pc-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
 @media (prefers-reduced-motion:reduce){ .al-pc-g.in .al-pc-w,.al-pc-g.in .al-pc-e{animation:none} }
 .al-pc-n{margin:8px 0 0;font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
+/* 🆕 b273 · نهايةُ السطر بكلمة فوق الخطّين */
+.al-pc-v{margin:0 0 8px;font-weight:700}
+/* 🆕 b273 · مطابقةُ الكلمات (lines_practice.js · heardView) — وهنا حكمٌ على الكلمة لا على الطالب، فلعائلتَي الحكم مكانُهما:
+   ما سُمع بلون `ok` · ما سُمع غيرُه بلون `warn` وتحته خطٌّ متموّج وما سُمع صغيراً تحته · وما لم يُسمع باهتٌ وتحته خطٌّ متقطّع.
+   واللونُ لا يحمل الحكم وحده: لكلٍّ خطُّه، فيُفرَّق بينها في الرماديّ وعند عمى الألوان */
+.al-wm{margin:12px 0 0}
+.al-wm-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px;font-size:var(--fs-meta)}
+.al-wm-n{color:var(--text-muted)}
+.al-wm-o{margin:0 0 8px;font-size:var(--fs-meta);line-height:1.7}
+.al-wm-l{margin:0;font-size:1.15em;line-height:2.4}
+/* والأصنافُ `w-…` لا `ok` · `sub` · `del`: فـ`.sub` صنفٌ عامّ في base.css (خطٌّ أصغر وهامش) — كبّر المفتاحَ وأزاحه في أوّل لقطة */
+.al-wm-w.w-ok{color:var(--ok)}
+.al-wm-w.w-sub{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;line-height:1.3;color:var(--warn)}
+.al-wm-w.w-sub>span{text-decoration:underline wavy;text-underline-offset:4px}
+.al-wm-w.w-sub small{font-size:.72em;color:var(--text-muted)}
+.al-wm-w.w-del{color:var(--text-muted);opacity:.75;text-decoration:underline dashed;text-underline-offset:4px}
+.al-wm-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0;font-size:var(--fs-tag)}
+.al-wm-k.w-ok{color:var(--ok)}
+.al-wm-k.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:3px}
+.al-wm-k.w-del{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:3px}
 
 /* ══ المحاكاة التفاعلية داخل الدرس (b57) ══
    .sim.full تُحرّك نفس عنصر DOM إلى ملء الشاشة بـCSS وحده — لا يُعاد

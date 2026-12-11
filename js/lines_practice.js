@@ -19,6 +19,8 @@ import * as L from './audio_lines.js';
 import * as P from './audio_practice.js';
 import * as PI from './audio_pitch.js';
 import { pickMime, baseMime, micError } from './recorder.js';
+import * as SE from './speech_engine.js';
+import * as WM from './word_match.js';
 
 const T_AR = Object.freeze({
   name: 'التدرّب بصوتك',
@@ -65,7 +67,13 @@ const T_AR = Object.freeze({
   pitchTail: 'والسطر طويل، فيُرسم آخره، وفيه تظهر نبرة الجملة.',
   last: s => `آخر ${N(s, 'ثانية', 'ثانيتين', 'ثوان', 'ثانية')}`,
   hi: 'أعلى',
-  lo: 'أخفض'
+  lo: 'أخفض',
+  /* 🆕 b273 · نهايةُ السطر بكلمة (`PI.ending`) — جوابُ سؤال المالك عن الخطّين: «ماذا يعني هذا للطالب؟».
+     و«صوتك» اسمٌ بالكاف فلا `G()` (bayan-language-identity §٤ ①) */
+  ends: { rise: 'صاعداً ↗︎', fall: 'هابطاً ↘︎', level: 'مستوياً ←︎' },
+  endsBoth: e => `ينتهي الصوتان ${e}.`,
+  endsTwo: (o, m) => `ينتهي الأصل ${o}، وينتهي صوتك ${m}.`,
+  endsMine: m => `ينتهي صوتك ${m}.`
 });
 /* 🆕 b271 · **وألفاظُ اللوحة في المادّة الإنجليزيّة** (`enSubject` · ui.js) — يمرّرها المشغّلُ صريحاً (`ctx.en`)، والمفاتيحُ مفاتيحُ
    العربيّة نفسُها، والأرقامُ غربيّة. والإنجليزيّةُ بلا جنس: «You record every role» واحدةٌ للجميع، فالتلميحان بلا `G()` */
@@ -102,7 +110,24 @@ const T_EN = Object.freeze({
   pitchTail: 'This line is long, so only its end is drawn. The end shows the sentence’s intonation.',
   last: s => `Last ${s} seconds`,
   hi: 'Higher',
-  lo: 'Lower'
+  lo: 'Lower',
+  /* 🆕 b273 · نهايةُ السطر بكلمة: صاعدةٌ أم هابطة (`PI.ending`) — جوابُ سؤال المالك عن الخطّين: «ماذا يعني هذا للطالب؟» */
+  ends: { rise: 'rising ↗︎', fall: 'falling ↘︎', level: 'level →︎' },
+  endsBoth: e => `Both end ${e}.`,
+  endsTwo: (o, m) => `The original ends ${o}. Yours ends ${m}.`,
+  endsMine: m => `Yours ends ${m}.`,
+  /* 🆕 b273 · مطابقةُ الكلمات (`word_match.js` · `speech_engine.js`) — في المادّة الإنجليزيّة وحدها، فلا نظيرَ عربيّاً لها */
+  wmOf: k => `Words in line ${k + 1}`,
+  wmCount: (a, b) => `${a} of ${b} words heard`,
+  wmBusy: 'Checking your words…',
+  wmKey: ['Heard', 'Heard as another word', 'Not heard'],
+  wmBy: { local: 'Written down by your browser, on this device.', cloud: 'Written down by your browser’s online speech service.',
+    whisper: 'Written down on this device.' },
+  wmTrust: 'Machines mishear sometimes. Trust your ears too.',
+  wmOffer: mb => `To see which words were heard, download the speech engine once (about ${mb} MB). It stays on this device, and your voice stays here too.`,
+  wmGet: 'Download',
+  wmDl: p => `Downloading… ${p}%`,
+  wmFail: 'The speech engine couldn’t download.'
 });
 /* رسائلُ الميكروفون رسائلُ القراءة الجهريّة بحرفها (`readAr` في student.js) — والقياسُ يفحص أنّهما واحد */
 const MIC = Object.freeze({
@@ -135,8 +160,9 @@ function silence(){
 /* 🆕 b223 · الصوتُ أرقاماً لخطّ التنغيم: يُفكّ بثمانية آلاف عيّنةٍ وقناةٍ واحدة — تكفي من ٩٠ إلى ٣٠٠ هـ بدقّة ١٪ (قيس في
    `audio_pitch.test.mjs`)، وملفٌّ من عشر دقائق نحو ١٩ م.ب في الذاكرة لا ٣٨ */
 const PITCH_RATE = 8000;
-async function pcm(buf){
-  const ctx = new OfflineAudioContext(1, 1, PITCH_RATE);
+/* 🆕 b273 · وبستّة عشر ألفاً لـWhisper (`speech_engine.js`): بها تعلّم، فلا إعادةَ تشكيلٍ بعد الفكّ */
+async function pcm(buf, rate = PITCH_RATE){
+  const ctx = new OfflineAudioContext(1, 1, rate);
   const ab = await ctx.decodeAudioData(buf);
   const n = ab.length, ch = ab.numberOfChannels, mono = new Float32Array(n);
   for(let c = 0; c < ch; c++){ const d = ab.getChannelData(c); for(let i = 0; i < n; i++) mono[i] += d[i] / ch; }
@@ -150,6 +176,10 @@ export function mountPractice(host, ctx){
   const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null };   // phase: idle · wait · turn · play · back · mix · done
   const echoT = new Map(), roleT = new Map();                               // رقمُ السطر ⇒ { url, ms, blob } — في الذاكرة وحدها
   const pitch = new Map();                                                  // رقمُ السطر ⇒ { me, og } منحنيا التنغيم
+  /* 🆕 b273 · مطابقةُ الكلمات: رقمُ السطر ⇒ { busy } أو { r, eng } — نصٌّ في الذاكرة وحدها كالتسجيل.
+     `eng` ما أجاب به `SE.probe` (null قبل السؤال) · `dl` تقدّمُ تنزيل Whisper (٠–١٠٠) أو 'fail' */
+  const said = new Map();
+  const E = { eng: null, dl: null };
   const me = new Audio();
   me.preload = 'auto';
   let run = null, stopTurn = null, hush = null, meOpen = false, orig = null;
@@ -185,7 +215,7 @@ export function mountPractice(host, ctx){
         `<button type="button" class="aud-b" data-p="role" data-r="${i}" aria-pressed="${S.role === r}"><bdi>${esc(r)}</bdi></button>`).join('')}
         <button type="button" class="aud-b primary" data-p="go"${S.role == null ? ' disabled' : ''}>${T.go}</button></div>`;
     host.innerHTML = `${rs.length ? `<div class="al-pr-tabs" role="group" aria-label="${T.name}">${tab('echo', T.echo, T.echoTip())}${tab('role', T.role, T.roleTip())}</div>` : ''}
-      ${body}<div class="al-pr-st" aria-live="polite">${status()}</div>${chart()}`;
+      ${body}<div class="al-pr-st" aria-live="polite">${status()}</div>${heardView()}${chart()}`;
     decorate();
   }
 
@@ -218,11 +248,16 @@ export function mountPractice(host, ctx){
     const og = geo(win.og), mine = geo(win.me);
     const note = !mine.d ? T.pitchShort : (p.og == null ? T.pitchNoOrig : T.pitchHint) + (win.trimmed ? ' ' + T.pitchTail : '');
     const span = win.trimmed ? T.last(PI.PITCH.tailMs / 1000) : '';
+    /* 🆕 b273 · **ونهايةُ السطر بكلمة** فوق الخطّين: الصعودُ للسؤال والهبوطُ للخبر هو ما يُرى في الرسم، فيُقال صريحاً.
+       وكان الرسمُ يتركه للعين (b223: «لا يقول للطالب صاعد ولا هابط») — فسأل المالك عنه: «ماذا يعني هذا للطالب؟» */
+    const eo = PI.ending(p.og), em = mine.d ? PI.ending(p.me) : null;
+    const ends = em ? (eo ? (eo === em ? T.endsBoth(T.ends[em]) : T.endsTwo(T.ends[eo], T.ends[em])) : T.endsMine(T.ends[em])) : '';
     const yAt = st => f(H / 2 - st / PI.PITCH.range * (H / 2 - CH.padY));
     const hl = (st, cls) => `<line class="${cls}" x1="0" y1="${yAt(st)}" x2="${W}" y2="${yAt(st)}"/>`;
     const dot = (e, cls) => e ? `<i class="al-pc-e ${cls}" style="left:${f(e[0] / W * 100)}%;top:${f(e[1] / H * 100)}%"></i>` : '';
     return `<figure class="al-pc"><figcaption><b>${T.pitchOf(k)}</b>${span ? `<span class="al-pc-t">${span}</span>` : ''}<span class="al-pc-lg">${
         og.d ? `<span class="al-pc-k o">${T.orig}</span>` : ''}${mine.d ? `<span class="al-pc-k m">${T.yours}</span>` : ''}</span></figcaption>
+      ${ends ? `<p class="al-pc-v" dir="auto">${ends}</p>` : ''}
       <div class="al-pc-g${rtl ? ' rtl' : ''}${fresh ? ' in' : ''}" style="height:${H + 2}px">
         <svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${hl(3, 'al-pc-q')}${hl(-3, 'al-pc-q')}${hl(0, 'al-pc-mid')}</svg>
         <span class="al-pc-y hi" aria-hidden="true">${T.hi}</span><span class="al-pc-y lo" aria-hidden="true">${T.lo}</span>
@@ -231,6 +266,83 @@ export function mountPractice(host, ctx){
           mine.d ? `<path class="al-pc-mh" d="${mine.d}"/><path class="al-pc-m" d="${mine.d}"/>` : ''}</svg>${dot(og.end, 'o')}${dot(mine.end, 'm')}</div>
       </div>
       <p class="al-pc-n">${note}</p></figure>`;
+  }
+
+  /* ═══════════ 🆕 b273 · مطابقةُ الكلمات ═══════════
+     المحرّكُ يكتب ما سمع ⇐ ويُقارَن بالسطر كلمةً كلمة بالترتيب (`WM.matchLine` · مقارنةُ القراءة الجهريّة) ⇐ فيرى الطالب كلَّ
+     كلمةٍ من السطر: قيلت · قيل غيرُها (وتحتها ما سُمع) · لم تُسمع. **ولا درجةَ ولا نجاح:** عددُ ما سُمع، والأذنُ مرجعٌ معه.
+     ⛔ **في المادّة الإنجليزيّة وحدها** (`ctx.en`) وسطورُها إنجليزيّة (`.al-pls` ltr): محرّكُ Whisper المحمولُ إنجليزيٌّ
+        (`whisper-tiny.en`)، ولم يُقرَّر للعربيّة شيء · **وحيث أذن المعلّم بالنصّ** (`ctx.text()`): المطابقةُ تكشف كلماتِ السطر */
+  const matchable = k => ctx.en && ctx.text() && !!lines()[k]?.text && el.querySelector('.al-pls')?.dir === 'ltr'
+    && E.eng != null && E.eng !== 'none';
+  async function engine(){
+    if(E.eng == null && ctx.en){ E.eng = await SE.probe(); if(!host.hidden) draw(); }
+    return E.eng;
+  }
+
+  /* ما سُمع ⇐ الحكم. `heardP` سماعُ محرّك المتصفّح مع التسجيل (أو null) — وإن لم يكتب شيئاً فWhisper على التسجيل إن كان جاهزاً.
+     ويجري بعد سماع الأصل لا معه: Whisper يشغل الصفحة، ووقوفُ المقطع عند حدّه بمؤقّتات الصفحة */
+  async function judge(k, t, heardP){
+    const ref = lines()[k]?.text;
+    if(!ref) return;
+    said.set(k, { busy: true });
+    if(S.chart === k) draw();
+    let text = null, eng = null;
+    if(heardP){
+      const r = await heardP;
+      if(r.text != null){ text = r.text; eng = E.eng; }
+      else if(r.error !== 'aborted'){ console.warn('[speech]', r.error); E.eng = await SE.probe(); }   // الخادمُ تعذّر ⇒ Whisper
+    }
+    if(text == null && (E.eng === 'whisper' || E.eng === 'whisper-cached') && await SE.loadWhisper()){
+      E.eng = 'whisper';
+      /* 🔴 **وفي الصمت يخترع:** ثلاثُ ثوانٍ صامتة كتب منها «you» (قِيس في العدّة ١٠ ديسمبر) — وكلمةٌ مخترعةٌ قد تطابق كلمةً في
+         السطر فتُعدّ مسموعة. ⇒ تسجيلٌ بلا صوتٍ مسموع (`SE.voiced`) لا يُعطى له، وما سُمع فيه لا شيء */
+      try { const d = (await pcm(await t.blob.arrayBuffer(), 16000)).data; text = SE.voiced(d) ? await SE.whisperText(d) : ''; eng = 'whisper'; }
+      catch(e){ console.warn('[speech] Whisper:', e); }
+    }
+    if(echoT.get(k) !== t) return;                          // سُجّل السطرُ ثانيةً أثناء المطابقة
+    if(text == null) said.delete(k);
+    else said.set(k, { r: WM.matchLine(ref, text), eng });
+    if(S.chart === k) draw();
+  }
+
+  /* موافقةُ الطالب على التنزيل ⇒ يُنزَّل، ثمّ يطابق آخرَ سطرٍ سجّله */
+  function download(){
+    if(E.dl != null && E.dl !== 'fail') return;
+    E.dl = 0; draw();
+    SE.loadWhisper(p => {
+      E.dl = p;
+      const m = host.querySelector('.al-wm-dl');
+      if(m) m.textContent = T.wmDl(p);
+    }).then(done => {
+      E.dl = done ? null : 'fail';
+      if(done){ E.eng = 'whisper'; const k = S.chart, t = k != null && echoT.get(k); if(t) return judge(k, t, null); }
+      draw();
+    });
+  }
+
+  function heardView(){
+    const k = S.chart;
+    if(k == null || S.mode !== 'echo' || !echoT.has(k) || !matchable(k)) return '';
+    const m = said.get(k);
+    const head = `<b>${T.wmOf(k)}</b>`;
+    if(m?.busy) return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}<span class="al-wm-n">${T.wmBusy}</span></p></section>`;
+    if(!m?.r){
+      if(E.eng !== 'whisper-offer' && E.dl !== 'fail' && E.dl == null) return '';
+      const act = E.dl === 'fail' ? `<span class="al-pr-err">${T.wmFail}</span>${btn('dl', T.wmGet)}`
+        : E.dl != null ? `<span class="al-wm-dl" aria-live="polite">${T.wmDl(E.dl)}</span>`
+        : btn('dl', T.wmGet, ' primary');
+      return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}</p><p class="al-wm-o">${T.wmOffer(SE.MODEL_MB)}</p>
+        <div class="al-pr-st">${act}</div></section>`;
+    }
+    const r = m.r;
+    const w = r.words.map(x => x.st === 'sub'
+        ? `<span class="al-wm-w w-sub"><span>${esc(x.w)}</span><small>${esc(x.heard)}</small></span>`
+        : `<span class="al-wm-w w-${x.st}">${esc(x.w)}</span>`).join(' ');
+    const key = ['ok', 'sub', 'del'].map((c, i) => `<span class="al-wm-k w-${c}">${T.wmKey[i]}</span>`).join('');
+    return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}<span class="al-wm-n">${T.wmCount(r.heardN, r.n)}</span></p>
+      <p class="al-wm-l">${w}</p><p class="al-wm-key">${key}</p>
+      <p class="al-pc-n">${T.wmBy[m.eng] || ''} ${T.wmTrust}</p></section>`;
   }
 
   /* الأصلُ يُقرأ مرّةً لكلّ مشغّل — ويقتضي أن يأذن المخزنُ للموقع بالقراءة (CORS · ق٢). وتعذُّرُه يُقال، وخطُّ الطالب يبقى.
@@ -418,8 +530,9 @@ export function mountPractice(host, ctx){
     });
   }
 
-  /* دورٌ واحد: الميكروفونُ يُطلب الآن ويُغلق عند نهايته ⇒ { blob, ms } أو null بلا صوت */
-  async function record(maxMs, sig){
+  /* دورٌ واحد: الميكروفونُ يُطلب الآن ويُغلق عند نهايته ⇒ { blob, ms } أو null بلا صوت.
+     🆕 b273 · `hook` { start(), end(aborted) } — سماعُ محرّك المتصفّح يبدأ مع التسجيل ويقف معه، فلا يسمع خارج الدور */
+  async function record(maxMs, sig, hook = null){
     if(sig.aborted) throw ABORT;
     let stream;
     try {
@@ -450,13 +563,14 @@ export function mountPractice(host, ctx){
         release();
         sig.removeEventListener('abort', onAbort);
         stopTurn = null;
+        try { hook?.end(aborted); } catch(e){}
         if(aborted) return rej(ABORT);
         const type = baseMime(rec.mimeType || want) || 'audio/webm';
         res(chunks.length ? { blob: new Blob(chunks, { type }), ms: Math.round(performance.now() - t0) } : null);
       };
       rec.onstop = close;
       rec.onerror = () => close();
-      rec.onstart = () => { t0 = performance.now(); cut = setTimeout(end, maxMs); live(maxMs); };
+      rec.onstart = () => { t0 = performance.now(); cut = setTimeout(end, maxMs); live(maxMs); try { hook?.start(); } catch(e){} };
       sig.addEventListener('abort', onAbort);
       stopTurn = end;
       try { rec.start(); }
@@ -467,7 +581,7 @@ export function mountPractice(host, ctx){
   const keep = (map, k, take) => {
     if(map.has(k)) URL.revokeObjectURL(map.get(k).url);
     map.set(k, { url: URL.createObjectURL(take.blob), ms: take.ms, blob: take.blob });
-    if(map === echoT) pitch.delete(k);
+    if(map === echoT){ pitch.delete(k); said.delete(k); }
   };
   const clear = map => { map.forEach(t => URL.revokeObjectURL(t.url)); map.clear(); };
 
@@ -483,15 +597,22 @@ export function mountPractice(host, ctx){
       if(!sp) return finish();
       mark(k);
       set('wait');
-      const take = await record(P.turnMs((sp.end ?? durMs()) - sp.start, au.playbackRate), sig);
+      /* 🆕 b273 · ومحرّكُ المتصفّح يسمع مع التسجيل — على الجهاز أو على خادمه (`speech_engine.js`) */
+      const live_ = matchable(k) && (E.eng === 'local' || E.eng === 'cloud');
+      let ear = null;
+      const take = await record(P.turnMs((sp.end ?? durMs()) - sp.start, au.playbackRate), sig, live_ ? {
+        start: () => { ear = SE.listen(SE.LANG, E.eng === 'local'); },
+        end: ab => ab ? ear?.abort() : ear?.stop() } : null);
       if(!take) return finish(T.silent);
       keep(echoT, k, take);
+      const t = echoT.get(k), heardP = ear?.done || null;
       set('back', T.yours);
       await playTake(echoT.get(k).url, sig);
       set('back', T.orig);
       await playSeg(sp.start, sp.end, sig);
       finish();
       analyze(k);                                            // 🆕 b223 · ثمّ خطّا التنغيم بعد المقارنة: يسمع ثمّ يرى
+      if(matchable(k)) judge(k, t, heardP);                  // 🆕 b273 · وكلماتُ السطر
     } catch(e){ fail(e); }
   }
 
@@ -563,6 +684,7 @@ export function mountPractice(host, ctx){
     if(p === 'stop') return abort(T.stopped);
     if(p === 'echo' && row) return echo(+row.dataset.k);
     if(p === 'mine' && row) return solo(+row.dataset.k);
+    if(p === 'dl') return download();                        // 🆕 b273 · موافقةُ الطالب على تنزيل Whisper
   }
   el.addEventListener('click', onClick);
 
@@ -572,14 +694,14 @@ export function mountPractice(host, ctx){
     clearInterval(dog);
     if(run){ const r = run; run = null; r.abort(); }
     stopTurn = null;
-    clear(echoT); clear(roleT); pitch.clear(); orig = null;
+    clear(echoT); clear(roleT); pitch.clear(); said.clear(); orig = null;
     el.removeEventListener('click', onClick);
     try { me.pause(); me.removeAttribute('src'); me.load(); } catch(e){}
     if(hush){ URL.revokeObjectURL(hush); hush = null; }
   }
 
   return {
-    show(){ host.hidden = false; draw(); },
+    show(){ host.hidden = false; draw(); engine(); },
     hide(){ abort(); host.hidden = true; decorate(); },
     redraw: draw
   };

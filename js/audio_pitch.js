@@ -133,7 +133,8 @@ export function semis(points){
 export const contour = (samples, rate = PITCH.rate, o = {}) => semis(clean(track(samples, rate, o), o));
 
 /* اتّجاهُ آخر السطر: ميلُ الثلث الأخير من المجهور (نصف نغمة في الثانية) ⇒ 'rise' · 'fall' · 'level' · null.
-   للقياس — والرسمُ لا يقول للطالب «صاعد» ولا «هابط»: يرى الخطّين ويسمع */
+   🆕 b273 · **وصار يُقال للطالب** سطراً فوق الخطّين (`chart` في lines_practice.js) — وكان للقياس وحده («الرسمُ لا يقول للطالب
+   صاعد ولا هابط: يرى الخطّين ويسمع») حتى سأل المالك عن الرسم: «ماذا يعني هذا للطالب؟» */
 export function ending(c, { part = 0.35, slope = 4 } = {}){
   if(!c?.span) return null;
   const [t0, t1] = c.span, from = t1 - (t1 - t0) * part;
