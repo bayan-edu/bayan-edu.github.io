@@ -1,0 +1,7 @@
+[{"wav":"salt_ok.wav","text":"Could you pass the salt, please?"},
+ {"wav":"park_ok.wav","text":"Park the car near the gate."},
+ {"wav":"park_b.wav","text":"Park the car near the gate.","want":{"word":0,"phone":0,"heard":"B"}},
+ {"wav":"very_ok.wav","text":"It is very good."},
+ {"wav":"very_f.wav","text":"It is very good.","want":{"word":2,"phone":0,"heard":"F"}},
+ {"wav":"think_ok.wav","text":"I think so."},
+ {"wav":"think_s.wav","text":"I think so.","want":{"word":1,"phone":0,"heard":"S"}}]
