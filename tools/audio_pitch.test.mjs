@@ -170,6 +170,43 @@ ok('٨ ك.هـ: نغمةُ ٩٠ هـ ± ١٪ (صوتُ رجل)', v8lo.length > 3
 ok('٨ ك.هـ: الصاعدُ صاعدٌ والهابطُ هابط', P.ending(P.contour(signalAt(8000, 1000, 160, 260), 8000)) === 'rise'
    && P.ending(P.contour(signalAt(8000, 1000, 260, 160), 8000)) === 'fall');
 
+/* ⑪ 🆕 b275 · كلامُ الإنسان لا الإشارةُ المصنوعة — لقطةُ المالك (١١ ديسمبر): خطُّ الأصل متّصل وخطُّ صوته ثلاثُ نُتَف.
+   صوتٌ برجفة دورٍ (٥٪ عشوائيّة) واهتزازِ شدّة وضجيجٍ في الخلفيّة — كما يصل من ميكروفون. والعتبةُ وحدها (`loose: 0`) تفقد أكثرَه */
+function voice(ms, f0, f1 = f0, { jit = 0.05, noise = 0.3, shim = 0.8, rate = 8000 } = {}){
+  const out = [], m = Math.round(rate * ms / 1000); let ph = 0, f = f0, amp = 1;
+  for(let i = 0; i < m; i++){
+    const base = f0 * Math.pow(f1 / f0, i / m);
+    ph += 2 * Math.PI * f / rate;
+    if(ph >= 2 * Math.PI){ ph -= 2 * Math.PI; f = base * (1 + jit * 2 * rnd()); amp = 1 + shim * rnd(); }
+    let v = 0; [1, 0.8, 0.6, 0.4, 0.3, 0.2].forEach((a, j) => { v += a * Math.sin((j + 1) * ph); });
+    out.push(0.08 * amp * v + noise * 0.3 * rnd());
+  }
+  return Float32Array.from(out);
+}
+seed = 7;
+const human = voice(1500, 130, 110);
+const cover = o => P.track(human, 8000, o).filter(p => p.hz != null).length;
+const strict = cover({ loose: 0 }), kind = cover({});
+ok('صوتٌ برجفةٍ وضجيج: العتبةُ وحدها تفقد أكثرَه', strict < 0.6 * kind, `${strict} / ${kind}`);
+ok('…والعتبةُ الرخوةُ تتبع أكثرَ من ثمانين بالمئة منه', kind > 0.8 * P.track(human, 8000).length, `${kind}`);
+const hz = voicedHz(P.clean(P.track(human, 8000)));
+const noiseOnly = P.track(signal([['n', 800]]), R).filter(p => p.hz != null).length;
+ok('…والضجيجُ وحده لا يصير صوتاً مجهوراً بالعتبة الرخوة', noiseOnly <= 2, String(noiseOnly));
+ok('…وتردّدُه بين ١٠٠ و١٤٥ هـ (لا ديوانَ ولا ضجيج)', hz.length > 100 && hz.every(h => h > 100 && h < 145), JSON.stringify([Math.min(...hz), Math.max(...hz)]));
+
+/* ⑫ 🆕 b275 · الخطوطُ المرسومة: فجوةُ حرفٍ مهموس تُعبر، والوقفةُ تبقى */
+const run = (t0, n, st = 0) => Array.from({ length: n }, (_, i) => ({ t: t0 + i * 10, st }));
+const hole = (t0, n) => Array.from({ length: n }, (_, i) => ({ t: t0 + i * 10, st: null }));
+const sk = pts => P.strokes({ span: [pts.find(p => p.st != null).t, pts.filter(p => p.st != null).pop().t], points: pts });
+ok('فجوةُ خمسين م.ث (حرفٌ مهموس) تُعبر: خطٌّ واحد', sk([...run(0, 20), ...hole(200, 4), ...run(240, 20)]).length === 1);
+ok('…ووقفةُ مئتين تبقى: خطّان', sk([...run(0, 20), ...hole(200, 20), ...run(400, 20)]).length === 2);
+
+/* ⑬ 🆕 b275 · الحكمُ على الحركة الأخيرة — نزولٌ طويل ثمّ صعودُ نغمتين في ربع ثانية (فاصلةٌ في وسط الكلام) ⇐ صاعد · وكان الميلُ القديم يراه مستوياً */
+const fr = P.contour(signal([['s', 100], ['t', 1500, 230, 165], ['t', 250, 165, 188], ['s', 100]], [1, 0.5, 0.25]));
+ok('نزولٌ ثمّ صعودٌ أخير ⇒ rise', P.ending(fr) === 'rise', P.ending(fr));
+const stub = P.contour(signal([['s', 100], ['t', 1000, 250, 150], ['s', 400], ['t', 300, 150], ['s', 100]], [1, 0.5, 0.25]));
+ok('هبوطٌ فوقفةٌ فكلمةٌ مستوية ⇒ level: الحكمُ على آخر عبارة', P.ending(stub) === 'level', P.ending(stub));
+
 /* ⑩ السرعة: خمسُ ثوانٍ في أقلَّ من ثانية ونصف */
 const long = signal([['t', 5000, 140, 210]], [1, 0.6, 0.4, 0.2]);
 const t0 = Date.now(); P.contour(long); const tm = Date.now() - t0;

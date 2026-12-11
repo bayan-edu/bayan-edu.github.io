@@ -20,11 +20,18 @@
 /* 🆕 b230 · و`tailMs` نافذةُ الرسم: السطرُ الأطولُ من ستّ ثوانٍ يُرسم آخرُه وحده — قرارُ المالك (٨ نوفمبر): «عرض آخر 8 ثوان أو
    الطول الموصى به». والموصى به ستّ: الجملةُ في الحوار بين ثانيتين وأربع، وصعودُ السؤال وهبوطُ الخبر في آخر ثانيةٍ منها — وثماني
    ثوانٍ في عرض الهاتف (نحو ثلاثمئة نقطة) ثلاثُ قراءاتٍ للنقطة، فيعود الخطُّ شرائط (رُئي في لقطة المالك لسطرٍ من عشرين ثانية) */
-export const PITCH = Object.freeze({ rate: 16000, winMs: 25, hopMs: 10, fmin: 70, fmax: 450, thresh: 0.15, gateDb: -20, minRunMs: 30, range: 6,
-                                     tailMs: 6000 });
+/* 🆕 b275 · و`loose` عتبةُ الصوت الحقيقيّ: إطارٌ لم ينزل فيه الفرقُ تحت `thresh` يُؤخذ أعمقُ قاعٍ فيه إن نزل تحت ٠٫٣٥ — وهو
+   ما يقترحه أصلُ YIN نفسُه حين لا يبلغ إطارٌ العتبة. ⚠️ لقطةُ المالك (١١ ديسمبر · السطر ١، الجزء ١): خطُّ الأصل متّصل وخطُّه ثلاثُ
+   نُتَف. والسببُ أنّ ٠٫١٥ ضُبطت على إشاراتٍ مصنوعة وعلى صوت الأصل المصقول، وكلامُ الإنسان من ميكروفون فيه ضجيجٌ وصدى ورجفة:
+   قِيس على خمسة تسجيلاتٍ بشريّة حقيقيّة (LibriSpeech وخطبة، وأحدُها مضغوطٌ بـOpus مع ضجيجٍ وصدى كما يسجّل المتصفّح) ⇐ المرسومُ
+   من الصوت المجهور تضاعف بين مرّتين وعشرين، و٨٨–٩٧٪ ممّا أُضيف على نغمتين من جاره المؤكَّد. والتفصيلُ في STATE.md عند b275.
+   و`bridgeMs` فجوةٌ تُعبر في الرسم: الحرفُ المهموس داخل الكلمة (س · ت · ك) يقطع الصوتَ المجهور بين ثلاثين وثمانين م.ث، فيتقطّع
+   الخطُّ نُتَفاً بلا وقفةٍ يسمعها أحد · وما زاد عليها وقفةٌ حقيقيّة تبقى فجوة */
+export const PITCH = Object.freeze({ rate: 16000, winMs: 25, hopMs: 10, fmin: 70, fmax: 450, thresh: 0.15, loose: 0.35, gateDb: -20, minRunMs: 30,
+                                     range: 6, tailMs: 6000, bridgeMs: 80, minMs: 60 });
 
 /* إطارٌ واحد: الترددُ بالهرتز أو null بلا دورٍ واضح. d · dp مخزنان يُعاد استعمالُهما */
-function yin(x, off, W, tauMin, tauMax, rate, thresh, dp){
+function yin(x, off, W, tauMin, tauMax, rate, thresh, dp, loose = 0){
   let run = 0;
   dp[0] = 1;
   for(let tau = 1; tau <= tauMax; tau++){
@@ -37,6 +44,11 @@ function yin(x, off, W, tauMin, tauMax, rate, thresh, dp){
   for(let t = tauMin; t <= tauMax; t++){
     if(dp[t] < thresh){ while(t + 1 <= tauMax && dp[t + 1] < dp[t]) t++; tau = t; break; }
   }
+  /* 🆕 b275 · ولا انخفاضَ تحت العتبة ⇒ أعمقُ قاعٍ محلّيٍّ تحت `loose` (قاعٌ لا حافّةٌ تنحدر إلى أطول دور) */
+  if(tau < 1 && loose > thresh){
+    let m = loose;
+    for(let t = tauMin; t < tauMax; t++) if(dp[t] < m && dp[t] <= dp[t - 1] && dp[t] <= dp[t + 1]){ m = dp[t]; tau = t; }
+  }
   if(tau < 1) return null;
   const a = dp[tau - 1], b = dp[tau], c = tau < tauMax ? dp[tau + 1] : b;
   const den = a + c - 2 * b;
@@ -46,7 +58,7 @@ function yin(x, off, W, tauMin, tauMax, rate, thresh, dp){
 
 /* عيّناتٌ أحاديّة ⇒ [{ t, hz }] — t منتصفُ الإطار بالمللي ثانية، وhz null حيث لا صوتَ مجهور */
 export function track(samples, rate = PITCH.rate, o = {}){
-  const { winMs, hopMs, fmin, fmax, thresh, gateDb } = { ...PITCH, ...o };
+  const { winMs, hopMs, fmin, fmax, thresh, loose, gateDb } = { ...PITCH, ...o };
   const W = Math.max(8, Math.round(rate * winMs / 1000)), hop = Math.max(1, Math.round(rate * hopMs / 1000));
   const tauMin = Math.max(2, Math.floor(rate / fmax)), tauMax = Math.ceil(rate / fmin);
   const n = samples?.length || 0;
@@ -64,7 +76,7 @@ export function track(samples, rate = PITCH.rate, o = {}){
   const out = new Array(frames);
   for(let f = 0; f < frames; f++){
     const t = Math.round((f * hop + W / 2) / rate * 1000);
-    out[f] = { t, hz: rms[f] >= gate ? yin(samples, f * hop, W, tauMin, tauMax, rate, thresh, dp) : null };
+    out[f] = { t, hz: rms[f] >= gate ? yin(samples, f * hop, W, tauMin, tauMax, rate, thresh, dp, loose) : null };
   }
   return out;
 }
@@ -132,19 +144,45 @@ export function semis(points){
 /* كلُّه معاً: عيّناتُ السطر ⇒ منحناه */
 export const contour = (samples, rate = PITCH.rate, o = {}) => semis(clean(track(samples, rate, o), o));
 
-/* اتّجاهُ آخر السطر: ميلُ الثلث الأخير من المجهور (نصف نغمة في الثانية) ⇒ 'rise' · 'fall' · 'level' · null.
+/* 🆕 b275 · خطوطُ الرسم ⇒ [[{ t, st }…]]: المقاطعُ المجهورة، وما بينها دون `bridgeMs` يُعبر، وما قصُر بعد ذلك عن `minMs` يسقط.
+   وهي هي ما يرسمه `geometry` وما يحكم عليه `ending` — فلا يُقال للطالب عن خطٍّ لا يراه */
+export function strokes(c, { hopMs = PITCH.hopMs, bridgeMs = PITCH.bridgeMs, minMs = PITCH.minMs } = {}){
+  if(!c?.span) return [];
+  const [t0, t1] = c.span, gap = Math.max(hopMs * 3, bridgeMs);
+  const runs = [];
+  let cur = null, prev = null;
+  for(const p of c.points || []){
+    if(p.st == null || p.t < t0 || p.t > t1) continue;
+    if(!cur || p.t - prev > gap){ cur = []; runs.push(cur); }
+    cur.push(p); prev = p.t;
+  }
+  return runs.filter(r => r[r.length - 1].t - r[0].t >= minMs);
+}
+
+/* اتّجاهُ آخر السطر ⇒ 'rise' · 'fall' · 'level' · null.
    🆕 b273 · **وصار يُقال للطالب** سطراً فوق الخطّين (`chart` في lines_practice.js) — وكان للقياس وحده («الرسمُ لا يقول للطالب
-   صاعد ولا هابط: يرى الخطّين ويسمع») حتى سأل المالك عن الرسم: «ماذا يعني هذا للطالب؟» */
-export function ending(c, { part = 0.35, slope = 4 } = {}){
-  if(!c?.span) return null;
-  const [t0, t1] = c.span, from = t1 - (t1 - t0) * part;
-  const pts = c.points.filter(p => p.st != null && p.t >= from);
-  if(pts.length < 4) return null;
-  const n = pts.length, mx = pts.reduce((a, p) => a + p.t, 0) / n, my = pts.reduce((a, p) => a + p.st, 0) / n;
-  let num = 0, den = 0;
-  for(const p of pts){ num += (p.t - mx) * (p.st - my); den += (p.t - mx) ** 2; }
-  const k = den > 0 ? num / den * 1000 : 0;
-  return k > slope ? 'rise' : k < -slope ? 'fall' : 'level';
+   صاعد ولا هابط: يرى الخطّين ويسمع») حتى سأل المالك عن الرسم: «ماذا يعني هذا للطالب؟»
+   🔴 b275 · **وصار حكماً على الحركة الأخيرة** في آخر `ms` من الخطّ المرسوم، لا ميلَ خطٍّ مستقيمٍ في ثلثه الأخير. لقطةُ المالك
+   (١١ ديسمبر): الأصلُ ينزل ثمّ يصعد نحو نغمتين في آخره (فاصلةُ «Dr. Mona Hassan,») فقيل «هابط» — الميلُ يجمع النزول والصعود
+   فيغلب الأطول. وصوتُ الطالب قيل «هابط» وخطُّه المرسوم مستوٍ: الحكمُ كان على نُتَفٍ لا تُرسم. ⇐ الآن: آخرُ النقاط (`endMs`)
+   تُقابَل بأخفض الخطّ وأعلاه في النافذة، **والأحدثُ منهما يحسم**: قاعٌ بعد القمّة ثمّ صعودٌ منه ⇐ صاعد، وقمّةٌ بعد القاع ثمّ
+   نزولٌ منها ⇐ هابط · والحركةُ دون `st` نغمةً ونصف ⇐ مستوٍ · والنافذةُ آخرُ عبارةٍ بعد آخر وقفة */
+export function ending(c, { ms = 700, endMs = 100, st = 1.5, k = 2, pauseMs = 250 } = {}){
+  const rs = strokes(c);
+  if(!rs.length) return null;
+  const pts = rs.flatMap(r => smooth(r, k)), t1 = pts[pts.length - 1].t;
+  /* والنافذةُ لا تعبر وقفة: آخرُ عبارةٍ بعد آخر سكتةٍ أطولَ من `pauseMs` — فلا تُقابَل كلمةٌ بعد السكتة بما قبلها */
+  let from = t1 - ms;
+  for(let i = pts.length - 1; i > 0 && pts[i].t >= from; i--) if(pts[i].t - pts[i - 1].t > pauseMs){ from = pts[i].t; break; }
+  const win = pts.filter(p => p.t >= from);
+  if(win.length < 4) return null;
+  const last = win.filter(p => p.t >= t1 - endMs), e = last.reduce((a, p) => a + p.st, 0) / last.length;
+  let lo = 0, hi = 0;
+  win.forEach((p, i) => { if(p.st < win[lo].st) lo = i; if(p.st > win[hi].st) hi = i; });
+  const up = e - win[lo].st, down = win[hi].st - e;
+  if(up >= st && (down < st || lo > hi)) return 'rise';
+  if(down >= st && (up < st || hi > lo)) return 'fall';
+  return 'level';
 }
 
 /* 🆕 b230 · آخرُ `ms` من المجهور ⇒ منحنًى بالشكل نفسِه ومعه `trimmed`، **ويُعاد توسيطُه على وسيط النافذة**: وسيطُ السطر كلِّه
@@ -198,21 +236,16 @@ export function smooth(points, k = 2){
    قصُر عن `minMs` يسقط (نُقطٌ تشوّش ولا تحمل لحناً)، و`end` آخرُ نقطةٍ مرسومة — علامةُ آخر الجملة حيث يُقرأ التنغيم.
    والإحداثيّاتُ كـ`path` (الزمنُ عرضاً، وأنصافُ النغمات ارتفاعاً، والعربيُّ من اليمين)، ونقطةُ التحكّم لا تخرج عن المخطّط.
    و`padY` حاشيةُ الأعلى والأسفل وحدهما (فيهما «أعلى» و«أخفض» في المخطّط) — وبلا ذكرٍ هي `pad` */
-export function geometry(c, { w = 300, h = 90, pad = 6, padY = pad, range = PITCH.range, hopMs = PITCH.hopMs, rtl = false, minMs = 60, step = 2 } = {}){
+export function geometry(c, { w = 300, h = 90, pad = 6, padY = pad, range = PITCH.range, hopMs = PITCH.hopMs, rtl = false, minMs = PITCH.minMs,
+                                 bridgeMs = PITCH.bridgeMs, step = 2 } = {}){
   if(!c?.span) return { d: '', end: null, segs: 0 };
   const [t0, t1] = c.span, dt = Math.max(1, t1 - t0);
   const X = t => { const x = pad + (t - t0) / dt * (w - 2 * pad); return rtl ? w - x : x; };
   const Y = st => h / 2 - Math.max(-range, Math.min(range, st)) / range * (h / 2 - padY);
   const f = v => Math.round(v * 10) / 10;
   const cy = v => Math.max(0, Math.min(h, v));
-  const runs = [];
-  let cur = null, prev = null;
-  for(const p of c.points || []){
-    if(p.st == null || p.t < t0 || p.t > t1){ cur = null; prev = null; continue; }
-    if(!cur || p.t - prev > hopMs * 3){ cur = []; runs.push(cur); }
-    cur.push(p); prev = p.t;
-  }
-  const kept = runs.filter(r => r[r.length - 1].t - r[0].t >= minMs);
+  /* 🆕 b275 · المقاطعُ من `strokes`: الفجوةُ دون `bridgeMs` تُعبر — وهي ما يحكم عليه `ending` */
+  const kept = strokes(c, { hopMs, bridgeMs, minMs });
   let d = '', end = null;
   for(const r of kept){
     const s = r.filter((_, i) => i % step === 0 || i === r.length - 1).map(p => [X(p.t), Y(p.st)]);
