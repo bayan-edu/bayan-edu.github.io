@@ -2115,14 +2115,16 @@ function toggleAudio(i){
 
   /* التسجيل عند الانتهاء لا عند الفتح:
      «فتحَ» ليست «سمعَ»، وإشارةٌ كاذبة أسوأ من إشارةٍ ناقصة. */
+  /* 🆕 b277 · وسقط سطرُ «سُجّل استماعك ✔» (415 · حكمُ المالك: الصفحةُ مزدحمة) — فالعلامةُ ✔ بجوار المصدر تقولها، والخطأُ وحده
+     يُكتب هنا. والنجاحُ يُعلَن للمشغّل بحدث `bayan:heard` على الحاوية: به يُفتح التدرّبُ في مقطعٍ بلا سؤال (`lines_player.js`) */
   au.onended = async () => {
-    note.textContent = en ? "Listening recorded ✔" : "سُجّل استماعك ✔";
     if(i.status === 'completed') return;
     const { error } = await api.markItemCompleted(i.id);
     if(error){ note.textContent = en ? "Not recorded. The connection may be the problem." : "لم يُسجَّل — ربما تكون المشكلة في الاتصال"; return; }
     i.status = 'completed';
     const s = document.querySelector(`[data-s="${i.id}"]`);
     if(s) s.textContent = '✔';
+    slot.querySelector('.aud')?.dispatchEvent(new CustomEvent('bayan:heard'));
   };
 
   const RATES = [1, 0.75, 1.25];
@@ -2145,7 +2147,7 @@ function toggleAudio(i){
     .then(m => m.attachLines(slot.querySelector('.aud'), au, i, { en }))
     .catch(e => console.warn('[lines]', e));
   /* 🆕 b234 · سؤالُ الفكرة العامة في صدر المشغّل (`gist.js` · 202) — لكلّ مقطعٍ يُشغَّل هنا، مرفوعاً أو رابطاً مباشراً؛
-     يوجّه الاستماعَ الأوّل ولا يُسجَّل. وتعذُّرُه يترك المشغّلَ كما كان */
+     يوجّه الاستماعَ الأوّل. 🆕 b277 · وتُسجَّل الإجابةُ علامةً لا جواباً (415 ②)، وبها يُفتح النصُّ والتدرّب. وتعذُّرُه يترك المشغّلَ كما كان */
   import('./gist.js')
     .then(m => m.attachGist(slot.querySelector('.aud'), au, i))
     .catch(e => console.warn('[gist]', e));

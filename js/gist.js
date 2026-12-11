@@ -14,6 +14,14 @@
       فلا تعليمةَ تُكتب — وهو ما طلبه المالك للمشغّل نفسِه (b233: «لا داعي لهذه التعليمات»).
    🎨 الاختيارُ بلون «اخترتَ» (`accent`) قبل التسليم، وبعده الحكمُ بعائلتيه (`ok` · `danger`) — ونصُّ الوسم هو الحامل.
    📌 ولا تشخيص: هو توجيهٌ لا قياس، فلا كودَ ولا هدف. ومكانُ السؤال المقيس محرّكُ الاختبار.
+
+   🆕 b277 · **والإجابةُ بوابةُ النصّ والتدرّب** (415 · حكمُ المالك، ١١ ديسمبر): «فلا نص إذا كان هناك سؤال استماع، بعد الاجابة
+      على سؤال الفهم يكون النص متاحا» · «التدريب الصوتي لا يكون متاحا اصلا طالما لم يستمع الاستماع الاول». فنُقض البندُ الأوّل
+      أعلاه في موضعٍ واحد: **يُسجَّل في القاعدة أنّه سلّم** (`answer_gist`) — العلامةُ لا الخيار. وصار ظهورُ البطاقة بعلامة القاعدة
+      (`answered`) لا بذاكرة هذا الجهاز، فلا تعود على جهازٍ آخر بعد الإجابة، ولا تختفي عن طالبٍ لم يُجب وإن فتح الصفحة مراراً.
+      ⇒ والنجاحُ يُعلَن بحدث `bayan:gist` على الحاوية، فيسأل المشغّلُ عن السطور ثانيةً ويفتح التدرّب (`lines_player.js`).
+      📌 **وإجابةٌ سبقت هذه النسخة** (محفوظةٌ في الجهاز وحده) تُرفع إلى القاعدة بصمت أوّلَ مرّة، فلا يُسأل عنها ثانيةً.
+      📌 **وقبل تطبيق 415** لا تعيد `item_gist` حقلَ `answered` — فيبقى السلوكُ القديم كما هو: لا نداءَ يفشل ولا بطاقةَ تُحجب.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
 import { esc, G, icon } from './ui.js';
@@ -26,21 +34,31 @@ const mark = id => { try { localStorage.setItem(DONE(id), '1'); } catch {} };
 /* نصوصُ البطاقة بلغة المقطع — والعربيُّ بصيغة القارئ (`g`) */
 const TXT = {
   en: g => ({ cue: 'Listen and choose the correct answer', go: 'Submit', key: 'Correct answer', mine: 'Your choice',
-              right: 'Good listening!', wrong: 'The main idea is the marked answer. You can listen again.' }),
+              right: 'Good listening!', wrong: 'The main idea is the marked answer. You can listen again.',
+              fail: 'Not recorded. The connection may be the problem.', again: 'Try again' }),
   ar: g => ({ cue: G(g, 'استمع واختر الإجابة الصحيحة', 'استمعي واختاري الإجابة الصحيحة', 'الاستماع ثم اختيار الإجابة الصحيحة'),
               go: 'تسليم', key: 'الإجابة الصحيحة', mine: 'اختيارك',
               right: G(g, 'أحسنتَ الاستماع', 'أحسنتِ الاستماع', 'استماع موفّق'),
-              wrong: 'الفكرة العامة في الإجابة المعلَّمة، ويمكنك الاستماع مرة أخرى.' })
+              wrong: 'الفكرة العامة في الإجابة المعلَّمة، ويمكنك الاستماع مرة أخرى.',
+              fail: 'لم يُسجَّل — ربما تكون المشكلة في الاتصال', again: 'إعادة المحاولة' })
 };
 const LET = { en: ['A', 'B', 'C', 'D'], ar: ['أ', 'ب', 'ج', 'د'] };
 
 /* box حاويةُ المشغّل (.aud) · au عنصرُ الصوت · item المصدر ({ id }) ⇒ البطاقة أو null
    تُوضع في صدر الحاوية قبل المشغّل: تُقرأ قبل أن يُضغط تشغيل */
 export async function attachGist(box, au, item, { api = realApi } = {}){
-  if(!box || !au || !item?.id || seen(item.id)) return null;
+  if(!box || !au || !item?.id) return null;
   const r = await api.itemGist(item.id).then(x => x, () => null);
   const g = r?.data?.ok ? r.data.gist : null;
   if(!g || !box.isConnected) return null;
+  /* 🆕 b277 · علامةُ القاعدة إن وُجدت (415)، وإلّا ذاكرةُ الجهاز كما كانت */
+  const gate = typeof r.data.answered === 'boolean' && typeof api.answerGist === 'function';
+  const told = () => box.dispatchEvent(new CustomEvent('bayan:gist'));
+  if(gate && r.data.answered){ mark(item.id); return null; }
+  if(seen(item.id)){
+    if(gate) api.answerGist(item.id).then(x => { if(x?.data?.ok) told(); }, () => {});
+    return null;
+  }
 
   const lang = r.data.lang === 'en' ? 'en' : 'ar', T = TXT[lang](S.prof?.gram_gender), L = LET[lang];
   const name = 'gs' + item.id;
@@ -90,10 +108,24 @@ export async function attachGist(box, au, item, { api = realApi } = {}){
     sync();
   });
 
-  go.onclick = () => {
+  /* 🆕 b277 · التسليمُ يُسجَّل أوّلاً، والتغذيةُ بعده: فإن لم يُسجَّل بقيت البطاقةُ كما هي بزرٍّ يعيد المحاولة — والإجابةُ التي لم
+     تصل القاعدة لا تفتح شيئاً، فلا يُخبَر الطالبُ بما لم يقع */
+  go.onclick = async () => {
     const p = pick();
     if(!p || !heard || done) return;
     done = true;
+    if(gate){
+      go.disabled = true;
+      say.textContent = ''; say.className = 'gs-say';
+      const x = await api.answerGist(item.id).then(v => v, () => null);
+      if(!x || x.error || !x.data?.ok){
+        done = false;
+        say.textContent = T.fail; say.className = 'gs-say no';
+        el.querySelector('.gs-gt').textContent = T.again;
+        sync();
+        return;
+      }
+    }
     const mine = +p.value;
     el.classList.add('done');
     el.querySelectorAll('.gs-o').forEach((o, i) => {
@@ -108,6 +140,7 @@ export async function attachGist(box, au, item, { api = realApi } = {}){
     say.className = 'gs-say ' + (mine === g.key ? 'ok' : 'no');
     go.hidden = true;
     mark(item.id);
+    if(gate) told();
   };
   return el;
 }

@@ -2607,6 +2607,9 @@ html.pv-lock{overflow:hidden}
 .al-go.ready:not([data-open]) .al-go-b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .al-go.ready:not([data-open]) .al-go-b:hover{box-shadow:0 0 0 3px var(--accent-line)}
 .al-go-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 🆕 b277 · الشريطُ المقفل (415): قبل الاستماع الأوّل لا زرّ، وسطرُه يقول متى يُفتح — محايدٌ لا «انتبه»: هو حالٌ لا خطر */
+.al-go-b[hidden]{display:none}
+.al-go.lock .al-go-i{opacity:.55}
 .al-go .al-pr{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 15px 15px}
 @media (prefers-reduced-motion:reduce){ .al-go,.al-go-i{transition:none} }
 .al-pr p{margin:0 0 8px}
@@ -2698,6 +2701,17 @@ html.pv-lock{overflow:hidden}
 .al-pc-x>span.row1{top:1.5em}
 /* 🆕 b273 · نهايةُ السطر بكلمة فوق الخطّين */
 .al-pc-v{margin:0 0 8px;font-weight:700}
+/* 🆕 b277 · الرسمُ مطويٌّ تحت عنوانه (415): العنوانُ ونهايةُ السطر بكلمة سطرٌ واحد يُضغط، والرسمُ ومفتاحُه تحته */
+details.al-pc>summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;cursor:pointer;font-size:var(--fs-meta);
+  padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--fill-soft);list-style:none}
+details.al-pc>summary::-webkit-details-marker{display:none}
+details.al-pc>summary::after{content:"▾";margin-inline-start:auto;color:var(--text-muted);transition:transform .15s}
+details.al-pc[open]>summary::after{transform:rotate(180deg)}
+details.al-pc>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
+.al-pc-body{padding-top:8px}
+.al-pc-body>.al-pc-lg{display:flex;justify-content:flex-end;margin:0 0 6px;font-size:var(--fs-meta)}
+@media (prefers-reduced-motion:reduce){ details.al-pc>summary::after{transition:none} }
 /* 🆕 b273 · مطابقةُ الكلمات (lines_practice.js · heardView) — وهنا حكمٌ على الكلمة لا على الطالب، فلعائلتَي الحكم مكانُهما:
    ما سُمع بلون `ok` · ما سُمع غيرُه بلون `warn` وتحته خطٌّ متموّج وما سُمع صغيراً تحته · وما لم يُسمع باهتٌ وتحته خطٌّ متقطّع.
    واللونُ لا يحمل الحكم وحده: لكلٍّ خطُّه، فيُفرَّق بينها في الرماديّ وعند عمى الألوان */

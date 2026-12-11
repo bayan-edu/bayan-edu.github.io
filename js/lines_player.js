@@ -23,6 +23,13 @@
       تعمل فيها، وتبقى ظاهرةً أثناء التدرّب: «كشف النص» يُقرأ معه، و«⟲ السطر» يعمل ما لم تجرِ جلسة.
       🎯 **ويتدرّج بالاستماع** (اختيارُ المالك «(ج)»): قبل أن يُسمع المقطعُ كاملاً هادئٌ محايد، وبعده (`status` المحفوظ أو
       `ended` الآن) بلون التفاعل — «اضغط هنا». فالاستماعُ أوّلاً يُشار إليه ولا يُفرض: الشريطُ يعمل في الحالين.
+   🆕 b277 · **والاستماعُ الأوّل صار بوابةً تُفرض** (415 · حكمُ المالك، ١١ ديسمبر) — نقضٌ للسطر السابق: «التدريب الصوتي لا يكون
+      متاحا اصلا طالما لم يستمع الاستماع الاول». والحكمُ في القاعدة (`item_lines` ⇒ `practice`): في مقطعٍ له سؤالٌ تفتحه الإجابة،
+      وفي غيره سماعُه كاملاً. فقبلها يبقى الشريطُ مقفلاً بلا زرّ ويقول بسطرٍ واحد متى يُفتح. وبعدها يصل النصُّ معه (إلّا «لا يُكشف»)
+      فتعمل المقارنةُ من أوّل تسجيل — **والنصُّ نفسُه مطويٌّ حتى يطلبه الطالب** («كشف النص»)، كما كان.
+      ⇒ ويُسأل عن السطور ثانيةً حين يُعلَن الفتح: `bayan:gist` (سلّم الإجابة · `gist.js`) و`bayan:heard` (سُجّل السماعُ · student.js).
+      وسقط معه سطرا الحال «يُكشف النص بعد الاستماع كاملاً» و«اكتمل الاستماع»: الشريطُ المقفل يقولها، والزحامُ هو ما شكاه المالك.
+      📌 وبلا حقل `practice` (قبل تطبيق 415، أو نصُّ مراجعة الاختبار) يبقى السلوكُ القديم.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
 import { esc, AR, G } from './ui.js';
@@ -30,13 +37,9 @@ import { S as ST } from './state.js';
 import * as L from './audio_lines.js';
 import { canRecord, MIC_ICON } from './recorder.js';
 
-/* 🆕 b233 · وسقط عنوانُ «سطور المقطع» وسطرُ «الاستماع أولاً، والنص بعده» — قرارُ المالك بلقطة: «لا داعي لهذه التعليمات».
-   فالزرّان يقولان ما يُفعل، والاسمُ لقارئ الشاشة وحده (`aria-label`). ويبقى السطران اللذان يخبران بحالٍ لا بتعليمة:
-   «يُكشف النص بعد الاستماع كاملاً» و«اكتمل الاستماع» */
-const HINT = { wait: 'يُكشف النص بعد الاستماع كاملاً', now: 'اكتمل الاستماع، والنص متاح الآن' };
-/* 🆕 b271 · **وألفاظُ المشغّل في المادّة الإنجليزيّة** (`enSubject` · ui.js): يمرّرها `toggleAudio` بـ`en`، ومراجعةُ الاختبار لا تمرّرها
-   فتبقى عربيّة — هناك التشخيص (قرارُ المالك). والإنجليزيّةُ بلا جنس: «Listen… record… compare» واحدةٌ للجميع، فلا `G()` */
-const HINT_EN = { wait: 'You can show the text after you hear the whole clip', now: 'You heard the whole clip. You can show the text now.' };
+/* 🆕 b277 · متى يُفتح التدرّب — سطرُ الشريط المقفل (415). مبنيٌّ للمجهول فهو للجميع بلا `G()` (bayan-language-identity §٤ ④) */
+const LOCK = { gist: 'يُفتح بعد الإجابة عن سؤال الاستماع أعلاه', heard: 'يُفتح بعد سماع المقطع كاملاً' };
+const LOCK_EN = { gist: 'Opens after you answer the listening question above', heard: 'Opens after you hear the whole clip' };
 const W = en => en ? { lines: 'Clip lines', line: '⟲ Line', show: 'Show text', hide: 'Hide text', play: k => `Play line ${k + 1}` }
                    : { lines: 'سطور المقطع', line: '⟲ السطر', show: 'كشف النص', hide: 'إخفاء النص', play: k => `سماع السطر ${AR(k + 1)}` };
 /* 🆕 b235 · نصُّ الشريط. والخطواتُ انتقلت إليه من رأس اللوحة (`lines_practice.js`) لتُقرأ قبل الضغط — وهي خطابٌ يُفصل
@@ -54,7 +57,7 @@ const GO_EN = Object.freeze({ name: 'Practice with your voice', steps: () => 'Li
    فلا يُسأل عنها ثانيةً، والنصُّ مطويٌّ حتى «كشف النص» كما في الدرس: الاستماعُ أوّلاً */
 export async function attachLines(box, au, item, { api = realApi, data = null, en = false } = {}){
   if(!box || !au || (!item?.id && !data)) return null;
-  const go_ = en ? GO_EN : GO, hint = en ? HINT_EN : HINT, w = W(en);
+  const go_ = en ? GO_EN : GO, lock = en ? LOCK_EN : LOCK, w = W(en);
   let d = data ? (data.ok && data.lines?.length ? data : null) : await fetchLines(api, item.id);
   if(!d || !box.isConnected) return null;
 
@@ -74,19 +77,22 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
   let lines = [], stopAt = null, last = -1, shown = false, P = null;
   /* 🆕 b235 · سُمع المقطعُ كاملاً؟ — من حالة المصدر عند الفتح، ومن `ended` بعده (وهو ما يسجّله المشغّل استماعاً) */
   let heard = item?.status === 'completed';
-  au.addEventListener('ended', () => { heard = true; go.classList.add('ready'); });
+  /* 🆕 b277 · مفتوحٌ؟ — بحكم القاعدة إن قالته (415)، وإلّا مفتوحٌ دائماً كما كان */
+  const open_ = () => d.practice !== false;
+  const ready = () => d.practice === true || (d.practice === undefined && heard);
+  au.addEventListener('ended', () => { heard = true; go.classList.toggle('ready', ready()); });
   const busy = () => el.hasAttribute('data-busy');
-  function draw(msg){
+  function draw(){
     lines = L.fromRows(d.lines);
     const hasText = d.text === true, timed = lines.some(l => l.start != null);
     el.toggleAttribute('data-show', hasText && shown);
-    const say = msg || (!hasText && d.reveal === 'after' ? hint.wait : '');
-    head.innerHTML = `${say ? `<span class="al-hint">${say}</span>` : ''}
-        ${timed ? `<button type="button" class="aud-b" data-a="line">${w.line}</button>` : ''}
+    head.innerHTML = `${timed ? `<button type="button" class="aud-b" data-a="line">${w.line}</button>` : ''}
         ${hasText ? `<button type="button" class="aud-b" data-a="txt" aria-pressed="${shown}">${shown ? w.hide : w.show}</button>` : ''}`;
     go.hidden = !(timed && item?.id && canRecord());
-    go.classList.toggle('ready', heard);
-    go.querySelector('.al-go-s').textContent = go_.steps();
+    go.classList.toggle('ready', ready());
+    go.classList.toggle('lock', !open_());
+    go.querySelector('.al-go-b').hidden = !open_();
+    go.querySelector('.al-go-s').textContent = open_() ? go_.steps() : (d.gist ? lock.gist : lock.heard);
     list.dir = d.lang === 'ar' ? 'rtl' : 'ltr';
     list.innerHTML = lines.map((l, k) => `<li class="al-pli" data-k="${k}">${
         l.start != null ? `<button type="button" class="al-plb" data-a="play" aria-label="${w.play(k)}">▶</button>`
@@ -121,16 +127,15 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
   });
   au.addEventListener('seeked', paint);
 
-  /* «بعد الاستماع كاملاً»: علامةُ الإتمام يكتبها المشغّل عند `ended` بنداءٍ لا ينتظره هذا الملفّ — فيُسأل مرّتين */
-  au.addEventListener('ended', () => {
-    if(d.text || d.reveal !== 'after' || !item?.id) return;
-    const ask = async () => {
-      const nd = await fetchLines(api, item.id);
-      if(nd?.text){ d = nd; draw(hint.now); return true; }
-      return false;
-    };
-    setTimeout(async () => { if(!(await ask())) setTimeout(ask, 3000); }, 1200);
-  });
+  /* 🆕 b277 · يُسأل عن السطور ثانيةً حين يُعلَن الفتح (415): سلّم الإجابة، أو سُجّل السماعُ كاملاً — والإعلانُ يأتي بعد أن تكتب
+     القاعدةُ علامتَها، فلا يُخمَّن بمهلة. وما وصل من قبلُ لا يُسأل عنه */
+  const refresh = async () => {
+    if(!item?.id || (open_() && (d.text || d.reveal === 'never'))) return;
+    const nd = await fetchLines(api, item.id);
+    if(nd && el.isConnected){ d = nd; draw(); }
+  };
+  box.addEventListener('bayan:gist', refresh);
+  box.addEventListener('bayan:heard', refresh);
 
   el.addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]');
@@ -142,7 +147,7 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
       b.textContent = shown ? w.hide : w.show;
       return;
     }
-    if(b.dataset.a === 'prac') return togglePractice();
+    if(b.dataset.a === 'prac') return open_() ? togglePractice() : undefined;
     if(busy()) return;
     if(b.dataset.a === 'line'){
       const k = L.lineAt(lines, au.currentTime * 1000);

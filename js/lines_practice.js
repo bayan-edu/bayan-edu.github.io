@@ -71,7 +71,6 @@ const T_AR = Object.freeze({
   part: j => `الجزء ${AR(j + 1)}`,
   /* 🆕 b223 · خطُّ التنغيم (مختبر الصوتيّات ٦) */
   pitchOf: (k, j) => `نبرة ${ofAr(k, j)}`,
-  pitchHint: 'ارتفاع الخط ارتفاع الصوت، وكل خط بمدى صوت صاحبه.',
   pitchNoOrig: 'تعذّرت قراءة الأصل، فيظهر خط صوتك وحده.',
   pitchShort: 'لا يكفي الصوت المسجّل لرسم الخط.',
   /* 🆕 b230 · نافذةُ السطر الطويل ومحورُ الارتفاع */
@@ -117,7 +116,6 @@ const T_EN = Object.freeze({
   part: j => `Part ${j + 1}`,
   pitchOf: (k, j) => `Intonation of ${ofEn(k, j)}`,
   /* «curve» للخطّ المرسوم و«line» لسطر الحوار — كما فرّقت العربيّةُ بين «الخط» و«السطر»: والملاحظتان تُقرآن معاً تحت «Intonation of line 3» */
-  pitchHint: 'A higher curve means a higher voice. Each curve uses its own speaker’s voice range.',
   pitchNoOrig: 'The original couldn’t be read, so only the curve of your voice is shown.',
   pitchShort: 'There isn’t enough recorded sound to draw the curve.',
   pitchTail: 'This line is long, so only its end is drawn. The end shows the sentence’s intonation.',
@@ -149,13 +147,11 @@ const T_EN = Object.freeze({
      الحالية بعده»، وبثلاثة ألوانٍ للكلمة: سليمة · صوتٌ فيها يحتاج عملاً · غير واضحة */
   pCount: (a, b) => `${a} of ${b} words clear`,
   pKey: ['Clear', 'A sound to work on', 'Not clear'],
-  pBy: 'Checked on this device, sound by sound.',
   pSkip: 'Grey words aren’t checked yet.',
   pOffer: mb => `To check each word sound by sound, download the pronunciation checker once (about ${mb} MB). It stays on this device, and your voice stays here too.`,
   pMore: mb => `For a closer check, sound by sound, download the pronunciation checker once (about ${mb} MB). It stays on this device.`,
   pFail: 'The pronunciation checker couldn’t download.',
-  pQuiet: 'No voice was heard in this recording.',
-  pitchWords: 'Your curve is lined up with the original, word by word.'
+  pQuiet: 'No voice was heard in this recording.'
 });
 /* رسائلُ الميكروفون رسائلُ القراءة الجهريّة بحرفها (`readAr` في student.js) — والقياسُ يفحص أنّهما واحد */
 const MIC = Object.freeze({
@@ -201,7 +197,7 @@ async function pcm(buf, rate = PITCH_RATE){
 export function mountPractice(host, ctx){
   const { el, au } = ctx;
   const T = ctx.en ? T_EN : T_AR, MSG = ctx.en ? MIC_EN : MIC;        // 🆕 b271 · لسانُ المادّة من المشغّل لا من `S.subj`
-  const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null };   // phase: idle · wait · turn · play · back · mix · done
+  const S = { mode: 'echo', role: null, phase: 'idle', msg: '', err: '', chart: null, fresh: null, pcOpen: false };   // phase: idle · wait · turn · play · back · mix · done
   const echoT = new Map(), roleT = new Map();                               // رقمُ السطر ⇒ { url, ms, blob } — في الذاكرة وحدها
   const pitch = new Map();                                                  // رقمُ السطر ⇒ { me, og } منحنيا التنغيم
   /* 🆕 b273 · مطابقةُ الكلمات: رقمُ السطر ⇒ { busy } أو { r, eng } — نصٌّ في الذاكرة وحدها كالتسجيل.
@@ -320,8 +316,9 @@ export function mountPractice(host, ctx){
     const al = ctx.text() ? aligned.get(k) : null;
     const fr = PV.frame(p.og, p.me, al && p.og ? al : null);
     const dv = PV.draw(fr, { W, rtl, h: H });
-    const note = !dv.hasMe ? T.pitchShort : (p.og == null ? T.pitchNoOrig : T.pitchHint) + (fr.trimmed ? ' ' + T.pitchTail : '')
-      + (fr.words && dv.hasMe && T.pitchWords ? ' ' + T.pitchWords : '');
+    /* 🆕 b277 · والملاحظةُ لا تُكتب إلّا لحالٍ يخصّ هذا الرسم (قصيرٌ · بلا أصل · طويلٌ يُرسم آخرُه) — سقط شرحُ الرسم العامّ
+       (`pitchHint` · `pitchWords`) من تحته: الطالبُ يقرؤه مرّةً ثمّ يزاحمه في كلّ سطر، والمفتاحُ «الأصل · صوتك» يكفيه */
+    const note = !dv.hasMe ? T.pitchShort : [p.og == null ? T.pitchNoOrig : '', fr.trimmed ? T.pitchTail : ''].filter(Boolean).join(' ');
     const span = fr.trimmed ? T.last(PI.PITCH.tailMs / 1000) : '';
     /* 🆕 b273 · **ونهايةُ السطر بكلمة** فوق الخطّين: الصعودُ للسؤال والهبوطُ للخبر هو ما يُرى في الرسم، فيُقال صريحاً.
        🆕 b276 · ويُحكم بالخطّين المرسومين نفسِهما (`dv.ends`) — فلا تقول الكلمةُ «هابط» والرسمُ مستوٍ */
@@ -331,16 +328,18 @@ export function mountPractice(host, ctx){
     const rows = dv.labels.some(l => l.row) ? 2 : 1;
     const words = dv.labels.length ? `<div class="al-pc-x r${rows}" lang="en" dir="ltr" aria-hidden="true">${dv.labels.map(l =>
         `<span class="row${l.row}" style="left:${l.x}%">${esc(l.w)}</span>`).join('')}</div>` : '';
-    return `<figure class="al-pc"><figcaption><b>${T.pitchOf(...kj(k))}</b>${span ? `<span class="al-pc-t">${span}</span>` : ''}<span class="al-pc-lg">${
-        dv.hasOg ? `<span class="al-pc-k o">${T.orig}</span>` : ''}${dv.hasMe ? `<span class="al-pc-k m">${T.yours}</span>` : ''}</span></figcaption>
-      ${ends ? `<p class="al-pc-v" dir="auto">${ends}</p>` : ''}
+    /* 🆕 b277 · **والرسمُ مطويٌّ** (415 · حكمُ المالك: الصفحةُ مزدحمة): العنوانُ ونهايةُ السطر بكلمة ظاهران — وهما خلاصتُه —
+       والرسمُ عند الطلب. وحالُ الطيّ تبقى بين رسمٍ ورسم (`S.pcOpen`)، فمن فتحه وجده مفتوحاً في السطر التالي */
+    return `<details class="al-pc"${S.pcOpen ? ' open' : ''}><summary><b>${T.pitchOf(...kj(k))}</b>${ends ? `<span class="al-pc-v" dir="auto">${ends}</span>` : ''}</summary>
+      <div class="al-pc-body"><p class="al-pc-lg">${span ? `<span class="al-pc-t">${span}</span>` : ''}${
+        dv.hasOg ? `<span class="al-pc-k o">${T.orig}</span>` : ''}${dv.hasMe ? `<span class="al-pc-k m">${T.yours}</span>` : ''}</p>
       <div class="al-pc-g${rtl ? ' rtl' : ''}${fresh ? ' in' : ''}" style="height:${H + 2}px">
         <svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dv.grid}</svg>
         <span class="al-pc-y hi" aria-hidden="true">${T.hi}</span><span class="al-pc-y lo" aria-hidden="true">${T.lo}</span>
         <div class="al-pc-w"><svg class="al-pc-s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T.pitchOf(...kj(k))}${
           span ? ' · ' + span : ''}">${dv.curves}</svg>${dot(dv.ogEnd, 'o')}${dot(dv.meEnd, 'm')}</div>
       </div>${words}
-      <p class="al-pc-n">${note}</p></figure>`;
+      ${note ? `<p class="al-pc-n">${note}</p>` : ''}</div></details>`;
   }
 
   /* ═══════════ 🆕 b273 · مطابقةُ الكلمات ═══════════
@@ -494,7 +493,7 @@ export function mountPractice(host, ctx){
       const key = ['ok', 'sound', 'word'].map((c, i) => `<span class="al-wm-k w-${c}">${T.pKey[i]}</span>`).join('');
       return `<section class="al-wm" lang="en" dir="ltr"><p class="al-wm-h">${head}<span class="al-wm-n">${T.pCount(okN, n)}</span></p>
         <p class="al-wm-l">${w}</p><p class="al-wm-key">${key}</p>
-        <p class="al-pc-n">${T.pBy}${n < m.v.length ? ' ' + T.pSkip : ''} ${T.wmTrust}</p></section>`;
+        <p class="al-pc-n">${n < m.v.length ? T.pSkip + ' ' : ''}${T.wmTrust}</p></section>`;
     }
     /* وعرضُ النموذج: أوّلُ ما يُعرض لمن لم ينزّله — وحده إن لم يكتب المتصفّحُ شيئاً، وتحت كلماته إن كتب */
     const pAct = () => E.pdl != null && E.pdl !== 'fail' ? `<span class="al-wm-dl" aria-live="polite">${T.wmDl(E.pdl)}</span>`
@@ -908,6 +907,8 @@ export function mountPractice(host, ctx){
     if(p === 'pdl') return pdownload();                      // 🆕 b276 · موافقةُ الطالب على تنزيل نموذج النطق
   }
   el.addEventListener('click', onClick);
+  /* 🆕 b277 · حالُ طيّ الرسم — و`toggle` لا يصعد، فيُلتقط في طريقه نزولاً */
+  host.addEventListener('toggle', e => { if(e.target.matches?.('details.al-pc')) S.pcOpen = e.target.open; }, true);
 
   /* مشغّلٌ أُغلق ⇒ لا جلسةَ ولا ميكروفون، وتُترك التسجيلات */
   const dog = setInterval(() => { if(!el.isConnected) destroy(); }, 1000);
