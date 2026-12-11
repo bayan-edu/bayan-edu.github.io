@@ -309,11 +309,11 @@ export const approveVoices = (id, shas, ok = true) => db.rpc('approve_voice', { 
 export const itemLines = item => db.rpc('item_lines', { p_item: item });
 /* [{ speaker, text, start_ms, end_ms }] بترتيبها — تُستبدل كلُّها، والفراغُ يمحو النصّ (197 ③) ⇒ { ok, lines } أو { ok: false, error } */
 export const saveItemLines = (item, lines) => db.rpc('save_item_lines', { p_item: item, p_lines: lines });
-/* 🆕 b234 · سؤالُ الفكرة العامة للمقطع (202): يوجّه الاستماعَ الأوّل. 🆕 b277 · و`answered` هل سلّم (415 ②).
+/* 🆕 b234 · سؤالُ الفكرة العامة للمقطع (202): يوجّه الاستماعَ الأوّل. 🆕 b277 · و`answered` هل سلّم (416 ②).
    ⇒ { data: { ok, gist: { q, choices[4], key, why[4] } | null, lang, answered }, error } */
 export const itemGist = item => db.rpc('item_gist', { p_item: item });
 /* null أو سؤالٌ فارغ يمحوه ⇒ { ok, gist } أو { ok: false, error } — والحارسُ حارسُ السطور (`audio_lines_problem`) */
-/* 🆕 b277 · «أجاب» علامةٌ لا جواب (415 ②): متى سلّم لا ما اختار — وبها يُفتح نصُّ المقطع وتدرّبُه على كلّ جهاز.
+/* 🆕 b277 · «أجاب» علامةٌ لا جواب (416 ②): متى سلّم لا ما اختار — وبها يُفتح نصُّ المقطع وتدرّبُه على كلّ جهاز.
    ⇒ { data: { ok, answered } | { ok: false, error }, error } */
 export const answerGist = item => db.rpc('answer_gist', { p_item: item });
 export const saveItemGist = (item, gist) => db.rpc('save_item_gist', { p_item: item, p_gist: gist });
