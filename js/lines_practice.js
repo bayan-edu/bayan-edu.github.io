@@ -328,7 +328,7 @@ export function mountPractice(host, ctx){
     const rows = dv.labels.some(l => l.row) ? 2 : 1;
     const words = dv.labels.length ? `<div class="al-pc-x r${rows}" lang="en" dir="ltr" aria-hidden="true">${dv.labels.map(l =>
         `<span class="row${l.row}" style="left:${l.x}%">${esc(l.w)}</span>`).join('')}</div>` : '';
-    /* 🆕 b277 · **والرسمُ مطويٌّ** (416 · حكمُ المالك: الصفحةُ مزدحمة): العنوانُ ونهايةُ السطر بكلمة ظاهران — وهما خلاصتُه —
+    /* 🆕 b277 · **والرسمُ مطويٌّ** (420 · حكمُ المالك: الصفحةُ مزدحمة): العنوانُ ونهايةُ السطر بكلمة ظاهران — وهما خلاصتُه —
        والرسمُ عند الطلب. وحالُ الطيّ تبقى بين رسمٍ ورسم (`S.pcOpen`)، فمن فتحه وجده مفتوحاً في السطر التالي */
     return `<details class="al-pc"${S.pcOpen ? ' open' : ''}><summary><b>${T.pitchOf(...kj(k))}</b>${ends ? `<span class="al-pc-v" dir="auto">${ends}</span>` : ''}</summary>
       <div class="al-pc-body"><p class="al-pc-lg">${span ? `<span class="al-pc-t">${span}</span>` : ''}${
