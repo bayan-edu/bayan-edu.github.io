@@ -20,7 +20,9 @@ export const PROFILES = Object.freeze({
   /* والصغيرُ منه (٦ طبقات · ٢٣ مليون معامل) — لا نسخةَ ONNX منشورةً له: يُصدَّر من pytorch_model.bin بـtorch ثمّ يُكمَّم int8.
      ⚠️ بطاقتا النموذجين على Hugging Face لا تذكران رخصة، والشيفرةُ MIT ⇒ يُسأل أصحابُه قبل الاستعمال التجاريّ */
   tiny: { name: 'charsiu en_w2v2_tiny_fc_10ms (int8 · يُصدَّر)', license: 'MIT؟', kind: 'frames', url: null,
-          vocab: 'vocab_en.json', sil: '[SIL]', minFrames: 3, cardMB: 24 },
+          vocab: 'vocab_en.json', sil: '[SIL]', minFrames: 3, cardMB: 24,
+          /* طبقةُ تقييمٍ تعلّمت من مصحّحي speechocean762 (train_scorer.py · ٣٢ كيلوبايت) — لهذا النموذج وحده */
+          scorer: 'scorer_tiny.json' },
   /* Meta (Apache-2.0) — wav2vec2-large lv-60 مدرَّبٌ على CommonVoice ليكتب أصواتَ espeak (IPA). أدقُّ ما يُعرف مفتوحاً، وأكبرُه */
   espeak: { name: 'wav2vec2-lv-60-espeak-cv-ft (fp16)', license: 'Apache-2.0', kind: 'ctc',
             url: 'https://huggingface.co/sadda-speech/wav2vec2-espeak-ctc/resolve/main/model.onnx',

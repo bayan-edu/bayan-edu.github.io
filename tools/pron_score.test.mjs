@@ -114,5 +114,19 @@ const MODEL = { vocab: ID, sil: '[SIL]' };
   ok('والقيمُ لا تتغيّر', out.map(p => p.st).join() === '1,2,3,0,4,5');
 }
 
+/* ⑥ طبقةُ التقييم: طبقةٌ مصنوعة تُخرج ٢ + احتمالَ الصوت المطلوب (لوغاريتمياً) ⇒ السليمُ قريبٌ من ٢، وP المنطوقةُ B تحت الحدّ */
+{
+  const { logits, T } = frames([['SIL', 10], ['B', 6, 0.8, 'P'], ['AA', 10], ['R', 5], ['K', 6], ['SIL', 10]]);
+  const F = 2 * V + 8, W1 = Array.from({ length: F }, (_, j) => [j === V ? -1 : 0]);
+  const scorer = { mu: new Array(F).fill(0), sd: new Array(F).fill(1), W1, b1: [0], W2: [-1], b2: 2, weakBelow: 1.5 };
+  const j = P.judge(logits, T, V, 'park', DICT, { ...MODEL, scorer }, 0.01);
+  ok('الخصائصُ ٢V+٨ لكلّ صوت', P.featuresOf(P.logSoftmax(logits, T, V), V, j.phones)[0].length === F);
+  ok('الحكمُ يستعمل الطبقة', j.learned === true && j.phones.every(p => typeof p.pred === 'number'));
+  ok('P المنطوقةُ B وحدها «راجِعها»', j.words[0].weak.map(p => p.ph).join() === 'P', j.words[0].weak.map(p => `${p.ph}:${p.score}`).join());
+  ok('والسليمُ فوق ٩٠', j.phones.slice(1).every(p => p.score > 90), j.phones.map(p => p.score).join());
+  const bad = P.judge(logits, T, V, 'park', DICT, { ...MODEL, scorer: { ...scorer, mu: [0] } }, 0.01);
+  ok('طبقةٌ لا تطابق المفردات تُترك وتبقى الدرجةُ الخام', !bad.learned);
+}
+
 console.log(`\n${n - bad}/${n}`);
 process.exit(bad ? 1 : 0);

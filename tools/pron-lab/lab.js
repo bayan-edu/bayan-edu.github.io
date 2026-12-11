@@ -7,7 +7,7 @@ import { contour, PITCH } from '../../js/audio_pitch.js';
 const $ = id => document.getElementById(id);
 const VOCAB_URL = { charsiu: new URL('./vocab_en.json', import.meta.url).href, tiny: new URL('./vocab_en.json', import.meta.url).href,
                     espeak: 'https://huggingface.co/sadda-speech/wav2vec2-espeak-ctc/resolve/main/vocab.json' };
-const st = { ort: null, session: null, vocab: null, dict: null, profile: null, mine: null, ref: null };
+const st = { ort: null, session: null, vocab: null, dict: null, profile: null, scorer: null, mine: null, ref: null };
 
 for(const [k, p] of Object.entries(PROFILES)) $('profile').add(new Option(`${p.name} · ${p.license} · نحو ${p.cardMB} م.ب`, k));
 const pick = async () => {
@@ -28,7 +28,9 @@ $('load').onclick = async () => {
     const dl = await cachedBytes($('url').value, { onProgress: v => { $('loadNote').textContent = `تنزيل ${v}٪`; } });
     const { session, ms: createMs } = await createSession(st.ort, dl.bytes, { device: 'wasm', threads: 1 });
     const { vocab, missing } = arpaVocab(raw, p);
-    Object.assign(st, { session, vocab, dict, profile: p });
+    /* طبقةُ التقييم إن كان للنموذج واحدة؛ وإن تعذّرت بقيت الدرجةُ الخام */
+    const scorer = p.scorer ? await fetch(p.scorer).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+    Object.assign(st, { session, vocab, dict, profile: p, scorer });
     $('loadNote').textContent = `${(dl.bytes.length / 1e6).toFixed(1)} م.ب · ${dl.fromCache ? 'من ذاكرة المتصفّح' : 'من الشبكة'} في ${(dl.ms / 1000).toFixed(1)} ث · الجلسة ${(createMs / 1000).toFixed(1)} ث · المكتبة ${(libMs / 1000).toFixed(1)} ث`
       + (missing.length ? ` · ⚠️ ليست في مفرداته: ${missing.join(' ')}` : '');
     $('rec').disabled = false; ready();
@@ -67,7 +69,7 @@ const ready = () => { $('go').disabled = !(st.session && st.mine); };
 async function run(samples){
   const post = await posteriors(st.ort, st.session, samples);
   const t0 = performance.now();
-  const j = judge(post.logits, post.T, post.V, $('text').value, st.dict, { vocab: st.vocab, sil: st.profile.sil, blank: st.profile.blank, minFrames: st.profile.minFrames }, post.frameSec);
+  const j = judge(post.logits, post.T, post.V, $('text').value, st.dict, { vocab: st.vocab, sil: st.profile.sil, blank: st.profile.blank, minFrames: st.profile.minFrames, scorer: st.scorer }, post.frameSec);
   return { j, ms: post.ms, judgeMs: performance.now() - t0, sec: samples.length / 16000, frameSec: post.frameSec };
 }
 

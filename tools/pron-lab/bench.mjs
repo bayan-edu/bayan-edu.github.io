@@ -5,7 +5,7 @@
 //   npm i --no-save --prefix /tmp/ortw onnxruntime-web@1.23.2
 //   node tools/pron-lab/bench.mjs --ort /tmp/ortw/node_modules/onnxruntime-web --profile charsiu \
 //        --model /path/model_quantized.onnx --vocab tools/pron-lab/vocab_en.json --dict /path/cmudict.json \
-//        --set tools/pron-lab/samples/set.json [--threads 1] [--human]
+//        --set tools/pron-lab/samples/set.json [--threads 1] [--human] [--scorer tools/pron-lab/scorer_tiny.json] [--dump out.json]
 //
 // set.json: [{ "wav": "…", "text": "…", "dict"?: { "word": "P AA R K" }, "phones"?: [{ "ph": "P", "acc": 2 }] , "want"?: { "word": 0, "phone": 0, "heard": "B" } }]
 // ⚠️ «جهازٌ ضعيف» لا يُحاكى هنا: يُقاس خيطٌ واحد على هذا المعالج، ويُضرب في معاملٍ يُذكر صراحةً في التقرير.
@@ -43,7 +43,8 @@ const bytes = new Uint8Array(readFileSync(modelPath));
 const { session, ms: createMs } = await M.createSession(ort.default ?? ort, bytes, { threads });
 console.log(`# ${profile.name} · ${sizeMB.toFixed(1)} MB · جلسة ${Math.round(createMs)} م.ث · خيوط ${threads}${missing.length ? ` · ⚠️ ليست في المفردات: ${missing.join(' ')}` : ''}`);
 
-const model = { vocab, sil: profile.sil, blank: profile.blank, minFrames: profile.minFrames };
+const scorer = arg('scorer') ? JSON.parse(readFileSync(resolve(arg('scorer')), 'utf8')) : null;
+const model = { vocab, sil: profile.sil, blank: profile.blank, minFrames: profile.minFrames, scorer };
 const rows = [], pairs = [], dump = [];
 let wantN = 0, wantOk = 0;
 for(const item of set){
@@ -72,7 +73,11 @@ for(const item of set){
         pairs.push([ours[i].score, h.acc]);
         const o = ours[i], n = Math.max(1, o.b - o.a);
         let tgt = 0; for(let t = o.a; t < o.b; t++) tgt += lp[t * post.V + o.id];
-        dump.push({ wav: item.wav, ph: h.ph, acc: h.acc, gop: o.gop, lpp: tgt / n, frames: o.b - o.a, heard: o.heardPh });
+        /* متوسّطُ احتمال كلّ صوتٍ في إطارات هذا الصوت (متّجه GOP) — مدخلُ طبقة التقييم */
+        const vec = new Array(post.V).fill(0);
+        for(let t = o.a; t < o.b; t++) for(let v = 0; v < post.V; v++) vec[v] += lp[t * post.V + v];
+        dump.push({ wav: item.wav, ph: h.ph, acc: h.acc, gop: o.gop, lpp: tgt / n, frames: o.b - o.a, heard: o.heardPh,
+                    id: o.id, word: o.word, k: i, pred: o.pred, vec: vec.map(x => +(x / n).toFixed(3)) });
       });
     }
     else console.log(`   ⚠️ أصواتُنا ${ours.length} وأصواتُهم ${item.phones.length} — التسجيلُ خارج الارتباط`);
@@ -89,7 +94,8 @@ if(pairs.length){
   const r = sxy / Math.sqrt(sxx * syy);
   /* كشفُ الخطأ: صوتٌ حكم عليه المصحّحون بأقلّ من ٢ ⇐ هل نزلت درجتُنا تحت ٦٠؟ */
   const err = pairs.filter(p => p[1] < 2), good = pairs.filter(p => p[1] >= 2);
-  const rec = err.filter(p => p[0] < 60).length / (err.length || 1), fa = good.filter(p => p[0] < 60).length / (good.length || 1);
+  const cut = scorer ? 100 * scorer.weakBelow / 2 : 60;
+  const rec = err.filter(p => p[0] < cut).length / (err.length || 1), fa = good.filter(p => p[0] < cut).length / (good.length || 1);
   console.log(`## مع المصحّحين: ${n} صوتاً · ارتباط PCC ${r.toFixed(3)} · كُشف ${(100 * rec).toFixed(0)}٪ من أخطائهم (${err.length}) · وإنذارٌ كاذب على ${(100 * fa).toFixed(0)}٪ من السليم`);
 }
 if(arg('dump')) (await import('node:fs')).writeFileSync(resolve(arg('dump')), JSON.stringify(dump));

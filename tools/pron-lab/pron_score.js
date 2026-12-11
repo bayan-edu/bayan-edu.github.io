@@ -165,6 +165,39 @@ export function wordsOf(words, scored, frameSec, { weakBelow = 60 } = {}){
   });
 }
 
+/* ③ب طبقةُ التقييم المتعلَّمة (train_scorer.py): تقرأ احتمالَ كلّ الأصوات في إطارات الصوت ومدّتَه وجارَيه،
+   فتتوقّع درجةَ المصحّحين (٠–٢) ⇒ score من ١٠٠. تُصلح أكثرَ إنذارات الأصوات القصيرة الزائفة.
+   الخصائصُ بترتيبها في train_scorer.py حرفاً بحرف — أيُّ تغييرٍ هنا يُبطل الأوزان. */
+export function featuresOf(logp, V, phones){
+  const lpps = phones.map(p => {
+    const n = Math.max(1, p.b - p.a); let s = 0;
+    for(let t = p.a; t < p.b; t++) s += logp[t * V + p.id];
+    return Math.max(s / n, -20);
+  });
+  return phones.map((p, i) => {
+    const n = Math.max(1, p.b - p.a), x = [];
+    for(let v = 0; v < V; v++){ let s = 0; for(let t = p.a; t < p.b; t++) s += logp[t * V + v]; x.push(Math.max(s / n, -20)); }
+    const fr = p.b - p.a, prev = i > 0, next = i < phones.length - 1;
+    x.push(lpps[i], Math.max(p.gop ?? -20, -20), Math.log(fr + 1), fr <= 3 ? 1 : 0,
+           prev ? lpps[i - 1] : 0, next ? lpps[i + 1] : 0, prev ? 0 : 1, next ? 0 : 1);
+    for(let v = 0; v < V; v++) x.push(v === p.id ? 1 : 0);
+    return x;
+  });
+}
+export function learned(logp, V, phones, sc){
+  const X = featuresOf(logp, V, phones), H = sc.b1.length;
+  return X.map(x => {
+    const z = x.map((v, j) => (v - sc.mu[j]) / sc.sd[j]);
+    let out = sc.b2;
+    for(let h = 0; h < H; h++){
+      let a = sc.b1[h];
+      for(let j = 0; j < z.length; j++) a += z[j] * sc.W1[j][h];
+      if(a > 0) out += a * sc.W2[h];
+    }
+    return out;
+  });
+}
+
 /* ④ نقلُ نقاط الطالب { t (م.ث) … } إلى زمن الأصل: داخل كلّ كلمةٍ خطّيّاً، وما بين الكلمتين على الفجوة بينهما.
    mine/ref: [{ t0, t1 }] بالثواني لكلماتٍ متناظرة (الكلمةُ بلا زمنٍ تُتخطّى) */
 export function warp(points, mine, ref){
@@ -198,5 +231,11 @@ export function judge(logits, T, V, text, dict, model, frameSec){
   const scored = score(logp, V, al.phones, cand);
   const back = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k]));
   scored.forEach(p => { p.ph = back[p.id]; p.heardPh = back[p.heard]; });
+  /* مع طبقة التقييم: الدرجةُ توقّعُ المصحّحين، و«راجِعه» دون حدّها (إنذارٌ كاذب نحو ١٠٪ على السليم) */
+  const sc = model.scorer;
+  if(sc && sc.mu.length === 2 * V + 8){
+    learned(logp, V, scored, sc).forEach((y, i) => { scored[i].pred = y; scored[i].score = Math.round(100 * Math.min(1, Math.max(0, y / 2))); });
+    return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec, { weakBelow: 100 * sc.weakBelow / 2 }), phones: scored, learned: true };
+  }
   return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec), phones: scored };
 }
