@@ -92,8 +92,11 @@ function show(me, og){
   $('words').replaceChildren(...j.words.map(w => Object.assign(document.createElement('span'), {
     className: `w ${tone(w.score)}`, textContent: w.w, title: `${w.score ?? '—'}` })));
   const head = '<tr><th>word</th><th>sound</th><th>score</th><th>heard as</th><th>ms</th></tr>';
+  /* «سُمع كأنه» يُكتب دائماً: الصوتُ المطلوب نفسُه إن كان سليماً، والصوتُ الآخر (بالأحمر) إن ضعفت الدرجة.
+     أقربُ صوتٍ آخر يسبق المطلوبَ بفارقٍ ضئيل في ثلث الأصوات السليمة، فلا يُكتب إلا إن نزلت الدرجة */
+  const weak = new Set(j.words.flatMap(w => w.weak));
   $('phones').innerHTML = head + j.phones.map(p => `<tr><td>${j.words[p.word].w}</td><td>${p.ph}</td><td class="${p.score < 60 ? 'lo' : ''}">${p.score}</td>`
-    + `<td>${p.heardPh !== p.ph ? p.heardPh : ''}</td><td>${Math.round((p.b - p.a) * me.frameSec * 1000)}</td></tr>`).join('');
+    + (weak.has(p) && p.heardPh && p.heardPh !== p.ph ? `<td class="lo">${p.heardPh}</td>` : `<td>${p.ph}</td>`) + `<td>${Math.round((p.b - p.a) * me.frameSec * 1000)}</td></tr>`).join('');
   $('times').textContent = [
     `تسجيلك ${me.sec.toFixed(2)} ث · النموذج ${Math.round(me.ms)} م.ث (${(me.ms / me.sec / 1000).toFixed(2)}× من طوله) · المحاذاة والدرجة ${me.judgeMs.toFixed(1)} م.ث`,
     og ? `الأصل ${og.sec.toFixed(2)} ث · النموذج ${Math.round(og.ms)} م.ث` : '',
