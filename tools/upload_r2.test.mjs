@@ -3,7 +3,7 @@
      node tools/upload_r2.test.mjs
 
    يقرأ الوحداتِ المشحونةَ نفسَها نصّاً، ويستبدل **سطراً واحداً** في api.js
-   (استيرادَ supabase-js من الشبكة) ببديلٍ يحاكي `functions.invoke` و
+   (استيرادَ supabase-js من vendor/) ببديلٍ يحاكي `functions.invoke` و
    `storage.from().upload` — وما سواه كما يُشحن. ويقيس ثلاثة:
      ① المفاتيح  — media.js: الجديدُ موسومٌ `r2:` والقديمُ بلا وسمٍ باقٍ في Supabase
      ② الطريق    — api.js: الموسومُ إلى الدالّة ثمّ PUT، وغيرُه إلى Supabase
@@ -35,7 +35,7 @@ export function createClient(){
   }, { get: (t, k) => k in t ? t[k] : deep() });
 }`);
 const apiSrc = read('js/api.js');
-const IMPORT = /^import \{ createClient \} from 'https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\/\+esm';$/m;
+const IMPORT = /^import \{ createClient \} from '\/vendor\/supabase-js\/supabase\.js';$/m;
 ok('سطرُ استيراد supabase-js في api.js كما يتوقّعه القياس', IMPORT.test(apiSrc));
 writeFileSync(join(tmp, 'api.mjs'), apiSrc.replace(IMPORT, "import { createClient } from './sb_stub.mjs';"));
 writeFileSync(join(tmp, 'media.mjs'), read('js/media.js').replace(/from '\.\/api\.js'/, "from './api.mjs'"));
