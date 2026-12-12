@@ -2059,6 +2059,10 @@ function wordPanel(g, preview = false){
   return { html, bind };
 }
 
+/* 🆕 b279 · أيقونتا زرّ التشغيل المستدير */
+const AUD_PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const AUD_PAUSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
+
 /* ── مشغّل الصوت ──
    ثلاث حاجات تعليمية تُملي التصميم:
      ① الإعادة المضبوطة — جوهر تمرين الاستماع: أعد المقطع، لا الدرس
@@ -2081,19 +2085,25 @@ function toggleAudio(i){
   api.markItemOpened(i.id);
 
   /* 🆕 b271 · والسرعةُ بصيغةٍ واحدة في كلّ أحوالها: «١٫٠» ثمّ «٠٫٧٥» ثمّ «١٫٢٥» ثمّ «١٫٠٠» — كان العودُ إلى الأولى يكتبها بخانتين
-     (`toFixed(2)`) والزرُّ بدأ بخانة. فالعددُ الصحيحُ بخانةٍ واحدة، والكسرُ بما فيه */
-  const rateText = x => {
-    const t = x % 1 ? String(x) : x.toFixed(1);
-    return en ? `Speed ${t}×` : `السرعة ${AR(t).replace('.', '٫')}×`;
-  };
+     (`toFixed(2)`) والزرُّ بدأ بخانة. فالعددُ الصحيحُ بخانةٍ واحدة، والكسرُ بما فيه
+     🆕 b279 · **وشريطٌ بتصميم المالك** (لقطة ١٢ ديسمبر): زرُّ تشغيلٍ مستدير، والزمنُ، وشريطُ موضعٍ يُسحب، و«⟲ ١٠» والسرعة —
+     مكانَ أزرار المتصفّح التي تختلف من متصفّحٍ إلى آخر. والعنصرُ نفسُه باقٍ مخفيّاً (`audio` بلا `controls` لا يُرسم)، فكلُّ ما يتّصل
+     به (السطور · التدرّب · سؤال الفكرة) يعمل كما كان. والزرُّ يقول الرقمَ وحده («١٫٠×»)، واسمُه لقارئ الشاشة */
+  const rateNum = x => { const t = x % 1 ? String(x) : x.toFixed(1); return en ? `${t}×` : `${AR(t).replace('.', '٫')}×`; };
+  const rateText = x => (en ? 'Speed ' : 'السرعة ') + rateNum(x);
+  const L_ = en ? { play: 'Play', pause: 'Pause', seek: 'Position in the clip', back: '⟲ 10s', backA: 'Back 10 seconds' }
+                : { play: 'تشغيل', pause: 'إيقاف مؤقت', seek: 'موضع التشغيل', back: '⟲ ١٠ ثوان', backA: 'رجوع ١٠ ثوان' };
   slot.innerHTML = `
     <div class="aud">
-      <audio class="aud-p" controls preload="metadata"></audio>
-      <div class="aud-row">
-        <button class="aud-b" data-a="back">${en ? '⟲ 10 sec' : '⟲ ١٠ ثوان'}</button>
-        <button class="aud-b" data-a="rate">${rateText(1)}</button>
-        <span class="aud-note"></span>
+      <audio class="aud-p" preload="metadata"></audio>
+      <div class="aud-bar">
+        <button type="button" class="aud-pp" data-a="pp" aria-label="${L_.play}">${AUD_PLAY}</button>
+        <span class="aud-tm" dir="ltr">${en ? '0:00 / 0:00' : '٠:٠٠ / ٠:٠٠'}</span>
+        <input class="aud-sk" type="range" min="0" max="1000" step="1" value="0" dir="ltr" aria-label="${L_.seek}">
+        <button type="button" class="aud-b" data-a="back" aria-label="${L_.backA}">${L_.back}</button>
+        <button type="button" class="aud-b" data-a="rate" aria-label="${rateText(1)}">${rateNum(1)}</button>
       </div>
+      <span class="aud-note"></span>
     </div>`;
 
   const au   = slot.querySelector("audio");
@@ -2138,8 +2148,49 @@ function toggleAudio(i){
   slot.querySelector('[data-a="rate"]').onclick = e => {
     r = (r + 1) % RATES.length;
     au.playbackRate = RATES[r];
-    e.target.textContent = rateText(RATES[r]);
+    e.currentTarget.textContent = rateNum(RATES[r]);
+    e.currentTarget.setAttribute('aria-label', rateText(RATES[r]));
   };
+
+  /* 🆕 b279 · الشريط: زرُّ التشغيل يتبع حالَ العنصر (لا ضغطتَه) — فالسطورُ والتدرّبُ يشغّلانه أيضاً. وشريطُ الموضع يُعبّأ بالمتغيّر
+     `--p` حتى موضع التشغيل، ولا يُكتب فيه أثناء السحب */
+  const pp = slot.querySelector('.aud-pp'), sk = slot.querySelector('.aud-sk'), tm = slot.querySelector('.aud-tm');
+  const clock = sec => {
+    if(!Number.isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60), ss = String(Math.floor(sec % 60)).padStart(2, '0'), t = `${m}:${ss}`;
+    return en ? t : AR(t);
+  };
+  let dragging = false;
+  const tick = () => {
+    const d = au.duration, p = Number.isFinite(d) && d > 0 ? au.currentTime / d : 0;
+    tm.textContent = `${clock(au.currentTime)} / ${clock(d)}`;
+    if(!dragging) sk.value = String(Math.round(p * 1000));
+    sk.style.setProperty('--p', (dragging ? sk.value / 10 : p * 100) + '%');
+  };
+  const state = () => {
+    const on = !au.paused;
+    pp.innerHTML = on ? AUD_PAUSE : AUD_PLAY;
+    pp.setAttribute('aria-label', on ? L_.pause : L_.play);
+    pp.classList.toggle('on', on);
+  };
+  pp.onclick = () => au.paused ? au.play().catch(() => {}) : au.pause();
+  au.addEventListener('play', state);
+  au.addEventListener('pause', state);
+  au.addEventListener('timeupdate', tick);
+  au.addEventListener('loadedmetadata', tick);
+  au.addEventListener('seeked', tick);
+  sk.addEventListener('input', () => {
+    dragging = true;
+    const d = au.duration;
+    if(Number.isFinite(d)) tm.textContent = `${clock(sk.value / 1000 * d)} / ${clock(d)}`;
+    sk.style.setProperty('--p', sk.value / 10 + '%');
+  });
+  sk.addEventListener('change', () => {
+    dragging = false;
+    const d = au.duration;
+    if(Number.isFinite(d)) au.currentTime = sk.value / 1000 * d;
+    tick();
+  });
 
   /* 🆕 b218 · سطورُ المقطع بأسماء قائليها و«⟲ السطر»، والنصُّ بخيار المعلّم (`lines_player.js` · 197 · 198) — إن كُتبت له
      سطور. يُحمَّل بعد المشغّل فلا يؤخّره، وتعذُّرُه يترك المشغّلَ كما كان */
