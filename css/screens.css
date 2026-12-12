@@ -3728,3 +3728,113 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
    الفصلُ خطّاً بجوار الاختبار لا مسافةً تقطع الصفّ. */
 .ed-kico .kic{width:26px;height:26px}
 .ed-kico .kic .ic-3d{width:26px;height:26px}
+
+/* ══ 🆕 b279 · صفحةُ الاستماع بتصميم المالك (لقطة ١٢ ديسمبر · «english practice») ══
+   ① **الشريط:** زرُّ تشغيلٍ مستديرٌ بلون التفاعل (هو ما يُضغط)، والزمنُ بأرقامٍ ثابتة العرض، وشريطُ موضعٍ يُعبّأ حتى موضع التشغيل
+      (`--p` من student.js)، ثمّ «⟲ ١٠» والسرعة. والعنصرُ الأصليّ مخفيٌّ بلا `controls`.
+   ② **بطاقتان:** «الحوار» و«التدرّب بصوتك» على سطح الصفحة فوق تعبئة المشغّل. في الشاشة العريضة جنباً إلى جنب (والحاويةُ تتّسع
+      لهما — base.css)، والتدرّبُ لاصقٌ بأعلى الشاشة ما دام الحوارُ يُمرَّر. وفي الضيّقة تتراصّان والتدرّبُ أوّلاً (ترتيبُ الصفحة).
+   ③ **النصُّ المخفيّ أشرطةٌ رماديّة** بطول الكلام (`--fill`) — شكلُ ما سيظهر لا علامةُ تحميل، فلا حركةَ فيها.
+   ④ **الرقاقاتُ محايدة** إلّا ما سلم كلُّه فبعائلة `ok` («أصبت» — حكمٌ على قول الطالب). والتنغيمُ محايدٌ دائماً: الصعودُ والهبوطُ
+      وصفٌ لا حكم. ولا لونَ جديد */
+.aud{container:aud/inline-size}
+.aud-bar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.aud-pp{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;
+ background:var(--accent);color:var(--on-accent);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.aud-pp svg{display:block}
+.aud-pp:hover{box-shadow:0 0 0 4px var(--accent-line)}
+.aud-pp:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.aud-tm{flex:none;font-size:var(--fs-meta);color:var(--text-muted);font-variant-numeric:tabular-nums;min-width:8.5ch}
+.aud-sk{flex:1 1 160px;min-width:120px;height:28px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none;--p:0%}
+.aud-sk::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+ background:linear-gradient(to right,var(--accent) var(--p),var(--line) var(--p))}
+.aud-sk::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.aud-sk::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.aud-sk::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;
+ background:var(--surface);border:2px solid var(--accent)}
+.aud-sk::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.aud-sk:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.aud-bar .aud-b{flex:none;min-height:36px}
+.aud>.aud-note:not(:empty){display:block;margin-top:8px}
+
+/* ② البطاقتان */
+.al-pl.cols{border-top:0;padding-top:0;margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.al-pl.cols>.al-go,.al-pl.cols>.al-dl{margin:0}
+@container aud (min-width:820px){
+  .al-pl.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:18px}
+  .al-pl.cols>.al-dl{grid-column:1;grid-row:1}
+  .al-pl.cols>.al-go{grid-column:2;grid-row:1;position:sticky;top:12px}
+}
+.al-dl{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 12px 8px}
+.al-pl:not(.cols) .al-dl{background:none;border:0;border-radius:0;padding:0}
+.al-dl .al-plh{justify-content:space-between;margin:0 4px 8px}
+.al-dl-h{font-size:var(--fs-ui)}
+.al-pl:not(.cols) .al-dl-h{display:none}
+.al-plh-a{display:flex;flex-wrap:wrap;gap:6px}
+.al-tg[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-edge);color:var(--accent)}
+/* سطرُ الحوار: الدائرةُ ثمّ الاسمُ فوق الكلام */
+.al-dl .al-pli{align-items:flex-start;gap:10px;padding:8px;border-radius:12px}
+.al-lb{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.al-lb .al-who{font-size:var(--fs-meta)}
+.al-dl .al-plb{position:relative;width:36px;height:36px;display:grid;place-items:center;background:var(--fill);border-color:transparent;
+ font-weight:700;color:var(--text-muted)}
+.al-av,.al-pi{grid-area:1/1}
+.al-pi{opacity:0;color:var(--accent);font-size:.85em}
+.al-plb[data-a="play"]:hover .al-av,.al-plb[data-a="play"]:focus-visible .al-av,.al-pli.on .al-av{opacity:0}
+.al-plb[data-a="play"]:hover .al-pi,.al-plb[data-a="play"]:focus-visible .al-pi,.al-pli.on .al-pi{opacity:1}
+.al-pli.on .al-plb{background:var(--accent-fill)}
+.al-dl .al-plb.off{border:0}
+.al-pl .al-lb .al-t{line-height:1.7}
+/* ③ النصُّ المخفيّ: أشرطةٌ بطول الكلام — ويُكشف بـ«كشف النص» كلُّه، أو بالتسجيل سطراً سطراً (`said` · `part` من lines_practice.js) */
+.al-gap{display:flex;flex-direction:column;gap:6px;padding:5px 0 3px}
+.al-gap>i,.al-gi,.al-cd-sk>i{display:block;height:9px;border-radius:5px;background:var(--fill-strong,var(--fill));width:100%}
+.al-gi{display:inline-block;width:5em;height:.6em;vertical-align:middle}
+.al-pl .al-pli.said .al-t{display:block}
+.al-pli.said .al-gap,.al-pli.part .al-gap{display:none}
+.al-tr{line-height:1.7}
+.al-pl[data-show] .al-tr{display:none}
+.al-pl[data-show] .al-pli.part .al-gap{display:none}
+.al-dl .al-pli.cur{box-shadow:inset 0 0 0 1px var(--line-strong)}
+.al-dl .al-pls[dir="rtl"] .al-pli.cur{box-shadow:inset 0 0 0 1px var(--line-strong)}
+
+/* بطاقةُ «التدرّب بصوتك» */
+.al-pl.cols>.al-go{background:var(--surface)}
+.al-pl.cols>.al-go.ready:not([data-open]){background:var(--accent-soft)}
+.al-go[data-open] .al-go-s{display:none}
+.al-go[data-open] .al-go-h{padding-bottom:4px}
+.al-go .al-pr{border-top:0;padding:4px 16px 16px;background:none}
+.al-pr-hd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.al-seg{display:inline-flex;padding:3px;gap:2px;border-radius:12px;background:var(--fill-soft);border:1px solid var(--line)}
+.al-seg .aud-b{border:0;background:none;border-radius:9px;padding:6px 14px}
+.al-pr .al-seg .aud-b[aria-pressed="true"]{background:var(--surface);color:var(--text);border:0;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700}
+.al-pr-hd .al-cd-n{font-size:var(--fs-meta);background:var(--fill);border-radius:999px;padding:3px 12px;color:var(--text-muted)}
+.al-pr .al-cd{margin:0;padding:0;border:0;background:none;border-radius:0}
+.al-cd-h{margin:0 0 4px}
+.al-pr p.al-cd-t,.al-cd-t{margin:0 0 14px;font-size:1.55rem;line-height:1.6;font-weight:600}
+.al-cd-t .al-wm-w{font-weight:600}
+.al-cd-t.hid{font-size:var(--fs-meta);font-weight:400}
+.al-cd-sk{display:flex;flex-direction:column;gap:9px;margin:6px 0 10px}
+.al-cd-sk>i{height:14px;border-radius:7px}
+.al-cd-hn{margin:0;color:var(--text-muted)}
+.al-cd-b{gap:10px;margin:0 0 10px}
+.al-cd-b .aud-b{min-height:42px;padding-inline:16px;border-radius:11px;background:var(--surface)}
+.al-pr .al-cd-b .aud-b.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* ④ الرقاقات */
+.al-ch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.al-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 12px;border-radius:999px;font-size:var(--fs-meta);
+ background:var(--fill-soft);border:1px solid var(--line);color:var(--text)}
+.al-chip>b{font-weight:700}
+.al-chip>b::after{content:"·";margin-inline-start:6px;font-weight:400;color:var(--text-muted)}
+.al-chip.ok{background:var(--ok-fill);border-color:var(--ok-edge);color:var(--ok)}
+.al-chip.busy>span{color:var(--text-muted)}
+.al-nt{margin:8px 0 0}
+.al-nt p{margin:4px 0 0}
+.al-cd .al-nt.al-wm{margin-top:10px}
+/* لوحةُ الرسم — حشوُها وحدّاها (١٣ في كلّ جانب) يقابلهما `PANEL_PAD` في lines_practice.js، فيتغيّران معاً */
+figure.al-pc{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--fill-soft)}
+figure.al-pc .al-pc-lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 8px;font-size:var(--fs-meta)}
+figure.al-pc .al-pc-t{margin-inline-start:auto}
+figure.al-pc .al-pc-g{background:var(--surface)}
+.al-pr p.al-ai{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:var(--fs-tag);color:var(--text-muted)}
+.al-ai svg{flex:none}
+.al-cd-nav .aud-b{min-height:40px;padding-inline:16px;border-radius:11px}
