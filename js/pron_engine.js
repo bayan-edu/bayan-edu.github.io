@@ -53,7 +53,7 @@ export function verdict(j, o = VERDICT){
 }
 
 /* ═══════════ الحالة ═══════════ */
-const S = { ort: null, session: null, vocab: null, scorer: null, dict: null, loading: null, failed: false };
+const S = { ort: null, session: null, vocab: null, scorer: null, dict: null, loading: null, failed: false, dictP: null };
 
 /* أيُّ حالٍ للنموذج — بلا تنزيل: 'ready' في الذاكرة · 'cached' نُزّل من قبل (يُحمَّل بلا سؤال) · 'offer' يحتاج موافقة · 'none' */
 export async function probe(){
@@ -98,6 +98,18 @@ export async function assess(samples, text){
     words: v.map((w, i) => ({ ...w, s: sf.length === v.length ? sf[i] : w.w,
       ph: (j.words[i]?.phones || []).map(p => ({ ph: p.ph, a: p.a, b: p.b })) })) };
 }
+
+/* 🆕 b280 · **المعجمُ وحده** — لعلامات النبر في «الحوار» حين يكشف الطالبُ النصّ (`word_track.js`)، بلا النموذج: نحو ١ م.ب
+   مضغوطاً لا ثلاثون. ويُحفظ في ذاكرة المتصفّح نفسِها (`cachedBytes`) فيجده النموذجُ إن نُزّل بعدُ ⇒ true/false */
+export function loadDict(){
+  if(S.dict) return Promise.resolve(true);
+  if(!S.dictP) S.dictP = cachedBytes(SRC.dict).then(b => {
+    S.dict ??= JSON.parse(new TextDecoder().decode(b.bytes));
+    return true;
+  }, e => { console.warn('[pron] المعجم:', e); S.dictP = null; return false; });
+  return S.dictP;
+}
+export const hasDict = () => !!S.dict;
 
 /* مدخلُ الكلمة في المعجم بأرقام نبرها ('R IH0 P AO1 R T') — أو null إن لم يُحمَّل أو لم تكن فيه (🆕 b278) */
 export const entry = w => S.dict?.[String(w || '').toLowerCase().replace(/[‘’ʼ]/g, "'")] || null;

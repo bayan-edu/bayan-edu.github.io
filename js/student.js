@@ -1437,13 +1437,9 @@ export async function loadLessons(subj){
          فترجع «عودة» إلى درسه ويجد زرُّ الاختبار في ختامه اختبارَه. */
       if(i.kind === 'text'){ S.lesson = l; return openText(i); }
 
-      if(canEmbed(i) || isSim(i)){
-        openLesson(l);
-        openItem(i);
-        document.querySelector(`.itm[data-i="${i.id}"]`)
-                ?.scrollIntoView({ behavior:'smooth', block:'center' });
-        return;
-      }
+      /* 🆕 b280 · والدرسُ يُفتح على مصدره (`focus`): في المادّة الإنجليزيّة لسانُه هو المختار، وفي غيرها يُشغَّل في موضعه ويُمرَّر
+         إليه كما كان. ولا يُنادى `openItem` بعدها: مصدرٌ فتحه الدرسُ بنفسه كانت النقرةُ الثانيةُ تطويه */
+      if(canEmbed(i) || isSim(i)) return openLesson(l, i);
 
       if(!i.url){ toast("هذا المصدر غير متاح بعد"); return; }
       window.open(siteUrl(i.url), '_blank', 'noopener');   // 🆕 b167 · انظر siteUrl
@@ -1525,13 +1521,15 @@ const itmRow = (i, en) => `
       </div>
       ${(canEmbed(i)||isSim(i))?`<div class="embed-slot" id="slot-${i.id}"></div>`:''}`;
 
-export function openLesson(l){
+export function openLesson(l, focus = null){
   S.lesson = l;
   nav('subjects', `/subjects/${S.subj.id}/lessons/${l.id}`);   // 🆕 b167 · الدرسُ داخل مادّته
   /* 🆕 b139 · المادةُ إلى البرواز كأخواتها، والوحدةُ تبقى وصفاً —
      فهي سياقُ الدرس داخل المادة لا اسمَ مكانٍ آخر. ولمّا صارت المادةُ
      في البرواز لم يبقَ للوصف بديلٌ عنها حين تغيب الوحدة. */
-  head(l.title, l.unit || "", false, S.subj.name);
+  const en = enSubject(S.subj);
+  /* 🆕 b280 · وفي المادّة الإنجليزيّة تنتقل الوحدةُ إلى سطر الرجوع («← Back to Unit 1 · …») — تصميمُ المالك */
+  head(l.title, en && (l.items || []).length ? "" : l.unit || "", false, S.subj.name);
 
   /* 🆕 b87 · extras كانت تصل من list_lessons منذ زمنٍ ولا تُرسم —
      فما يؤلّفه المعلّم لا يبلغ طالبه. عطلٌ صامت لم يظهر لأنّ
@@ -1544,8 +1542,9 @@ export function openLesson(l){
   const done   = items.filter(i=>i.status==='completed').length;
   /* 🆕 b271 · **ودرسُ المادّة الإنجليزيّة بالإنجليزيّة يساراً** (`enSubject` · ui.js — والقرارُ والحدُّ هناك). بعد `nav()` لأنّها تردّه.
      والرأسُ فوقه (`head`) إطارُ المنصّة: عنوانُ الدرس واسمُ المادّة فيه بلسانهما (`dir="auto"`)، فلا يُمسّ */
-  const en = enSubject(S.subj), num = en ? String : AR;
+  const num = en ? String : AR;
   if(en) contentDir(true);
+  if(en && items.length) return lessonTabs(l, items, extras, focus);
 
   app.innerHTML = `
     ${/* 🆕 b139 · والفتاتُ يقول فعلَه لا وِجهتَه — فالمادةُ في البرواز
@@ -1574,6 +1573,56 @@ export function openLesson(l){
      /* بطاقاتُ الدرس — تُلحَق بعد الرسم فلا تؤخّر ظهورَه.
      🔑 وليست «مصدراً» يُستهلك: مصادرُ الدرس تُفتح وتُقرأ، والبطاقةُ
      تُؤخَذ فتلازم الطالب أسابيع. ⇒ نوعٌ بصريٌّ آخر، لا صفٌّ مثلها. */
+  loadLessonDeck(l);
+  scrollTop();
+  if(focus && (canEmbed(focus) || isSim(focus))){
+    openItem(focus);
+    document.querySelector(`.itm[data-i="${focus.id}"]`)?.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+}
+
+/* 🆕 b280 · **درسُ المادّة الإنجليزيّة بألسنةٍ لا بقائمة** — تصميمُ المالك (١٢ ديسمبر) وطلبُه: «أصلح رأس الصفحة ايضا كما في التصميم».
+   كان تحت العنوان سطرُ الوحدة، ثمّ «← Back»، ثمّ «Lesson resources ١/٢»، ثمّ بطاقةُ المصدر، ثمّ المشغّلُ تحتها: أربعةُ أسطرٍ قبل
+   ما جاء له الطالب. والآن سطرٌ واحد: الرجوعُ باسم الوحدة في أوّله، ومصادرُ الدرس ألسنةً مرقّمةً في آخره (✔ لما أُنجز)، وتحته
+   المصدرُ المختار نفسُه — الصوتُ والمحاكاةُ يعملان في مكانهما، وما يُفتح بنقرةٍ (اختبار · نصّ · رابط) بطاقتُه كما كانت، فلا يبدأ
+   اختبارٌ بمجرّد اختيار لسانه. والمختارُ أوّلاً: ما طُلب (`focus`)، وإلّا أوّلُ ما لم يُنجز، وإلّا الأوّل.
+   والدرسُ العربيّ كما كان: هذا رأسُ صفحةٍ بالإنجليزيّة، ونقلُه إلى العربيّة قرارٌ يُعرض لا يُفترض */
+function lessonTabs(l, items, extras, focus){
+  const pick = items.find(i => i === focus || String(i.id) === String(focus?.id))
+            || items.find(i => i.status !== 'completed') || items[0];
+  app.innerHTML = `
+    <div class="ls-top">
+      <div class="crumb" id="bk">← ${l.unit ? `Back to <bdi>${esc(l.unit)}</bdi>` : 'Back'}</div>
+      <div class="ls-tabs" role="group" aria-label="Lesson resources">${items.map((i, n) => `<button type="button" class="ls-tab"
+        data-t="${i.id}" aria-pressed="false"><span class="ls-tab-ic">${ICONS[i.kind] || ''}</span><span>${n + 1}. <bdi>${esc(i.title)}</bdi></span><span
+        class="ls-tab-s" data-s="${i.id}">${i.status === 'completed' ? '✔' : ''}</span></button>`).join('')}</div>
+    </div>
+    <div class="ls-pane" id="lspane"></div>
+    ${extras.length ? `<div class="grp" style="margin-top:22px">Added by teachers <span class="chip">${extras.length}</span></div>
+      ${extras.map(i => itmRow(i, true)).join("")}` : ''}
+    <p class="hint">Score ${l.pass_mark}% on the quiz to finish this lesson</p>`;
+
+  document.getElementById("bk").onclick = () => loadLessons(S.subj);
+  const pane = document.getElementById("lspane");
+  const show = i => {
+    app.querySelectorAll(".ls-tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === String(i.id))));
+    if(canEmbed(i) || isSim(i)){
+      pane.innerHTML = `<div class="embed-slot" id="slot-${i.id}"></div>`;
+      openItem(i);
+      return;
+    }
+    pane.innerHTML = itmRow(i, true);
+    pane.querySelector(".itm").onclick = () => openItem(i);
+  };
+  app.querySelectorAll(".ls-tab").forEach(b => b.onclick = () => {
+    if(b.getAttribute("aria-pressed") === "true") return;   // اللسانُ المختارُ لا يُعاد: إعادتُه توقف المقطع
+    show(items.find(i => String(i.id) === b.dataset.t));
+  });
+  app.querySelectorAll(".itm[data-i]").forEach(el => {
+    if(pane.contains(el)) return;
+    el.onclick = () => openItem(extras.find(v => String(v.id) === el.dataset.i));
+  });
+  show(pick);
   loadLessonDeck(l);
   scrollTop();
 }
@@ -1605,7 +1654,7 @@ export async function openItem(i){
     i.status = 'completed';
     /* 🆕 b271 · والإشعارُ بلسان المادّة (`toast(…, 'en')` يقلب صندوقَه يساراً) — والمادّةُ مادّةُ الدرس المفتوح */
     enSubject(S.subj) ? toast("Marked as viewed", 'en') : toast("سُجّل اطّلاعك على المصدر");
-    openLesson(S.lesson);
+    openLesson(S.lesson, enSubject(S.subj) ? i : null);   // 🆕 b280 · ويبقى لسانُه مختاراً
     return;
   }
   enSubject(S.subj) ? toast("This resource isn’t available yet", 'en') : toast("هذا المصدر غير متاح بعد");

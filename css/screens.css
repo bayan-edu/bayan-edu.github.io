@@ -2578,8 +2578,6 @@ html.pv-lock{overflow:hidden}
 .al-plb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .al-plb.off{border-style:dashed;background:none;cursor:default}
 .al-pl .al-t{flex:1 1 auto;min-width:0;line-height:1.8;overflow-wrap:anywhere}
-.al-pl:not([data-show]) .al-t{display:none}
-.al-pl[data-show] .al-gap{display:none}
 .al-gap{color:var(--text-muted)}
 /* 🆕 b220 · نصُّ الاستماع في مراجعة الاختبار (quiz.js · 200 ②): مشغّلُ الدرس نفسُه في بطاقة كلّ نصٍّ صوتيّ */
 .al-rvw .aud{margin:0}
@@ -2737,11 +2735,12 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .al-wm-o{margin:0 0 8px;font-size:var(--fs-meta);line-height:1.7}
 .al-wm-l{margin:0;font-size:1.15em;line-height:2.4}
 /* والأصنافُ `w-…` لا `ok` · `sub` · `del`: فـ`.sub` صنفٌ عامّ في base.css (خطٌّ أصغر وهامش) — كبّر المفتاحَ وأزاحه في أوّل لقطة */
-.al-wm-w.w-ok{color:var(--ok)}
+.al-wm-w.w-ok,.al-w.w-ok{color:var(--ok)}
+.al-w.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:4px}
 .al-wm-w.w-sub{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;line-height:1.3;color:var(--warn)}
 .al-wm-w.w-sub>span{text-decoration:underline wavy;text-underline-offset:4px}
 .al-wm-w.w-sub small{font-size:.72em;color:var(--text-muted)}
-.al-wm-w.w-del{color:var(--text-muted);opacity:.75;text-decoration:underline dashed;text-underline-offset:4px}
+.al-wm-w.w-del,.al-w.w-del{color:var(--text-muted);opacity:.75;text-decoration:underline dashed;text-underline-offset:4px}
 .al-wm-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0;font-size:var(--fs-tag)}
 .al-wm-k.w-ok{color:var(--ok)}
 .al-wm-k.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:3px}
@@ -2749,9 +2748,9 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 /* 🆕 b276 · أحكامُ نموذج النطق الثلاثة — قرارُ المالك: «الصحيحة بالأخضر، والخاطئة بالأحمر، والتي فيها صوت خطأ بالأحمر الأفتح».
    والأحمرُ الأفتح خلفيّةٌ لا لونُ حرف: حرفٌ أحمرُ فاتحٌ على الأبيض دون ٤٫٥ في التباين (#EF4444 ⇒ ٣٫٨). ولكلٍّ علامةٌ غيرُ اللون
    لمن لا يفرّق الألوان: الأحمرُ خطٌّ تحته، والأفتحُ رقعةٌ حوله، والمحايدُ (لم يُفحص) خطٌّ متقطّع */
-.al-wm-w.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-.al-wm-w.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:6px;padding:1px 5px}
-.al-wm-w.w-skip{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:4px}
+.al-wm-w.w-word,.al-w.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.al-wm-w.w-sound,.al-w.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:6px;padding:1px 5px}
+.al-wm-w.w-skip,.al-w.w-skip{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:4px}
 .al-wm-k.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .al-wm-k.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:5px;padding:0 5px}
 
@@ -3764,6 +3763,10 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
   .al-pl.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:18px}
   .al-pl.cols>.al-dl{grid-column:1;grid-row:1}
   .al-pl.cols>.al-go{grid-column:2;grid-row:1;position:sticky;top:12px}
+  /* 🆕 b280 · والحوارُ بجوار البطاقة ⇒ النصُّ فيه وحده (طلبُ المالك: «لا داعي لتكرار النص في الجهتين»): البطاقةُ تُبقي القائلَ
+     وأزرارَها وتحليلَها، وسطرَ متى يظهر النصّ — وجملتُها معلَّمةٌ في الحوار (`.al-u.cur`) */
+  .al-pl.cols .al-cd-t:not(.hid),.al-pl.cols .al-cd-sk{display:none}
+  .al-pl.cols .al-cd-t.hid{margin-bottom:10px}
 }
 .al-dl{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 12px 8px}
 .al-pl:not(.cols) .al-dl{background:none;border:0;border-radius:0;padding:0}
@@ -3789,11 +3792,6 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .al-gap{display:flex;flex-direction:column;gap:6px;padding:5px 0 3px}
 .al-gap>i,.al-gi,.al-cd-sk>i{display:block;height:9px;border-radius:5px;background:var(--fill-strong,var(--fill));width:100%}
 .al-gi{display:inline-block;width:5em;height:.6em;vertical-align:middle}
-.al-pl .al-pli.said .al-t{display:block}
-.al-pli.said .al-gap,.al-pli.part .al-gap{display:none}
-.al-tr{line-height:1.7}
-.al-pl[data-show] .al-tr{display:none}
-.al-pl[data-show] .al-pli.part .al-gap{display:none}
 .al-dl .al-pli.cur{box-shadow:inset 0 0 0 1px var(--line-strong)}
 .al-dl .al-pls[dir="rtl"] .al-pli.cur{box-shadow:inset 0 0 0 1px var(--line-strong)}
 
@@ -3838,3 +3836,33 @@ figure.al-pc .al-pc-g{background:var(--surface)}
 .al-pr p.al-ai{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:var(--fs-tag);color:var(--text-muted)}
 .al-ai svg{flex:none}
 .al-cd-nav .aud-b{min-height:40px;padding-inline:16px;border-radius:11px}
+
+/* 🆕 b280 · **نصُّ الحوار من مكانٍ واحد** (lines_player.js `body`): جملُ التدرّب فيه، والجاريةُ في البطاقة بخلفيّةٍ محايدة خفيفة،
+   وكلُّ كلمةٍ بلون حكمها (القواعدُ نفسُها التي للجملة في البطاقة · `.al-wm-w`). والكلمةُ المنطوقة الآن بلون السطر الجاري
+   (`accent-fill` — موضعُ التشغيل كالسطر نفسِه، لا حكم). والمقطعُ المنبورُ بارزٌ بخطٍّ تحته (`.al-st`) */
+.al-x{display:block;line-height:1.75;overflow-wrap:anywhere}
+.al-u{border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.al-u.cur{background:var(--fill);box-shadow:0 0 0 3px var(--fill)}
+.al-u.gap .al-gi{margin-inline:2px}
+.al-w{border-radius:4px;transition:background-color .12s}
+.al-w.spk{background:var(--accent-fill);box-shadow:0 0 0 2px var(--accent-fill)}
+.al-x .al-st{font-weight:700;text-decoration-thickness:1.5px;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.al-w{transition:none}}
+
+/* 🆕 b280 · **رأسُ درس المادّة الإنجليزيّة** (student.js `lessonTabs` · تصميمُ المالك): الرجوعُ باسم الوحدة في أوّل السطر، ومصادرُ
+   الدرس ألسنةً في آخره بشكل مفتاح النمطين في التدرّب (`.al-seg`) — صفٌّ واحدٌ مكانَ أربعة. والمختارُ بلون التفاعل (`accent`)
+   وخلفيّةِ السطح، و✔ ما أُنجز محايدٌ: إنجازٌ لا حكمٌ على إجابة (bayan-visual-identity ①). وفي الضيّق يلتفّ اللسانُ تحت الرجوع */
+.ls-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-bottom:16px}
+.ls-top .crumb{margin:0}
+.ls-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--fill-soft);border:1px solid var(--line)}
+.ls-tab{appearance:none;border:0;background:none;font:inherit;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;
+ gap:7px;padding:6px 12px;border-radius:9px;min-height:36px}
+.ls-tab:hover{color:var(--text)}
+.ls-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ls-tab[aria-pressed="true"]{background:var(--surface);color:var(--accent);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.ls-tab-ic{display:inline-flex}
+.ls-tab-ic .ic-3d{width:20px;height:20px}
+.ls-tab-s{color:var(--text-muted);font-weight:400}
+.ls-tab-s:empty{display:none}
+.ls-pane{margin-bottom:8px}
+.ls-pane>.embed-slot{margin:0}

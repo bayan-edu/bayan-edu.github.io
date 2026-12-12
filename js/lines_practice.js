@@ -544,7 +544,7 @@ export function mountPractice(host, ctx){
     const ref = unit(k)?.text;
     if(!ref) return;
     said.set(k, { busy: true });
-    if(S.chart === k) draw();
+    S.chart === k ? draw() : decorate();
     let text = null, eng = null, tried = false;           // 🆕 b274 · `tried` حاول محرّكٌ فتعذّر — لا عرضُ تنزيلٍ لم يُقبل بعد
     /* 🆕 b276 · **النموذجُ أوّلاً:** يحاذي صوتَ الطالب بنصّ السطر صوتاً صوتاً، فيحكم على كلّ كلمة (`PE.verdict`). وتسجيلٌ بلا صوتٍ
        مسموع لا يُعطى له (`SE.voiced`) — الصمتُ يُحاذى بالقوّة فتخرج كلماتٌ لا معنى لحكمها. وإن تعذّر جرى ما بعده كما كان */
@@ -560,7 +560,7 @@ export function mountPractice(host, ctx){
       if(echoT.get(k) !== t) return;
       if(quiet || v){
         said.set(k, quiet ? { quiet: true } : { v, eng: 'model', d, fs });   // 🆕 b278 · والصوتُ وزمنُ الإطار للنبر
-        if(S.chart === k) draw();
+        S.chart === k ? draw() : decorate();
         if(v) align(k, t, v);
         return;
       }
@@ -583,7 +583,7 @@ export function mountPractice(host, ctx){
     /* 🆕 b274 · وتعذُّرُ المحرّك يُقال (`miss`) ولا تغيب اللوحةُ بلا كلمة */
     if(text == null) tried ? said.set(k, { miss: true }) : said.delete(k);
     else said.set(k, { r: WM.matchLine(ref, text), eng });
-    if(S.chart === k) draw();
+    S.chart === k ? draw() : decorate();
   }
 
   /* 🆕 b276 · موافقةُ الطالب على تنزيل نموذج النطق ⇒ يُنزَّل، ثمّ يُحكم على آخر سطرٍ سجّله. وتعذُّرُه يُقال، ويعود عرضُ ما بعده */
@@ -714,7 +714,7 @@ export function mountPractice(host, ctx){
     const q = on && S.mode === 'echo' && planned ? queue() : [];
     const ck = q.length ? kj(q[Math.min(S.cur, q.length - 1)])[0] : -1;
     /* 🆕 b279 · **وما سُجّل يُكشف نصُّه في الحوار** (حكمُ المالك: لا نصَّ قبل التسجيل): سطرٌ سُجّلت جملُه كلُّها ⇒ نصُّه كاملاً (`said`)،
-       وسطرٌ سُجّل بعضُ جمله ⇒ نصُّ ما سُجّل، وأشرطةٌ مكانَ الباقي (`part` · `.al-tr`). وما سُجّل في تبادل الأدوار يُكشف كلُّه */
+       وسطرٌ سُجّل بعضُ جمله ⇒ `part` (🆕 b280 · والنصُّ نفسُه يرسمه المشغّل من `segs`). وما سُجّل في تبادل الأدوار يُكشف كلُّه */
     const got = new Map();
     echoT.forEach((_, u) => { const [k, j] = kj(u); if(!got.has(k)) got.set(k, new Set()); got.get(k).add(j); });
     el.querySelectorAll('.al-pli').forEach(r => {
@@ -726,11 +726,38 @@ export function mountPractice(host, ctx){
       const some = !all && !!g && !!ps && ps.every(p => p.text);
       r.classList.toggle('said', !!all);
       r.classList.toggle('part', some);
-      let tr = r.querySelector('.al-tr');
-      if(!some){ tr?.remove(); return; }
-      if(!tr){ tr = document.createElement('span'); tr.className = 'al-tr'; tr.dir = 'auto'; r.querySelector('.al-lb')?.appendChild(tr); }
-      tr.innerHTML = ps.map((p, j) => g.has(j) ? esc(p.text) : '<i class="al-gi" aria-hidden="true"></i>').join(' ');
     });
+    ctx.repaint?.();                  // 🆕 b280 · والنصُّ نفسُه يرسمه المشغّل من `segs` — مكانٌ واحدٌ للنصّ وحكمه
+  }
+
+  /* 🆕 b280 · **جملُ السطر k لنصّ الحوار** (lines_player.js `body`) — طلبُ المالك: النصُّ في اللوحة اليسرى، والتحليلُ عليه.
+     فلكلّ جملة: نصُّها وحدودُها · `see` سُجّلت فيُكشف نصُّها (حكمُ b279: لا نصَّ قبل التسجيل) · `cur` هي التي في البطاقة ·
+     `v` حكمُ كلماتها: `{ tok }` قطعةً قطعة (مطابقةُ الكلمات تتبع قطعَ النصّ) أو `{ word }` كلمةً كلمة (النموذج) ·
+     و`og` كلماتُ الأصل بزمنها إن حوذيت، بها يُضبط تظليلُ المنطوقة. وسطرٌ قُسّم بالوقفات بلا نصٍّ لأجزائه يبقى جملةً واحدة */
+  function segs(k){
+    const l = lines()[k];
+    if(l?.text == null) return null;
+    const ps = parts.get(k);
+    const us = ps && ps.every(p => p.text) ? ps.map((_, j) => uKey(k, j)) : [uKey(k)];
+    const on = !host.hidden && S.mode === 'echo' && planned;
+    const q = on ? queue() : [], cu = q.length ? q[Math.min(S.cur, q.length - 1)] : null;
+    return us.map(u => {
+      const x = unit(u);
+      if(!x) return null;
+      const text = x.text ?? l.text;
+      return { text, start: x.start, end: x.end, cur: u === cu,
+        see: ctx.text() && (echoT.has(u) || roleT.has(k)), v: verdictOf(u), og: ogW.get(`${u}|${text}`) || null };
+    }).filter(Boolean);
+  }
+  function verdictOf(u){
+    const m = said.get(u);
+    if(m?.v){
+      const name = { ok: T.pKey[0], sound: T.pKey[1], word: T.pKey[2], skip: T.pSkip };
+      return { word: m.v.map(x => ({ st: x.st, title: name[x.st] || '' })) };
+    }
+    if(m?.r) return { tok: m.r.words.map(x => ({ st: x.st,
+      title: x.st === 'sub' ? `${T.wmKey[1]}: ${x.heard ?? ''}` : x.st === 'ok' ? T.wmKey[0] : T.wmKey[2] })) };
+    return null;
   }
   /* نقرةٌ على سطرٍ (لا على زرّه) في «الحوار كاملاً» ⇒ جملتُه الأولى في البطاقة */
   function pickLine(e){
@@ -1115,6 +1142,7 @@ export function mountPractice(host, ctx){
   return {
     show(){ host.hidden = false; draw(); engine(); plan(); },
     hide(){ abort(); host.hidden = true; decorate(); },
-    redraw(){ draw(); if(!host.hidden) plan(); }
+    redraw(){ draw(); if(!host.hidden) plan(); },
+    segs
   };
 }

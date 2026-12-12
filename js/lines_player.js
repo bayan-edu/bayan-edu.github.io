@@ -37,10 +37,11 @@
       مفتاحٌ يعيد السطرَ الجاري كلّما بلغ آخرَه، حتى يُطفأ.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
-import { esc, AR, G } from './ui.js';
+import { esc, escA, AR, G } from './ui.js';
 import { S as ST } from './state.js';
 import * as L from './audio_lines.js';
 import { canRecord, MIC_ICON } from './recorder.js';
+import * as WT from './word_track.js';      // 🆕 b280 · الكلمةُ المنطوقة ونبرُها
 
 /* 🆕 b277 · متى يُفتح التدرّب — سطرُ الشريط المقفل (420). مبنيٌّ للمجهول فهو للجميع بلا `G()` (bayan-language-identity §٤ ④) */
 const LOCK = { gist: 'يُفتح بعد الإجابة عن سؤال الاستماع أعلاه', heard: 'يُفتح بعد سماع المقطع كاملاً' };
@@ -109,9 +110,100 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
           class="al-pi" aria-hidden="true">▶</span></button>`
                         : `<span class="al-plb off" aria-hidden="true"><span class="al-av">${esc(first(l.speaker))}</span></span>`}<span class="al-lb">${
         l.speaker ? `<b class="al-who" dir="auto">${esc(l.speaker)}</b>` : ''}${
-        l.text != null ? `<span class="al-t" dir="auto">${esc(l.text)}</span>` : ''}${bars(l)}</span></li>`).join('');
+        ''}<span class="al-x" dir="auto"${en ? ' lang="en"' : ''}>${body(k)}</span></span></li>`).join('');
+    times.clear();
     paint();
     P?.redraw();
+  }
+
+  /* 🆕 b280 · **نصُّ السطر يُرسم من مكانٍ واحد** — طلبُ المالك (١٢ ديسمبر): «لا داعي لتكرار النص في الجهتين، يكفي عندما يضغط الطالب
+     practice ان تكون اللوحة على اليسار هي المخصصة للنص والتحليل على النص في اللوحة على اليمين». فكان النصُّ يُكتب في الحوار
+     (`.al-t` ثمّ `.al-tr` لما سُجّل بعضُه) ويُعاد في البطاقة ملوّناً. والآن الحوارُ يحمل النصَّ وحكمَه: جملُ التدرّب فيه
+     (`P.segs`) كلٌّ بحالها — مكشوفة (كشفُ النصّ، أو سُجّلت) · الجاريةُ في البطاقة (`cur`) · وكلماتُها بلون حكمها (`v`).
+     وما لم يُكشف أشرطة. وكلُّ كلمةٍ `.al-w` برقمها في السطر، عليه يقع تظليلُ المنطوقة (`spin2`) */
+  function segsOf(k){
+    const l = lines[k];
+    if(l?.text == null) return null;
+    const ss = P?.segs?.(k);
+    if(ss) return ss;
+    const sp = L.span(lines, k, Number.isFinite(au.duration) ? au.duration * 1000 : Infinity);
+    return [{ text: l.text, see: false, cur: false, v: null, start: sp?.start, end: sp?.end, og: null }];
+  }
+  function body(k){
+    const l = lines[k], ss = segsOf(k);
+    if(!ss) return bars(l);
+    const open = shown && d.text === true;
+    if(!open && !ss.some(s => s.see)) return bars(l);
+    const ent = open && dict ? dict : null;
+    let wi = 0;
+    return ss.map(s => {
+      const toks = WT.tokens(s.text), base = wi;
+      wi += toks.length;
+      const cur = s.cur ? ' cur' : '';
+      if(!open && !s.see) return `<span class="al-u gap${cur}"><i class="al-gi" aria-hidden="true"></i></span>`;
+      const vs = !s.v ? null : s.v.tok ? (s.v.tok.length === toks.length ? s.v.tok : null) : WT.perToken(toks, s.v.word);
+      return `<span class="al-u${cur}">${toks.map((t, i) => {
+        const v = vs?.[i];
+        return `<span class="al-w${v?.st ? ` w-${v.st}` : ''}" data-w="${base + i}"${v?.title ? ` title="${escA(v.title)}"` : ''}>${
+          ent ? WT.stressHTML(t, ent) : esc(t)}</span>`;
+      }).join(' ')}</span>`;
+    }).join(' ');
+  }
+  /* يُعاد رسمُ النصّ وحده (لا السطور): بعد تسجيلٍ أو حكمٍ أو كشف — والأزرارُ والتركيزُ في أماكنها */
+  function repaint(){
+    list.querySelectorAll('.al-pli').forEach(r => { const x = r.querySelector('.al-x'); if(x) x.innerHTML = body(+r.dataset.k); });
+    spk = null;
+  }
+
+  /* 🆕 b280 · **تظليلُ الكلمة المنطوقة** — كقارئ الدروس التفاعليّة (`is-spoken`)، إلّا أنّ زمنَ الكلمات هناك محسوبٌ عند التأليف،
+     وهنا تقديرٌ من حدود الجملة بعدد مقاطع كلماتها (`WT.estimate`)، يحلّ محلَّه زمنُ النموذج حيث حاذى «التدرّبُ» الأصلَ (`og`).
+     ويعمل ما دام المقطعُ يُسمع وكلماتُ السطر الجاري ظاهرة — والتدرّبُ قائمٌ أيضاً: جملةُ البطاقة تُسمع من هنا */
+  let dict = null, dictAsked = false, spk = null, kr = 0;
+  const times = new Map();
+  function timesOf(k){
+    const ss = segsOf(k);
+    if(!ss) return null;
+    const sig = ss.map(s => `${s.start}:${s.end}:${s.og ? s.og.length : '-'}:${s.text}`).join('|') + (dict ? '+' : '');
+    const c = times.get(k);
+    if(c?.sig === sig) return c.t;
+    const dur = Number.isFinite(au.duration) ? au.duration * 1000 : Infinity;
+    const t = ss.flatMap(s => {
+      const toks = WT.tokens(s.text), a = s.start, b = s.end ?? (Number.isFinite(dur) ? dur : null);
+      if(a == null || b == null) return toks.map(() => null);
+      const est = WT.estimate(toks, a, b, dict);
+      return s.og ? WT.refine(toks, est, s.og, a) : est;
+    });
+    times.set(k, { sig, t });
+    return t;
+  }
+  const spin2 = () => {
+    kr = 0;
+    let hit = null;
+    if(!au.paused){
+      const ms = au.currentTime * 1000, k = L.lineAt(lines, ms);
+      const row = k >= 0 ? list.querySelector(`.al-pli[data-k="${k}"]`) : null;
+      if(row?.querySelector('.al-w')){
+        const t = timesOf(k), i = t ? WT.at(t, ms) : -1;
+        if(i >= 0) hit = row.querySelector(`.al-w[data-w="${i}"]`);
+      }
+    }
+    if(hit !== spk){ spk?.classList.remove('spk'); hit?.classList.add('spk'); spk = hit; }
+    if(!au.paused) kr = requestAnimationFrame(spin2);
+  };
+  au.addEventListener('play', () => { if(!kr) kr = requestAnimationFrame(spin2); });
+  au.addEventListener('pause', () => { if(!kr) kr = requestAnimationFrame(spin2); });
+
+  /* 🆕 b280 · **والنبرُ حين يُكشف النصّ** — طلبُ المالك: «إذا اختار الطالب اظهار النص من الافضل إظهار علامات stress اثناء
+     الاستماع». والعلاماتُ من المعجم وحده (نحو ١ م.ب مضغوطاً، يُحفظ في المتصفّح)، يُنزَّل أوّلَ مرّةٍ يُكشف فيها نصٌّ إنجليزيّ —
+     والنصُّ يظهر فوراً، والعلاماتُ حين يصل */
+  function wantDict(){
+    if(dict || dictAsked || !en || !shown) return;
+    dictAsked = true;
+    import('./pron_engine.js').then(m => m.loadDict().then(ok => {
+      if(!ok){ dictAsked = false; return; }
+      dict = m.entry; times.clear();
+      if(el.isConnected) repaint();
+    })).catch(e => { dictAsked = false; console.warn('[stress]', e); });
   }
 
   /* 🆕 b279 · أشرطةُ النصّ المخفيّ: سطرٌ لكلّ نحو خمسين حرفاً (أو أربع ثوان)، وآخرُها أقصر */
@@ -180,6 +272,7 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
       el.toggleAttribute('data-show', shown);
       b.setAttribute('aria-pressed', String(shown));
       b.textContent = shown ? w.hide : w.show;
+      repaint(); wantDict();                                  // 🆕 b280 · النصُّ ونبرُه في الحوار
       P?.redraw();                                            // 🆕 b279 · وجملةُ البطاقة تتبعه
       return;
     }
@@ -212,7 +305,7 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
       const m = await import('./lines_practice.js').catch(err => { console.warn('[practice]', err); return null; });
       if(!m || !el.isConnected){ opened(false); return; }
       P = m.mountPractice(prac, { el, au, en, lines: () => lines, text: () => d.text === true, shown: () => shown,
-        halt: () => { stopAt = null; } });
+        halt: () => { stopAt = null; }, repaint });
     }
     P.show();
   }
