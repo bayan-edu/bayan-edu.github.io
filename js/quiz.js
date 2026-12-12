@@ -55,7 +55,7 @@ import { app, bar, head, toast, esc, fmt, AR, mmss, media, pgMedia, srcOf,
         /* `N` محجوزةٌ هنا لخريطة أرقام الأسئلة (السطر ٦٦) — فتُستورد
            دالّةُ العدد والمعدود باسمٍ آخر، ولا يُعاد تسميةُ المحلّية:
            هي في أربعة عشر موضعاً وتلك في موضعٍ واحد. */
-        N as عدد, pushView, joinList } from './ui.js';
+        N as عدد, pushView, joinList, quizName } from './ui.js';
 import { loadList, loadLessons, isLibrary } from './student.js';
 /* `kindLabel` لا `KIND_LABEL`: اسمُ النمط صار يتبع لسانَ الورقة
    (render_q.js · b142)، والخريطةُ الخام لم يبقَ لها قارئٌ هنا. */
@@ -406,7 +406,7 @@ function resumeSend(d, meta){
   drafting = false;
   clearInterval(S.tick);
   if(libEN()) contentDir(true);
-  head(S.quiz.title, '');
+  head(quizName(S.quiz.title), '');
   starsBefore();
   pushView();
   send(d.job);
@@ -855,7 +855,7 @@ function renderPage(){
         منها وحدها لم يُغيّر شيئاً وظنّ أنّه فعل. ⇒ تُستثنى صراحةً. */
   const TIP_M = T.tip;
 
-  head(PL ? T.title(PL.subject?.name || '') : S.quiz.title,
+  head(PL ? T.title(PL.subject?.name || '') : quizName(S.quiz.title),
     !many     ? (EN ? TIP_M : G(S.prof?.gram_gender, TIP_M, T.tipF, TIP_M))
     : isAudio ? (lim === 1 ? T.once : lim ? T.plays(lim) : T.free)
     :           T.passage);
@@ -1358,7 +1358,7 @@ function unsent(job, refusal){
   const T = PT();
   /* والترويسةُ تُعاد بلا سطرها الثاني: كان تلميحُ صفحة الأسئلة («فكّر جيداً، وأجب بتأنّ») يبقى فوق البطاقة — قِيس بالصورة.
      وسابقتُه نتيجةُ التسكين (b246). */
-  head(S.quiz.title, '');
+  head(quizName(S.quiz.title), '');
   app.innerHTML = `
     <div class="pl-paused" id="q-unsent">
       <div class="pend-hero" role="status">
@@ -1402,7 +1402,7 @@ function verdict(p, en = false){
 function renderResult(){
   const r = S.result;
   nav('subjects');
-  head(libEN() ? "Your result" : "نتيجتك", S.quiz.title);     // 🆕 b260 · المكتبةُ الإنجليزيّة
+  head(libEN() ? "Your result" : "نتيجتك", quizName(S.quiz.title));     // 🆕 b260 · المكتبةُ الإنجليزيّة
 
   /* الحرف يُشتقّ هنا أيضاً — فما يقرؤه الطالب في المراجعة
      هو ما رآه في السؤال بالضبط */

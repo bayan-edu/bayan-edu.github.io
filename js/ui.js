@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b280";
+export const BUILD = "b281";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -279,7 +279,7 @@ export let ICONS;
 
 export const KINDS = { pdf:'ملف للقراءة', video:'شرح مرئي', audio:'مقطع صوتي',
                        image:'صورة', link:'مرجع خارجي', text:'نص',
-                       quiz:'اختبار تشخيصي', recording:'تسجيل صوتي',
+                       quiz:'اختبار', recording:'تسجيل صوتي',
                        mindmap:'خريطة ذهنية', infographic:'إنفوجرافيك',
                        slides:'شرائح عرض', worksheet:'ورقة عمل',
                        simulation:'محاكاة تفاعلية' };
@@ -287,10 +287,19 @@ export const KINDS = { pdf:'ملف للقراءة', video:'شرح مرئي', aud
    وما غاب هنا يعود إلى العربيّ لا إلى الفراغ (`KINDS_EN[k] || KINDS[k]`) */
 export const KINDS_EN = { pdf:'Reading file', video:'Video lesson', audio:'Audio clip',
                           image:'Picture', link:'Outside link', text:'Reading text',
-                          quiz:'Diagnostic quiz', recording:'Voice recording',
+                          quiz:'Quiz', recording:'Voice recording',
                           mindmap:'Mind map', infographic:'Infographic',
                           slides:'Slides', worksheet:'Worksheet',
                           simulation:'Simulation' };
+
+/* 🆕 b281 · **اسمُ الاختبار كما يُعرض على الطالب** — قرارُ المالك (١٢ ديسمبر): «لا داعي لكلمة diagnostic او تشخيصي، تكفي كلمة
+   اختبار او quiz». والعنوانُ المحفوظُ في القاعدة باقٍ كما كُتب («الاختبار التشخيصي» يكتبه المحرّرُ والاستيراد)، فهذا عرضٌ لا كتابة:
+   العنوانُ الجاهز يصير «الاختبار» أو «Quiz» بلسان الصفحة، وما كتبه مؤلّفُه يبقى بنصّه وتسقط منه الكلمةُ وحدها
+   («الاختبار التشخيصي: الأحماض…» ⇐ «الاختبار: الأحماض…»). ⚠️ و«التشخيص» نفسُه — سببُ الخطأ وعلاجُه — ليس اسمَ اختبار، فلا يُمسّ */
+export const quizName = (t, en = false) => {
+  const s = String(t || '').replace(/(الاختبار)\s+التشخيصي[ُّ]*/g, '$1').replace(/(اختبار)\s+تشخيصي[ٌّ]*/g, '$1').trim();
+  return en && /^(ال)?اختبار$/.test(s) ? KINDS_EN.quiz : s;
+};
 
 /* ── تحويلات نصية ── */
 export const esc  = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");

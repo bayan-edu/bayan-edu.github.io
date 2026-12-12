@@ -633,30 +633,13 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
   .kic:hover .ic-3d,.kic:focus-visible .ic-3d{transform:none}
 }
 
-/* ═══ الدرس ومصادره ═══
-   🆕 b175 · ووصفةُ بطاقة الدرس نفسُها (`.lsn` أعلاه، وتعليلُها هناك): سطحٌ بظلّ النظام
-   لا `--fill-soft` — ١٫٠٤ على الصفحة ⇒ ١٫٠٩ (والداكنة ١٫٠٨ ⇒ ١٫١٨). */
-.itm{display:flex;align-items:center;gap:13px;background:var(--surface);box-shadow:var(--shadow);
-  border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:9px;
-  cursor:pointer;transition:border-color .18s}
-/* 🆕 b175 · وصبغةُ الاختبار طبقةٌ فوق السطح لا بدلَه — علّةُ `.lsn.next` بحرفها: `--accent-soft`
-   شفّافةٌ في الداكنة، فلو بقيت خلفيّةً وحدَها والسطحُ تحت أخواته لظهرت الصفحةُ عبرها، فوقف صفُّ
-   الاختبار عند ١٫٢١ وأخواتُه ١٫١٨. وفوق السطح ١٫٤٧ — والخافتُ عليه ٤٫٨٣ (كان ٥٫٨٩) وفوق ٤٫٥.
-   ⚠️ وقبل `:hover` لا بعده: كان بعده بالوزن نفسه فغلبه — فالصفُّ الوحيد الذي لا يجيب التحويم
-      كان الاختبار، وهو ما يُتمّ الدرس. */
-.itm.quiz{background:linear-gradient(var(--accent-soft),var(--accent-soft)) var(--surface);
-  border-color:var(--accent-line)}
-.itm:hover{border-color:var(--accent)}
+/* ═══ أيقونةُ المصدر في صفوف المحرّر (editor_items.js) ═══
+   🔓 b281 · وسقط صفُّ المصدر في صفحة الدرس (`.itm`): المصادرُ بطاقاتٌ (`.lp-card` في آخر الملفّ) */
 .itm-ic{flex:0 0 40px;height:40px;border-radius:11px;background:var(--fill-strong);
   display:flex;align-items:center;justify-content:center;font-size:1.25rem}
 .itm-ic:has(.ic-3d){background:none}
 .itm-ic .ic-3d{width:38px;height:38px;display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.08))}
-.itm:hover .ic-3d,.itm-ic:hover .ic-3d{transform:translateY(-2.5px) scale(1.08);
-  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.13))}
-.itm.quiz .itm-ic{background:var(--accent-fill)}
-.itm-t{font-family:'Almarai';font-weight:700;font-size:var(--fs-ui)}
-.itm-m{font-size:var(--fs-meta);color:var(--text-muted);margin-top:3px}
-.itm-s{margin-inline-start:auto;font-size:1rem;opacity:.8}   /* 🆕 b271 · منطقيٌّ: صفحةُ الدرس الإنجليزيّة يساراً (`enSubject`) */
+.itm-ic:hover .ic-3d{transform:translateY(-2.5px) scale(1.08);filter:drop-shadow(0 6px 12px rgba(0,0,0,0.13))}
 
 /* ═══ الاختبار ═══ */
 .timerbar{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid var(--line);
@@ -3221,26 +3204,7 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
   .mg-term,.mg-row,.mg-sh{transition:none}
   .mg-slot.filled,.mg-term.bad,.mg-row.bad{animation:none}}
 
-/* ══════ بطاقات الدرس — نوعٌ آخر لا صفٌّ مثل المصادر ══════ */
-.deck-card{display:flex;align-items:center;gap:14px;margin-top:18px;padding:16px 18px;
-  border-radius:18px;border:1px solid var(--accent-line);cursor:pointer;
-  background:linear-gradient(135deg,var(--accent-soft),transparent 70%);
-  transition:transform .15s,border-color .15s,background .15s}
-.deck-card:hover{transform:translateY(-2px);border-color:var(--accent)}
-.deck-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-/* 🆕 b147 · صارت صورةً مجسَّمةً لا رسماً خطّياً — فسقط `color` (لا
-   currentColor فيها) ورُفع المقاس إلى ٣٨ كـ`.itm-ic`: البطاقةُ تجاور
-   صفَّ المصادر، ومقاسان متقاربان في شاشةٍ واحدة يُقرآن خطأً لا تنوّعاً. */
-.deck-ic{flex:0 0 auto;width:38px;height:38px}
-.deck-ic .ic-3d{width:38px;height:38px;display:block;
-  filter:drop-shadow(0 2px 5px rgba(10,15,26,.16))}
-.deck-card:hover .deck-ic .ic-3d{transform:translateY(-2.5px) scale(1.08);
-  filter:drop-shadow(0 7px 13px rgba(10,15,26,.26))}
-.deck-txt{flex:1;min-width:0}
-.deck-t{font-weight:700;font-size:.95rem}
-.deck-m{font-size:var(--fs-meta);color:var(--text-muted);margin-top:3px}
-.deck-go{flex:0 0 auto;color:var(--accent);font-size:1.15rem;opacity:.7}
-@media(prefers-reduced-motion:reduce){.deck-card{transition:none}}
+/* 🔓 b281 · وسقطت «بطاقات الدرس» المستقلّة (`.deck-card`): البطاقاتُ مصدرٌ في شبكة الدرس (`.lp-card` في آخر الملفّ) */
 
 /* ═══ المزاوجة (b69) ═══
    عمودُ المقابلات يُعرض كاملاً فوق البنود (.bank يُعاد استعماله كما هو
@@ -3849,20 +3813,326 @@ figure.al-pc .al-pc-g{background:var(--surface)}
 .al-x .al-st{font-weight:700;text-decoration-thickness:1.5px;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.al-w{transition:none}}
 
-/* 🆕 b280 · **رأسُ درس المادّة الإنجليزيّة** (student.js `lessonTabs` · تصميمُ المالك): الرجوعُ باسم الوحدة في أوّل السطر، ومصادرُ
-   الدرس ألسنةً في آخره بشكل مفتاح النمطين في التدرّب (`.al-seg`) — صفٌّ واحدٌ مكانَ أربعة. والمختارُ بلون التفاعل (`accent`)
-   وخلفيّةِ السطح، و✔ ما أُنجز محايدٌ: إنجازٌ لا حكمٌ على إجابة (bayan-visual-identity ①). وفي الضيّق يلتفّ اللسانُ تحت الرجوع */
-.ls-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-bottom:16px}
-.ls-top .crumb{margin:0}
-.ls-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--fill-soft);border:1px solid var(--line)}
-.ls-tab{appearance:none;border:0;background:none;font:inherit;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;
- gap:7px;padding:6px 12px;border-radius:9px;min-height:36px}
-.ls-tab:hover{color:var(--text)}
-.ls-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.ls-tab[aria-pressed="true"]{background:var(--surface);color:var(--accent);font-weight:700;box-shadow:0 0 0 1px var(--line)}
-.ls-tab-ic{display:inline-flex}
-.ls-tab-ic .ic-3d{width:20px;height:20px}
-.ls-tab-s{color:var(--text-muted);font-weight:400}
-.ls-tab-s:empty{display:none}
-.ls-pane{margin-bottom:8px}
-.ls-pane>.embed-slot{margin:0}
+/* ══════════════════════════════════════════════════════════
+   🆕 b281 · صفحةُ الدرس — «Clay Studio» (lesson_page.js · تصميمٌ من Gemini راجعناه واختاره المالك ١٢ ديسمبر)
+
+   حكمُ المالك: «التقيّد بالأنماط البصريّة قد خنق الابداع… أضف عناصر حديثة ناعمة ومرنة وحتى الالوان أيضاً افتح المرونة فيها».
+   ① **لكلّ نوعِ مصدرٍ لونُه** — لونُ أيقونته المجسَّمة نفسُه، يُرى الصوتُ ورديّاً والبطاقاتُ كحليّةً والاختبارُ ذهبيّاً قبل أن يُقرأ
+      الاسم. وهي ألوانُ **أنواعٍ لا أحكام**: فلا أخضرَ صريحاً ولا أحمرَ في زرّ (ورقةُ العمل أيقونتُها خضراء وزرُّها رماديٌّ مخضرّ ·
+      والملفُّ أيقونتُه حمراء وزرُّه طوبيّ) — «أصبتَ» و«أخطأتَ» يبقيان للإجابة وحدها (bayan-visual-identity ①).
+   ② **والألوانُ محصورةٌ تحت ‎.lp‎** — مشغّلُ الصوت وسطورُه (‎.aud · .al-* · .gs*‎) تُستعمل في مراجعة الاختبار والمحرّر بألوان
+      المنصّة، ولا يمسّها شيءٌ هنا. والحيلةُ واحدة: ‎.lp-stage‎ تعيد تعريفَ رموز المنصّة (`--accent` · `--line` · `--surface`…) بلون المصدر
+      المفتوح، فتلبسه القواعدُ القائمةُ كلُّها بلا نسخةٍ ثانية منها. ⚠️ و`--accent` على الجذر لم تُمسّ (analytics.js يُلحق به ألفا).
+   ③ **والقياس:** كلُّ حبرٍ على أرضيّته فوق ٤٫٥ في السِمتين — حبرُ البطاقة ١٤٫٨–١٦٫٧ · الخافتُ ٧٫٤–١٠٫٤ · نصُّ الزرّ ٤٫٩ فما فوق.
+   ④ **والحركةُ ‎transform‎ و‎opacity‎ وحدهما**، وتسقط كلُّها مع «تقليل الحركة» (القاعدةُ العامّة في base.css).
+   ⚠️ ولا `transform` ولا `z-index` باقيين على ‎.lp‎ ولا ‎.lp-stage‎: المحاكاةُ تملأ الشاشة بـ`position:fixed` من داخلها
+      (‎.sim.full‎)، وأبٌ محوَّلٌ أو ذو رتبةٍ يحبسها في صندوقه. ولذلك حركةُ الفتح `backwards` لا `both`.
+   ══════════════════════════════════════════════════════════ */
+.wrap:has(.lp){--w:1180px}
+.wrap:has(.lp)>header{display:none}                    /* عنوانُ الدرس ومادّتُه في رأس الصفحة نفسها (openLesson) */
+body:has(.lp){--page:#FAF7F4;padding-bottom:48px}
+:root[data-theme="dark"] body:has(.lp){--page:#101320}
+
+.lp{--surface:#fff;--fill:#F3EFEA;--fill-soft:#F8F5F1;--text:#171923;--text-muted:#494E61;--line:rgba(23,25,35,.12);
+  --lp-tick:#1E2330;--lp-on-tick:#fff;--lp-lift:0 6px 16px -6px rgba(24,22,42,.14),0 3px 0 0 rgba(24,22,42,.08);
+  --lp-gloss:inset 0 2px 0 rgba(255,255,255,.75);--lp-drop:0 16px 30px -14px rgba(20,18,36,.18);
+  --lp-spring:cubic-bezier(.34,1.56,.64,1);color:var(--text);padding-top:10px}
+:root[data-theme="dark"] .lp{--surface:#1A1E30;--fill:#22273D;--fill-soft:#1E2337;--text:#F6F4FA;--text-muted:#C2C7DC;
+  --line:rgba(232,236,255,.14);--lp-tick:#F2F4FA;--lp-on-tick:#141826;
+  --lp-lift:0 8px 20px -6px rgba(0,0,0,.55),0 3px 0 0 rgba(0,0,0,.45);--lp-gloss:inset 0 1px 0 rgba(255,255,255,.1);
+  --lp-drop:0 18px 34px -12px rgba(0,0,0,.58)}
+
+/* ── ألوانُ الأنواع: k لونُ الأيقونة · deep حافّةُ الزرّ المضغوط · btn الزرّ · soft الأرضيّة · edge الحدّ · on حبرُ الزرّ ──
+   والأساسُ رماديُّ النصّ: نوعٌ يُضاف غداً يُرى سليماً قبل أن يُختار لونُه */
+.lp [data-kind]{--k:#6B7280;--k-deep:#374151;--k-btn:#4B5563;--k-soft:#F6F7F9;--k-edge:#D5DAE3;--k-on:#fff}
+.lp [data-kind="audio"],.lp [data-kind="recording"]{--k:#E6007E;--k-deep:#8F004E;--k-btn:#C4006B;--k-soft:#FFF4F9;--k-edge:#F4C4DC;--k-fill:#FBDCEC}
+.lp [data-kind="deck"]{--k:#0B3B8C;--k-deep:#072760;--k-btn:#0B3B8C;--k-soft:#F2F6FF;--k-edge:#C7D7F6}
+.lp [data-kind="quiz"]{--k:#F5A400;--k-deep:#B87900;--k-btn:#F5A400;--k-soft:#FFF9EC;--k-edge:#F4DB9C;--k-on:#1E1400}
+.lp [data-kind="video"]{--k:#0B45E6;--k-deep:#072EA0;--k-btn:#0B45E6;--k-soft:#F1F5FF;--k-edge:#C4D4FA}
+.lp [data-kind="link"]{--k:#2F7BEA;--k-deep:#16478F;--k-btn:#1F63C9;--k-soft:#F1F7FF;--k-edge:#C5DAF7}
+.lp [data-kind="slides"]{--k:#5B16B5;--k-deep:#3B0C7A;--k-btn:#5B16B5;--k-soft:#F6F1FF;--k-edge:#D8C5F7}
+.lp [data-kind="mindmap"]{--k:#8A3FD1;--k-deep:#551F8C;--k-btn:#7A32C2;--k-soft:#F9F3FF;--k-edge:#E1CBF6}
+.lp [data-kind="image"],.lp [data-kind="simulation"]{--k:#12BDB0;--k-deep:#0B8077;--k-btn:#12BDB0;--k-soft:#EFFCF9;--k-edge:#B6ECE6;--k-on:#052220}
+.lp [data-kind="infographic"]{--k:#F07A1A;--k-deep:#8A3C05;--k-btn:#B9510A;--k-soft:#FFF6EE;--k-edge:#F6D2B2}
+.lp [data-kind="pdf"]{--k:#E0452F;--k-deep:#6E2719;--k-btn:#9E3D2B;--k-soft:#FFF6F3;--k-edge:#F3CFC6}
+.lp [data-kind="worksheet"]{--k:#4E8E73;--k-deep:#2C3C36;--k-btn:#42584F;--k-soft:#F3F9F6;--k-edge:#CFE3DA}
+:root[data-theme="dark"] .lp [data-kind]{--k-deep:#8D97A8;--k-btn:#D5DCE6;--k-soft:#1B202E;--k-edge:#384158;--k-on:#121620}
+:root[data-theme="dark"] .lp :is([data-kind="audio"],[data-kind="recording"]){--k-deep:#B5226E;--k-btn:#FF4FA8;--k-soft:#261422;--k-edge:#562547;--k-on:#1E0412;--k-fill:#45193A}
+:root[data-theme="dark"] .lp [data-kind="deck"]{--k-deep:#4A75C4;--k-btn:#88B3FF;--k-soft:#141E36;--k-edge:#2B4073;--k-on:#07142B}
+:root[data-theme="dark"] .lp [data-kind="quiz"]{--k-deep:#A96E00;--k-btn:#F5A400;--k-soft:#271E0E;--k-edge:#5C4418;--k-on:#1E1400}
+:root[data-theme="dark"] .lp [data-kind="video"]{--k-deep:#4268C7;--k-btn:#82A8FF;--k-soft:#131C3A;--k-edge:#293F87;--k-on:#061333}
+:root[data-theme="dark"] .lp [data-kind="link"]{--k-deep:#4F7FC9;--k-btn:#93BEFF;--k-soft:#14203A;--k-edge:#2C4878;--k-on:#06142B}
+:root[data-theme="dark"] .lp [data-kind="slides"]{--k-deep:#8057C4;--k-btn:#C8A6FF;--k-soft:#211536;--k-edge:#4B2B80;--k-on:#17082E}
+:root[data-theme="dark"] .lp [data-kind="mindmap"]{--k-deep:#9160C4;--k-btn:#D9B0FF;--k-soft:#271738;--k-edge:#543280;--k-on:#1D0A31}
+:root[data-theme="dark"] .lp :is([data-kind="image"],[data-kind="simulation"]){--k-deep:#1D9B90;--k-btn:#4AE2D6;--k-soft:#102629;--k-edge:#21575B;--k-on:#041F1D}
+:root[data-theme="dark"] .lp [data-kind="infographic"]{--k-deep:#B96A2C;--k-btn:#FFB071;--k-soft:#2A1B10;--k-edge:#5E3B1C;--k-on:#2A1302}
+:root[data-theme="dark"] .lp [data-kind="pdf"]{--k-deep:#B5634F;--k-btn:#FFAE9C;--k-soft:#2A1916;--k-edge:#5E332A;--k-on:#2A0E07}
+:root[data-theme="dark"] .lp [data-kind="worksheet"]{--k-deep:#81978D;--k-btn:#C7DAD1;--k-soft:#17231F;--k-edge:#33493F;--k-on:#121C18}
+
+/* ── سماءُ الصفحة: ثلاثُ هالاتٍ بألوان مصادر الدرس تنجرف ببطء وراء كلّ شيء ── */
+.lp-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.lp-sky i{position:absolute;border-radius:50%;opacity:.14;background:radial-gradient(circle,var(--k),transparent 68%);
+  animation:lp-drift 20s ease-in-out infinite alternate}
+:root[data-theme="dark"] .lp-sky i{opacity:.18}
+.lp .lp-sky [data-kind="text"]{--k:#7C93C9}                /* رماديُّ النصّ هالةً يُقرأ وسخاً في الصفحة لا لوناً */
+.lp-sky i:nth-child(1){width:560px;height:560px;top:-180px;inset-inline-start:-120px}
+.lp-sky i:nth-child(2){width:520px;height:520px;top:-120px;inset-inline-end:-140px;animation-duration:23s;animation-direction:alternate-reverse}
+.lp-sky i:nth-child(3){width:480px;height:480px;bottom:-190px;inset-inline-start:35%;animation-duration:26s}
+@keyframes lp-drift{to{transform:translate3d(38px,30px,0) scale(1.07)}}
+
+/* ── الرأس ── */
+.lp-ic{width:15px;height:15px;flex:none}
+[dir="ltr"] .lp-flip{transform:none}
+.lp-flip{transform:scaleX(-1)}
+.lp-head{padding:0;margin:0 0 16px}
+.lp-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.lp-back{display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:6px 16px;border:0;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:var(--fs-meta);font-weight:600;line-height:1.5;color:var(--text);background:var(--surface);box-shadow:var(--lp-lift);
+  text-align:start;transition:transform .2s var(--lp-spring)}
+.lp-back:hover{transform:translateX(3px)}
+[dir="ltr"] .lp-back:hover{transform:translateX(-3px)}
+.lp-subj{font-size:var(--fs-tag);font-weight:600;padding:4px 12px;border-radius:999px;background:var(--fill);border:1px solid var(--line)}
+.lp-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:6px}
+.lp .lp-title{margin:0;flex:1 1 320px;min-width:0;font-family:inherit;font-weight:600;font-size:clamp(1.28rem,2.2vw,1.8rem);line-height:1.45;overflow-wrap:anywhere}
+[dir="ltr"] .lp .lp-title{line-height:1.3;letter-spacing:-.012em}
+.lp-goal{margin:0;display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:var(--surface);color:var(--text-muted);
+  font-size:var(--fs-meta);font-weight:600;line-height:1.5;box-shadow:var(--lp-lift)}
+.lp-sec{font-family:inherit;font-weight:600;font-size:var(--fs-read);margin:30px 0 12px}
+
+/* ── البطاقات ──
+   📐 والأعمدةُ بعرض الشبكة لا بعرض الشاشة (`container`): قائمةُ المنصّة المثبّتة تأخذ ٢٣٦ من العرض. والحاويةُ على ‎.lp-res‎ لا على ‎.lp‎
+      كلِّها — الاحتواءُ يحبس `position:fixed` (المحاكاةُ وملءُ الشاشة) */
+.lp-res{container:lpres/inline-size}
+.lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 18px;align-items:stretch}
+.lp-grid[data-n="1"]{grid-template-columns:minmax(0,560px)}
+.lp-grid[data-n="2"],.lp-grid[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lp-card{position:relative;display:flex;align-items:center;gap:18px;min-height:176px;padding:18px 20px;border-radius:28px;cursor:pointer;
+  background:var(--k-soft);border:1.5px solid var(--k-edge);box-shadow:var(--lp-drop),0 6px 0 0 var(--k-edge),var(--lp-gloss);
+  transition:transform .28s var(--lp-spring)}
+:root[data-theme="dark"] .lp-card{box-shadow:var(--lp-drop),0 6px 0 0 rgba(0,0,0,.48),var(--lp-gloss)}
+.lp-card[data-kind="quiz"]{cursor:default}
+.lp-card:hover{transform:translateY(-4px)}
+.lp-art{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center;font-size:2rem;color:var(--k-btn)}
+.lp-art::before{content:"";position:absolute;inset:-6px;border-radius:44% 56% 52% 48% / 48% 44% 56% 52%;opacity:.24;
+  background:radial-gradient(circle at 35% 35%,var(--k),transparent 72%)}
+.lp-art .ic-3d{position:relative;z-index:2;width:84px;height:84px;display:block;filter:drop-shadow(0 8px 12px rgba(20,18,36,.16));
+  transition:transform .32s var(--lp-spring)}
+.lp-card:hover .lp-art .ic-3d{transform:translateY(-3px) scale(1.04)}
+.lp-wave{position:absolute;inset:4px;border-radius:26px;border:2px solid var(--k);opacity:0;animation:lp-wave 2.8s cubic-bezier(.22,1,.36,1) infinite}
+.lp-wave.b{animation-delay:1.4s}
+@keyframes lp-wave{0%{transform:scale(.88);opacity:.45}100%{transform:scale(1.22);opacity:0}}
+.lp-fan{position:absolute;width:72px;height:72px;border-radius:18px;background:#9DB6E4;border:1.5px solid #6F8FCB;
+  transform:rotate(-14deg) translate(-9px,-5px);transition:transform .36s var(--lp-spring)}
+.lp-fan.b{background:#F0C45C;border-color:#C48B10;transform:rotate(13deg) translate(9px,-4px)}
+:root[data-theme="dark"] .lp-fan:not(.b){background:#2F4B86;border-color:#4A6CB3}
+.lp-card:hover .lp-fan{transform:rotate(-18deg) translate(-12px,-6px)}
+.lp-card:hover .lp-fan.b{transform:rotate(16deg) translate(12px,-3px)}
+/* شارةُ «مكتمل»: داكنةٌ محايدة — إنجازٌ لا حكمٌ على إجابة، فلا أخضر. ونصُّها «✔» يكتبه المشغّل، والعلامةُ المرسومةُ مكانَه */
+.lp-done{position:absolute;z-index:3;top:22px;inset-inline-start:92px;width:26px;height:26px;border-radius:50%;background:var(--lp-tick);
+  border:2.5px solid var(--k-soft);box-shadow:0 4px 10px rgba(0,0,0,.2);font-size:0;animation:lp-pop .42s var(--lp-spring) backwards}
+.lp-done:empty{display:none}
+.lp-done::after{content:"";position:absolute;left:7.5px;top:3.5px;width:5px;height:10px;border:solid var(--lp-on-tick);border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+@keyframes lp-pop{0%{transform:scale(.5);opacity:0}65%{transform:scale(1.16);opacity:1}}
+.lp-body{flex:1;min-width:0;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px}
+.lp-txt{min-width:0;max-width:100%}
+.lp-name{margin:0;font-family:inherit;font-weight:600;font-size:1.16rem;line-height:1.5;color:var(--text);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+[dir="ltr"] .lp-name{line-height:1.3}
+.lp-fact{margin:3px 0 0;font-size:.85rem;line-height:1.55;color:var(--text-muted)}
+.lp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lp-go{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:76px;
+  padding:9px 20px 10px;border:0;border-radius:16px;cursor:pointer;font:inherit;font-weight:600;font-size:.9rem;line-height:1.5;white-space:nowrap;
+  background:var(--k-btn);color:var(--k-on);box-shadow:0 4px 0 0 var(--k-deep);transition:transform .2s var(--lp-spring)}
+.lp-go>span{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px}       /* فوق اللمعة لا تحتها */
+.lp-go:hover{transform:translateY(-2px)}
+.lp-go:active{transform:translateY(2px)}
+.lp :is(.lp-go,.lp-back):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+/* لمعةٌ تعبر زرَّ الاختبار: هو ما يُتمّ الدرس */
+.lp-card[data-kind="quiz"] .lp-go::after{content:"";position:absolute;inset-block:0;left:-70%;width:55%;opacity:0;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.5) 50%,transparent);animation:lp-sweep 4.2s ease-in-out infinite}
+@keyframes lp-sweep{0%,62%{transform:none;opacity:0}72%{opacity:1}100%{transform:translateX(340%);opacity:0}}
+
+/* متّسعٌ يُنزَل به إلى ما فُتح أسفلَ الصفحة قبل أن تصل سطورُه (`toggleStage`) — هنا لإضافات المعلّمين، وفي الهاتف لكلّ ما يُفتح */
+.lp:has(.lp-sec ~ .lp-stage:not([hidden])){padding-bottom:45svh}
+/* ── والمصدرُ مفتوحٌ تحتها: صفٌّ واحدٌ قصير، وسهمٌ يصل البطاقةَ بما فتحته ── */
+.lp-grid.has-open{gap:16px 14px}
+.lp-grid.has-open[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.has-open .lp-card{min-height:84px;padding:10px 14px;gap:12px;border-radius:24px}
+.has-open .lp-art{width:60px;height:60px;font-size:1.4rem}
+.has-open .lp-art .ic-3d{width:56px;height:56px}
+.has-open .lp-wave{border-radius:18px}
+.has-open .lp-fan{width:42px;height:42px;border-radius:11px}
+.has-open .lp-done{width:22px;height:22px;top:6px;inset-inline-start:56px}
+.has-open .lp-done::after{left:5.8px;top:2.4px;width:4.5px;height:9px}
+.has-open .lp-body{flex-direction:row;align-items:center;min-height:0;gap:10px}
+.has-open .lp-txt{flex:1}
+.has-open .lp-name{font-size:1rem;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}
+.has-open .lp-fact{margin-top:1px;font-size:.79rem;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.has-open .lp-go{padding-inline:15px;min-width:0}
+.has-open[data-n="4"] .lp-name{font-size:.92rem;-webkit-line-clamp:3;line-clamp:3}
+.has-open[data-n="4"] .lp-fact{display:none}
+.lp-card.open,:root[data-theme="dark"] .lp-card.open{border-color:var(--k);box-shadow:0 0 0 3px var(--k-edge),var(--lp-drop),0 6px 0 0 var(--k-deep)}
+.lp-card.open:hover{transform:none}
+/* والزرُّ بعد الفتح «إغلاق» — هادئٌ لا معبّأ: المعبّأُ يُدعى إليه، وهو الآن زرُّ التشغيل تحته */
+.lp-card.open .lp-go{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--k-edge)}
+.lp-grid:not([data-n="more"]) .lp-card.open::after{content:"";position:absolute;z-index:4;bottom:-32px;inset-inline-start:36px;width:16px;height:16px;
+  background:var(--k-soft);border:solid var(--k-edge);border-width:2px 0 0 2px;transform:rotate(45deg)}
+
+/* ── المساحةُ نفسُها ── */
+.lp-stage{--accent:var(--k-btn);--on-accent:var(--k-on);--accent-soft:var(--k-soft);--accent-fill:var(--k-fill,var(--k-edge));--accent-line:var(--k-edge);
+  --accent-edge:var(--k);--line:var(--k-edge);--fill-soft:var(--k-soft);--fill:var(--k-soft);--fill-strong:var(--k-fill,var(--k-edge));
+  margin-top:22px;scroll-margin-top:72px;padding:14px 18px 18px;border-radius:30px;background:var(--k-soft);border:2px solid var(--k-edge);
+  box-shadow:0 22px 44px -18px rgba(20,16,36,.22),0 6px 0 0 var(--k-edge),var(--lp-gloss);animation:lp-in .32s cubic-bezier(.22,1,.36,1) backwards}
+:root[data-theme="dark"] .lp-stage{box-shadow:0 24px 48px -16px rgba(0,0,0,.65),0 6px 0 0 rgba(0,0,0,.5),var(--lp-gloss)}
+.lp-stage[hidden]{display:none}
+@keyframes lp-in{from{opacity:0;transform:translateY(10px)}}
+/* الأزرقُ المخضرُّ لا يُقرأ حبراً على سطحٍ فاتح (٢٫٢) — فحبرُ أزرار المحاكاة حافّتُه الداكنة */
+.lp-stage[data-kind="simulation"]{--accent:var(--k-deep)}
+:root[data-theme="dark"] .lp-stage[data-kind="simulation"]{--accent:var(--k-btn)}
+.lp .sim{margin:0;border-radius:20px}
+
+/* ① الشريط */
+.lp .aud{background:none;border:0;border-radius:0;padding:0;margin:0}
+.lp .aud-bar{padding:8px 14px;border-radius:22px;background:var(--surface);border:1px solid var(--k-edge);box-shadow:var(--lp-lift);gap:10px 14px}
+.lp .aud-pp{width:48px;height:48px;box-shadow:0 4px 0 0 var(--k-deep);transition:transform .2s var(--lp-spring)}
+.lp .aud-pp:hover{box-shadow:0 4px 0 0 var(--k-deep);transform:scale(1.06)}
+.lp .aud-pp:active{transform:translateY(2px) scale(.97)}
+.lp .aud-tm{color:var(--text);font-weight:600}
+.lp .aud-b{min-height:44px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--k-edge);background:var(--k-soft);font-weight:600;line-height:1.5;
+  transition:transform .18s var(--lp-spring)}
+.lp .aud-b:hover:not(:disabled){transform:translateY(-1px)}
+.lp .aud-b:active:not(:disabled){transform:translateY(1px)}
+/* شريطُ الموضع موجةٌ: أعمدةٌ مستديرةٌ يُلوَّن ما سُمع منها. ⚠️ وهي **شكلٌ ثابتٌ لا رسمُ هذا المقطع** — قناعٌ (`mask`) فوق شريط التقدّم
+   نفسِه، فالسحبُ ولوحةُ المفاتيح وقارئُ الشاشة كما كانت. ورسمُ الموجة الحقيقيّة يقتضي تنزيلَ الملفّ كلِّه قبل أوّل تشغيل */
+.lp .aud-sk{--wv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40'%3E%3Cpath stroke='%23000' stroke-width='6' stroke-linecap='round' d='M5 15v10M15 11v18M25 14v12M35 7v26M45 10v20M55 5v30M65 12v16M75 15v10M85 8v24M95 4v32M105 9v22M115 13v14M125 6v28M135 8v24M145 14v12M155 10v20M165 4v32M175 11v18M185 15v10M195 8v24M205 6v28M215 12v16M225 10v20M235 14v12'/%3E%3C/svg%3E");
+  height:44px;min-height:0;padding:0;border:0;background:none;--wv-off:#C9AFC0}
+:root[data-theme="dark"] .lp .aud-sk{--wv-off:#6B4B62}
+.lp .aud-sk::-webkit-slider-runnable-track{height:40px;border-radius:0;background:linear-gradient(to right,var(--k-btn) var(--p),var(--wv-off) var(--p));
+  -webkit-mask:var(--wv) 0 0/240px 40px repeat-x;mask:var(--wv) 0 0/240px 40px repeat-x}
+.lp .aud-sk::-moz-range-track{height:40px;border-radius:0;background:var(--wv-off);mask:var(--wv) 0 0/240px 40px repeat-x}
+.lp .aud-sk::-moz-range-progress{height:40px;border-radius:0;background:var(--k-btn);mask:var(--wv) 0 0/240px 40px repeat-x}
+.lp .aud-sk::-webkit-slider-thumb{margin:0;width:16px;height:40px;opacity:0}
+.lp .aud-sk::-moz-range-thumb{width:16px;height:40px;opacity:0}
+
+/* ② الحوار: فقاعتان متقابلتان، لكلّ قائلٍ جانبُه ولونُ دائرته (`data-v` · lines_player.js) */
+.lp .al-pl{border-top:0;padding-top:0;margin-top:16px}
+.lp .al-dl,.lp .al-pl:not(.cols) .al-dl{background:none;border:0;border-radius:0;padding:0}
+.lp .al-dl .al-plh{margin:0 0 12px}
+.lp .al-dl-h,.lp .al-pl:not(.cols) .al-dl-h{display:block;font-size:var(--fs-read);font-weight:600}
+.lp .al-tg[aria-pressed="true"]{background:var(--k-btn);border-color:var(--k-btn);color:var(--k-on)}
+.lp .al-pls{display:flex;flex-direction:column;gap:11px}
+.lp .al-dl .al-pli{align-items:flex-end;gap:10px;width:100%;max-width:94%;padding:0;background:none;box-shadow:none;border:0;border-radius:0}
+.lp .al-pli:is([data-v="1"],[data-v="3"]){align-self:flex-end;flex-direction:row-reverse}
+.lp .al-dl .al-plb{--v:#0B3B8C;width:44px;height:44px;border:0;border-radius:15px;background:var(--v);color:#fff;font-weight:600;font-size:.86rem;
+  box-shadow:0 4px 10px -4px rgba(0,0,0,.3)}
+.lp .al-pli[data-v="1"] .al-plb{--v:#5B16B5}
+.lp .al-pli[data-v="2"] .al-plb{--v:#0B6E66}
+.lp .al-pli[data-v="3"] .al-plb{--v:#8A3C05}
+.lp .al-plb:hover,.lp .al-pi{color:#fff}
+.lp .al-lb{gap:2px;padding:9px 16px 11px;border-radius:20px;background:var(--surface);border:1.5px solid var(--k-edge);
+  transition:transform .26s var(--lp-spring),border-color .2s}
+.lp .al-lb .al-who{font-size:var(--fs-tag);font-weight:600;color:var(--text-muted)}
+.lp .al-x{line-height:1.65}
+/* السطرُ الجاري يرتفع قليلاً · وسطورُ الدور المختار بحافّةٍ في أوّلها · وجملةُ البطاقة بهالةٍ خفيفة */
+.lp .al-pli.on .al-lb{border-color:var(--k);transform:translateY(-2px);box-shadow:0 14px 24px -14px rgba(20,18,36,.35),0 4px 0 0 var(--k-edge)}
+.lp .al-dl .al-pli.cur,.lp .al-dl .al-pls[dir="rtl"] .al-pli.cur{box-shadow:none}
+.lp .al-pli.cur .al-lb{border-color:var(--k);border-style:dashed}
+.lp .al-pli.on.cur .al-lb{border-style:solid}
+.lp .al-dl .al-pli.mine{border:0;padding:0}
+.lp .al-pli.mine .al-lb{border-inline-start:5px solid var(--k)}
+.lp .al-u.cur{background:var(--k-fill);box-shadow:0 0 0 3px var(--k-fill)}
+.lp .al-w.spk{border-radius:7px}
+/* النصُّ المخفيّ كبسولاتٌ بطول الكلمات (`pills` · lines_player.js) */
+.lp .al-gap{flex-direction:row;flex-wrap:wrap;gap:7px 6px;padding:5px 0 3px}
+.lp .al-gap>i,.lp .al-gi{height:12px;border-radius:999px;background:var(--k-fill)}
+.lp .al-pli.on .al-gap>i{background:var(--k-edge)}
+.lp .al-cd-sk>i{background:var(--k-fill)}
+
+/* ③ «التدرّب بصوتك» */
+.lp .al-go,.lp .al-pl.cols>.al-go,.lp .al-pl.cols>.al-go.ready:not([data-open]){background:var(--surface);border:1.5px solid var(--k-edge);border-radius:24px;
+  box-shadow:var(--lp-drop),var(--lp-gloss)}
+.lp .al-go-h{padding:12px 14px}
+.lp .al-go-i,.lp .al-go.ready .al-go-i{background:var(--k-fill);color:var(--k-btn)}
+.lp .al-go-t b{font-weight:600}
+/* قبل البدء في العمودين: الدعوةُ في وسط عمودها بميكروفونٍ كبير — لا شريطٌ نحيلٌ فوق فراغٍ بطول الحوار */
+@container aud (min-width:820px){
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-h{flex-direction:column;justify-content:center;text-align:center;gap:12px;padding:30px 20px 28px}
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-t{align-items:center;flex:none}
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-t b{font-size:var(--fs-read)}
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-i{position:relative;width:76px;height:76px;border-radius:26px;margin-bottom:4px}
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-i svg{width:34px;height:34px}
+  .lp .al-pl.cols>.al-go:not([data-open],.lock) .al-go-i::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--k);opacity:0;
+    animation:lp-wave 2.8s cubic-bezier(.22,1,.36,1) infinite}
+  .lp .al-pl.cols>.al-go:not([data-open]) .al-go-b{min-width:150px;min-height:48px;border-radius:16px}
+}
+/* مفتوحةً: النمطان ورقمُ الجملة في أوّلها، والعنوانُ يبقى اسماً للقسم (`aria-label`) — سطرٌ أقلّ فوق زرّ التسجيل في نافذةٍ قصيرة */
+.lp .al-pl.cols>.al-go[data-open] .al-go-h{display:none}
+.lp .al-pl.cols>.al-go[data-open] .al-pr{padding-top:14px}
+.lp .al-seg{padding:0;border-radius:14px;background:var(--k-soft);border-color:var(--k-edge)}
+.lp .al-seg .aud-b{min-height:44px;padding:5px 13px;border:0;border-radius:13px;background:none}
+.lp .al-pr .al-seg .aud-b[aria-pressed="true"]{background:var(--k-btn);color:var(--k-on);box-shadow:none;font-weight:600}
+.lp .al-pr-hd .al-cd-n{background:none;padding:0;font-weight:600}
+.lp .al-cd-b{gap:10px;align-items:center}
+.lp .al-cd-b .aud-b{min-height:44px;border-radius:14px;background:var(--k-soft)}
+.lp :is(.al-go-b,.al-pr .aud-b.primary,.gs-go:not(:disabled)),.lp .al-go.ready:not([data-open]) .al-go-b,.lp .al-pr .al-cd-b .aud-b.primary{
+  background:var(--k-btn);border-color:var(--k-btn);color:var(--k-on);box-shadow:0 4px 0 0 var(--k-deep)}
+.lp .al-pr .aud-b:disabled{box-shadow:none;transform:none}
+.lp .al-cd-b .al-cd-rec{min-height:50px;padding-inline:22px;border-radius:18px;font-size:var(--fs-ui)}
+.lp .al-cd-nav{margin-top:12px;padding-top:12px}
+.lp .al-cd-nav .aud-b{min-height:44px;border-radius:14px}
+.lp .al-pr .al-cd-nav .aud-b.primary{background:var(--k-soft);border-color:var(--k-edge);color:var(--text);box-shadow:none}
+.lp .al-pr-dot{animation:none;position:relative}
+.lp .al-pr-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--k);animation:lp-mic 1.3s ease-out infinite}
+@keyframes lp-mic{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
+/* خطُّ الأصل كحليٌّ وخطُّ الطالب بلون الزرّ: يُفرَّق بينهما باللون والعرض معاً كما كان. و⚠️ حشوُ اللوحة لم يُمسّ (`PANEL_PAD`) */
+.lp figure.al-pc{border-radius:18px}
+.lp{--lp-og:#0B3B8C}
+:root[data-theme="dark"] .lp{--lp-og:#88B3FF}
+.lp .al-pc-o{stroke:var(--lp-og)}
+.lp .al-pc-k.o::before,.lp .al-pc-e.o{background:var(--lp-og)}
+/* ④ سؤالُ الاستماع */
+.lp .gs{border-radius:24px;border:1.5px solid var(--k-edge);box-shadow:var(--lp-drop),var(--lp-gloss);margin-bottom:16px}
+.lp .gs-q{font-weight:600}
+.lp .gs-o{border-radius:16px}
+.lp .gs-go{font-family:inherit;font-weight:600;min-height:46px;border-radius:16px}
+
+/* ── حيث يضيق المكان ── */
+/* الشريطُ سطران: الأزرارُ والزمن، ثمّ الموجةُ بعرضها كلِّه — لا ثلاثةُ أسطرٍ يتوزّع فيها الزرّان */
+@container aud (max-width:559px){
+  .lp .aud-bar .aud-sk{order:5;flex:1 0 100%}
+  .lp .aud-bar{gap:8px}
+  .lp .aud-tm{margin-inline-end:auto;min-width:0}
+  .lp .aud-bar .aud-b{padding-inline:10px;font-size:.84rem}
+}
+@container lpres (max-width:859px){
+  .lp-grid,.lp-grid.has-open[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lp-grid[data-n="1"]{grid-template-columns:minmax(0,560px)}
+  .lp-grid:is([data-n="3"],[data-n="4"]) .lp-card.open::after{content:none}        /* صفّان: البطاقةُ المفتوحةُ قد لا تلي المساحة */
+}
+/* الهاتف: صفوفٌ قصيرةٌ بعرضه — الأيقونةُ والاسمُ والزرُّ في سطر، مفتوحةً كانت الشبكةُ أو مغلقة */
+@container lpres (max-width:559px){
+  .lp-grid,.lp-grid[data-n],.lp-grid.has-open[data-n="4"]{grid-template-columns:minmax(0,1fr);gap:15px}
+  .lp-card,.has-open .lp-card{min-height:84px;padding:11px 14px;gap:12px;border-radius:22px}
+  .lp-art,.has-open .lp-art{width:58px;height:58px}
+  .lp-art .ic-3d,.has-open .lp-art .ic-3d{width:54px;height:54px}
+  .lp-wave{border-radius:17px}
+  .lp-fan{width:42px;height:42px;border-radius:11px}
+  .lp-done,.has-open .lp-done{width:22px;height:22px;top:8px;inset-inline-start:54px}
+  .lp-done::after{left:5.8px;top:2.4px;width:4.5px;height:9px}
+  .lp-body{flex-direction:row;align-items:center;min-height:0;gap:10px}
+  .lp-txt{flex:1}
+  .lp-name,.has-open[data-n="4"] .lp-name{font-size:.97rem;line-height:1.45;-webkit-line-clamp:4;line-clamp:4}
+  .lp-fact,.has-open[data-n="4"] .lp-fact{margin-top:1px;font-size:.78rem;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+  .lp-go{min-width:0;padding-inline:14px;font-size:.85rem;border-radius:14px}
+  .lp-card.open::after{content:none!important}
+}
+@media (max-width:600px){
+  .lp{padding-top:10px}
+  .lp-head{margin-bottom:14px}
+  .lp-goal{padding:6px 12px;font-size:.8rem}
+  .lp-stage{margin-top:20px;padding:12px;border-radius:24px}
+  .lp:has(.lp-card.open){padding-bottom:45svh}
+  .lp .aud-bar{padding:8px 10px 6px}
+  .lp .al-dl .al-pli{max-width:100%}
+  .lp .al-go .al-pr{padding-inline:12px}
+}

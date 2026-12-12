@@ -11,7 +11,8 @@ import { app, head, toast, esc, escA, AR, ICONS, KINDS, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, shape, icon,
          skeleton, waiting, G, N, NW, fmt,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
-         enSubject, KINDS_EN } from './ui.js';
+         enSubject, quizName } from './ui.js';
+import * as LP from './lesson_page.js';      // 🆕 b281 · رسمُ صفحة الدرس
 import { startQuiz } from './quiz.js';
 import { mediaUrl, isManaged, accents, speak, playAudio, bookVoice } from './media.js';
 import { isSim, openSim } from './simulations.js';
@@ -1337,7 +1338,7 @@ export async function loadLessons(subj){
           >${DECK_IMG}</button>` : ''}
         ${(l.items||[]).filter(i=>i.kind==='quiz').map(i=>`<i class="kico-sep"></i>
           <button type="button" class="kic q" data-it="${i.id}"
-          data-tip="${escA(i.title)}" aria-label="${escA('اختبار تشخيصي، '+i.title)}"
+          data-tip="${escA(quizName(i.title))}" aria-label="${escA(quizName(i.title))}"
           >${ICONS[i.kind]||'•'}</button>`).join("")}
       </div>
       ${l.locked?`<div class="lockmsg">${esc(l.reason||'')}</div>`:''}
@@ -1497,134 +1498,83 @@ const credit = (i, en) => !i.author ? ''
   + (i.reviewed       ? '، اعتمدته بيان' : '')
   + (i.draft          ? '، مسودّة'       : '');
 
-/* صفٌّ واحد للرسميّ وللإضافة — ونسختان تتفارقان دائماً.
-   🆕 b271 · و`en` للمادّة الإنجليزيّة: الأرقامُ غربيّة، والفاصلُ «·» (`joinList` · ui.js: «،» بين كلماتٍ إنجليزيّة غريبةٌ عليها)،
-   وسهمُ «يُفتح في الصفحة» يشير يميناً — الصفحةُ يساراً إلى يمين، فالأمامُ يمين. و«↗» (يُفتح خارجها) و«▶» كما هما في اللسانين */
-const itmRow = (i, en) => `
-      <div class="itm ${i.kind==='quiz'?'quiz':''}" data-i="${i.id}">
-        <div class="itm-ic">${ICONS[i.kind]||'•'}</div>
-        <div style="flex:1">
-          <div class="itm-t" dir="auto">${esc(i.title)}</div>
-          ${/* 🆕 b179 · والفاصلُ «،» (التعليلُ عند `joinList` في ui.js) — والأجزاءُ مصفوفةٌ
-                تُجمع لا أسطرٌ تتجاور: الفاصلةُ تلتصق بما قبلها، ومسافةُ السطر بين قطعتين
-                كانت تقع قبلها («شرح مرئي ، ٨ دقائق»). والنقطةُ كانت تحتملها فلم تُرَ. */''}
-          <div class="itm-m">${(en ? [KINDS_EN[i.kind]||KINDS[i.kind]||i.kind,
-            i.duration ? `${i.duration} min` : '',
-            i.is_graded ? 'counts toward your result' : '',
-            i.required && !i.is_graded ? 'required' : ''] : [KINDS[i.kind]||i.kind,
-            i.duration ? N(i.duration,'دقيقة','دقيقتان','دقائق','دقيقة') : '',
-            i.is_graded ? 'يُحتسب في النتيجة' : '',
-            i.required && !i.is_graded ? 'إلزامي' : '']).filter(Boolean).join(en ? ' · ' : '، ')}${credit(i, en)}</div>
-        </div>
-        <div class="itm-s" data-s="${i.id}">${i.status==='completed'?'✔'
-          :((canEmbed(i)||isSim(i))?'▶':((i.kind==='quiz'||i.kind==='text')?(en?'→':'←'):'↗'))}</div>
-      </div>
-      ${(canEmbed(i)||isSim(i))?`<div class="embed-slot" id="slot-${i.id}"></div>`:''}`;
-
 export function openLesson(l, focus = null){
   S.lesson = l;
   nav('subjects', `/subjects/${S.subj.id}/lessons/${l.id}`);   // 🆕 b167 · الدرسُ داخل مادّته
-  /* 🆕 b139 · المادةُ إلى البرواز كأخواتها، والوحدةُ تبقى وصفاً —
-     فهي سياقُ الدرس داخل المادة لا اسمَ مكانٍ آخر. ولمّا صارت المادةُ
-     في البرواز لم يبقَ للوصف بديلٌ عنها حين تغيب الوحدة. */
-  const en = enSubject(S.subj);
-  /* 🆕 b280 · وفي المادّة الإنجليزيّة تنتقل الوحدةُ إلى سطر الرجوع («← Back to Unit 1 · …») — تصميمُ المالك */
-  head(l.title, en && (l.items || []).length ? "" : l.unit || "", false, S.subj.name);
+  /* 🆕 b281 · ورأسُ المنصّة يُنادى لعنوان التبويب وحده: عنوانُ الدرس ومادّتُه يُرسمان في الصفحة نفسِها بلسانها واتجاهها
+     (`lesson_page.js`)، ويُخفى رأسُ المنصّة هناك (‎.wrap:has(.lp)‎ · screens.css) — فلا عنوانان في شاشةٍ واحدة */
+  head(l.title, "", false, S.subj.name);
 
   /* 🆕 b87 · extras كانت تصل من list_lessons منذ زمنٍ ولا تُرسم —
      فما يؤلّفه المعلّم لا يبلغ طالبه. عطلٌ صامت لم يظهر لأنّ
-     التأليف كان مقفلاً على المدير (SQL 115). */
-  const items  = (l.items  || []);
-  const extras = (l.extras || []);
-  /* والعدّاد للرسميّ وحده: الإضافة «إثراء لا يحجب» — لا تدخل
-     البوّابة، فلا تُحسب في مقامها وإلا نقصت نسبةُ طالبٍ لأنّ
-     معلّمه أضاف مصدراً. */
-  const done   = items.filter(i=>i.status==='completed').length;
-  /* 🆕 b271 · **ودرسُ المادّة الإنجليزيّة بالإنجليزيّة يساراً** (`enSubject` · ui.js — والقرارُ والحدُّ هناك). بعد `nav()` لأنّها تردّه.
-     والرأسُ فوقه (`head`) إطارُ المنصّة: عنوانُ الدرس واسمُ المادّة فيه بلسانهما (`dir="auto"`)، فلا يُمسّ */
-  const num = en ? String : AR;
+     التأليف كان مقفلاً على المدير (SQL 115).
+     📌 ولها شبكتُها تحت شبكة الدرس: الإضافة «إثراء لا يحجب» — لا تدخل البوّابة، فلا تُخلط بما يُحتسب. */
+  const items = l.items || [], extras = l.extras || [];
+  /* 🆕 b271 · **ودرسُ المادّة الإنجليزيّة بالإنجليزيّة يساراً** (`enSubject` · ui.js — والقرارُ والحدُّ هناك). بعد `nav()` لأنّها تردّه */
+  const en = enSubject(S.subj);
   if(en) contentDir(true);
-  if(en && items.length) return lessonTabs(l, items, extras, focus);
 
-  app.innerHTML = `
-    ${/* 🆕 b139 · والفتاتُ يقول فعلَه لا وِجهتَه — فالمادةُ في البرواز
-          فوقه، **واسمٌ يُكتب مرّتين في شاشةٍ واحدة يُقرأ سهواً.** */''}
-    <div class="crumb" id="bk">${en ? '← Back' : '→ عودة'}</div>
-    ${/* 🆕 b123 · `dir="auto"` — وعلّتُها في بطاقة الدرس (`lcard`). */''}
-    ${/* 🔓 b139 · وسقط هنا أيضاً — قرارُ صاحب المنصّة. ومن بلغ الدرسَ
-          فقد اختاره، فبطاقةٌ تصفه فوق مصادره تؤخّر ما جاء له. */''}
-    <div class="grp">${en ? 'Lesson resources' : 'مصادر الدرس'} <span class="chip">${num(done)} / ${num(items.length)}</span></div>
-      ${items.map(i => itmRow(i, en)).join("")}
-    ${!items.length?`<div class="status">${en ? 'No resources in this lesson yet' : 'لم تُضف مصادر لهذا الدرس بعد'}</div>`:''}
-    ${extras.length?`<div class="grp" style="margin-top:22px">${en ? 'Added by teachers' : 'إضافات المعلمين'}
-        <span class="chip">${num(extras.length)}</span></div>
-      ${extras.map(i => itmRow(i, en)).join("")}`:''}
-    <p class="hint">${en ? `Score ${l.pass_mark}% on the quiz to finish this lesson`
-                         : `المطلوب ${AR(l.pass_mark)}٪ في الاختبار لإتمام الدرس`}</p>`;
+  const tile = extra => i => LP.tileOf(i, { en, title: l.title, by: credit(i, en), embed: canEmbed(i) || isSim(i), extra,
+    out: !!i.url && !canEmbed(i) && !isSim(i) && i.kind !== 'text' && i.kind !== 'quiz' });
+  const quizzes = items.filter(i => i.kind === 'quiz'), n = Number(l.cards || 0);
+  app.innerHTML = LP.pageHTML({
+    title: l.title, unit: l.unit || '', subject: S.subj.name, en,
+    passMark: quizzes.length ? l.pass_mark : null,        // بلا اختبارٍ لا يُقال «المطلوب في الاختبار»
+    tiles: [...items.filter(i => i.kind !== 'quiz').map(tile(false)), ...(n ? [LP.deckTile(n, DECK_IMG, en)] : []), ...quizzes.map(tile(false))],
+    extras: extras.map(tile(true))
+  });
 
-  document.getElementById("bk").onclick = ()=>loadLessons(S.subj);
+  document.getElementById("bk").onclick = () => loadLessons(S.subj);
   /* البحثُ في الاثنين معاً — وقصرُه على items كان يُسقط كلَّ نقرةٍ
      على إضافةٍ في undefined بلا رسالة. */
   const all = items.concat(extras);
-  app.querySelectorAll(".itm").forEach(el=>el.onclick=()=>{
-    const i = all.find(v=>String(v.id)===el.dataset.i);
-    openItem(i);
+  app.querySelectorAll('.lp-card').forEach(c => {
+    const b = c.querySelector('.lp-go'), i = all.find(v => String(v.id) === c.dataset.t);
+    const go = () => c.dataset.t === 'deck' ? openDeck(l) : canEmbed(i) || isSim(i) ? toggleStage(c, i) : openItem(i);
+    b.onclick = e => { e.stopPropagation(); go(); };
+    /* والبطاقةُ كلُّها تُضغط كما كان الصفُّ قبلها — إلّا الاختبار: يبدأ عدّادُه فور فتحه، فلا يبدأ إلّا بزرّه، والضغطُ حوله يدلّ عليه */
+    c.onclick = () => i?.kind === 'quiz' ? b.focus() : go();
   });
-     /* بطاقاتُ الدرس — تُلحَق بعد الرسم فلا تؤخّر ظهورَه.
-     🔑 وليست «مصدراً» يُستهلك: مصادرُ الدرس تُفتح وتُقرأ، والبطاقةُ
-     تُؤخَذ فتلازم الطالب أسابيع. ⇒ نوعٌ بصريٌّ آخر، لا صفٌّ مثلها. */
-  loadLessonDeck(l);
-  scrollTop();
+  /* ومن قائمة الدروس يصل مصدرُه مفتوحاً. ⚠️ والصعودُ عندها فوريٌّ لا منساب: `toggleStage` يقيس موضعَ ما فتحه وقد ينزل إليه،
+     وصعودٌ لم يتمّ بعدُ يُفسد القياسَ ثمّ يغلب النزول (رُئي في الهاتف) */
+  if(focus) window.scrollTo({ top:0, behavior:'instant' }); else scrollTop();
   if(focus && (canEmbed(focus) || isSim(focus))){
-    openItem(focus);
-    document.querySelector(`.itm[data-i="${focus.id}"]`)?.scrollIntoView({ behavior:'smooth', block:'center' });
+    const c = app.querySelector(`.lp-card[data-t="${focus.id}"]`);
+    if(c) toggleStage(c, focus);
   }
 }
 
-/* 🆕 b280 · **درسُ المادّة الإنجليزيّة بألسنةٍ لا بقائمة** — تصميمُ المالك (١٢ ديسمبر) وطلبُه: «أصلح رأس الصفحة ايضا كما في التصميم».
-   كان تحت العنوان سطرُ الوحدة، ثمّ «← Back»، ثمّ «Lesson resources ١/٢»، ثمّ بطاقةُ المصدر، ثمّ المشغّلُ تحتها: أربعةُ أسطرٍ قبل
-   ما جاء له الطالب. والآن سطرٌ واحد: الرجوعُ باسم الوحدة في أوّله، ومصادرُ الدرس ألسنةً مرقّمةً في آخره (✔ لما أُنجز)، وتحته
-   المصدرُ المختار نفسُه — الصوتُ والمحاكاةُ يعملان في مكانهما، وما يُفتح بنقرةٍ (اختبار · نصّ · رابط) بطاقتُه كما كانت، فلا يبدأ
-   اختبارٌ بمجرّد اختيار لسانه. والمختارُ أوّلاً: ما طُلب (`focus`)، وإلّا أوّلُ ما لم يُنجز، وإلّا الأوّل.
-   والدرسُ العربيّ كما كان: هذا رأسُ صفحةٍ بالإنجليزيّة، ونقلُه إلى العربيّة قرارٌ يُعرض لا يُفترض */
-function lessonTabs(l, items, extras, focus){
-  const pick = items.find(i => i === focus || String(i.id) === String(focus?.id))
-            || items.find(i => i.status !== 'completed') || items[0];
-  app.innerHTML = `
-    <div class="ls-top">
-      <div class="crumb" id="bk">← ${l.unit ? `Back to <bdi>${esc(l.unit)}</bdi>` : 'Back'}</div>
-      <div class="ls-tabs" role="group" aria-label="Lesson resources">${items.map((i, n) => `<button type="button" class="ls-tab"
-        data-t="${i.id}" aria-pressed="false"><span class="ls-tab-ic">${ICONS[i.kind] || ''}</span><span>${n + 1}. <bdi>${esc(i.title)}</bdi></span><span
-        class="ls-tab-s" data-s="${i.id}">${i.status === 'completed' ? '✔' : ''}</span></button>`).join('')}</div>
-    </div>
-    <div class="ls-pane" id="lspane"></div>
-    ${extras.length ? `<div class="grp" style="margin-top:22px">Added by teachers <span class="chip">${extras.length}</span></div>
-      ${extras.map(i => itmRow(i, true)).join("")}` : ''}
-    <p class="hint">Score ${l.pass_mark}% on the quiz to finish this lesson</p>`;
-
-  document.getElementById("bk").onclick = () => loadLessons(S.subj);
-  const pane = document.getElementById("lspane");
-  const show = i => {
-    app.querySelectorAll(".ls-tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === String(i.id))));
-    if(canEmbed(i) || isSim(i)){
-      pane.innerHTML = `<div class="embed-slot" id="slot-${i.id}"></div>`;
-      openItem(i);
-      return;
-    }
-    pane.innerHTML = itmRow(i, true);
-    pane.querySelector(".itm").onclick = () => openItem(i);
+/* 🆕 b281 · **ما يعمل في مكانه يُفتح تحت شبكته** (صوتٌ · محاكاة): البطاقاتُ تصير صفّاً واحداً قصيراً (`.has-open`) فيبقى المشغّلُ في
+   أوّل الشاشة، وسهمٌ يصل البطاقةَ بما فتحته. ومصدرٌ واحدٌ مفتوحٌ في الصفحة: فتحُ غيره يغلقه، وضغطةٌ ثانيةٌ تغلقه — والإغلاقُ يوقف
+   الصوتَ لأنّ عنصرَه يُزال. والزرُّ يقول ما سيفعله: «استماع» ثمّ «إغلاق». */
+function toggleStage(card, i){
+  const T = LP.words(enSubject(S.subj)), was = card.classList.contains('open');
+  const say = (b, act) => {
+    b.querySelector('span').textContent = act;
+    b.setAttribute('aria-label', act + ': ' + (b.closest('.lp-card').querySelector('.lp-name')?.textContent || ''));
+    b.setAttribute('aria-expanded', String(act === T.close));
   };
-  app.querySelectorAll(".ls-tab").forEach(b => b.onclick = () => {
-    if(b.getAttribute("aria-pressed") === "true") return;   // اللسانُ المختارُ لا يُعاد: إعادتُه توقف المقطع
-    show(items.find(i => String(i.id) === b.dataset.t));
+  app.querySelectorAll('.lp-card.open').forEach(c => { c.classList.remove('open'); say(c.querySelector('.lp-go'), c.querySelector('.lp-go').dataset.act); });
+  app.querySelectorAll('.lp-grid.has-open').forEach(g => g.classList.remove('has-open'));
+  app.querySelectorAll('.lp-stage').forEach(s => {
+    const au = s.querySelector('audio');
+    if(au) au.pause();
+    s.innerHTML = ''; s.hidden = true;
   });
-  app.querySelectorAll(".itm[data-i]").forEach(el => {
-    if(pane.contains(el)) return;
-    el.onclick = () => openItem(extras.find(v => String(v.id) === el.dataset.i));
-  });
-  show(pick);
-  loadLessonDeck(l);
-  scrollTop();
+  if(was) return;
+
+  const grid = card.closest('.lp-grid'), stage = card.closest('.lp-res').nextElementSibling;
+  stage.dataset.kind = i.kind;
+  stage.innerHTML = `<div class="embed-slot" id="slot-${i.id}"></div>`;
+  openItem(i);
+  if(!stage.firstElementChild.firstChild) return;      // تعذّر الوصولُ إلى الملفّ، وقيل ذلك في إشعار — فلا تُفتح مساحةٌ فارغة
+  stage.hidden = false;
+  card.classList.add('open');
+  grid.classList.add('has-open');
+  say(card.querySelector('.lp-go'), T.close);
+  /* وحيث تتراصّ البطاقاتُ (الهاتف · إضافةٌ أسفل الصفحة) تُفتح المساحةُ تحت ما يُرى — فيُنزل إليها، وإلّا بدا الزرُّ بلا أثر. */
+  if(stage.getBoundingClientRect().top > innerHeight * .55)
+    stage.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start' });
 }
 
 export async function openItem(i){
@@ -1654,7 +1604,9 @@ export async function openItem(i){
     i.status = 'completed';
     /* 🆕 b271 · والإشعارُ بلسان المادّة (`toast(…, 'en')` يقلب صندوقَه يساراً) — والمادّةُ مادّةُ الدرس المفتوح */
     enSubject(S.subj) ? toast("Marked as viewed", 'en') : toast("سُجّل اطّلاعك على المصدر");
-    openLesson(S.lesson, enSubject(S.subj) ? i : null);   // 🆕 b280 · ويبقى لسانُه مختاراً
+    /* 🆕 b281 · وشارةُ بطاقته تُكتب في مكانها، ولا يُعاد رسمُ الصفحة: كانت الإعادةُ تغلق مقطعاً يُسمع وتردّ الطالبَ إلى أعلاها */
+    const s = document.querySelector(`.lp [data-s="${i.id}"]`);
+    s ? s.textContent = '✔' : openLesson(S.lesson);
     return;
   }
   enSubject(S.subj) ? toast("This resource isn’t available yet", 'en') : toast("هذا المصدر غير متاح بعد");
@@ -2366,36 +2318,12 @@ const DECK_IMG = `<img src="/img/kind/deck.webp" class="ic-3d" alt=""
    🔑 والعلّةُ الجذرية نموذجٌ خاطئ: المؤلّفون يسمون **البطاقةَ** بدروسها
       (`card_lessons`) لا المجموعةَ بدرسٍ واحد — وهو الأصحّ، فبطاقةٌ قد
       تخدم درسين. ⇒ `165` أنشأ `lesson_cards(lesson_id)`، والعدُّ يصل
-      مع الدرس نفسِه في `list_lessons` فسقط نداءُ الشبكة من هنا كلُّه. */
-function loadLessonDeck(l){
-  const n = Number(l.cards || 0);
-  if(!n) return;
-
-  const host = document.createElement('div');
-  host.className = 'deck-card';
-  host.setAttribute('role', 'button');
-  host.tabIndex = 0;
-  /* 🆕 b271 · وفي المادّة الإنجليزيّة بالإنجليزيّة (صفحةُ الدرس · `openLesson`)، والسهمُ يشير يميناً: الأمامُ في الصفحة اليسرى يمين.
-     والعنوانُ معزول (`bdi`): عنوانُ درسٍ عربيٌّ في مادّةٍ إنجليزيّة لا يقلب ما بعده */
-  const en = enSubject(S.subj);
-  host.innerHTML = `
-    <div class="deck-ic">${DECK_IMG}</div>
-    <div class="deck-txt">
-      <div class="deck-t">${en ? `Cards: <bdi>${esc(l.title)}</bdi>` : `بطاقات ${esc(l.title)}`}</div>
-      <div class="deck-m">${en ? `${n} ${n === 1 ? 'card' : 'cards'} · they come back to you over time`
-                               : `${N(n,'بطاقة','بطاقتان','بطاقات','بطاقة')}، تعود إليك بالتباعد`}</div>
-    </div>
-    <div class="deck-go">${en ? '→' : '←'}</div>`;
-
-  const anchor = app.querySelector('.hint');
-  anchor ? anchor.before(host) : app.append(host);
-
+      مع الدرس نفسِه في `list_lessons` فسقط نداءُ الشبكة من هنا كلُّه.
+   🆕 b281 · **والبطاقاتُ مصدرٌ بين مصادر الدرس** (حكمُ المالك: «البطاقات تعتبر من مصادر الدرس») — بطاقتُها في الشبكة كأخواتها
+      (`deckTile` · lesson_page.js)، وسقط الصفُّ المستقلُّ أسفلَ الصفحة (`loadLessonDeck` · `.deck-card`). وبقي هنا فتحُها وحده. */
+function openDeck(l){
   /* 🆕 b271 · وجلسةُ البطاقات عربيّةٌ بعدُ (المرحلة الثالثة) ولا تمرّ بـ`nav()` — فتُفتح يميناً لا بما ورثته صفحةُ الدرس الإنجليزيّة */
-  const open = () => { if(en) contentDir(false); return openLessonDeck(
-    { id: S.subj.id, name: S.subj.name },
-    l,
-    () => openLesson(l)); };                    // العودة إلى الدرس لا إلى «تذكّرها»
-
-  host.onclick = open;
-  host.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } };
+  if(enSubject(S.subj)) contentDir(false);
+  return openLessonDeck({ id: S.subj.id, name: S.subj.name }, l,
+    () => openLesson(l));                       // العودة إلى الدرس لا إلى «تذكّرها»
 }

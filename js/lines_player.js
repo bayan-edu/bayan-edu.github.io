@@ -104,8 +104,12 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
     list.dir = d.lang === 'ar' ? 'rtl' : 'ltr';
     /* 🆕 b279 · الدائرةُ بأوّل حرفٍ من اسم القائل (وتصير ▶ بالمؤشّر والتركيز وفي السطر الجاري)، والاسمُ والنصُّ في عمودٍ بجوارها.
        والأشرطةُ مكانَ النصّ المخفيّ بطول كلامه: من عدد حروفه إن وصل، وإلّا من مدّته */
-    const first = s => (String(s || '').trim().match(/\p{L}/u) || [''])[0].toUpperCase();
-    list.innerHTML = lines.map((l, k) => `<li class="al-pli" data-k="${k}">${
+    /* 🆕 b281 · وبلا «ال» التعريف: «المذيع» ⇐ م، لا ألفٌ لكلّ قائلٍ معرَّف */
+    const first = s => (String(s || '').trim().replace(/^ال(?=\p{L}{2})/u, '').match(/\p{L}/u) || [''])[0].toUpperCase();
+    /* 🆕 b281 · ولكلّ قائلٍ رقمُه بترتيب ظهوره (`data-v` · ٠–٣): به يقع كلامُه في جانبه وبلون دائرته في صفحة الدرس (`.lp` · screens.css).
+       ولا أثرَ له في غيرها — مراجعةُ الاختبار قائمةٌ كما كانت */
+    const voices = [...new Set(lines.map(l => l.speaker || ''))];
+    list.innerHTML = lines.map((l, k) => `<li class="al-pli" data-k="${k}" data-v="${voices.indexOf(l.speaker || '') % 4}">${
         l.start != null ? `<button type="button" class="al-plb" data-a="play" aria-label="${w.play(k)}"><span class="al-av">${esc(first(l.speaker))}</span><span
           class="al-pi" aria-hidden="true">▶</span></button>`
                         : `<span class="al-plb off" aria-hidden="true"><span class="al-av">${esc(first(l.speaker))}</span></span>`}<span class="al-lb">${
@@ -207,7 +211,15 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
   }
 
   /* 🆕 b279 · أشرطةُ النصّ المخفيّ: سطرٌ لكلّ نحو خمسين حرفاً (أو أربع ثوان)، وآخرُها أقصر */
+  /* 🆕 b281 · وفي صفحة الدرس (`.lp`) كبسولاتٌ بطول الكلمات لا أسطرٌ رماديّة: يُرى إيقاعُ الجملة وهي تُسمع — كلمةٌ بكلمةٍ من نصّها إن
+     وصل، وإلّا من مدّتها (نحو ٢٫٦ كلمةً في الثانية) بأطوالٍ تتبدّل بانتظام. وهي شكلٌ لا نصّ: مخفيّةٌ عن قارئ الشاشة كالأشرطة */
+  const pills = !!box.closest('.lp');
   function bars(l){
+    if(pills){
+      const ws = l.text != null ? WT.tokens(l.text).map(t => t.length)
+        : Array.from({ length: Math.max(3, Math.min(26, Math.round((l.start != null && l.end != null ? l.end - l.start : 3000) / 385))) }, (_, j) => 3 + (j * 5 + (l.start || 0) % 7) % 6);
+      return `<span class="al-gap" aria-hidden="true">${ws.map(n => `<i style="width:${Math.max(16, Math.min(74, Math.round(n * 7.4 + 4)))}px"></i>`).join('')}</span>`;
+    }
     const n = l.text != null ? l.text.length / 50 : l.start != null && l.end != null ? (l.end - l.start) / 4000 : 1;
     const full = Math.max(0, Math.min(3, Math.ceil(n) - 1)), tail = Math.round(35 + ((n % 1) || 1) * 55);
     return `<span class="al-gap" aria-hidden="true">${'<i></i>'.repeat(full)}<i style="width:${Math.min(tail, 92)}%"></i></span>`;
