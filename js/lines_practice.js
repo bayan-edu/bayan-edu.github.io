@@ -23,9 +23,11 @@ import * as SE from './speech_engine.js';
 import * as WM from './word_match.js';
 import * as PE from './pron_engine.js';
 import * as PV from './pitch_view.js';
+import * as MV from './melody_view.js';
 import * as SU from './sentence_units.js';     // 🆕 b278 · الجملُ بالمعنى لا بالصمت وحده
 import * as SX from './stress.js';             // 🆕 b278 · النبر
 
+const T_AR_ENDS = Object.freeze({ rise: 'صاعداً ↗︎', fall: 'هابطاً ↘︎', level: 'مستوياً ←︎' });
 const T_AR = Object.freeze({
   name: 'التدرّب بصوتك',
   /* 🆕 b233 · سطرٌ واحدٌ بنصّ المالك: «بعد الضغط على التدرب بصوتك يكفي عبارة "اسمع... سجل... قارن"» — وسقط معه سطرا
@@ -68,8 +70,8 @@ const T_AR = Object.freeze({
   last: s => `آخر ${N(s, 'ثانية', 'ثانيتين', 'ثوان', 'ثانية')}`,
   /* 🆕 b273 · نهايةُ السطر بكلمة (`PI.ending`) — جوابُ سؤال المالك عن الخطّين: «ماذا يعني هذا للطالب؟».
      و«صوتك» اسمٌ بالكاف فلا `G()` (bayan-language-identity §٤ ①) */
-  ends: { rise: 'صاعداً ↗︎', fall: 'هابطاً ↘︎', level: 'مستوياً ←︎' },
-  endsBoth: e => `ينتهي الصوتان ${e}.`,
+  ends: T_AR_ENDS,
+  endsBoth: e => `كلا الصوتين ينتهي ${e}.`,
   endsTwo: (o, m) => `ينتهي الأصل ${o}، وينتهي صوتك ${m}.`,
   endsMine: m => `ينتهي صوتك ${m}.`,
   /* 🆕 b278 · **بطاقةُ الجملة** بطلب المالك (١١ ديسمبر): «appears on a card · no need for "your voice" in front of each sentence».
@@ -85,9 +87,10 @@ const T_AR = Object.freeze({
   planning: 'تُقسم الجمل…',
   /* 🆕 b279 · تصميمُ المالك: النصُّ بعد التسجيل، ورقاقةُ التنغيم، وسطرُ «حكمُ آلة». و«أذنك» اسمٌ بالكاف فلا `G()` */
   hiddenRec: 'يظهر نص الجملة بعد تسجيلها، أو باختيار «كشف النص».',
-  iBoth: e => `ينتهي الصوتان ${e}`,
-  iTwo: (o, m) => `ينتهي صوتك ${m} والأصل ${o}`,
-  iMine: m => `ينتهي صوتك ${m}`,
+  /* 🆕 b284 · وكانت تُكتب بمفتاحها فيقرأ الطالبُ «ينتهي الصوتان fall» — منذ b279. و«كلا الصوتين ينتهي هابطاً» لا «الصوتان هابطاً» */
+  iBoth: e => `كلا الصوتين ينتهي ${T_AR_ENDS[e]}`,
+  iTwo: (o, m) => `ينتهي صوتك ${T_AR_ENDS[m]} والأصل ${T_AR_ENDS[o]}`,
+  iMine: m => `ينتهي صوتك ${T_AR_ENDS[m]}`,
   aiNote: 'رسم آلي، وأذنك مرجع معه.'
 });
 /* 🆕 b271 · **وألفاظُ اللوحة في المادّة الإنجليزيّة** (`enSubject` · ui.js) — يمرّرها المشغّلُ صريحاً (`ctx.en`)، والمفاتيحُ مفاتيحُ
@@ -139,25 +142,28 @@ const T_EN = Object.freeze({
   planning: 'Splitting the sentences…',
   /* 🆕 b279 · تصميمُ المالك (١٢ ديسمبر): النصُّ بعد التسجيل، والنتيجةُ رقاقاتٌ ثلاث، وسطرُ «حكمُ آلة» واحدٌ تحت الرسم */
   hiddenRec: 'Record the sentence to see its text, or choose Show text.',
-  pChip: (a, b) => `${a}/${b} clear`,
-  wHeard: (a, b) => `${a}/${b} heard`,
-  sChip: (a, b) => `${a}/${b} correct`,
   iBoth: e => `Both ${T_EN_ENDS[e]}`,
   iTwo: (o, m) => `${T_EN_IE[m]} vs ${T_EN_IE[o]}`,
   iMine: m => T_EN_IE[m],
   aiNote: 'AI pronunciation hints. Trust your ears too.',
-  wmHead: 'Words',
-  sHead: 'Stress',
-  sCount: (a, b) => `In the right place in ${a} of ${b} words.`,
-  sOff: (want, said) => `Say <b>${want}</b>, not <b>${said}</b>.`,
-  sHint: 'Big letters show the stressed part. This is a hint from a machine, so trust your ears too.',
+  /* 🆕 b284 · **الجملةُ ولحنُها** (`melody_view.js`) — طلبُ المالك (١٢ ديسمبر): «showing the whole recorded segment in box No. 1
+     highlighting what is correct and what is wrong alongside the stress spots». تحت الكلمة حالُها بلفظ (`tag`)، وتحت اللحن نصيحةٌ
+     واحدة (`hint`): w الكلمةُ وs مقطعُها، وكلاهما مقتبسٌ سلفاً */
+  you: 'you',
+  tag: { sound: 'one sound', word: 'not clear', del: 'not heard', sub: 'another word', skip: 'not checked' },
+  hint: {
+    up: w => `Let your voice go up on ${w}, like the original.`,
+    down: w => `Let your voice come down on ${w}, like the original.`,
+    again: w => `Say ${w} again, slowly.`,
+    stress: (w, s) => `Make ${s} the strong part of ${w}.`,
+    sound: w => `One sound in ${w} needs another try.`,
+    good: () => 'Your voice moves like the original.',
+    clear: () => 'Your words are clear.'
+  },
   /* 🆕 b273 · مطابقةُ الكلمات (`word_match.js` · `speech_engine.js`) — في المادّة الإنجليزيّة وحدها، فلا نظيرَ عربيّاً لها */
-  wmCount: (a, b) => `${a} of ${b} words heard`,
   wmBusy: 'Checking your words…',
-  wmKey: ['Heard', 'Heard as another word', 'Not heard'],
   wmBy: { local: 'Written down by your browser, on this device.', cloud: 'Written down by your browser’s online speech service.',
     whisper: 'Written down on this device.' },
-  wmTrust: 'Machines mishear sometimes. Trust your ears too.',
   wmOffer: mb => `To see which words were heard, download the speech engine once (about ${mb} MB). It stays on this device, and your voice stays here too.`,
   wmGet: 'Download',
   wmDl: p => `Downloading… ${p}%`,
@@ -168,9 +174,6 @@ const T_EN = Object.freeze({
   wmMissed: 'Your words couldn’t be checked this time. You can record again.',
   /* 🆕 b276 · **نموذجُ النطق أوّلاً** (`pron_engine.js`) — قرارُ المالك (١١ ديسمبر): «النموذج هو الخيار الأول، والمحركات
      الحالية بعده»، وبثلاثة ألوانٍ للكلمة: سليمة · صوتٌ فيها يحتاج عملاً · غير واضحة */
-  pCount: (a, b) => `${a} of ${b} words clear`,
-  pKey: ['Clear', 'A sound to work on', 'Not clear'],
-  pSkip: 'Grey words aren’t checked yet.',
   pOffer: mb => `To check each word sound by sound, download the pronunciation checker once (about ${mb} MB). It stays on this device, and your voice stays here too.`,
   pMore: mb => `For a closer check, sound by sound, download the pronunciation checker once (about ${mb} MB). It stays on this device.`,
   pFail: 'The pronunciation checker couldn’t download.',
@@ -330,6 +333,7 @@ export function mountPractice(host, ctx){
     const tabs = rs.length ? `<div class="al-seg" role="group" aria-label="${T.name}">${tab('echo', T.echo, T.echoTip())}${tab('role', T.role, T.roleTip())}</div>` : '';
     host.innerHTML = `${tabs || pill ? `<div class="al-pr-hd">${tabs}${pill}</div>` : ''}
       ${body}${S.mode === 'echo' ? '' : `<div class="al-pr-st" aria-live="polite">${status()}</div>`}`;
+    lay();
     decorate();
   }
 
@@ -342,26 +346,25 @@ export function mountPractice(host, ctx){
     let out = '', i = 0, m;
     while((m = re.exec(text))){
       out += esc(text.slice(i, m.index));
-      const mk = SX.marks(m[0], SX.digits(PE.entry(m[0])));
+      const mk = SX.marks(m[0], SX.digits(PE.stressEntry(m[0])));
       out += mk ? mk.map(x => x.on ? `<b class="al-st">${esc(x.s)}</b>` : esc(x.s)).join(mk.length > 1 ? '<span class="al-sy" aria-hidden="true">·</span>' : '') : esc(m[0]);
       i = m.index + m[0].length;
     }
     return out + esc(text.slice(i));
   }
-  /* 🆕 b279 · **والجملةُ بعد التسجيل ملوّنةٌ كلمةً كلمة** (تصميمُ المالك) — كانت كلماتُها تُعاد في سطرٍ تحتها بألوانها، فصارت الجملةُ
-     نفسُها هي الحكم: سليمة · صوتٌ فيها يحتاج عملاً (خلفيّة) · غير واضحة (خطّ تحتها)، والعلامةُ لا تقوم على اللون وحده (CSS)،
-     واسمُ حالها عند المؤشّر (`title`). وبلا حكمٍ تُعرض بنبرها كما كانت */
-  function colored(u, text){
-    const m = said.get(u);
-    if(m?.v){
-      const name = { ok: T.pKey[0], sound: T.pKey[1], word: T.pKey[2], skip: T.pSkip };
-      return m.v.map(x => `<span class="al-wm-w w-${x.st}" title="${esc(name[x.st] || '')}">${esc(x.s ?? x.w)}</span>`).join(' ');
-    }
-    if(m?.r) return m.r.words.map(x => x.st === 'sub'
-        ? `<span class="al-wm-w w-sub" title="${esc(T.wmKey[1])}"><span>${esc(x.w)}</span><small>${esc(x.heard)}</small></span>`
-        : `<span class="al-wm-w w-${x.st}" title="${esc(x.st === 'ok' ? T.wmKey[0] : T.wmKey[2])}">${esc(x.w)}</span>`).join(' ');
-    return sentence(text);
+  /* 🆕 b284 · **والجملةُ بعد التسجيل كاملةٌ بحكمها، ولحنُها تحتها** (`melody_view.js`) — مرّةً واحدةً في البطاقة، مكانَ النصّ الملوّن
+     والرقاقات. وقبل الحكم (يُسمع التسجيلُ ثمّ الأصل، ثمّ تُفحص الكلمات) تظهر بلا ألوان في مكانها، فلا تقفز البطاقةُ حين يأتي.
+     ⇒ بياناتُ الرسم، أو null حيث لا تُفحص الكلمات (العربيّة · نصٌّ لم يأذن به المعلّم · متصفّحٌ بلا محرّك) */
+  function melody(u){
+    if(u == null || S.mode !== 'echo' || !echoT.has(u) || !matchable(u)) return null;
+    const m = said.get(u), text = unit(u).text, p = pitch.get(u), al = aligned.get(u);
+    if(m?.v) return MV.build({ text, heard: m.v, entry: al ? PE.entry : PE.stressEntry, stress: stressOf(u),
+      me: p?.me ? { ws: m.v, fs: m.fs, c: p.me } : null,
+      og: al && p?.og ? { ws: al.og, fs: ogX.get(`${u}|${text}`)?.fs, c: p.og } : null });
+    return MV.build({ text, entry: PE.ready() ? PE.stressEntry : null, heard: m?.r ? heardWords(m.r.words) : null });
   }
+  /* مطابقةُ الكلمات تحكم على القطعة («well-known» واحدة)، والرسمُ كلمةً كلمة ⇒ لكلّ كلمةٍ حكمُ قطعتها */
+  const heardWords = ws => ws.flatMap(x => MV.pieces(x.w).filter(p => p.n >= 0).map(() => ({ st: x.st, heard: x.heard })));
   /* 🆕 b279 · **ولا يُعرض النصُّ قبل التسجيل** — حكمُ المالك (١٢ ديسمبر): «Don't show the text before recording unless the learner
      selects to show the text». فيُسمع الطالبُ الجملةَ ويحاكيها بأذنه، ثمّ يرى نصَّها ملوّناً بما قال. ومكانُ النصّ قبل ذلك أشرطةٌ
      بطوله، وتحتها متى يظهر. و«كشف النص» في رأس الحوار يكشفه هنا أيضاً (`ctx.shown`). والمعلّمُ إن لم يأذن بالنصّ فلا نصَّ أصلاً */
@@ -379,13 +382,14 @@ export function mountPractice(host, ctx){
     const rtl = el.querySelector('.al-pls')?.dir === 'rtl';
     const lang = ctx.en ? ' lang="en"' : '';
     const open = ctx.text() && x.text, see = open && (ctx.shown?.() || echoT.has(u));
-    const txt = see ? `<p class="al-cd-t" dir="auto"${lang}>${colored(u, x.text)}</p>`
+    const mel = S.chart === u && see ? melody(u) : null;         // 🆕 b284 · الجملةُ بحكمها تحت الأزرار ⇒ لا نصَّ فوقها
+    const txt = mel ? '' : see ? `<p class="al-cd-t" dir="auto"${lang}>${sentence(x.text)}</p>`
       : `<div class="al-cd-t hid">${bars(x.text)}<p class="al-cd-hn">${open ? T.hiddenRec : T.hidden}</p></div>`;
     const dis = c => c ? ' disabled' : '';
     const arrow = (back) => `<span aria-hidden="true">${(back !== rtl) ? '←' : '→'}</span>`;
     const nav = `<div class="al-cd-nav"><button type="button" class="aud-b" data-p="prevU"${dis(busy || S.cur === 0)}>${arrow(true)} ${T.prevU}</button><button
       type="button" class="aud-b primary" data-p="nextU"${dis(busy || S.cur === q.length - 1)}>${T.nextU} ${arrow(false)}</button></div>`;
-    const res = S.chart === u ? results(u) : '';
+    const res = S.chart === u ? results(u, mel) : '';
     return `<section class="al-cd" data-u="${u}" aria-label="${T.cardAria(S.cur + 1, q.length)}">
       ${l?.speaker ? `<p class="al-cd-h"><b class="al-who" dir="auto">${esc(l.speaker)}</b></p>` : ''}
       ${txt}
@@ -398,23 +402,41 @@ export function mountPractice(host, ctx){
       ${res}${nav}</section>`;
   }
 
-  /* 🆕 b279 · **النتيجةُ في سطرٍ من ثلاث رقاقات** (تصميمُ المالك): الكلمات · النبر · التنغيم — كلٌّ بعدده أو بكلمته، وتحتها ما يُقال
-     لها من تنبيهٍ أو عرض تنزيل، ثمّ الرسم، ثمّ سطرٌ واحدٌ أنّ هذا حكمُ آلة. والرقاقةُ بلون «أصبت» حين يسلم كلُّ ما فيها وحده
-     (حكمٌ على قول الطالب — bayan-visual-identity ①)، وإلّا محايدة: الكلماتُ الحمراء في الجملة تقول ما بقي */
-  const chip = (head, val, tone = '', title = '') => `<span class="al-chip${tone ? ' ' + tone : ''}"${title ? ` title="${esc(title)}"` : ''}><b>${head}</b><span>${val}</span></span>`;
-  function results(u){
-    const w = wordsPart(u), sx = stressPart(u), c = curveOf(u);
+  /* 🆕 b284 · **النتيجة**: الجملةُ ولحنُها (`melody`)، وتحتها ما يُقال عن الكلمات من انتظارٍ أو تعذُّرٍ أو عرض تنزيل، ثمّ سطرٌ واحدٌ أنّ
+     هذا حكمُ آلة. وحيث لا زمنَ لكلّ كلمة — العربيّة، ومحرّكُ المتصفّح — يبقى منحنى b279 ورقاقتُه بنهاية الصوتين (بلا حكم: صاعدٌ وهابطٌ
+     وصفٌ لا صوابٌ وخطأ). وأثناء فحص الكلمات لا يُرسم المنحنى: يأتي اللحنُ بعد لحظةٍ مكانَه فلا يومض أحدُهما قبل الآخر */
+  const chip = (head, val, title = '') => `<span class="al-chip"${title ? ` title="${esc(title)}"` : ''}><b>${head}</b><span>${val}</span></span>`;
+  function results(u, mel){
+    const m = said.get(u), note = wordsNote(u), line = mel && (mel.has.me || mel.has.og);
+    const c = line || (m?.busy && modelOn()) ? null : curveOf(u);
     let ic = '';
     if(c?.ends.me){
       const { og: eo, me: em } = c.ends;
-      ic = chip(T.pitchHead, eo ? (eo === em ? T.iBoth(em) : T.iTwo(eo, em)) : T.iMine(em), '',
+      ic = chip(T.pitchHead, eo ? (eo === em ? T.iBoth(em) : T.iTwo(eo, em)) : T.iMine(em),
         eo ? (eo === em ? T.endsBoth(T.ends[em]) : T.endsTwo(T.ends[eo], T.ends[em])) : T.endsMine(T.ends[em]));
     }
-    const chips = [w.chip, sx.chip, ic].filter(Boolean);
-    const judged = w.chip || sx.chip || c;
-    return `${chips.length ? `<div class="al-ch"${ctx.en ? ' lang="en" dir="ltr"' : ''}>${chips.join('')}</div>` : ''}${w.note}${sx.note}${chart(u, c)}${
+    const lone = line && !mel.has.og ? T.pitchNoOrig : '';
+    const judged = c || m?.v || m?.r;
+    return `${mel ? `<div class="mv" data-u="${u}" lang="en" dir="ltr"></div>` : ''}${
+      lone ? `<div class="al-nt" lang="en" dir="ltr"><p class="al-pc-n">${lone}</p></div>` : ''}${note}${
+      ic ? `<div class="al-ch"${ctx.en ? ' lang="en" dir="ltr"' : ''}>${ic}</div>` : ''}${chart(u, c)}${
       judged ? `<p class="al-ai">${ICO_INFO}<span>${T.aiNote}</span></p>` : ''}`;
   }
+  /* الرسمُ بعد أن تدخل البطاقةُ الصفحة: الأسطرُ من عرض الكلمات المقيس. ويُعاد حين يتبدّل عرضُ اللوحة أو يصل الخطّ. والحركةُ في أوّل
+     رسمٍ بعد التسجيل وحده */
+  let laidW = 0;
+  function lay(){
+    laidW = host.clientWidth;
+    const box = host.querySelector('.mv');
+    if(!box) return;
+    const u = box.dataset.u, mel = melody(u);
+    if(!mel) return;
+    const line = mel.has.me || mel.has.og;
+    if(MV.mount(box, mel, { orig: T.orig, yours: T.yours, you: T.you, tag: T.tag, hint: T.hint }, { anim: line && S.fresh === u }) && line) S.fresh = null;
+  }
+  const ro = window.ResizeObserver ? new ResizeObserver(() => { if(!host.hidden && Math.abs(host.clientWidth - laidW) > 1) lay(); }) : null;
+  ro?.observe(host);
+  document.fonts?.ready?.then(() => { if(host.isConnected && !host.hidden) lay(); });
 
   /* 🆕 b278 · **النبر** (`stress.js`): يُحكم حين تكتمل أربعة — كلماتُ الطالب بأصواتها (`said`)، وكلماتُ الأصل (`aligned`)،
      وصوتُ الأصل (`ogX`)، ومنحنيا التنغيم (`pitch`). ويُحفظ الحكم فلا يُعاد في كلّ رسم */
@@ -428,18 +450,6 @@ export function mountPractice(host, ctx){
     stressed.set(u, r);
     return r;
   }
-  /* 🆕 b279 · النبرُ رقاقةٌ بعدد ما وقع في موضعه، وتحتها أوّلُ كلمتين وقع نبرُهما في غير موضعه («Say PROG-ramme, not prog-RAMME») */
-  function stressPart(u){
-    const none = { chip: '', note: '' };
-    if(!ctx.en || u == null || !matchable(u)) return none;
-    const r = stressOf(u);
-    if(!r) return none;
-    const seen = r.filter(x => x.st), off = seen.filter(x => x.st === 'off');
-    if(!seen.length) return none;
-    return { chip: chip(T.sHead, T.sChip(seen.length - off.length, seen.length), off.length ? '' : 'ok'),
-      note: off.length ? `<div class="al-nt" lang="en" dir="ltr">${off.slice(0, 2).map(x => `<p class="al-sx-o">${T.sOff(esc(x.label), esc(x.said || ''))}</p>`).join('')}</div>` : '' };
-  }
-
   /* 🆕 b223 · خطُّ التنغيم: الأصلُ عريضٌ محايد، وصوتُ الطالب رفيعٌ بلون التفاعل فوقه — فيُفرَّق بينهما باللون والعرض معاً (عمى
      الألوان · الرماديّ). ولا لونَ حكم: الخطّان لا يقولان «أصبت» ولا «أخطأت». (b230: منحنياتٌ ناعمة بعرض اللوحة الحقيقيّ، ونقطةٌ في
      آخر كلٍّ، ويظهران مسحاً في أوّل رسمٍ بعد التسجيل. b276: الرسمُ في `pitch_view.js`، وخطُّ الطالب على زمن الأصل كلمةً كلمة)
@@ -512,9 +522,10 @@ export function mountPractice(host, ctx){
 
   /* 🆕 b276 · كلماتُ الأصل بزمنها في الوحدة k — ليُرسم خطُّ الطالب على زمن الأصل كلمةً كلمة (`PV.frame`). والأصلُ يُفكّ
      بستّة عشر ألفاً مرّةً (`original16`)، وكلماتُ كلّ وحدةٍ تُحسب مرّةً لنصّها */
+  /* ⇒ كلماتُ الأصل أو null */
   async function align(k, t, me){
     const sp = unit(k), ref = sp?.text;
-    if(!ref) return;
+    if(!ref) return null;
     try {
       const key = `${k}|${ref}`;
       let og = ogW.get(key);
@@ -532,10 +543,10 @@ export function mountPractice(host, ctx){
         }
         ogW.set(key, og);
       }
-      if(echoT.get(k) !== t || !og) return;
+      if(echoT.get(k) !== t || !og) return null;
       aligned.set(k, { og, me });
-      if(S.chart === k) draw();
-    } catch(e){ console.warn('[pron] الأصل:', e); }
+      return og;
+    } catch(e){ console.warn('[pron] الأصل:', e); return null; }
   }
 
   /* ما سُمع ⇐ الحكم. `heardP` سماعُ محرّك المتصفّح مع التسجيل (أو null) — وإن لم يكتب شيئاً فWhisper على التسجيل إن كان جاهزاً.
@@ -559,9 +570,12 @@ export function mountPractice(host, ctx){
       } catch(e){ console.warn('[pron]', e); }
       if(echoT.get(k) !== t) return;
       if(quiet || v){
-        said.set(k, quiet ? { quiet: true } : { v, eng: 'model', d, fs });   // 🆕 b278 · والصوتُ وزمنُ الإطار للنبر
+        /* 🆕 b284 · **والأصلُ يُفحص قبل أن يُعرض الحكم:** كلمةٌ لم تسلم في صوت الأصل نفسِه لا يُلام عليها الطالب (`PE.fair`) — ولو
+           عُرض الحكمُ ثمّ صُحّح لاحمرّت كلمةٌ ثمّ ابيضّت. وفي أوّل تسجيلٍ للجملة وحده يزيد الانتظارُ بقدر فحصها */
+        const og = v ? await align(k, t, v) : null;
+        if(echoT.get(k) !== t) return;
+        said.set(k, quiet ? { quiet: true } : { v: PE.fair(v, og), eng: 'model', d, fs });   // 🆕 b278 · والصوتُ وزمنُ الإطار للنبر
         S.chart === k ? draw() : decorate();
-        if(v) align(k, t, v);
         return;
       }
     }
@@ -581,7 +595,8 @@ export function mountPractice(host, ctx){
     }
     if(echoT.get(k) !== t) return;                          // سُجّل السطرُ ثانيةً أثناء المطابقة
     /* 🆕 b274 · وتعذُّرُ المحرّك يُقال (`miss`) ولا تغيب اللوحةُ بلا كلمة */
-    if(text == null) tried ? said.set(k, { miss: true }) : said.delete(k);
+    /* 🆕 b284 · ومحرّكٌ لم يكتب حرفاً لم يسمع — والكلماتُ كلُّها «not heard» تحتها نصيحةٌ بأولاها حكمٌ على الطالب بعطل الشبكة */
+    if(!text?.trim()) tried ? said.set(k, { miss: true }) : said.delete(k);
     else said.set(k, { r: WM.matchLine(ref, text), eng });
     S.chart === k ? draw() : decorate();
   }
@@ -617,42 +632,38 @@ export function mountPractice(host, ctx){
     });
   }
 
-  /* 🆕 b279 · **الكلماتُ رقاقةٌ وملاحظة** — كانت لوحةً بعنوانها وسطرِ كلماتها ومفتاحِ ألوانها، فصارت الجملةُ نفسُها ملوّنة (`colored`)،
-     والعددُ رقاقةً بجوار النبر والتنغيم. ويبقى هنا ما يُقال عنها: لماذا لا تُطابَق، وانتظارُها، وتعذّرُها، وعرضُ التنزيل ⇒ { chip, note } */
-  function wordsPart(u){
-    const none = { chip: '', note: '' };
-    /* والعربيّةُ لا كلماتَ فيها، ولا `wmHead` في ألفاظها */
-    if(u == null || S.mode !== 'echo' || !echoT.has(u) || !ctx.en || el.querySelector('.al-pls')?.dir !== 'ltr') return none;
-    const nt = (h, cls = 'al-pc-n') => `<div class="al-nt" lang="en" dir="ltr"><p class="${cls}">${h}</p></div>`;
+  /* 🆕 b279 · ما يُقال عن الكلمات تحت الجملة: لماذا لا تُطابَق، وانتظارُها، وتعذّرُها، وعرضُ التنزيل ⇒ HTML أو ''.
+     (🆕 b284 · وحكمُها في الجملة نفسِها، فسقطت رقاقتُها بعددها) */
+  function wordsNote(u){
+    /* والعربيّةُ لا كلماتَ فيها */
+    if(u == null || S.mode !== 'echo' || !echoT.has(u) || !ctx.en || el.querySelector('.al-pls')?.dir !== 'ltr') return '';
+    const nt = h => `<div class="al-nt" lang="en" dir="ltr"><p class="al-pc-n">${h}</p></div>`;
     const off = wordsOff(u);
-    if(off) return { chip: '', note: nt(off) };
-    if(!matchable(u)) return none;
+    if(off) return nt(off);
+    if(!matchable(u)) return '';
     const m = said.get(u);
-    if(m?.miss) return { chip: '', note: nt(T.wmMissed) };
-    if(m?.busy) return { chip: chip(T.wmHead, T.wmBusy, 'busy'), note: '' };
-    if(m?.quiet) return { chip: '', note: nt(T.pQuiet) };
-    if(m?.v){
-      const n = m.v.filter(x => x.st !== 'skip').length, okN = m.v.filter(x => x.st === 'ok').length;
-      return { chip: chip(T.wmHead, T.pChip(okN, n), n && okN === n ? 'ok' : ''), note: n < m.v.length ? nt(T.pSkip) : '' };
-    }
-    /* وعرضُ النموذج: أوّلُ ما يُعرض لمن لم ينزّله — وحده إن لم يكتب المتصفّحُ شيئاً، وتحت عدد كلماته إن كتب */
+    if(m?.busy) return nt(T.wmBusy);
+    if(m?.quiet) return nt(T.pQuiet);
+    if(m?.v) return '';
+    /* وعرضُ النموذج: أوّلُ ما يُعرض لمن لم ينزّله — وحده إن لم يكتب المتصفّحُ شيئاً، وتحت كلماته إن كتب */
     const pAct = () => E.pdl != null && E.pdl !== 'fail' ? `<span class="al-wm-dl" aria-live="polite">${T.wmDl(E.pdl)}</span>`
       : btn('pdl', T.wmGet, ' primary');
     const pOn = E.pron === 'offer' || (E.pdl != null && E.pdl !== 'fail');
     const pFail = E.pdl === 'fail' ? `<p class="al-pr-err">${T.pFail}</p>` : '';
+    /* 🆕 b284 · وما تعذّر فحصُه يُقال، ومعه ما يُصلحه إن لم يُنزَّل النموذجُ بعد */
+    const missed = m?.miss ? nt(T.wmMissed) : '';
     const box = h => `<div class="al-nt al-wm" lang="en" dir="ltr">${h}</div>`;
-    if(!m?.r && pOn) return { chip: '', note: box(`<p class="al-wm-o">${T.pOffer(PE.MB)}</p><div class="al-pr-st">${pAct()}</div>`) };
+    if(missed && !pOn) return missed + (pFail && box(pFail));
+    if(!m?.r && pOn) return missed + box(`<p class="al-wm-o">${T.pOffer(PE.MB)}</p><div class="al-pr-st">${pAct()}</div>`);
     if(!m?.r){
-      if(pFail && E.eng !== 'whisper-offer' && E.dl == null) return { chip: '', note: box(pFail) };
-      if(E.eng !== 'whisper-offer' && E.dl !== 'fail' && E.dl == null) return none;
+      if(pFail && E.eng !== 'whisper-offer' && E.dl == null) return box(pFail);
+      if(E.eng !== 'whisper-offer' && E.dl !== 'fail' && E.dl == null) return '';
       const act = E.dl === 'fail' ? `<span class="al-pr-err">${T.wmFail}</span>${btn('dl', T.wmGet)}`
         : E.dl != null ? `<span class="al-wm-dl" aria-live="polite">${T.wmDl(E.dl)}</span>`
         : btn('dl', T.wmGet, ' primary');
-      return { chip: '', note: box(`${pFail}<p class="al-wm-o">${T.wmOffer(SE.MODEL_MB)}</p><div class="al-pr-st">${act}</div>`) };
+      return box(`${pFail}<p class="al-wm-o">${T.wmOffer(SE.MODEL_MB)}</p><div class="al-pr-st">${act}</div>`);
     }
-    const r = m.r;
-    return { chip: chip(T.wmHead, T.wHeard(r.heardN, r.n), r.n && r.heardN === r.n ? 'ok' : ''),
-      note: `${m.eng && T.wmBy[m.eng] ? nt(T.wmBy[m.eng]) : ''}${pOn ? box(`<p class="al-wm-o">${T.pMore(PE.MB)}</p><div class="al-pr-st">${pAct()}</div>`) : ''}` };
+    return `${m.eng && T.wmBy[m.eng] ? nt(T.wmBy[m.eng]) : ''}${pOn ? box(`<p class="al-wm-o">${T.pMore(PE.MB)}</p><div class="al-pr-st">${pAct()}</div>`) : ''}`;
   }
 
   /* الأصلُ يُقرأ مرّةً لكلّ مشغّل — ويقتضي أن يأذن المخزنُ للموقع بالقراءة (CORS · ق٢). وتعذُّرُه يُقال، وخطُّ الطالب يبقى.
@@ -732,7 +743,7 @@ export function mountPractice(host, ctx){
 
   /* 🆕 b280 · **جملُ السطر k لنصّ الحوار** (lines_player.js `body`) — طلبُ المالك: النصُّ في اللوحة اليسرى، والتحليلُ عليه.
      فلكلّ جملة: نصُّها وحدودُها · `see` سُجّلت فيُكشف نصُّها (حكمُ b279: لا نصَّ قبل التسجيل) · `cur` هي التي في البطاقة ·
-     `v` حكمُ كلماتها: `{ tok }` قطعةً قطعة (مطابقةُ الكلمات تتبع قطعَ النصّ) أو `{ word }` كلمةً كلمة (النموذج) ·
+     🆕 b284 · وحكمُ الكلمات في البطاقة وحدها، والحوارُ يُقرأ نصّاً بلا ألوان ·
      و`og` كلماتُ الأصل بزمنها إن حوذيت، بها يُضبط تظليلُ المنطوقة. وسطرٌ قُسّم بالوقفات بلا نصٍّ لأجزائه يبقى جملةً واحدة */
   function segs(k){
     const l = lines()[k];
@@ -746,18 +757,8 @@ export function mountPractice(host, ctx){
       if(!x) return null;
       const text = x.text ?? l.text;
       return { text, start: x.start, end: x.end, cur: u === cu,
-        see: ctx.text() && (echoT.has(u) || roleT.has(k)), v: verdictOf(u), og: ogW.get(`${u}|${text}`) || null };
+        see: ctx.text() && (echoT.has(u) || roleT.has(k)), og: ogW.get(`${u}|${text}`) || null };
     }).filter(Boolean);
-  }
-  function verdictOf(u){
-    const m = said.get(u);
-    if(m?.v){
-      const name = { ok: T.pKey[0], sound: T.pKey[1], word: T.pKey[2], skip: T.pSkip };
-      return { word: m.v.map(x => ({ st: x.st, title: name[x.st] || '' })) };
-    }
-    if(m?.r) return { tok: m.r.words.map(x => ({ st: x.st,
-      title: x.st === 'sub' ? `${T.wmKey[1]}: ${x.heard ?? ''}` : x.st === 'ok' ? T.wmKey[0] : T.wmKey[2] })) };
-    return null;
   }
   /* نقرةٌ على سطرٍ (لا على زرّه) في «الحوار كاملاً» ⇒ جملتُه الأولى في البطاقة */
   function pickLine(e){
@@ -1129,6 +1130,7 @@ export function mountPractice(host, ctx){
   const dog = setInterval(() => { if(!el.isConnected) destroy(); }, 1000);
   function destroy(){
     clearInterval(dog);
+    ro?.disconnect();
     if(run){ const r = run; run = null; r.abort(); }
     stopTurn = null;
     clear(echoT); clear(roleT); pitch.clear(); said.clear(); parts.clear(); aligned.clear(); ogW.clear(); ogX.clear(); stressed.clear();

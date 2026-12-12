@@ -1,4 +1,4 @@
-import { tokens, coreWords, syl, estimate, refine, at, stressHTML, perToken } from '../js/word_track.js';
+import { tokens, coreWords, syl, estimate, refine, at, stressHTML } from '../js/word_track.js';
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : (fail++, console.log('✗', m, JSON.stringify(a), '≠', JSON.stringify(b))); };
 const D = { welcome: 'W EH1 L K AH0 M', to: 'T UW1', our: 'AW1 ER0', programme: 'P R OW1 G R AE2 M', report: 'R IH0 P AO1 R T', the: 'DH AH0' };
@@ -40,8 +40,5 @@ eq(stressHTML('the', entry), 'the', 'function no mark');
 eq(stressHTML('zzq', entry), 'zzq', 'oov');
 eq(stressHTML('<x>', entry), '&lt;x&gt;', 'escape');
 eq(stressHTML('Welcome', null), 'Welcome', 'no dict');
-// perToken
-eq(perToken(['well-known', 'fact'], [{ st: 'ok' }, { st: 'word' }, { st: 'sound' }]).map(x => x.st), ['word', 'sound'], 'worst per token');
-eq(perToken(['a', 'b'], [{ st: 'ok' }]), null, 'perToken mismatch');
 console.log(`${pass}/${pass + fail}`);
 if(fail) process.exit(1);

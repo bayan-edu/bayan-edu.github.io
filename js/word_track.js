@@ -87,17 +87,3 @@ export function stressHTML(tok, entry){
   if(!ms) return esc(tok);
   return esc(pre) + ms.map(x => x.on ? `<b class="al-st">${esc(x.s)}</b>` : esc(x.s)).join('') + esc(post);
 }
-
-/* أسوأُ الأحوال لقطعةٍ فيها أكثرُ من كلمة: «well-known» نصفُها سليمٌ ونصفُها غيرُ واضح ⇒ غيرُ واضح */
-const RANK = { word: 4, sub: 4, miss: 4, sound: 3, ok: 2, skip: 1 };
-/* أحكامُ الكلمات (بترتيب `coreWords`) ⇒ حكمٌ لكلّ قطعة، أو null إن اختلف العدد */
-export function perToken(toks, vs){
-  const n = toks.reduce((s, t) => s + coreWords(t).length, 0);
-  if(!Array.isArray(vs) || vs.length !== n) return null;
-  let i = 0;
-  return toks.map(t => {
-    const c = coreWords(t).length, xs = vs.slice(i, i + c);
-    i += c;
-    return xs.length ? xs.reduce((a, b) => (RANK[b?.st] || 0) > (RANK[a?.st] || 0) ? b : a) : null;
-  });
-}

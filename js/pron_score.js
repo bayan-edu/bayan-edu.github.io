@@ -27,13 +27,15 @@ export function tokens(text){
   return String(text || '').toLowerCase().replace(/[‘’ʼ]/g, "'").match(/[a-z]+(?:'[a-z]+)*/g) || [];
 }
 
-/* ① { words: [{ w, ph: ['HH','AH','L','OW'] }], oov: ['…'] } — dict: { word: 'HH AH0 L OW1' } */
+/* ① { words: [{ w, raw, ph: ['HH','AH','L','OW'] }], oov: ['…'] } — dict: { word: 'HH AH0 L OW1' } أو دالّةٌ بها (🆕 b284) */
+const bare = raw => String(raw).trim().split(/\s+/).map(p => p.replace(/\d/g, ''));
 export function pronounce(text, dict){
+  const get = typeof dict === 'function' ? dict : w => dict?.[w];
   const words = [], oov = [];
   for(const w of tokens(text)){
-    const raw = dict?.[w];
+    const raw = get(w);
     if(!raw){ oov.push(w); words.push({ w, ph: [] }); continue; }
-    words.push({ w, ph: String(raw).trim().split(/\s+/).map(p => p.replace(/\d/g, '')) });
+    words.push({ w, raw: String(raw).trim(), ph: bare(raw) });
   }
   return { words, oov };
 }
@@ -115,6 +117,7 @@ export function align(logp, T, V, words, o = {}){
     if(!S[s].skip) break;
   }
   if(end < 0 || endV <= NEG / 2) return { phones: [], frames: new Int32Array(T).fill(-1), ok: false };
+  /* 🆕 b284 · ودرجةُ المسار كلِّه (`total`): بها يُختار بين نطقين للكلمة (`judge`) */
 
   const path = new Int32Array(T);
   for(let t = T - 1, s = end; t >= 0; t--){ path[t] = s; if(t > 0) s = back[t * N + s]; }
@@ -130,7 +133,7 @@ export function align(logp, T, V, words, o = {}){
     if(flat[k].a < 0) flat[k].a = t;
     flat[k].b = t + 1;
   }
-  return { phones: flat, frames, ok: flat.every(p => p.a >= 0) };
+  return { phones: flat, frames, ok: flat.every(p => p.a >= 0), total: endV };
 }
 
 /* ③ درجةُ كلّ صوتٍ ⇒ يضيف إلى كلّ صوت: gop · score (٠–١٠٠) · heard (أرجحُ صوتٍ في إطاراته)
@@ -238,22 +241,46 @@ export function replaced(wds, scored, R = REPLACED){
   });
 }
 
+/* 🆕 b284 · **والكلمةُ تُقبل بأيّ نطقٍ صحيحٍ لها** (`model.alts(w, raw)` ⇒ نطقاتٌ أخرى · pron_variants.js): تُحاذى أوّلاً بنطق
+   المعجم، وما لم يسلم من كلماتها — صوتٌ فيها دون `TRY` — يُجرَّب فيه كلُّ نطقٍ آخر والباقي ثابت، ويُؤخذ ما **رجحت به درجةُ
+   المسار كلِّه** (`align.total`) كما تختار أدواتُ المحاذاة بين مداخل المعجم. فالحَكَمُ الصوتُ لا أسهلُ النطقين على الطالب:
+   من قال كلمةً أخرى لم يرجح له شيء. و`pr` نطقُ الكلمة المختار بأرقام نبره.
+   🎯 و`GAIN` رجحانٌ بيّنٌ لا بشعرة — قِيس (١٢ ديسمبر · ٨٨٣ كلمةً سليمة بثلاثة أصوات، و٧٨ كلمةً استُبدلت عمداً):
+      بلا نطقٍ آخر: ٥٧ إنذاراً كاذباً وكُشف ٦١ · بلا حدٍّ: ١٣ و٤٨ · عند ١٢: ١٣ و٥٢ · **عند ٢٠: ١٧ و٥٦**.
+      ⚠️ والأصواتُ آليّة: لم يُقس على طلّابٍ بعد */
+const TRY = 80, GAIN = 20;
 export function judge(logits, T, V, text, dict, model, frameSec){
   const logp = logSoftmax(logits, T, V);
   const { words, oov } = pronounce(text, dict);
   const ids = model.vocab;
-  const wds = words.map(w => ({ w: w.w, ids: w.ph.map(p => ids[p]).filter(x => x != null) }));
+  const num = ph => ph.map(p => ids[p]).filter(x => x != null);
+  let wds = words.map(w => ({ w: w.w, pr: w.raw, ids: num(w.ph) }));
   const cand = ARPA.map(p => ids[p]).filter(x => x != null);
-  const al = align(logp, T, V, wds, { sil: ids[model.sil] ?? -1, blank: ids[model.blank] ?? -1, minFrames: model.minFrames || 1 });
-  const scored = score(logp, V, al.phones, cand);
+  const opt = { sil: ids[model.sil] ?? -1, blank: ids[model.blank] ?? -1, minFrames: model.minFrames || 1 };
   const back = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k]));
-  scored.forEach(p => { p.ph = back[p.id]; p.heardPh = back[p.heard]; });
   /* مع طبقة التقييم: الدرجةُ توقّعُ المصحّحين، و«راجِعه» دون حدّها (إنذارٌ كاذب نحو ١٠٪ على السليم) */
-  const sc = model.scorer;
-  if(sc && sc.mu.length === 2 * V + 8){
-    learned(logp, V, scored, sc).forEach((y, i) => { scored[i].pred = y; scored[i].raw = scored[i].score; scored[i].score = Math.round(100 * Math.min(1, Math.max(0, y / 2))); });
-    replaced(wds, scored);
-    return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec, { weakBelow: 100 * sc.weakBelow / 2 }), phones: scored, learned: true };
+  const sc = model.scorer, lrn = !!sc && sc.mu.length === 2 * V + 8;
+  const grade = (al, ws) => {
+    const scored = score(logp, V, al.phones, cand);
+    scored.forEach(p => { p.ph = back[p.id]; p.heardPh = back[p.heard]; });
+    if(lrn){
+      learned(logp, V, scored, sc).forEach((y, i) => { scored[i].pred = y; scored[i].raw = scored[i].score; scored[i].score = Math.round(100 * Math.min(1, Math.max(0, y / 2))); });
+      replaced(ws, scored);
+    }
+    return scored;
+  };
+  let al = align(logp, T, V, wds, opt), scored = grade(al, wds);
+  if(model.alts && al.ok){
+    const shaky = [...new Set(scored.filter(p => p.score < TRY).map(p => p.word))];
+    let moved = false;
+    for(const i of shaky) for(const raw of model.alts(wds[i].w, wds[i].pr) || []){
+      const ws = wds.map((w, j) => j === i ? { ...w, pr: raw, ids: num(bare(raw)) } : w);
+      const a = align(logp, T, V, ws, opt);
+      if(a.ok && a.total > al.total + GAIN){ al = a; wds = ws; moved = true; }
+    }
+    if(moved) scored = grade(al, wds);
   }
-  return { ok: al.ok, oov, words: wordsOf(wds, scored, frameSec), phones: scored };
+  const out = wordsOf(wds, scored, frameSec, lrn ? { weakBelow: 100 * sc.weakBelow / 2 } : undefined);
+  out.forEach((w, i) => { w.pr = wds[i].pr; });
+  return { ok: al.ok, oov, words: out, phones: scored, ...(lrn && { learned: true }) };
 }

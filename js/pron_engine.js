@@ -17,6 +17,7 @@
 
 import { cachedBytes, isCached, createSession, posteriors } from './pron_model.js';
 import { judge } from './pron_score.js';
+import { FIX, american, alternatives, oneStress } from './pron_variants.js';
 
 const R2 = 'https://media.bayanclass.com/models/pron/';
 export const SRC = Object.freeze({
@@ -52,6 +53,11 @@ export function verdict(j, o = VERDICT){
   });
 }
 
+/* 🆕 b284 · كلمةٌ لم تسلم في صوت **الأصل** نفسِه موضعُ شكٍّ في القياس لا في الطالب ⇒ لا يُحكم عليها ('skip'): اسمُ علمٍ، أو نطقٌ لا
+   يعرفه الجدول. وكلمةٌ ضعُف فيها صوتٌ عند الأصل وقيلت غيرُها عند الطالب يبقى حكمُها. v و og بترتيبٍ واحد */
+export const fair = (v, og) => og?.length === v.length
+  ? v.map((w, i) => (w.st === 'sound' || w.st === 'word') && (og[i].st === 'word' || og[i].st === w.st) ? { ...w, st: 'skip' } : w) : v;
+
 /* ═══════════ الحالة ═══════════ */
 const S = { ort: null, session: null, vocab: null, scorer: null, dict: null, loading: null, failed: false, dictP: null };
 
@@ -85,17 +91,18 @@ export function load(onProgress){
 }
 
 /* عيّناتٌ بستّة عشر ألفاً ونصُّها ⇒ { ok, words: verdict(…), oov } أو null إن لم يُحمَّل النموذج */
-export async function assess(samples, text){
+export async function assess(samples, text, { variants = true } = {}){
   if(!S.session || !text) return null;
   const post = await posteriors(S.ort, S.session, samples, 16000);
-  const j = judge(post.logits, post.T, post.V, text, S.dict,
-    { vocab: S.vocab, sil: SIL, minFrames: MIN_FRAMES, scorer: S.scorer }, post.frameSec);
+  /* 🆕 b284 · والكلمةُ تُقبل بأيّ نطقٍ صحيحٍ لها (`pron_variants.js`) — «our» بنطقيها، و`pr` ما اختير منها بنبره */
+  const j = judge(post.logits, post.T, post.V, text, entry,
+    { vocab: S.vocab, sil: SIL, minFrames: MIN_FRAMES, scorer: S.scorer, alts: variants ? alternatives : null }, post.frameSec);
   /* والكلمةُ تُعرض كما كُتبت في السطر (`s`: «Don't» لا «don't») — والكلماتُ تُعدّ بنمط `tokens` نفسِه، فإن اختلف العددُ بقيت كما هي */
   const sf = String(text).replace(/[‘’ʼ]/g, "'").match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) || [];
   const v = verdict(j);
   /* 🆕 b278 — وأصواتُ كلّ كلمةٍ بحدودها (`ph`) و`frameSec`: منها يُقاس النبرُ في `stress.js` */
   return { ok: j.ok, oov: j.oov, frameSec: post.frameSec,
-    words: v.map((w, i) => ({ ...w, s: sf.length === v.length ? sf[i] : w.w,
+    words: v.map((w, i) => ({ ...w, s: sf.length === v.length ? sf[i] : w.w, pr: j.words[i]?.pr || null,
       ph: (j.words[i]?.phones || []).map(p => ({ ph: p.ph, a: p.a, b: p.b })) })) };
 }
 
@@ -111,5 +118,18 @@ export function loadDict(){
 }
 export const hasDict = () => !!S.dict;
 
-/* مدخلُ الكلمة في المعجم بأرقام نبرها ('R IH0 P AO1 R T') — أو null إن لم يُحمَّل أو لم تكن فيه (🆕 b278) */
-export const entry = w => S.dict?.[String(w || '').toLowerCase().replace(/[‘’ʼ]/g, "'")] || null;
+/* مدخلُ الكلمة في المعجم بأرقام نبرها ('R IH0 P AO1 R T') — أو null إن لم يُحمَّل أو لم تكن فيه (🆕 b278).
+   🆕 b284 · و«honoured» تُقرأ من «honored»، و«Dr.» طبيبٌ لا شارع (`pron_variants.js`) */
+export function entry(w){
+  const D = S.dict, k = String(w || '').toLowerCase().replace(/[‘’ʼ]/g, "'");
+  if(!D || !k) return null;
+  const at = x => Object.hasOwn(D, x) ? D[x] : null;
+  if(Object.hasOwn(FIX, k)) return FIX[k];
+  return at(k) ?? american(k).map(at).find(Boolean) ?? null;
+}
+/* 🆕 b284 · ولعلامة النبر في نصٍّ بلا تسجيل: كلمةٌ يتبدّل موضعُ نبرها بمعناها (REcord الاسم · reCORD الفعل) لا تُعلَّم — والمعجمُ
+   لا يحمل إلا أحدَهما، فكانت «important record» تُعلَّم على الفعل */
+export const stressEntry = w => {
+  const e = entry(w);
+  return e && oneStress(String(w).toLowerCase(), e) ? e : null;
+};

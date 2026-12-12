@@ -2706,36 +2706,63 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .al-cd-b .aud-b{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding-inline:14px}
 .al-cd-nav{display:flex;justify-content:space-between;gap:8px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .al-cd .al-wm,.al-cd .al-pc{margin-top:12px}
-.al-sx-o{margin:4px 0 0}
 .al-pli.cur{box-shadow:inset 3px 0 0 var(--line-strong)}
 .al-pls[dir="rtl"] .al-pli.cur{box-shadow:inset -3px 0 0 var(--line-strong)}
-/* 🆕 b273 · مطابقةُ الكلمات (lines_practice.js · heardView) — وهنا حكمٌ على الكلمة لا على الطالب، فلعائلتَي الحكم مكانُهما:
-   ما سُمع بلون `ok` · ما سُمع غيرُه بلون `warn` وتحته خطٌّ متموّج وما سُمع صغيراً تحته · وما لم يُسمع باهتٌ وتحته خطٌّ متقطّع.
-   واللونُ لا يحمل الحكم وحده: لكلٍّ خطُّه، فيُفرَّق بينها في الرماديّ وعند عمى الألوان */
+/* 🆕 b273 · عرضُ تنزيل المحرّك أو النموذج تحت الجملة (lines_practice.js · `wordsNote`) */
 .al-wm{margin:12px 0 0}
-.al-wm-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px;font-size:var(--fs-meta)}
-.al-wm-n{color:var(--text-muted)}
 .al-wm-o{margin:0 0 8px;font-size:var(--fs-meta);line-height:1.7}
-.al-wm-l{margin:0;font-size:1.15em;line-height:2.4}
-/* والأصنافُ `w-…` لا `ok` · `sub` · `del`: فـ`.sub` صنفٌ عامّ في base.css (خطٌّ أصغر وهامش) — كبّر المفتاحَ وأزاحه في أوّل لقطة */
-.al-wm-w.w-ok,.al-w.w-ok{color:var(--ok)}
-.al-w.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:4px}
-.al-wm-w.w-sub{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;line-height:1.3;color:var(--warn)}
-.al-wm-w.w-sub>span{text-decoration:underline wavy;text-underline-offset:4px}
-.al-wm-w.w-sub small{font-size:.72em;color:var(--text-muted)}
-.al-wm-w.w-del,.al-w.w-del{color:var(--text-muted);opacity:.75;text-decoration:underline dashed;text-underline-offset:4px}
-.al-wm-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0;font-size:var(--fs-tag)}
-.al-wm-k.w-ok{color:var(--ok)}
-.al-wm-k.w-sub{color:var(--warn);text-decoration:underline wavy;text-underline-offset:3px}
-.al-wm-k.w-del{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:3px}
-/* 🆕 b276 · أحكامُ نموذج النطق الثلاثة — قرارُ المالك: «الصحيحة بالأخضر، والخاطئة بالأحمر، والتي فيها صوت خطأ بالأحمر الأفتح».
-   والأحمرُ الأفتح خلفيّةٌ لا لونُ حرف: حرفٌ أحمرُ فاتحٌ على الأبيض دون ٤٫٥ في التباين (#EF4444 ⇒ ٣٫٨). ولكلٍّ علامةٌ غيرُ اللون
-   لمن لا يفرّق الألوان: الأحمرُ خطٌّ تحته، والأفتحُ رقعةٌ حوله، والمحايدُ (لم يُفحص) خطٌّ متقطّع */
-.al-wm-w.w-word,.al-w.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-.al-wm-w.w-sound,.al-w.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:6px;padding:1px 5px}
-.al-wm-w.w-skip,.al-w.w-skip{color:var(--text-muted);text-decoration:underline dashed;text-underline-offset:4px}
-.al-wm-k.w-word{color:var(--danger);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
-.al-wm-k.w-sound{color:var(--danger-text);background:var(--danger-fill);border-radius:5px;padding:0 5px}
+
+/* ══ 🆕 b284 · الجملةُ المسجّلة بحكمها ولحنُها تحتها (melody_view.js) ══
+   طلبُ المالك (١٢ ديسمبر): الجملةُ كاملةً في البطاقة، والصحيحُ والخطأُ ومواضعُ النبر عليها، ورسمُ التنغيم ألينُ وأوضح.
+   ① أحكامُ الكلمات كما قرّرها في b276: الصحيحةُ خضراء، والخاطئةُ حمراء، وما فيها صوتٌ ضعيفٌ بأحمرَ أفتح — أرضيّةً لا لونَ حرف (حرفٌ
+     أحمرُ فاتحٌ على الأبيض دون ٤٫٥ في التباين). ولكلٍّ علامةٌ غيرُ اللون: خطٌّ متموّج · رقعةٌ · خطٌّ متقطّع، وكلمتُها تحتها.
+   ② النبرُ ليس حكماً ولا تفاعلاً: نقطتُه بلون خطّ الأصل الكحليّ، وحلقةُ الطالب بلون خطّه — فلونٌ واحدٌ لكلّ صاحب صوتٍ فوق الكلمة وتحتها.
+   ③ والشريطُ ٣٫١٥ إلى الأبيض و٣٫٩٨ إلى سطح الداكنة (الحدُّ ٣ للرسم)، وخطُّ الطالب ٥٫٩ */
+.mv{--mv-og:#7590D0;--mv-oi:#3E5C9A;--mv-me:var(--k-btn,var(--accent));--mv-beat:#0D3B8C;margin:2px 0 0}
+:root[data-theme="dark"] .mv{--mv-og:#6379AE;--mv-oi:#A9BDEB;--mv-beat:#8FB4FF}
+.mv-k{display:flex;justify-content:flex-end;gap:16px;margin:0 0 2px;font-size:var(--fs-tag);color:var(--text-muted)}
+.mv-k i{display:inline-block;vertical-align:middle;width:22px;margin-inline-end:6px;border-radius:9px}
+.mv-k .o{height:10px;background:var(--mv-og)}
+.mv-k .m{height:4px;background:var(--mv-me)}
+.mv-w{display:flex;align-items:flex-end}
+.mv-b{display:inline-flex;flex:none;align-items:flex-end}
+.mv-u{display:inline-flex;flex-direction:column;align-items:center;flex:none;color:var(--text)}
+.mv-s{display:inline-flex;align-items:flex-end;padding-bottom:3px;font-size:1.55rem;line-height:1.25;font-weight:500;white-space:pre}
+.mv-y{position:relative;padding-top:17px}
+.mv-y.on{font-weight:800}
+.mv-y.on::before{content:"";position:absolute;top:3px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--mv-beat)}
+.mv-y.you::before{content:"";position:absolute;top:2px;left:50%;width:11px;height:11px;margin-left:-18px;box-sizing:border-box;border-radius:50%;
+ border:2.5px solid var(--mv-me);background:none}
+.mv-y.you::after{content:attr(data-you);position:absolute;top:-1px;left:50%;margin-left:-3px;font-size:.72rem;font-weight:700;line-height:17px;color:var(--mv-me)}
+.mv-t{height:17px;font-size:.74rem;font-weight:600;line-height:19px;white-space:nowrap;color:var(--danger)}
+.mv-u.v-ok{color:var(--ok)}
+.mv-u.v-sound .mv-s{color:var(--danger-text);background:var(--danger-fill);border-radius:9px;box-shadow:0 0 0 4px var(--danger-fill)}
+.mv-u.v-word .mv-s{color:var(--danger);text-decoration:underline wavy 2px;text-underline-offset:5px}
+.mv-u.v-sub .mv-s{color:var(--warn);text-decoration:underline wavy 2px;text-underline-offset:5px}
+.mv-u.v-sub .mv-t{color:var(--warn)}
+.mv-u:is(.v-del,.v-skip){color:var(--text-muted)}
+.mv-u:is(.v-del,.v-skip) .mv-s{text-decoration:underline dashed 1.5px;text-underline-offset:5px}
+.mv-u:is(.v-del,.v-skip) .mv-t{color:var(--text-muted)}
+.mv-v{display:block;width:100%;overflow:visible}
+.mv-v path:not(.mv-f){fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mv-g0{stop-color:var(--mv-og);stop-opacity:.5}
+.mv-g1{stop-color:var(--mv-og);stop-opacity:0}
+.mv-o{stroke:var(--mv-og);stroke-width:13}
+.mv-oa{stroke:var(--mv-oi);stroke-width:2.6}
+.mv-mh{stroke:var(--surface);stroke-width:8}
+.mv-m{stroke:var(--mv-me);stroke-width:3.6}
+.al-pr p.mv-h,.mv-h{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:9px 14px;border-radius:16px;background:var(--k-soft,var(--fill-soft));
+ font-size:1rem;font-weight:600;line-height:1.5;color:var(--text)}
+.mv-r:not(:has(.mv-v)) + .mv-h{margin-top:14px}
+.mv-h svg{flex:none;color:var(--mv-me)}
+.mv-h.good svg{color:var(--ok)}
+.mv-h q{font-weight:800;color:var(--mv-me);quotes:"“" "”"}
+.mv.anim :is(.mv-m,.mv-mh):not(.end){stroke-dasharray:1;stroke-dashoffset:1;animation:mv-draw 1.2s cubic-bezier(.4,.1,.3,1) forwards}
+.mv.anim .mv-m.end{opacity:0;animation:mv-tip .25s ease-out 1.1s forwards}
+@keyframes mv-draw{to{stroke-dashoffset:0}}
+@keyframes mv-tip{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.mv.anim :is(.mv-m,.mv-mh):not(.end){animation:none;stroke-dashoffset:0}.mv.anim .mv-m.end{animation:none;opacity:1}}
+@container aud (max-width:560px){.mv-s{font-size:1.28rem}}
 
 /* ══ المحاكاة التفاعلية داخل الدرس (b57) ══
    .sim.full تُحرّك نفس عنصر DOM إلى ملء الشاشة بـCSS وحده — لا يُعاد
@@ -3773,7 +3800,6 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .al-pr .al-cd{margin:0;padding:0;border:0;background:none;border-radius:0}
 .al-cd-h{margin:0 0 4px}
 .al-pr p.al-cd-t,.al-cd-t{margin:0 0 14px;font-size:1.55rem;line-height:1.6;font-weight:600}
-.al-cd-t .al-wm-w{font-weight:600}
 .al-cd-t.hid{font-size:var(--fs-meta);font-weight:400}
 .al-cd-sk{display:flex;flex-direction:column;gap:9px;margin:6px 0 10px}
 .al-cd-sk>i{height:14px;border-radius:7px}
@@ -3787,8 +3813,6 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
  background:var(--fill-soft);border:1px solid var(--line);color:var(--text)}
 .al-chip>b{font-weight:700}
 .al-chip>b::after{content:"·";margin-inline-start:6px;font-weight:400;color:var(--text-muted)}
-.al-chip.ok{background:var(--ok-fill);border-color:var(--ok-edge);color:var(--ok)}
-.al-chip.busy>span{color:var(--text-muted)}
 .al-nt{margin:8px 0 0}
 .al-nt p{margin:4px 0 0}
 .al-cd .al-nt.al-wm{margin-top:10px}
@@ -3801,8 +3825,8 @@ figure.al-pc .al-pc-g{background:var(--surface)}
 .al-ai svg{flex:none}
 .al-cd-nav .aud-b{min-height:40px;padding-inline:16px;border-radius:11px}
 
-/* 🆕 b280 · **نصُّ الحوار من مكانٍ واحد** (lines_player.js `body`): جملُ التدرّب فيه، والجاريةُ في البطاقة بخلفيّةٍ محايدة خفيفة،
-   وكلُّ كلمةٍ بلون حكمها (القواعدُ نفسُها التي للجملة في البطاقة · `.al-wm-w`). والكلمةُ المنطوقة الآن بلون السطر الجاري
+/* 🆕 b280 · **نصُّ الحوار من مكانٍ واحد** (lines_player.js `body`): جملُ التدرّب فيه، والجاريةُ في البطاقة بخلفيّةٍ محايدة خفيفة.
+   (🆕 b284 · وحكمُ الكلمات في البطاقة وحدها · `.mv`). والكلمةُ المنطوقة الآن بلون السطر الجاري
    (`accent-fill` — موضعُ التشغيل كالسطر نفسِه، لا حكم). والمقطعُ المنبورُ بارزٌ بخطٍّ تحته (`.al-st`) */
 .al-x{display:block;line-height:1.75;overflow-wrap:anywhere}
 .al-u{border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}

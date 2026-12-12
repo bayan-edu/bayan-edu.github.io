@@ -122,8 +122,9 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
 
   /* 🆕 b280 · **نصُّ السطر يُرسم من مكانٍ واحد** — طلبُ المالك (١٢ ديسمبر): «لا داعي لتكرار النص في الجهتين، يكفي عندما يضغط الطالب
      practice ان تكون اللوحة على اليسار هي المخصصة للنص والتحليل على النص في اللوحة على اليمين». فكان النصُّ يُكتب في الحوار
-     (`.al-t` ثمّ `.al-tr` لما سُجّل بعضُه) ويُعاد في البطاقة ملوّناً. والآن الحوارُ يحمل النصَّ وحكمَه: جملُ التدرّب فيه
-     (`P.segs`) كلٌّ بحالها — مكشوفة (كشفُ النصّ، أو سُجّلت) · الجاريةُ في البطاقة (`cur`) · وكلماتُها بلون حكمها (`v`).
+     (`.al-t` ثمّ `.al-tr` لما سُجّل بعضُه) ويُعاد في البطاقة ملوّناً. والآن الحوارُ يحمل النصَّ: جملُ التدرّب فيه
+     (`P.segs`) كلٌّ بحالها — مكشوفة (كشفُ النصّ، أو سُجّلت) · الجاريةُ في البطاقة (`cur`). 🆕 b284 · وحكمُ الكلمات انتقل إلى
+     الجملة المسجّلة في البطاقة (`melody_view.js`) بطلب المالك، فالحوارُ يُقرأ نصّاً بلا ألوان.
      وما لم يُكشف أشرطة. وكلُّ كلمةٍ `.al-w` برقمها في السطر، عليه يقع تظليلُ المنطوقة (`spin2`) */
   function segsOf(k){
     const l = lines[k];
@@ -131,7 +132,7 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
     const ss = P?.segs?.(k);
     if(ss) return ss;
     const sp = L.span(lines, k, Number.isFinite(au.duration) ? au.duration * 1000 : Infinity);
-    return [{ text: l.text, see: false, cur: false, v: null, start: sp?.start, end: sp?.end, og: null }];
+    return [{ text: l.text, see: false, cur: false, start: sp?.start, end: sp?.end, og: null }];
   }
   function body(k){
     const l = lines[k], ss = segsOf(k);
@@ -145,12 +146,8 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
       wi += toks.length;
       const cur = s.cur ? ' cur' : '';
       if(!open && !s.see) return `<span class="al-u gap${cur}"><i class="al-gi" aria-hidden="true"></i></span>`;
-      const vs = !s.v ? null : s.v.tok ? (s.v.tok.length === toks.length ? s.v.tok : null) : WT.perToken(toks, s.v.word);
-      return `<span class="al-u${cur}">${toks.map((t, i) => {
-        const v = vs?.[i];
-        return `<span class="al-w${v?.st ? ` w-${v.st}` : ''}" data-w="${base + i}"${v?.title ? ` title="${escA(v.title)}"` : ''}>${
-          ent ? WT.stressHTML(t, ent) : esc(t)}</span>`;
-      }).join(' ')}</span>`;
+      return `<span class="al-u${cur}">${toks.map((t, i) =>
+        `<span class="al-w" data-w="${base + i}">${ent ? WT.stressHTML(t, ent) : esc(t)}</span>`).join(' ')}</span>`;
     }).join(' ');
   }
   /* يُعاد رسمُ النصّ وحده (لا السطور): بعد تسجيلٍ أو حكمٍ أو كشف — والأزرارُ والتركيزُ في أماكنها */
@@ -205,7 +202,7 @@ export async function attachLines(box, au, item, { api = realApi, data = null, e
     dictAsked = true;
     import('./pron_engine.js').then(m => m.loadDict().then(ok => {
       if(!ok){ dictAsked = false; return; }
-      dict = m.entry; times.clear();
+      dict = m.stressEntry; times.clear();      // 🆕 b284 · بلا ما يتبدّل نبرُه بمعناه (record)
       if(el.isConnected) repaint();
     })).catch(e => { dictAsked = false; console.warn('[stress]', e); });
   }
