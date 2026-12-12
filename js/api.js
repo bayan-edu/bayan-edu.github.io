@@ -25,7 +25,11 @@
    🔑 المفتاح العام مكشوف عمداً — الحماية في RLS.
       service_role key لا يُكتب هنا ولا في أي ملف — أبداً.
    ══════════════════════════════════════════════════════════ */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+/* 🆕 b283 · المكتبةُ من المنصّة نفسِها (vendor/supabase-js) لا من jsDelivr:
+   في ١٢ ديسمبر لم تجد شبكةُ المالك عنوانَ cdn.jsdelivr.net (NXDOMAIN)
+   فسقطت المنصّةُ كلُّها على «التحميل يطول». النسخةُ مثبّتةٌ على 2.120.0،
+   وهي ما كان jsDelivr يقدّمه يومها (x-client-info في سجلّ Supabase). */
+import { createClient } from '/vendor/supabase-js/supabase.js';
 
 const SUPABASE_URL  = "https://tjzrfevymfpktfuormhs.supabase.co";
 const SUPABASE_ANON = "sb_publishable_8kuaa_38VYwyiMnwOik5cg_BvylvgYL";
