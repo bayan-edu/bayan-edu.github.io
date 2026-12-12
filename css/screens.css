@@ -695,6 +695,19 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 .qmv:disabled{opacity:.3;cursor:default}
 .qmv-s{font-size:var(--fs-tag);color:var(--text-muted)}
 
+/* 🆕 b285 · شريطُ أرقام الأسئلة في معاينة المؤلّف (editor_quiz.js · pvDraw): نقرةٌ تفتح السؤال مباشرةً.
+   صفٌّ واحدٌ يُمرَّر أفقياً لا أسطرٌ تلتفّ — اختبارٌ بمئة سؤالٍ كان سيدفع السؤالَ نفسَه تحت سبعةِ أسطرٍ من الأرقام.
+   والحاليُّ بلون التفاعل (`accent`: «أنت هنا»)، والباقي محايد: لا حكمَ في المعاينة، فلا `ok` ولا `danger`. */
+.pv-nums{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 14px;padding:2px 2px 6px;
+  scrollbar-width:thin;overscroll-behavior-x:contain}
+.pv-num{flex:0 0 auto;min-width:34px;height:34px;padding:0 8px;cursor:pointer;
+  font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);font-variant-numeric:tabular-nums;
+  background:var(--fill-soft);border:1px solid var(--line);border-radius:9px;color:var(--text-muted);
+  transition:border-color .15s,color .15s,background .15s}
+.pv-num:hover{border-color:var(--accent-edge);color:var(--accent)}
+.pv-num:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pv-num[aria-current="true"]{background:var(--accent-fill);border-color:var(--accent);color:var(--accent);cursor:default}
+
 .opts{display:flex;flex-direction:column;gap:9px}
 .opt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;
  background:var(--fill-soft);border:1px solid var(--line);border-radius:11px;padding:13px 15px;
