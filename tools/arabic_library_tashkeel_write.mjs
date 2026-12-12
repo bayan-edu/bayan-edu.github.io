@@ -8,6 +8,8 @@
                (key = أوّلُ ثمانية من md5 المقتبَس كما في القاعدة · now = ما يحلّ محلّ حروفه، وما حوله من ترقيمٍ يبقى)
    edits.json  حقلٌ يذكر ما تغيّر خارج «» — سؤالٌ أو خيارٌ أو شرح — يُبدَّل كلُّه على بصمته: [{ t: 'q'|'o'|'k', id, md5_old, now }]
                (q = questions.body بمعرّف السؤال · o = options.body بمعرّف الخيار · k = question_keys.explanation بمعرّف السؤال)
+   titles.json عنوانٌ تغيّر بتغيّر ما تحته (اسمُ بطلٍ مثلاً) — يُبدَّل كلُّه على بصمته: [{ w: 'lesson'|'item'|'quiz', id, md5_old, now }]
+               (lesson = lessons.title · item = items.title لمادّةٍ من مواد الكتاب · quiz = quizzes.title لاختبارٍ من اختباراته)
    why         ملفٌّ فيه سطورُ «لماذا» لرأس الدفعة (وإلّا فحكمُ ٤٠٥)
    --patch=<old.json>  [{ id, body }] النصوصُ القديمة بحروفها (بصمتُها = md5_old): لا يُرسَل النصُّ كلُّه بل ما تغيّر منه
                مواضعَ (موضعٌ بالحرف · طولُ ما يُزال · ما يُوضع) — يُبنى النصُّ في القاعدة من نصّه القائم، وبصمتُه بعدُ هي الشاهد
@@ -29,6 +31,7 @@ const N = arg('n'), MODE = arg('mode') ?? 'report', TITLE = arg('title') ?? '';
 const books = JSON.parse(readFileSync(arg('final'), 'utf8'));
 const quotes = arg('quotes') ? JSON.parse(readFileSync(arg('quotes'), 'utf8')) : [];
 const edits = arg('edits') ? JSON.parse(readFileSync(arg('edits'), 'utf8')) : [];
+const titles = arg('titles') ? JSON.parse(readFileSync(arg('titles'), 'utf8')) : [];
 const OLD = arg('patch') ? new Map(JSON.parse(readFileSync(arg('patch'), 'utf8')).map(b => [b.id, b.body])) : null;
 const WHY = arg('why') ? readFileSync(arg('why'), 'utf8').trimEnd() : `   لماذا: حكمُ المالك (ع١٠ · ٩ ديسمبر): «افضل ضبط التشكيل مباشرة، بعض الكتب تحتاج تشكيل كامل، وبعضها جزئي وبعضها تصحيح».
    والقاعدةُ spec-arabic-library.md §٢-ب. ضبطٌ تامّ بالإعراب، وتصحيحُ ما أفسده المسحُ والطباعةُ من حروف — كلُّ تغييرٍ في
@@ -45,6 +48,10 @@ for(const q of quotes) if(q.now !== q.now.normalize('NFC') || /\$q\$/.test(q.now
 for(const e of edits){
   if(!['q', 'o', 'k'].includes(e.t) || !/^[0-9a-f]{32}$/.test(e.md5_old) || !Number.isInteger(e.id)) throw new Error(`حقل: ${JSON.stringify(e).slice(0, 80)}`);
   if(e.now !== e.now.normalize('NFC') || /\$e\$/.test(e.now)) throw new Error(`حقلٌ ليس NFC: ${e.t} ${e.id}`);
+}
+for(const e of titles){
+  if(!['lesson', 'item', 'quiz'].includes(e.w) || !/^[0-9a-f]{32}$/.test(e.md5_old) || !Number.isInteger(e.id)) throw new Error(`عنوان: ${JSON.stringify(e).slice(0, 80)}`);
+  if(!e.now || e.now !== e.now.normalize('NFC') || /\$t\$/.test(e.now)) throw new Error(`عنوانٌ ليس NFC: ${e.w} ${e.id}`);
 }
 
 /* --patch: فرقُ النصّين قطعاً — كلماتٌ وفواصل، أطولُ تتابعٍ مشترك، وما بينها موضعٌ يُبدَّل (والقطعُ المتقاربة تُضمّ) */
@@ -101,7 +108,7 @@ ${WHY.replace(/\$\{N\}/g, N)}
    ══════════════════════════════════════════════════════════ */
 do $do$
 declare
-  r record; op record; nt text; m text; fq text; k int; nb int := 0; nq int := 0; ne int := 0; bad text := ''; nbad int := 0; pre int := 0;
+  r record; op record; nt text; m text; fq text; k int; nb int := 0; nq int := 0; ne int := 0; nti int := 0; bad text := ''; nbad int := 0; pre int := 0;
 begin
   create temp table _old on commit drop as
     select i.lesson_id, i.body from items i where i.kind = 'text' and i.lesson_id in (${ids});
@@ -174,7 +181,27 @@ ${edits.map((e, i) => `    (${i + 1}, '${e.t}', ${e.id}, '${e.md5_old}', $e$${e.
   end loop;
   if ne <> ${edits.length} then raise exception 'بُدّل % حقلاً لا ${edits.length} — لا يُكتب شيء', ne; end if;
 ` : ''}
-  /* حارسُ «» */
+${titles.length ? `  /* العناوين: عنوانُ الدرس أو مادّته أو اختباره — من كتب هذه الدفعة، والعنوانُ كلُّه على بصمته */
+  create temp table _tv on commit drop as select * from (values
+${titles.map((e, i) => `    (${i + 1}, '${e.w}', ${e.id}, '${e.md5_old}', $t$${e.now}$t$)`).join(',\n')}
+  ) v(i, w, id, o, now);
+  select md5(string_agg(now, '|' order by i)) into m from _tv;
+  if m is distinct from '${md5(titles.map(e => e.now).join('|'))}' then
+    raise exception 'العناوين: وصلت غيرَ ما أُرسل (القناة؟) — لا يُكتب شيء'; end if;
+  for r in select * from _tv order by i loop
+    m := case r.w
+      when 'lesson' then (select md5(title) from lessons where id = r.id and id in (${ids}))
+      when 'item' then (select md5(title) from items where id = r.id and lesson_id in (${ids}))
+      else (select md5(title) from quizzes where id = r.id and id in (select quiz_id from items where kind = 'quiz' and lesson_id in (${ids}))) end;
+    if m is distinct from r.o then raise exception 'العنوان % %: ليس على بصمته أو ليس من كتب هذه الدفعة — لا يُكتب شيء', r.w, r.id; end if;
+    if r.w = 'lesson' then update lessons set title = r.now where id = r.id;
+    elsif r.w = 'item' then update items set title = r.now where id = r.id;
+    else update quizzes set title = r.now where id = r.id; end if;
+    nti := nti + 1;
+  end loop;
+  if nti <> ${titles.length} then raise exception 'بُدّل % عنواناً لا ${titles.length} — لا يُكتب شيء', nti; end if;
+
+` : ''}  /* حارسُ «» */
   for r in
     select q.id, f.f, f.x, ${G('o.body')} as go, ${G('t.body')} as gn
     from questions q
@@ -199,8 +226,8 @@ ${edits.map((e, i) => `    (${i + 1}, '${e.t}', ${e.id}, '${e.md5_old}', $e$${e.
   if nbad > 0 then raise exception '${N} · % مقتبَساً انكسر (سؤال|حقل|بصمة|حروف) — لا يُكتب شيء:%', nbad, bad; end if;
 
   ${MODE === 'real'
-    ? `raise notice '${N} · % كتاباً على بصمة الأداة · و% مقتبَساً تبع الكتاب · و% حقلاً · وحارسُ «» مرّ (وقبلُ لم يكن في الكتاب: %)', nb, nq, ne, pre;`
-    : `raise exception '${N} · ${MODE === 'report' ? 'قراءة' : 'تجربةٌ جافّة'} — لم يُكتب شيء: % كتاباً على بصمة الأداة · و% مقتبَساً تبع الكتاب · و% حقلاً · وحارسُ «» مرّ (وقبلُ لم يكن في الكتاب: %)', nb, nq, ne, pre;`}
+    ? `raise notice '${N} · % كتاباً على بصمة الأداة · و% مقتبَساً تبع الكتاب · و% حقلاً${titles.length ? ' · و% عنواناً' : ''} · وحارسُ «» مرّ (وقبلُ لم يكن في الكتاب: %)', nb, nq, ne, ${titles.length ? 'nti, ' : ''}pre;`
+    : `raise exception '${N} · ${MODE === 'report' ? 'قراءة' : 'تجربةٌ جافّة'} — لم يُكتب شيء: % كتاباً على بصمة الأداة · و% مقتبَساً تبع الكتاب · و% حقلاً${titles.length ? ' · و% عنواناً' : ''} · وحارسُ «» مرّ (وقبلُ لم يكن في الكتاب: %)', nb, nq, ne, ${titles.length ? 'nti, ' : ''}pre;`}
 end $do$;
 ${MODE === 'real' ? `
 insert into public.sql_log (n, title, applied_at)
