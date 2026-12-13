@@ -8,7 +8,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
-         refreshCounts, scrollTop, scrollBottom, shape, icon,
+         refreshCounts, scrollTop, scrollBottom, icon,
          skeleton, waiting, G, N, NW, fmt, firstName,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
          enSubject } from './ui.js';
@@ -271,8 +271,8 @@ export function subjectArt(s){
   return img ? `/img/subj_${img}.webp` : '';
 }
 
-/* 🔓 b289 · وسقط من هنا `subjectState` (صنفُ اللون من الحالة) و`todayStrip` و`gradeRing` و`resumeCard`: الرسمُ كلُّه في home_page.js،
-   واللونُ فيه هويةُ المادّة لا حالتُها (التعليلُ في رأسه) — وبقيت هنا الأحكام: من يُستأنَف، وماذا تقول كلُّ بطاقة (`loadList`). */
+/* 🔓 b289 · وسقط من هنا `subjectState` (صنفُ اللون من الحالة) و`todayStrip` و`gradeRing` و`resumeCard`: الرسمُ كلُّه في home_page.js
+   (والتعليلُ في رأسه) — وبقيت هنا الأحكام: من يُستأنَف، وماذا تقول كلُّ بطاقة (`loadList`). */
 
 /* 🆕 b176 · b289 · بطاقةُ «متابعة» — أو «البدء» في أوّل يوم — أو لا شيء.
    🔑 **والعنوانُ أخصُّ ما يُعرف:** الدرسُ التالي إن حُفظ (`lastNext`) وفوقه اسمُ مادّته، وإلّا المادّةُ نفسُها.
@@ -290,44 +290,42 @@ function heroOf(back, first, face){
 }
 
 /* ── 🆕 b184 · حركةُ الرئيسة — حركةٌ تقول شيئاً، لا زينة ──
-   ① أوّلُ دخولٍ في الجلسة: البطاقاتُ تصعد متتابعة، والموجُ والحلقةُ يمتلئان من الصفر.
-   ② وعودةٌ بعد تقدّم: الحلقةُ من قيمتها السابقة إلى الجديدة — «تقدّمتَ» بلا كلمة.
+   ① أوّلُ دخولٍ في الجلسة: الأقسامُ تصعد متتابعة، وأشرطةُ التقدّم تمتلئ من الصفر.
+      🔁 b290 · والقسمُ لوحةٌ واحدة فيصعد واحداً — كانت كلُّ بطاقةٍ تصعد وحدها (اثنتا عشرةَ حركةً في شاشة).
+   ② وعودةٌ بعد تقدّم: شريطُ «أُنجز …» من قيمته السابقة إلى الجديدة — «تقدّمتَ» بلا كلمة.
    ③ وما سواهما بلا حركة: الرئيسةُ يُعاد إليها كثيراً، ودخولٌ يتكرّر يؤخّر ولا يُخبر (سابقةُ مشهد
       الافتتاح: مرّةً في الجلسة · `bayan.splash.seen`). ولا حركةَ دائمة: نبضٌ يشغل العينَ عن الدرس.
    ⚠️ و«تقليلُ الحركة» في الجهاز أو صفحةٌ مخفيّة ⇒ الحالةُ النهائيّة فوراً، وهي المرسومةُ أصلاً.
-   ⚠️ وحارسٌ بعد ١٫٤ ثانية يُتمّ ما بقي: إطارٌ متوقّف لا يُبقي بطاقةً شفّافة ولا حلقةً على قديمها.
+   ⚠️ وحارسٌ بعد ١٫٤ ثانية يُتمّ ما بقي: إطارٌ متوقّف لا يُبقي قسماً شفّافاً ولا شريطاً على قديمه.
    🔓 b289 · وسقط العدُّ مع الحلقة (`countUp`): لم تعد نسبةٌ تُكتب فيها، والعددُ بجوارها نهائيٌّ من أوّله. */
 function homeMotion(to){
   const calm = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seen = false, from = null;
   try{
     seen = sessionStorage.getItem('bayan.home.seen') === '1';
-    const f = sessionStorage.getItem('bayan.home.ring');
+    const f = sessionStorage.getItem('bayan.home.sum');
     from = f === null ? null : Number(f);
     sessionStorage.setItem('bayan.home.seen', '1');
-    if(to != null) sessionStorage.setItem('bayan.home.ring', String(to));
+    if(to != null) sessionStorage.setItem('bayan.home.sum', String(to));
   }catch(e){}
   if(calm) return;
 
-  const ring  = to != null ? app.querySelector('.hm-ring') : null;
-  const start = ring ? (seen ? from : 0) : null;
-  const moves = start != null && start !== to;
+  /* ما يتحرّك: في الأوّل كلُّ شريط، وفي العودة شريطُ المجموع وحدَه إن تغيّر */
+  const sum  = app.querySelector('.hm-sum i');
+  const bars = !seen ? [...app.querySelectorAll('.hm-bar i')].map(el => [el, 0]) : sum && from != null && from !== to ? [[sum, from]] : [];
   /* ‎.lp‎ نفسُها لا تُحوَّل (علّتُه في رأس صفحة الدرس · screens.css): يصعد ما فيها */
-  const rise  = seen ? [] : [...app.querySelectorAll('.hm-in>:is(.hm-hi,.hm-ask,.hm-h,.hm-tail,.hm-none),.hm-hero,.hm-door,.hm-in>.hm-grid>*')];
-  const fills = seen ? [] : [...app.querySelectorAll('.hm-fill')];
-  if(!rise.length && !moves) return;
+  const rise = seen ? [] : [...app.querySelectorAll('.hm-in>*')];
+  if(!rise.length && !bars.length) return;
 
-  const levels = fills.map(f => f.style.getPropertyValue('--p'));
-  rise.forEach((el, i) => { el.classList.add('hm-rise'); el.style.setProperty('--i', Math.min(i, 12)); });
-  fills.forEach(f => f.style.setProperty('--p', '0'));
-  if(moves) ring.style.setProperty('--p', start);
+  const ends = bars.map(([el]) => el.style.getPropertyValue('--p'));
+  rise.forEach((el, i) => { el.classList.add('hm-rise'); el.style.setProperty('--i', i); });
+  bars.forEach(([el, p]) => el.style.setProperty('--p', p));
   app.getBoundingClientRect();     // البدايةُ تُحسَب قبل النهاية — وإلّا قفز الانتقالُ إليها
-  fills.forEach((f, k) => f.style.setProperty('--p', levels[k]));
-  if(moves) ring.style.setProperty('--p', to);
+  bars.forEach(([el], k) => el.style.setProperty('--p', ends[k]));
 
   setTimeout(() => {
     rise.forEach(el => el.classList.remove('hm-rise'));
-    if(moves) ring.getAnimations?.({ subtree: true }).forEach(a => { try{ a.finish(); }catch(e){} });
+    bars.forEach(([el]) => el.getAnimations?.().forEach(a => { try{ a.finish(); }catch(e){} }));
   }, 1400);
 }
 
@@ -383,31 +381,21 @@ export async function loadList(){
     .map(pastOf);
   const skills = S.subjects.filter(x => !['1_grade','2_past'].includes(x.group_key));
 
-  /* الشكلُ بموضع المادة في القائمة الكاملة لا في مجموعتها: لو عُدَّ
-     داخل كلّ مجموعة لبدأت الثلاثُ بالدائرة نفسها في شاشةٍ واحدة.
-     ⚠️ بالمعرّف لا بالمرجع (b173): الوجهُ السابقُ نسخةٌ لا يجدها `indexOf`،
-        و`shape(-1)` لا يرمي بل يُعطي آخرَ الأشكال — فتلبس المادّةُ شكلاً
-        غيرَ شكلها في المجموعة الأخرى، بلا شكوى. */
-  const shapeOf = x => shape(S.subjects.findIndex(v => v.id === x.id));
+  /* الوجه: صورةُ المادة المجسّمة، أو أوّلُ حرفٍ من اسمها (`tile` · home_page.js).
+     🆕 b160 · وهو واحدٌ في كلّ موضعٍ تظهر فيه المادة — بطاقةُ «متابعة» والحيّةُ والمكتملةُ وموادُّ الصفوف السابقة: **والهويةُ لا تسقط
+        بالإتمام ولا بمرور الصفّ.** 🔓 b290 · وسقط الشكلُ برمزه ولونُ المادّة معه. */
+  const face = x => ({ art: subjectArt(x), name: x.name });
 
-  /* الوجه: صورةُ المادة المجسّمة إن كانت لها صورة، وإلّا شكلُها برمزه — ولونُها معه (`hueOf` · home_page.js).
-     🆕 b160 · وهو واحدٌ في كلّ موضعٍ تظهر فيه المادة — بطاقةُ «متابعة» والحيّةُ والمكتملةُ وموادُّ الصفوف السابقة: كانت
-        السابقةُ تسقط إلى الشكل، **والهويةُ لا تسقط بالإتمام ولا بمرور الصفّ.** */
-  const face = x => {
-    const img = subjectArt(x);
-    return { art: img, shape: img ? '' : shapeOf(x), icon: x.icon, hue: HM.hueOf(x, img, S.subjects.findIndex(v => v.id === x.id)) };
-  };
-
-  /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — تقرؤه بطاقةُ «متابعة» وبطاقةُ مادّته معاً، فلا تقول الرئيسةُ «متابعة» فوق «البدء»
-     للمادّة نفسِها.
-     🆕 b289 · و`fresh` أوّلُ يوم: لا مادّةَ فُتحت ولا درسَ أُنجز. فيها تدعو البطاقةُ الأولى وحدَها (`heroOf`)، وتقول بطاقاتُ الموادّ كم
-        درساً فيها بلا دعوة: ستُّ دعواتٍ إلى «البدء» في شاشةٍ واحدة ليست دعوة. */
+  /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — تقرؤه بطاقةُ «متابعة» وزرُّها (وزرُّها يُعيد القراءة، أدناه).
+     🆕 b289 · و`first` لأوّل يوم: لا مادّةَ فُتحت ولا درسَ أُنجز ⇒ البطاقةُ الأولى وحدَها تدعو (`heroOf`). */
   const back  = lastSubject();
-  const fresh = !back && grade.length && S.subjects.every(x => !x.lessons_done);
-  const first = fresh ? grade.find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;
+  const first = !back && S.subjects.every(x => !x.lessons_done) ? grade.find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;
   const hero  = heroOf(back, first, face);
 
-  /* ما تقوله كلُّ بطاقة — والرسمُ في `card` (home_page.js).
+  /* 🆕 b289 · المكتملةُ ما أُنجزت دروسُها كلُّها — إلّا المكتبة: كتبُها تزيد، فمن قرأها اليوم يجد فيها جديداً غداً */
+  const over = x => isDone(x) && !isLibrary(x);
+
+  /* ما تقوله كلُّ مادّة — والرسمُ في `cell` (home_page.js).
      🆕 b173 · والوجهُ يُقرأ من المادّة نفسِها (`past`) لا من وسيطٍ يُمرَّر — فلا تُرسم نسخةٌ سابقةٌ بوجه الصفّ لأنّ نداءً نسي وسيطَه. */
   const view = x => {
     const past = !!x.past, done = x.lessons_done || 0, total = x.lessons_total || 0;
@@ -415,22 +403,18 @@ export async function loadList(){
     /* 🆕 b197 · والفارغةُ ذاتُ الشُّعب بابٌ إلى شاشة الاختيار (حدُّ `183` ① — والتعليلُ عند `enterSubject`): تبقى «قيد الإعداد»
        وتُعلَن زرّاً كسائر الأبواب. ⇒ `shut` للمغلقة وحدها. */
     const shut = empty && !(x.streams || []).length;
-    /* 🆕 b158 · مادّةٌ لم تُبدأ تدعو إلى البدء، ومادّةٌ تنتظر اختبارها أو شُعبتَها تدعو إليهما.
-       🔑 b160 · «البدء» مصدرٌ لا أمر: «ابدأ الآن» مذكّرٌ صريح (مهارةُ الهوية اللغوية §٦).
-       ⚠️ و`done` لا نسبةٌ مقرّبة: درسٌ من ثلاثمئة يُقرَّب صفراً، فتُدعى إلى البدء مادّةٌ بُدئت.
-       🆕 b176 · b289 · **وآخرُ مادّةٍ فُتحت لا تُدعى هنا:** بطاقةُ «متابعة» فوقها تدعو إليها — فعلان لشيءٍ واحد في شاشةٍ واحدة (بلاغُ
-          المالك). ⚠️ والوجهُ شرطٌ: متابعةُ مراجعة الأوّل لا تُسقط الدعوةَ عن رياضيات الصفّ. */
-    const here = hero && back && !past && !back.past && String(back.id) === String(x.id);
-    const act  = empty || past  ? '' : x.needs_stream ? streamAct(x) : x.needs_placement ? 'تحديد المستوى'
-               : total && !done && !here && !fresh ? 'البدء' : '';
+    /* 🆕 b158 · مادّةٌ تنتظر اختبارها أو شُعبتَها تدعو إليهما.
+       🔓 b290 · **وسقط «البدء» عن المادّة التي لم تُبدأ:** الخليّةُ كلُّها بابُها، فدعوةٌ تتكرّر على كلّ مادّةٍ ليست دعوة — ستٌّ في شاشة المالك.
+          وبدلها عددُ دروسها. وتبقى «البدء» لبطاقة أوّل يومٍ وحدها (`heroOf`). */
+    const act  = empty || past ? '' : x.needs_stream ? streamAct(x) : x.needs_placement ? 'تحديد المستوى' : '';
     /* 🆕 b160 · والمستوى يُكتب للمهارات وحدها: هو فيها نتيجةُ اختبار المستوى («R9» · «نطاق 5.5»)، وفي موادّ الصفّ هو الصفُّ نفسُه
-       وعنوانُ المجموعة يقوله. 🆕 b289 · **والمكتبةُ مستواها وحده، بلا موجٍ ولا عدد:** رفوفُها تزيد كلَّ أسبوع، و«١٤ من ١٢٠ كتاباً» ليست
+       وعنوانُ المجموعة يقوله. 🆕 b289 · **والمكتبةُ مستواها وحده، بلا شريطٍ ولا عدد:** رفوفُها تزيد كلَّ أسبوع، و«١٤ من ١٢٠ كتاباً» ليست
        مساراً يُتَمّ. */
     const level = x.my_level && !past && !act && !empty && x.group_key !== '1_grade' ? x.my_level : '';
     const shelf = isLibrary(x) && !!level;
     const note  = past || (!total && x.lessons_review) ? N(x.lessons_review || 0, 'درس واحد للمراجعة', 'درسان للمراجعة', 'دروس للمراجعة', 'درساً للمراجعة')
                 : shelf || !total ? '' : N(total, 'درس واحد', 'درسان', 'دروس', 'درساً');
-    return { ...face(x), id: x.id, past, name: x.name, desc: x.description || '', empty, shut, act, level, note, done, total,
+    return { ...face(x), id: x.id, past, desc: x.description || '', empty, shut, act, level, note, done, total, over: !past && over(x),
              p: act || empty || past || shelf || !total ? 0 : done / total,
              /* ⚠️ و«اختيارية» وصفُ مقرَّر الصفّ لا المادّة (b173): الوجهُ السابقُ نسخةٌ ترث الحقل، ورياضياتُ الأوّل ليست اختياريّةً
                 لأنّ رياضياتِ المسار كذلك */
@@ -440,11 +424,10 @@ export async function loadList(){
   const sum  = k => grade.reduce((n, x) => n + (x[k] || 0), 0);
   const ring = { done: sum('lessons_done'), total: sum('lessons_total') };          // 🆕 b184 · «الإنجاز» في الأداء بعينه
   const c    = S.counts || {};                                                        // 🔒 ولا نداءَ شبكةٍ لبابَي اليوم
-  /* 🆕 b289 · والمهارةُ المكتملةُ تنكمش كأختها من موادّ الصفّ — إلّا المكتبة: كتبُها تزيد، فمن قرأها اليوم يجد فيها جديداً غداً */
-  const over = x => isDone(x) && !isLibrary(x);
+  /* 🔁 b290 · والمكتملةُ في آخر لوحتها خليّةً كأخواتها، شريطُها تامٌّ و«مكتملة» */
+  const last = l => [...l.filter(x => !over(x)), ...l.filter(over)].map(view);
   app.innerHTML = HM.homeHTML({ hi, hero, due: c.due || 0, notes: c.feedback || 0, paths, ring,
-    grade: grade.filter(x => !isDone(x)).map(view), done: grade.filter(isDone).map(view),
-    skills: skills.filter(x => !over(x)).map(view), doneSkills: skills.filter(over).map(view), past: past.map(view) });
+    grade: last(grade), skills: last(skills), past: past.map(view) });
 
   app.querySelectorAll('button[data-i]').forEach(el => el.onclick = () => {
     const base = S.subjects.find(v => String(v.id) === el.dataset.i);
@@ -488,7 +471,7 @@ export async function loadList(){
     loadList();
   });
 
-  homeMotion(ring.done ? +(ring.done / ring.total * 100).toFixed(1) : null);   // 🆕 b184 · والتعليلُ عندها
+  homeMotion(ring.done ? +(ring.done / ring.total).toFixed(3) : null);   // 🆕 b184 · والتعليلُ عندها
   scrollTop();
 }
 
