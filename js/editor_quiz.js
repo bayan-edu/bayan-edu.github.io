@@ -2732,7 +2732,16 @@ let pv = 0;
 const pvBack = () => pvOnly === 'form' ? openQuiz(ctx.course, ctx.lesson)
                    : pvOnly ? openItems(ctx.course, ctx.lesson) : render();
 
-function preview(){
+/* 🆕 b286 · **التنقّلُ في المعاينة لا يرمي المؤلّفَ إلى أعلى الصفحة** (طلبُ المالك ١٢ ديسمبر: «للوصول إلى سؤالٍ قد يكون
+   الأخير لا بدّ من استعراض الأسئلة كلّها من البداية … وعند التالي تقفز الشاشة لأعلى الصفحة وهو أمرٌ مزعج»).
+   فبابان: `preview()` للدخول — يبدأ من أعلى الصفحة كما كان، و`pvGo(i)` للتنقّل داخلها — بالتالي والسابق وشريطِ الأرقام —
+   يُبقي موضعَ التمرير حيث هو، فيبقى زرُّ «التالي» تحت إصبع من ضغطه، والشريطُ في مكانه لمن قفز منه.
+   ⚠️ و`preview` تُعلَّق على `onclick` مباشرةً (`#rdPrev`)، فيبلغها الحدثُ وسيطاً — ولهذا لم يُضَف إليها وسيطٌ «أبقِ الموضع»:
+      حدثٌ صادقٌ كان سيُقرأ «نعم» فتُفتح المعاينةُ من منتصف الصفحة. */
+function preview(){ pvDraw(false); }
+const pvGo = i => { pv = i; pvDraw(true); };
+
+function pvDraw(keep){
   const qs = Z.questions || [];
   if(!qs.length){
     /* 🔴 ومن دخل للمعاينة وحدها لا محرِّرَ تحته يرجع إليه — فلو اكتُفي
@@ -2775,6 +2784,7 @@ function preview(){
     return { ...q, options: sh.every((o, i) => o === os[i]) ? sh.reverse() : sh };
   })();
 
+  const y0 = window.scrollY;   // يُقرأ قبل استبدال المحتوى: القصيرُ يقصّ الصفحةَ فيُقصّ الموضعُ معه
   app.innerHTML = `
     <div class="crumb" id="pvx">→ ${pvOnly === 'form' ? 'رجوع إلى التركيب'
                                      : pvOnly ? 'مصادر الدرس' : 'رجوع إلى التحرير'}</div>
@@ -2788,6 +2798,13 @@ function preview(){
       <span class="track"><span class="trackfill" style="width:100%"></span></span>
       <span class="qcount">${AR(pv+1)} / ${AR(qs.length)}</span>
     </div>
+
+    ${/* 🆕 b286 · شريطُ أرقام الأسئلة: نقرةٌ تفتح السؤالَ مباشرةً بدل المرور على ما قبله.
+         📌 وهو للمعاينة وحدها لا لشاشة الطالب: الطالبُ يمضي بترتيبه والوقتُ يجري، والمؤلّفُ يفحص سؤالاً بعينه.
+         والسؤالُ الحاليّ بلون التفاعل (`accent`: «أنت هنا») والباقي محايد — فلا حكمَ في المعاينة ولا إجابة تُصحَّح. */''}
+    ${qs.length > 1 ? `<nav class="pv-nums" id="pvNums" aria-label="أرقام الأسئلة">${qs.map((x, i) =>
+        `<button type="button" class="pv-num" data-pvj="${i}" title="${esc(kindLabel(x.kind, false))}"
+                 aria-label="السؤال ${AR(i+1)}"${i === pv ? ' aria-current="true"' : ''}>${AR(i+1)}</button>`).join('')}</nav>` : ''}
 
     <div ${pvEn ? 'dir="ltr"' : ''}>
     ${q.section ? `<div class="q-sec" dir="auto">${esc(q.section)}</div>` : ''}
@@ -2817,11 +2834,20 @@ function preview(){
     </div>`;
 
   document.getElementById("pvx").onclick = () => pvBack();
-  const pp = document.getElementById("pvp"); if(pp) pp.onclick = () => { pv--; preview(); };
+  const pp = document.getElementById("pvp"); if(pp) pp.onclick = () => pvGo(pv - 1);
   document.getElementById("pvn").onclick = () => {
     if(pv === qs.length-1){ toast("انتهت المعاينة"); pv = 0; pvBack(); return; }
-    pv++; preview();
+    pvGo(pv + 1);
   };
+  const nums = document.getElementById("pvNums");
+  if(nums){
+    nums.onclick = e => { const b = e.target.closest('[data-pvj]'); if(b && +b.dataset.pvj !== pv) pvGo(+b.dataset.pvj); };
+    /* الرقمُ الحاليّ في وسط الشريط إن طال الشريطُ عن عرضه. ⚠️ لا `scrollIntoView`: تحرّك الصفحةَ عموديّاً أيضاً
+       إن كان الشريطُ خارج الشاشة — وهو القفزُ نفسُه الذي أُزيل. والفرقُ بالبكسل يصحّ في الاتجاهين (RTL وLTR). */
+    const on = nums.querySelector('[aria-current]');
+    if(on){ const a = on.getBoundingClientRect(), b = nums.getBoundingClientRect();
+            nums.scrollLeft += (a.left + a.width/2) - (b.left + b.width/2); }
+  }
   /* المزاوجة في المعاينة تعمل كما تعمل عند الطالب — والدالّة نفسها،
      فما يجرّبه المؤلّف هو ما سيلمسه الطالب لا محاكاةً له. */
   wireMatching(app);
@@ -2845,7 +2871,7 @@ function preview(){
     app.querySelectorAll(".opt").forEach(x => x.classList.remove('sel'));
     el.classList.add('sel');
   });
-  scrollTop();
+  if(keep) window.scrollTo(0, y0); else scrollTop();
 }
 
 const mmssPv = s => { const m = Math.floor(s/60), x = s%60;
