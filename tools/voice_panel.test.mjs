@@ -257,5 +257,20 @@ const rows = V.voiceRows(sents, clips);
      && readFileSync(join(ROOT, 'js/api.js'), 'utf8').includes("select('sentence, audio, ms')"), '');
 }
 
+/* 🆕 b293 · للجمل كلّها: ما يأخذ الصوتَ والنبرةَ الموحَّدين · وما يُعاد توليدُه */
+{
+  const sents = textSentences('قال الولد: هيا.\n\n- سأقرأ الآن.\n\nقرأ ﴿ٱقۡرَأۡ بِٱسۡمِ رَبِّكَ﴾ ثم سكت.', 'عنوان');
+  const rows = V.voiceRows(sents, [{ sentence: sents[0].text, audio: 'r2:x', approved_at: null, voice: '' }]);
+  const quote = rows.filter(r => r.part?.quote), held = [{ ...rows[0], state: 'held' }];
+  ok('الصوتُ والنبرةُ الموحَّدان لكلّ سطرٍ يُختار صوتُه، لا الآيةِ المقتبسة', quote.length > 0
+     && V.bulkRows(rows).length === rows.length - quote.length && V.bulkRows(rows).every(r => !r.part?.quote), show(rows.map(r => r.text)));
+  ok('والممسَكةُ لا تأخذهما ولا يُعاد توليدُها', V.bulkRows(held).length === 0 && V.regenRows(held).length === 0, '');
+  ok('وإعادةُ التوليد للسطور كلّها، والآيةُ معها', V.regenRows(rows).length === rows.length, '');
+  const b = V.voiceBatches(sents, V.regenRows(rows), { voice: Object.fromEntries(V.bulkRows(rows).map(r => [r.text, 'charon'])),
+    tone: Object.fromEntries(V.bulkRows(rows).map(r => [r.text, 'هادئة'])) }).flatMap(x => x.sentences);
+  ok('ودفعتُها تحمل الصوتَ والنبرةَ لكلّ جملةٍ إلا الآية', b.filter(x => x.tone === 'هادئة' && x.voice === 'charon').length === V.bulkRows(rows).length
+     && b.filter(x => !x.tone).length === quote.length, show(b));
+}
+
 console.log(`\n${n - bad}/${n}${bad ? ' — فشل' : ''}`);
 process.exit(bad ? 1 : 0);

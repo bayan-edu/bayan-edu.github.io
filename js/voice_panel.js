@@ -16,10 +16,13 @@
       المصحف وتتلوها بصوت الحصري، ومرجعُها يُقرأ من اسم صوتها بعد التوليد (`quoteRef`)، وما أمسكته الدالّةُ يُقال سببُه تحته.
    🔑 **والدفعاتُ تتوالى ولا تتوازى:** حصّةُ Gemini للمشروع كلّه نحو عشرة طلباتٍ في الدقيقة (قِيس)، والحوارُ عليه.
       وبعد كلّ دفعةٍ تُقرأ الأصواتُ من القاعدة — فاللوحةُ تُري ما حُفظ لا ما ظنّت.
+   🔑 🆕 b293 · **وللجمل كلّها صوتٌ ونبرةٌ يُختاران مرّة** (`bulkRows`) — طلبُ المالك: «توليد الصوت كله دفعة واحدة بنبرة معينة، وزر
+      لاعادة التوليد ايضا دفعة واحدة». **والاختيارُ يملأ سطورَ الجمل ولا يحلّ محلّها:** يُكتب في صوت كلّ سطرٍ ونبرته كما لو اختيرا فيه،
+      فيُرى في السطر ما سيُرسل، ويُغيَّر سطرٌ بعينه بعده. و«إعادة توليد الكل» (`regenRows`) تسأل أوّلاً: تُسقط اعتمادَ ما أُعيد، وتأخذ من الحصّة.
    🎨 محايدةٌ كمحدِّد السور، والحالُ تتلوّن بمعناها: «لم يُعتمد» و«ممسَكة» انتباهٌ (`warn`) · والتعذّرُ (`danger`).
    ══════════════════════════════════════════════════════════ */
 import { textSentences } from './book.js';
-import { VOICES, TONES, HELD, voiceRows, voiceBatches, tally, quoteRef } from './voice_rows.js';
+import { VOICES, TONES, HELD, voiceRows, voiceBatches, tally, quoteRef, bulkRows, regenRows } from './voice_rows.js';
 import { surahName } from './quran.js';
 import { esc, escA, AR, N, toast } from './ui.js';
 import { clipPlayer, mediaUrl } from './media.js';
@@ -39,9 +42,11 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
   el.innerHTML = `<div class="vp-top"><b class="vp-h">صوت النص</b><span class="vp-sum"></span></div>
     <p class="vp-say">يُولَّد صوت كل جملة ويُسمع هنا، ولا يسمعه الطالب حتى يُعتمد. والآيات تُتلى بصوت الحصري: المرقّمة، والمقتبسة بين «﴿ ﴾» في الجمل.</p>
     <p class="vp-note" aria-live="polite"></p>
+    <div class="vp-all"></div>
     <div class="vp-acts"></div>
     <div class="vp-rows"></div>`;
   const note = el.querySelector('.vp-note'), acts = el.querySelector('.vp-acts'), list = el.querySelector('.vp-rows');
+  const allBox = el.querySelector('.vp-all');
   const tell = (text, tone = '') => { note.textContent = text; note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
 
   /* الإنجليزيّةُ بصوت الجهاز (b155) ⇒ لا لوحة */
@@ -56,6 +61,8 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
      (تغلب ما تستنبطه الدالّةُ من الجملة قبل الحوار · حكمُ المالك: «يحتاج ضبط للنبرة حسب النص») · خطأُ آخر توليد */
   const chosen = {}, spoken = {}, fixes = {}, tones = {}, errs = {}, holds = {}, open = new Set();
   let rows = [], busy = false, stop = false, playing = null, progress = '', timer = 0;
+  /* 🆕 b293 · آخرُ ما اختير للجمل كلّها — يُرسم في أعلى اللوحة، وما يُرسل هو ما كتبه في السطور */
+  const all = { voice: '', tone: '' };
 
   /* والمحفوظُ يُقارَن بما في المربّع بعد توحيد نهايات الأسطر: المربّعُ يكتبها «\n» أبداً، والمحفوظُ قد يحمل «\r\n»
      فيبدو النصُّ معدَّلاً ولم يُمسّ */
@@ -143,13 +150,33 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
       ${open.has(r.text) && r.state !== 'held' ? sayBox(r) : ''}
     </div>`;
   };
+  /* 🆕 b293 · صوتٌ ونبرةٌ للجمل كلّها — والنبرةُ تُعطَّل إن كان الصوتُ المختار لا يأخذها (Chirp) */
+  function drawAll(){
+    allBox.hidden = !bulkRows(rows).length;
+    const off = busy ? ' disabled' : '', toneOff = busy || (all.voice && !VOICES[all.voice]?.tone) ? ' disabled' : '';
+    const opts = `<option value="">صوت كل جملة كما هو</option>` + Object.entries(VOICES).map(([id, x]) =>
+      `<option value="${id}"${id === all.voice ? ' selected' : ''}>${x.name} · ${x.role}</option>`).join('');
+    allBox.innerHTML = `<p class="vp-fixl">للجمل كلّها: الصوت والنبرة</p>
+      <select class="vp-v vp-av" aria-label="صوت الجمل كلها"${off}>${opts}</select>
+      <div class="vp-tones" role="group" aria-label="نبرة للجمل كلّها">${TONES.map(t => `<button type="button" class="vp-tn" data-act="atone"
+        data-tone="${escA(t)}" aria-pressed="${t === all.tone}"${toneOff}>${esc(t)}</button>`).join('')}</div>
+      <input class="vp-tone vp-atone" type="text" dir="rtl" maxlength="200" placeholder="أو نبرة أخرى تُكتب هنا" value="${escA(all.tone)}"${toneOff}>
+      <p class="vp-rn">${all.voice && !VOICES[all.voice]?.tone ? 'صوت Chirp لا يأخذ نبرة. ' : ''}يُكتب في سطر كل جملة، ويمكن بعده تغيير جملة بعينها.</p>`;
+  }
+  /* يُكتب الاختيارُ في سطور الجمل كلّها، وفارغُه يُرجعها إلى صوتها أو المقترح، أو إلى نبرةٍ لا تُكتب */
+  function setAll(map, value){
+    bulkRows(rows).forEach(r => { if(value) map[r.text] = value; else delete map[r.text]; });
+  }
+
   function draw(){
     const t = tally(rows), wait = dirty();
+    drawAll();
     el.querySelector('.vp-sum').textContent = rows.length ? sumText() : '';
     if(wait) tell('التوليد ينتظر حفظ التعديلات: الصوت يُولَّد للنص المحفوظ.', 'warn');
     else if(note.classList.contains('warn')) tell('');
     acts.innerHTML = `
       <button type="button" class="mf-up" data-act="missing"${busy || wait || !t.none ? ' disabled' : ''}>توليد ما لا صوت له</button>
+      <button type="button" class="mf-up" data-act="regen"${busy || wait || !(t.made + t.ok) ? ' disabled' : ''}>إعادة توليد الكل</button>
       <button type="button" class="mf-up" data-act="all"${busy || !t.made ? ' disabled' : ''}>اعتماد المولَّد كله</button>
       ${busy ? `<button type="button" class="mf-up" data-act="stop"${stop ? ' disabled' : ''}>إيقاف بعد هذه الدفعة</button>` : ''}
       <span class="vp-prog" aria-live="polite">${esc(progress)}</span>`;
@@ -264,7 +291,30 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
     if(!b) return;
     if(b.dataset.act === 'missing') generate(rows.filter(r => r.state === 'none'));
     if(b.dataset.act === 'all') approve(rows.filter(r => r.state === 'made'), true);
+    if(b.dataset.act === 'regen'){
+      const todo = regenRows(rows);
+      if(todo.length && confirm(`إعادة توليد صوت الجمل كلها، وعددها ${AR(todo.length)}؟\n`
+        + `يسقط اعتماد ما أُعيد حتى يُسمع ويُعتمد من جديد، وكل جملة تُحسب من حصة التوليد.`)) generate(todo);
+    }
     if(b.dataset.act === 'stop'){ stop = true; draw(); }
+  });
+  /* 🆕 b293 · للجمل كلّها: الصوتُ يُكتب في كلّ سطرٍ ويُعاد الرسم · والنبرةُ الجاهزةُ كذلك، ولمسةٌ ثانيةٌ عليها تُفرغها ·
+     والمكتوبةُ تُكتب في السطور مع كلّ حرفٍ ولا يُعاد الرسمُ حتى تُترك (`change`) — فلا يضيع موضعُ المؤشّر */
+  allBox.addEventListener('change', e => {
+    if(e.target.closest('.vp-av')){ all.voice = e.target.value; setAll(chosen, all.voice); draw(); }
+    else if(e.target.closest('.vp-atone')) draw();
+  });
+  allBox.addEventListener('click', e => {
+    const b = e.target.closest('button[data-act="atone"]');
+    if(!b) return;
+    all.tone = all.tone === b.dataset.tone ? '' : b.dataset.tone;
+    setAll(tones, all.tone); draw();
+  });
+  allBox.addEventListener('input', e => {
+    if(!e.target.closest('.vp-atone')) return;
+    all.tone = e.target.value.trim();
+    setAll(tones, all.tone);
+    pressTones(allBox, all.tone);
   });
   /* تعديلُ المربّع أو العنوان يوقف التوليدَ حتى الحفظ — ويُرسم بعد توقّف الكتابة */
   const later = () => { clearTimeout(timer); timer = setTimeout(() => { if(!busy) draw(); }, WAIT); };

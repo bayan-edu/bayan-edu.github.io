@@ -1097,6 +1097,10 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 .vp-note:empty{display:none}
 .vp-note.warn{color:var(--warn)}
 .vp-note.bad{color:var(--danger)}
+/* 🆕 b293 · صوتٌ ونبرةٌ للجمل كلّها: مربّعُ «النطق والنبرة» نفسُه فوق الأزرار، فلا شكلَ جديد */
+.vp-all{margin:6px 0 4px;padding:8px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
+.vp-all .vp-v{display:block;margin-bottom:8px}
+.vp-all .vp-rn{margin:0}
 .vp-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 .vp-prog{color:var(--text-muted)}
 .vp-row{padding:9px 0;border-top:1px solid var(--line)}
