@@ -261,13 +261,13 @@ const SUBJ_IMG = {
   40: 'french',      // French               — b160 · Canva
   41: 'statistics',  // الإحصاء              — b160 · Canva
   42: 'geography',   // الجغرافيا            — b160 · Canva
+  55: 'reading',     // مكتبة بيان العربيّة    — b292 · صورةُ المكتبة الإنجليزيّة حتى تُرسم لها صورة
 };
-/* 🆕 b251 · وبالرمز لما لا يُعرف معرّفُه قبل أن يُطبَّق ملفُّه: «مكتبة بيان» العربيّة (`219`) — معرّفُها من التسلسل يومئذٍ،
-   والجافّةُ نفسُها تستهلك أرقاماً منه. وصورتُها صورةُ المكتبة الإنجليزيّة حتى تُرسم لها صورة. */
-const SUBJ_IMG_CODE = { sk_read_ar: 'reading' };
+/* 🔓 b292 · وسقط البابُ بالرمز (`SUBJ_IMG_CODE` · b251): كان لـ«مكتبة بيان» العربيّة قبل أن يُطبَّق `219` ويُعرف معرّفُها (٥٥)،
+   وصفحةُ الأداء تعرف معرّفَ المادّة لا رمزَها. */
 /* ⇒ مسارُ صورة المادّة أو فراغ — للشبكة وقائمة الدروس و«تذكّرها» (flashcards.js · b287) */
 export function subjectArt(s){
-  const img = SUBJ_IMG[s.id] || SUBJ_IMG_CODE[s.code];
+  const img = SUBJ_IMG[s.id];
   return img ? `/img/subj_${img}.webp` : '';
 }
 
@@ -641,8 +641,8 @@ export async function openSearchHit(hit){
 
   if(hit.kind === 'card') return loadFlashcards();
   if(hit.kind === 'answer'){
-    /* استيرادٌ كسول كما في startPlacement — analytics.js وحدةٌ ثقيلة
-       (Chart.js) ولا يدفع ثمنَها من لم يفتحها. */
+    /* استيرادٌ عند الحاجة كما في startPlacement. 🔁 b292 · وسببُه اليوم الدورةُ لا الثقل: analytics.js تستورد هذا الملفّ
+       (`openLessonAt`)، وChart.js سقطت منها. */
     const { loadMyPerformance } = await import('./analytics.js');
     return loadMyPerformance();
   }
@@ -656,8 +656,9 @@ export async function openSearchHit(hit){
    openSearchHit فاستُخرجت: **البابان سواءٌ في الحاجة، وحارسٌ واحد للقفل**
    خيرٌ من اثنين يفترقان. ⇒ lessonId فارغٌ ⇒ قائمةُ دروس المادّة.
    ⚠️ ومادّةٌ لا تبلغها قائمتُك (صفٌّ آخر · رابطٌ قديم) ⇒ الرئيسة، بلا خطأ.
-   🆕 b173 · و`past` من العنوان (/subjects/7/past) — الوجهُ السابقُ للمادّة. */
-export async function openLessonAt(subjectId, lessonId, past){
+   🆕 b173 · و`past` من العنوان (/subjects/7/past) — الوجهُ السابقُ للمادّة.
+   🆕 b292 · و`quizId` بدل معرّف الدرس: صفحةُ الأداء تعرف الاختبارَ لا درسَه (`student_performance` لا ترسله)، والدرسُ يحمل اختبارَه في مصادره. */
+export async function openLessonAt(subjectId, lessonId, past, quizId = null){
   /* الشبكةُ قد تكون فارغةً إن دخل الطالب من رابطٍ مباشر ولم يمرّ بالرئيسة */
   if(!(S.subjects || []).length){
     const { data } = await api.listSubjects();
@@ -667,7 +668,7 @@ export async function openLessonAt(subjectId, lessonId, past){
   if(!base) return loadList();
   /* 🆕 b194 · والرابطُ والبحثُ كالبطاقة: الشُّعبةُ أوّلاً — ودرسُها محجوبٌ قبلها أصلاً (183) */
   if(base.needs_stream) return askStream(base);
-  if(lessonId == null) return loadLessons(pickView(base, past));
+  if(lessonId == null && quizId == null) return loadLessons(pickView(base, past));
 
   const { data, error } = await lessonsOf(base);                 // 🆕 b267 · والمكتبةُ من لقطتها
   if(error){ toast('تعذّر فتح الدرس'); return loadLessons(pickView(base, past)); }
@@ -676,7 +677,7 @@ export async function openLessonAt(subjectId, lessonId, past){
      رابطُ الدرس واحدٌ للوجهين (/subjects/7/lessons/42)، ودرسُ صفٍّ مضى
      يُفتح في وجهه السابق — فـ«عودة» منه تبلغ قائمتَه، لا قائمةَ صفٍّ لا
      يسكنها فيبدو أنّه اختفى. */
-  const l    = (data || []).find(v => String(v.id) === String(lessonId));
+  const l    = (data || []).find(v => quizId == null ? String(v.id) === String(lessonId) : (v.items || []).some(i => String(i.quiz_id) === String(quizId)));
   const subj = pickView(base, l ? l.own_level === false : past);
 
   /* الترتيبُ لازم: openLesson تقرأ S.subj و S.lessons ولا تجلبهما */

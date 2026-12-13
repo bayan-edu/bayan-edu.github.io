@@ -2518,15 +2518,9 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .an-dx{margin-top:7px;font-size:.9rem;color:var(--text-muted);line-height:1.7}
 .an-dx .an-c{display:inline-block;margin-inline-start:6px;padding:1px 8px;
              border-radius:99px;background:var(--fill);font-variant-numeric:tabular-nums}
-.an-drop{margin-top:6px;font-size:.84rem;color:var(--warn)}
-.an-more{width:100%;padding:11px;margin:2px 0 6px;border-radius:11px;cursor:pointer;
-         font:inherit;border:1px solid var(--line);background:var(--fill-soft);
-         color:var(--text-muted)}
-.an-more:hover{border-color:var(--line-strong);color:var(--text)}
 
 /* ── الحلقة ── */
 .an-gauge{position:relative;width:168px;height:168px;margin:4px auto 8px}
-.an-gauge.sm{width:104px;height:104px;margin:0 auto}
 /* تسير من الأعلى يساراً — اتجاه التقدّم في صفحةٍ عربية */
 .an-gauge svg{width:100%;height:100%;display:block;transform:scaleX(-1)}
 .an-gbg{fill:none;stroke:var(--fill-strong);stroke-width:11}
@@ -2540,46 +2534,21 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .an-gt{position:absolute;inset:0;display:flex;flex-direction:column;
        align-items:center;justify-content:center;gap:2px;pointer-events:none}
 .an-gn{font-size:2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.an-gauge.sm .an-gn{font-size:1.28rem}
 .an-gn.high{color:var(--ok)} .an-gn.flat{color:var(--accent)} .an-gn.mid{color:var(--warn)}
 .an-gn.low{color:var(--danger)} .an-gn.na{color:var(--text-muted)}
 .an-gs{font-size:.8rem;color:var(--text-muted)}
-/* 🆕 b183 · `--fs-tag` (١٢px) لا .72rem (١١٫٥) — أرضيةُ المنصّة، ومعها `.an-note` أدناه */
-.an-gauge.sm .an-gs{font-size:var(--fs-tag)}
 
-/* ── بطاقة الرأس: الاتجاه متنٌ والرقمان سياقُه ── */
-.an-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.an-tl{flex:1 1 280px;min-width:0}
-.an-tr{flex:0 0 auto}
-.an-head{font-size:var(--fs-read);line-height:1.75;margin-bottom:8px}
+/* 🔓 b292 · وسقط من هنا رأسُ الاتجاه ولوحتا Chart.js وحلقتا الإتقان والإنجاز وحالاتُ الأنماط: صفحةُ الأداء كلُّها `.pm-…` في آخر الملفّ،
+   وبقي هنا ما تستعمله قائمةُ الطلاب واللوحةُ وتفاصيلُ الاختبار. */
 .an-foot{font-size:.78rem;color:var(--text-muted);line-height:1.7;margin-top:10px}
 .an-cen{text-align:center}
-.an-two{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.an-one{text-align:center;width:130px}
-.an-note{font-size:var(--fs-tag);color:var(--text-muted);line-height:1.5;margin-top:4px}
 .an-sum{text-align:start}
-
-/* ── الرسوم · Chart.js ──
-   🔴 الارتفاعُ هنا لا هناك: maintainAspectRatio:false يطلبه من CSS،
-      وحاويةٌ بلا ارتفاع تجعل اللوحة تطفح على ما تحتها. */
-.an-chart{width:100%;margin:6px 0 2px}
-.an-clab{font-size:.76rem;color:var(--text-muted);margin:10px 0 2px;font-weight:600}
-.an-cmain{position:relative;width:100%;height:186px}
-/* كان: height:96px — ومساحةٌ بهذا الضيق لا تتّسع لعمودٍ ورقمه */
-.an-cvol{position:relative;width:100%;height:126px}
-.an-cmain canvas,.an-cvol canvas{display:block}
+.an-clab{font-size:.82rem;color:var(--text-muted);margin:2px 0 6px;font-weight:600}
 
 /* ── الاندفاع: تنبيهٌ عن العمل لا حكمٌ على الطالب ⇒ warn لا danger ── */
 .an-rush{background:var(--warn-soft);border:1px solid var(--warn-line);
          color:var(--warn-text);border-radius:var(--r);padding:12px 15px;
          margin:12px 0;line-height:1.8;font-size:.92rem}
-
-/* ── حالةُ نمط الخطأ ── */
-.an-st{font-size:.76rem;padding:2px 10px;border-radius:99px;white-space:nowrap;
-       border:1px solid var(--line);background:var(--fill);color:var(--text-muted)}
-.an-st.persistent{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger)}
-.an-st.partial{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
-.an-st.cleared{background:var(--ok-fill);border-color:var(--ok-line);color:var(--ok)}
 
 /* ── تفاصيل الإجابة: شريطٌ جانبيّ يقول الحكم قبل أن يُقرأ النصّ ── */
 .an-q{border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;
@@ -2603,12 +2572,7 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 
 /* ── الجوّال ── */
 @media (max-width:560px){
-  .an-top{gap:8px}
-  .an-tr{flex:1 1 100%}
-  .an-cmain{height:168px}
-  .an-cvol{height:112px}
   .an-gauge{width:140px;height:140px}
-  .an-one{width:120px}
 }
 /* ══════ البطاقات: زرُّ النطق وصورةُ الوجه ══════
    🆕 b287 · الوجهان والقلبُ وأزرارُ التقدير انتقلت إلى ‎.fc‎ (آخرَ هذا الملفّ) للطالب ومعاينة المؤلّف معاً، وسقطت نسختُها هنا.
@@ -4609,3 +4573,201 @@ body:has(.hm){--page:#F6F7F9}
 @media (prefers-reduced-motion:reduce){
   .hm *{transition:none!important;animation:none!important}
 }
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b292 · صفحةُ الأداء «أثر القلم» (performance_page.js) — والقرارُ والعقدُ في رأس ذلك الملفّ
+
+   ① **أرضُها وسطوحُها أرضُ الرئيسة وسطوحُها** (`.hm` · b291)، وما يميّزها الحبرُ وحده: `--ink-…` كحليٌّ لما كُتب، و`--warm-…` كهرمانيٌّ لما يستحقّ عودة.
+      و`--act` أزرقُ المنصّة لما يُضغط. ولا أخضرَ ولا أحمر (قانونُ الألوان في رأس base.css).
+   ② **والخطُّ والخطوةُ التالية والموادُّ في النظرة الأولى** بميزان نافذة المالك ١٤١٢×٥٧٤.
+   ③ **والأعمدةُ بعرض المكان لا الشاشة** (`@container pmin`): درجُ المنصّة المثبّتُ يأخذ ٢٣٦ من العرض (b285).
+   ⚠️ وارتفاعُ `.pm-ink` من هنا وعرضُه من مكانه: `ink` يقيسهما ثمّ يرسم بالبكسل. فما غُيّر ارتفاعُه هنا تغيّر رسمُه وحده.
+   ⚠️ ورموزُ الحبر على ‎.pm-tok‎ أيضاً: تفاصيلُ الاختبار ترسم محاولاته بالقلم نفسه خارج هذه الصفحة.
+   ══════════════════════════════════════════════════════════ */
+body:has(.pm){--page:#F6F7F9}
+:root[data-theme="dark"] body:has(.pm){--page:#0F141C}
+.pm,.pm-tok{--ink-deep:#1B174A;--ink-mid:#312A8F;--ink-bright:#4B43C8;--ink-wash:rgba(49,42,143,.06);--ink-bd:#CBD0F2;--warm:#8C4205;--warm-ink:#C26A0C;--warm-soft:#FDF6EB;--warm-bd:#EBD0A9;
+  --rule:#E2E5EC;--tick:#C3CAD9;--mut:#555B6E;--paper:#fff;--ring:#1D4ED8}
+:root[data-theme="dark"] :is(.pm,.pm-tok){--ink-deep:#D4DCFF;--ink-mid:#A5B4FC;--ink-bright:#818CF8;--ink-wash:rgba(165,180,252,.09);--ink-bd:#3C4777;--warm:#F6BA63;--warm-ink:#E59A38;--warm-soft:#2B2620;--warm-bd:#665031;
+  --rule:#293243;--tick:#4A586F;--mut:#A3AEC1;--paper:#171E29;--ring:#8ABBFF}
+.pm{--surface:#fff;--text:#171923;--soft:#3E4557;--text-muted:#555B6E;--line:#E2E5EC;--tint:#F3F5F9;--stage:#EEF3FA;--hover:#A9C3F2;--act:#1D4ED8;--act-bg:#1D4ED8;--act-bg-h:#1A43BC;--on:#EDF3FE;--tag:#C9D0DD;--fill-strong:#E7EAF1;
+  --cast:0 1px 2px rgba(13,25,48,.05),0 2px 8px rgba(13,25,48,.04);--lift:0 2px 4px rgba(13,25,48,.05),0 10px 24px rgba(13,25,48,.09);--ease:cubic-bezier(.2,0,0,1);padding-top:6px}
+:root[data-theme="dark"] .pm{--surface:#171E29;--text:#F1F4F9;--soft:#C6CFDE;--text-muted:#A3AEC1;--line:#293243;--tint:#1E2734;--stage:#243147;--hover:#4A6FA8;--act:#8ABBFF;--act-bg:#2C66D6;--act-bg-h:#2559BF;--on:#1B2B47;--tag:#46556D;--fill-strong:#2A3445;
+  --cast:0 1px 2px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.14);--lift:0 2px 4px rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.3)}
+.pm-in{container:pmin/inline-size;transition:opacity .15s var(--ease)}
+.pm[aria-busy="true"] .pm-in{opacity:.55}
+.pm button{font:inherit;color:inherit;text-align:start;cursor:pointer}
+.pm :is(h1,h2,h3,p){margin:0;font-family:inherit;color:inherit}
+.pm header{margin:0;padding:0}                                     /* و`header` المنصّة لها حشوٌ عامّ يُصفَّر هنا (كالرئيسة) */
+.pm-ic{flex:none}
+.pm-sep{flex:none;width:1px;height:15px;background:var(--tag)}
+.pm button:focus-visible,.pm-ink:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.pm [tabindex="-1"]:focus{outline:0}
+
+/* ── الرأس ── */
+.pm .pm-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin-bottom:12px}
+.pm-ttl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-width:0}
+.pm h1{font-size:1.5rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.pm-line{font-size:.97rem;line-height:1.6;color:var(--soft)}
+.pm-line b,.pm-stat b{font-weight:700;color:var(--ink-deep)}
+.pm-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:.92rem;line-height:1.6;color:var(--text-muted)}
+.pm-stat b{font-size:1.22rem}
+.pm .pm-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px 4px 16px;border:1px solid var(--tag);border-radius:99px;background:var(--surface);font-weight:600;font-size:.9rem;color:var(--act);transition:border-color .18s var(--ease),background .18s var(--ease)}
+.pm .pm-pill:hover{border-color:var(--act);background:var(--on)}
+
+/* ── المسرح والخطوة التالية ── */
+.pm-hero{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+.pm-stage,.pm-step,.pm-sec{border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--cast)}
+.pm-stage{display:flex;flex-direction:column;min-width:0;min-height:326px;padding:13px 20px 8px;background:radial-gradient(560px 240px at 14% 28%,var(--ink-wash),transparent 72%) var(--surface)}
+.pm-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:28px}
+.pm-read{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:.92rem;line-height:1.6;color:var(--soft)}
+.pm-read b{font-weight:600;color:var(--text)}
+.pm-read span b{font-weight:700;color:var(--ink-mid)}
+.pm-key{display:flex;align-items:center;gap:7px;font-size:.84rem;line-height:1.6;color:var(--text-muted)}
+.pm-key i{flex:none;width:20px;height:8px;background:linear-gradient(270deg,var(--ink-deep),var(--ink-bright));clip-path:polygon(16% 0,100% 25%,84% 100%,0 75%)}
+.pm-ink{display:block;min-width:0}
+.pm-ink svg{display:block;overflow:visible;direction:ltr}
+.pm-ink text{font-family:inherit;font-size:13px;fill:var(--mut);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.pm-ink text.on{font-weight:600;fill:var(--ink-deep)}
+.pm-ink .pm-tip{font-weight:600;font-size:14px;fill:var(--ink-deep)}
+.pm-ink.wk{flex:1 0 auto;height:268px;margin-top:4px;border-radius:12px;cursor:crosshair}
+.pm-ink.wk[role="slider"]{touch-action:pan-y}
+.pm-atts{height:210px}
+.pm-rule{fill:none;stroke:var(--rule);stroke-width:1}
+.pm-pass{fill:none;stroke:var(--mut);stroke-width:1.3;stroke-dasharray:3 4;opacity:.75}
+.pm-pass.up{stroke-dasharray:2 2.2;opacity:1}
+.pm-gap{fill:none;stroke:var(--ink-mid);stroke-width:1.35;stroke-dasharray:2.5 5;opacity:.6}
+.pm-hole{fill:var(--paper);stroke:var(--mut);stroke-width:1.5;stroke-dasharray:2 1.8}
+.pm-tick{fill:var(--tick)}
+.pm-dot{fill:var(--ink-deep)}
+.pm-drop{fill:none;stroke:var(--ink-mid);stroke-width:1.2;stroke-dasharray:2.5 3.5;opacity:.55}
+.pm-pen{fill:var(--ink-mid)}
+.pm-pen.warm,.pm-to.warm{fill:var(--warm-ink)}
+.pm-pen.faint{fill:var(--tick)}
+.pm-from{fill:var(--paper);stroke:var(--ink-deep);stroke-width:1.8}
+.pm-from.warm{stroke:var(--warm-ink)}
+.pm-to{fill:var(--ink-deep)}
+/* القلمُ يكتب من اليمين إلى اليسار، مرّةً عند الفتح */
+@keyframes pm-write{from{clip-path:inset(-30px -30px -30px 100%)}to{clip-path:inset(-30px)}}
+.pm-ink.write .pm-pen{animation:pm-write .75s cubic-bezier(.3,.1,.2,1) backwards}
+.pm-none{flex:1;display:grid;place-content:center;justify-items:center;gap:10px;padding:20px;text-align:center;font-size:1rem;line-height:1.7;color:var(--text-muted)}
+.pm-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
+.pm .pm-seg button{min-height:32px;padding:2px 16px;border:0;border-radius:8px;background:none;font-size:.9rem;font-weight:500;color:var(--text-muted)}
+.pm .pm-seg button[aria-pressed="true"]{background:var(--surface);color:var(--act);font-weight:600;box-shadow:0 1px 3px rgba(13,25,48,.14)}
+.pm-brs{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:6px 0 4px}
+.pm .pm-br{display:grid;grid-template-columns:minmax(96px,27%) minmax(0,1fr) 52px;align-items:center;gap:12px;width:calc(100% + 20px);min-height:48px;margin:0 -10px;padding:2px 10px;border:0;border-radius:12px;background:none}
+.pm button.pm-br:hover{background:var(--tint)}
+.pm-bn{min-width:0;font-weight:600;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+.pm-bn small{display:block;font-weight:400;font-size:.82rem;color:var(--text-muted)}
+.pm-br .pm-ink{height:34px}
+.pm-br>b{font-size:1.06rem;text-align:end;color:var(--ink-deep)}
+.pm-br.warm>b{color:var(--warm)}
+
+.pm-step{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px 18px 12px}
+.pm-focus{display:grid;gap:6px;padding-inline-start:13px;border-inline-start:3px solid var(--ink-mid)}
+.pm-focus.warm{border-color:var(--warm-ink)}
+.pm-eye{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.9rem;font-weight:600;line-height:1.6;color:var(--ink-mid)!important}
+.pm-focus.warm .pm-eye{color:var(--warm)!important}
+.pm-eye b{font-size:1.06rem;font-weight:700}
+.pm-focus h2{text-align:right;font-size:1.14rem;font-weight:700;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.pm-why{font-size:.92rem;line-height:1.65;color:var(--soft)}
+.pm .pm-main{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:4px;padding:6px 18px;border:0;border-radius:12px;font-weight:600;font-size:1rem;color:#fff;background:var(--act-bg);transition:background .18s var(--ease)}
+.pm .pm-main:hover{background:var(--act-bg-h)}
+.pm .pm-main:disabled{opacity:.65;cursor:default}
+.pm-also{margin-top:auto;padding-top:9px;border-top:1px solid var(--line)}
+.pm-ah{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pm .pm-all{min-height:32px;margin:-4px 0;padding:2px 8px;margin-inline-end:-8px;border:0;border-radius:8px;background:none;font-size:.9rem;font-weight:600;color:var(--act)}
+.pm .pm-all:hover{background:var(--tint)}
+.pm-also h3{margin-bottom:2px;font-size:.86rem;font-weight:600;line-height:1.6;color:var(--text-muted)}
+.pm .pm-open{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% + 16px);min-height:46px;margin:0 -8px;padding:3px 8px;border:0;border-radius:10px;background:none}
+.pm button.pm-open:hover{background:var(--tint)}
+.pm-otx{min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.pm-ot{text-align:right;font-size:.95rem;font-weight:600;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-os{font-size:.84rem;line-height:1.45;color:var(--text-muted)}
+.pm-act{flex:none;font-size:.92rem;font-weight:600;color:var(--act)}
+.pm-wait{padding:5px 0 2px;font-size:.84rem;line-height:1.6;color:var(--text-muted)}
+
+/* ── الموادّ ── */
+.pm-subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.pm .pm-sub{display:flex;align-items:center;gap:11px;min-width:0;min-height:72px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--cast);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.pm .pm-sub:hover{border-color:var(--hover);box-shadow:var(--lift)}
+.pm .pm-sub.thin{border-style:dashed;border-color:var(--tag);box-shadow:none}
+.pm .pm-sub[aria-pressed="true"]{border:1px solid var(--act);background:var(--on);box-shadow:inset 0 0 0 1px var(--act)}
+.pm-pic{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:12px;background:var(--stage);overflow:hidden}
+.pm-pic img{display:block;width:46px;height:46px;object-fit:contain}
+.pm-pic b{font-size:1.3rem;color:var(--act)}
+.pm-stx{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.pm-sn{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.pm-sn>span{flex:1;min-width:0;text-align:right;font-weight:600;font-size:.98rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-sn b{flex:none;font-size:1.06rem;color:var(--ink-deep)}
+.pm-sn b.warm{color:var(--warm)}
+.pm-sm{font-size:.84rem;line-height:1.55;color:var(--text-muted)}
+.pm-thin{display:inline-block;padding:0 8px;border:1px dashed var(--tag);border-radius:99px}
+.pm .pm-more{display:block;width:100%;min-height:44px;margin-top:10px;padding:6px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center;font-weight:600;font-size:.95rem;color:var(--act);transition:background .18s var(--ease),border-color .18s var(--ease)}
+.pm .pm-more:hover{background:var(--tint);border-color:var(--hover)}
+
+/* ── الأخطاءُ والمحاولات ── */
+.pm-low{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start;gap:16px;margin-top:16px}
+.pm-sec{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px 22px}
+.pm .pm-sh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;margin-bottom:2px}
+.pm-sh h2{position:relative;padding-inline-start:19px;font-size:1.2rem;font-weight:700;line-height:1.5}
+.pm-sh h2::before{content:"";position:absolute;inset-inline-start:1px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:1.5px;background:var(--ink-mid);transform:rotate(45deg)}
+.pm-sh p{font-size:.9rem;line-height:1.6;color:var(--text-muted)}
+.pm-dx{display:grid;gap:6px;padding:12px 15px;border:1px solid var(--line);border-radius:14px}
+.pm-dx.cleared{border-color:var(--ink-bd);background:var(--ink-wash)}
+.pm-dx.persistent{border-color:var(--warm-bd);border-inline-start:4px solid var(--warm-ink);background:var(--warm-soft)}
+.pm-dx.partial{border-color:var(--ink-bd);border-inline-start:4px solid var(--ink-mid)}
+.pm-dx.untested{border-style:dashed;border-color:var(--tag)}
+.pm-dt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 14px}
+.pm-state{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;font-weight:700;line-height:1.6;color:var(--ink-deep)}
+.persistent .pm-state{color:var(--warm)}
+.untested .pm-state{color:var(--soft)}
+.pm-seen{font-size:.87rem;line-height:1.6;color:var(--text-muted)}
+.pm-what{font-size:1rem;font-weight:500;line-height:1.75}
+.pm-what small{font-size:.8rem;font-weight:400;color:var(--text-muted)}
+.pm-note{font-size:.92rem;line-height:1.7;color:var(--soft)!important}
+.pm-fix{padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:.94rem;line-height:1.75;color:var(--soft)!important}
+.pm-fix b{font-weight:600;color:var(--text)}
+.pm-rush{display:flex;gap:10px;padding:12px 15px;border-radius:14px;background:var(--tint);font-size:.94rem;line-height:1.75;color:var(--soft)}
+.pm-rush .pm-ic{margin-top:4px;color:var(--ink-mid)}
+.pm-rush b{color:var(--text)}
+.pm-empty{padding:6px 0;font-size:.96rem;line-height:1.7;color:var(--text-muted)!important}
+.pm-qs{display:grid}
+.pm .pm-q{display:grid;gap:3px;width:calc(100% + 20px);margin:0 -10px;padding:12px 10px;border:0;border-top:1px solid var(--line);background:none}
+.pm .pm-q:first-child{border-top:0;padding-top:2px}
+.pm .pm-q:hover{background:var(--tint)}
+.pm-qh{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.pm-qt{min-width:0;font-weight:600;font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
+.pm-qh>b{flex:none;font-size:.97rem;color:var(--ink-deep)}
+.pm-qh>b.warm{color:var(--warm)}
+.pm-q .pm-ink{height:28px}
+.pm-qm{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-size:.87rem;line-height:1.6;color:var(--text-muted)}
+.pm-qp{font-size:.87rem;line-height:1.6;color:var(--soft)}
+
+/* ── ما قبل الردّ ── */
+.pm-sk{display:block;height:326px;border-radius:18px}
+.pm-sk.low{height:72px;border-radius:14px}
+
+@container pmin (max-width:879px){
+  .pm-hero,.pm-low{grid-template-columns:minmax(0,1fr)}
+  .pm-subs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container pmin (max-width:519px){
+  .pm .pm-head{margin-bottom:10px}
+  .pm h1{font-size:1.4rem}
+  .pm-line{flex-basis:100%}
+  .pm .pm-pill{min-height:44px}
+  .pm-stats .pm-sep{display:none}
+  .pm-stats{gap:0 14px}
+  .pm-stage{min-height:0;padding:12px 14px 8px}
+  .pm-read>b{flex-basis:100%}                     /* سطران ثابتان: كان طولُ الأسبوع المقروء يزيد سطراً فيقفز الرسمُ تحت الإصبع */
+  .pm-read>b+.pm-sep{display:none}
+  .pm-ink.wk{height:232px}
+  .pm .pm-seg button{min-height:44px}
+  .pm .pm-br{grid-template-columns:minmax(0,1fr) 52px;gap:0 12px;padding-block:6px}
+  .pm-br .pm-ink{grid-area:2/1/3/3;height:26px}
+  .pm-subs{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pm .pm-all{min-height:44px}
+  .pm-sec{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){ .pm *,.pm-ink *{transition:none!important;animation:none!important} }
