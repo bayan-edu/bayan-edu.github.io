@@ -7,12 +7,13 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, toast, esc, escA, AR, ICONS, KINDS, bubble, errBox, nav,
+import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, shape, icon,
          skeleton, waiting, G, N, NW, fmt,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
-         enSubject, quizName } from './ui.js';
+         enSubject } from './ui.js';
 import * as LP from './lesson_page.js';      // 🆕 b281 · رسمُ صفحة الدرس
+import * as LS from './lessons_page.js';     // 🆕 b285 · ورسمُ قائمة الدروس
 import { startQuiz } from './quiz.js';
 import { mediaUrl, isManaged, accents, speak, playAudio, bookVoice } from './media.js';
 import { isSim, openSim } from './simulations.js';
@@ -1071,25 +1072,10 @@ export async function loadMentors(subj, switching){
 
 /* ═══════════ ③ دروس المادة ═══════════ */
 
-/* 🆕 b236 · رأسُ دروس المادّة — الفتاتُ ثمّ المعلّمُ والشُّعبة. استُخرج من `loadLessons` حين صارت
-   رفوفُ المكتبة (library.js) تحمله أيضاً: **ونسختان منه تتفارقان.** والمعرّفاتُ (`bk` · `mnt` ·
-   `strm`) يربطها `bindSubjTop` بعد الرسم، في الشاشتين. */
-function subjTop(subj){
-  /* 🆕 b194 · شُعبتُك في رأس المادّة بجوار معلّمك وعلى نسقه: «التخصص: علمي، تغيير» —
-     والتغييرُ الشاشةُ نفسُها (`askStream`). و«،» لا «·» قبل الفعل كـ«معلّمك: أ. …، انتقال»
-     (قرارُ المالك · التعليلُ عند `joinList` في ui.js).
-     ⚠️ وبلا كلمةٍ للمادّة لا سطر: «: علمي» بلا اسمٍ قبلها تُقرأ عطلاً، والقاعدةُ تمنعه أصلاً (183). */
-  const strm = streamOf(subj);
-  return `
-    <div class="crumb" id="bk">→ رجوع للمواد</div>
-    <div class="nav" style="margin-bottom:14px">
-      <button class="btn ghost" id="mnt" style="font-size:.8rem;padding:9px">${mentorText(subj)}</button>
-      ${strm ? `<button class="btn ghost" id="strm" style="font-size:.8rem;padding:9px">${
-        esc(subj.stream_label)}: <bdi>${esc(strm.name)}</bdi>، تغيير</button>` : ''}
-    </div>`;
-}
-
-/* 🆕 b249 · نصّا الزرّين يُستخرجان: رأسُ الدروس وشريطُ المكتبة يقرآنهما — ونسختان تتفارقان */
+/* 🆕 b194 · شُعبتُك بجوار معلّمك: «التخصص: علمي» و«تغيير» — والتغييرُ الشاشةُ نفسُها (`askStream`).
+   ⚠️ وبلا كلمةٍ للمادّة لا سطر: «: علمي» بلا اسمٍ قبلها تُقرأ عطلاً، والقاعدةُ تمنعه أصلاً (183).
+   🆕 b285 · ورأسُ قائمة الدروس رسمُه في lessons_page.js (سقط `subjTop`)، وشريطُ المكتبة أدناه (`libTop`) — والمعرّفاتُ واحدةٌ فيهما
+      (`bk` · `mnt` · `strm`) يربطها `bindSubjTop`. */
 const streamOf = subj => subj.stream_label && (subj.streams || []).find(st => st.id === subj.my_stream);
 /* 🆕 124 · `mentor_g` تصل من `list_subjects`. و«الانتقال» بلا مفعولٍ عمداً: الوجهةُ لم تُختَر بعد فلا صيغةَ لها. */
 const mentorText = subj => subj.mentor_name
@@ -1099,7 +1085,7 @@ const mentorText = subj => subj.mentor_name
 /* 🆕 b249 · شريطُ رفوف المكتبة — بدلُ الرأس الكبير (قرارُ المالك على لقطة الرفوف · ١٨ نوفمبر).
    🔑 **بطاقاتٌ صغيرةٌ في سطرٍ واحد لا لوحٌ يحملها:** المادّةُ والمستوى (بروازا الرأس نفسُهما) ثمّ المعلّمُ بجوار
       المستوى — والرفوفُ تبدأ تحتها بلا عنوانٍ يكرّر ما تقوله لافتاتُها. والمعرّفاتُ (`bk` · `mnt` · `strm`) معرّفاتُ
-      `subjTop` بعينها، فيربطها `bindSubjTop` نفسُه.
+      رأس قائمة الدروس بعينها، فيربطها `bindSubjTop` نفسُه.
    📌 والمادّةُ والمستوى نصٌّ لا زرّ: يقولان «أين أنت» ولا يفعلان شيئاً — فلا يلبسان هيئةَ ما يُنقر.
       🆕 b263 · **إلا أن يكون للطالب مستوًى سابقٌ فيه كتب:** فالمستوى (`#lbLevel`) يصير قائمةً منسدلة يختار منها
       (`mountLevelPick` · library.js) — ويلبس حينها هيئةَ ما يُنقر لأنّه يُنقر. وبلا مستوًى سابقٍ يبقى نصّاً كما كان.
@@ -1204,30 +1190,22 @@ export async function loadLessons(subj){
         لا يُعاد إلى وجه صفّه — وهو «قيد الإعداد» فيبدو أنّ الدروس ضاعت. */
   /* 🆕 b252 · ومعاينةُ المكتبة للمعلّم والمؤلّف من قسم التأليف: منه بابُها، و«المواد» ليست في درجهما (`previewLibrary`) */
   nav(isLibrary(subj) && isStaff() ? 'editor' : 'subjects', `/subjects/${subj.id}${subj.past ? '/past' : ''}`);
-  /* 🆕 b139 · برواز السياق هنا كما في شاشة البطاقات — طلبُ صاحب المنصّة.
-     كانت: «العلوم المتكاملة» عنواناً · «مستواك: الصف الأول الثانوي» وصفاً ·
-     ثمّ الفتات — ثلاثةُ أسطر. ⇒ **المادةُ إلى البرواز، والمستوى يرتفع
-     عنواناً بلا لقبه.** و«مستواك:» سقطت: البروازُ يقول أيَّ مادة، والسطرُ
-     يقول أيَّ مستوى — **ولقبٌ يسبق الخبرَ في سطرٍ لا يحتمل غيرَه حشو.**
-
-     🔑 **b139-ثانيةً · والمستوى نزل إلى بروازٍ ثانٍ، والعنوانُ «الدروس».**
-        رُفع المستوى أوّلاً عنواناً فورث حجمَ `h1` ‏(`clamp` حتى ١٫٧٢rem)
-        وهو أكبرُ من المستهدَف — **قرارُ صاحب المنصّة.** وبروازان في طرفٍ
-        واحد يحفظان السطرَ الواحد ويردّان المستوى إلى `--fs-ui`، وهو
-        حجمُه الأوّل. ⇒ **المادةُ ثمّ المستوى: الأعمُّ قبل الأخصّ.**
-     📌 و«الدروس» اسمٌ قائمٌ في المنصّة لا مخترَع (`دروس المقرَّر` في
-        المحرّر · `٥ / ٧ دروس` في بطاقة المادة · ورأسُ القسم ③ هنا).
-     🆕 b173 · **والوجهُ السابقُ لا يحمل مستوى الطالب:** `my_level` صفُّه
-        الحاضر، ودروسُ هذا الوجه من صفٍّ مضى — فبروازُه اسمُ مجموعته في
-        الرئيسة، ومستوى كلِّ درسٍ عنوانٌ فوق دروسه (`paint` أدناه). */
-  /* 🆕 b236 · ومكتبةُ بيان «الكتب»: دروسُها كتبٌ على رفوف (`library.js`) — والبروازان كما هما */
+  /* 🆕 b285 · والعنوانُ هنا لعنوان التبويب وحده: المادّةُ والمستوى والمعلّمُ والتقدّمُ سطرٌ واحدٌ في رأس الصفحة نفسِها
+     (`lessons_page.js`)، ورأسُ المنصّة يُخفى (‎.wrap:has(.lp)‎ · screens.css) كصفحة الدرس (b281).
+     📌 وسقطت كلمةُ «الدروس» عنواناً على الشاشة: ما تحتها يقولها — واسمُ المادّة هو جوابُ «أين أنا».
+     🆕 b173 · **والوجهُ السابقُ لا يحمل مستوى الطالب:** `my_level` صفُّه الحاضر، ودروسُ هذا الوجه من صفٍّ مضى — فمكانَه اسمُ
+        مجموعته في الرئيسة، ومستوى كلِّ درسٍ عنوانٌ فوق دروسه (`listHTML`). */
+  /* 🆕 b236 · ومكتبةُ بيان «الكتب»: دروسُها كتبٌ على رفوف (`library.js`) */
   const lib = isLibrary(subj);
+  /* 🆕 b285 · وقائمةُ موادّ الإنجليزيّة بالإنجليزيّة يساراً كصفحة درسها (b271 · المرحلة الثالثة) — بعد `nav()` لأنّها تردّ الاتجاه */
+  const en = enSubject(subj);
+  if(en) contentDir(true);
   /* 🆕 b249 · **والمكتبةُ بلا عنوانٍ ولا رأس** (قرارُ المالك على لقطة الرفوف · ١٨ نوفمبر): «الكتب» تقول ما تقوله
      الرفوفُ نفسُها، والبروازان نزلا بطاقتين صغيرتين في شريط الرفوف (`libTop`). وعنوانُ التبويب يُكتب هنا بيدٍ لأنّ
      `head` بلا عنوانٍ تردّه إلى اسم الموقع — فتبويبُ المكتبة لا يُعرف من غيره. */
   if(lib){ head('', ''); document.title = subj.name + ' — بيان'; }
-  else head("الدروس", "", false, [subj.name, subj.past ? 'صفوف سابقة' : subj.my_level]);
-  app.innerHTML = skeleton('rows');
+  else head(en ? 'Lessons' : 'الدروس', '', false, [subj.name]);
+  app.innerHTML = lib ? skeleton('rows') : `<div class="lp ls">${skeleton('rows')}</div>`;
 
   /* 🆕 b252 · والمعلّمُ والمؤلّفُ يريان رفوفَ مستوًى وطبقةٍ يختارانهما، لا مكتبتَهما كلَّها (`previews` · `paintPreview`).
      وقبل `list_lessons` عمداً: ما تُرجعه لهما هو الخلطُ نفسُه الذي جاءت المعاينةُ تُصلحه. */
@@ -1242,7 +1220,7 @@ export async function loadLessons(subj){
                                    asks ? api.myBirthdate().then(r => r, () => ({})) : null]) : null;
 
   const { data, error } = await lessonsOf(subj);                 // 🆕 b267 · والمكتبةُ من لقطتها
-  if(error){ app.innerHTML = `<div class="err"><b>تعذّر التحميل</b>${esc(error.message)}</div>`; return; }
+  if(error){ app.innerHTML = `<div class="err"><b>${en ? 'Couldn’t load the lessons' : 'تعذّر التحميل'}</b>${esc(error.message)}</div>`; return; }
   /* 🆕 b173 · دروسُ الوجه وحده — التعليلُ عند `pastOf` في رأس الملفّ */
   S.lessons = (data || []).filter(inView(subj));
   rememberSubject(subj, nextOf(subj));            // 🆕 b176 · والتالي معها — التعليلُ عند rememberSubject
@@ -1278,7 +1256,7 @@ export async function loadLessons(subj){
 
   /* ولا تُرتَّب أبجدياً: `list_lessons` تردّ مرتّبةً بالمستوى ثمّ
      الوحدة ثمّ الموضع، فترتيبُ أوّلِ ظهورٍ هو ترتيبُ المنهج —
-     والمنسدلةُ تُقرأ بالترتيب نفسِه الّذي تُقرأ به القائمةُ تحتها. */
+     وشريطُ الفروع يُقرأ بالترتيب نفسِه الّذي تُقرأ به القائمةُ تحته. */
   const strands = [...new Map(S.lessons.flatMap(l=>[...strandsOf(l)])).values()];
 
   /* الفرعُ المختار — محلّيٌّ في النداء: تغييرُ المادّة يُنادي
@@ -1287,93 +1265,25 @@ export async function loadLessons(subj){
      فالفرعُ يتبع المادّة (ثابتُ ③). */
   let pick = null;
 
-  /* 🆕 b175 · `next` يمرّره `paint` — والتعليلُ عنده. و`aria-current="step"` يقول لقارئ
-     الشاشة ما يقوله الوسمُ للعين: هذه خطوتُك في السلسلة. */
-  const lcard = (l, next) => `
-    <div class="lsn ${l.locked?'locked':''} ${l.done?'done':''} ${next?'next':''}" data-i="${l.id}"
-         ${next?'aria-current="step"':''}>
-      <div class="lsn-t" dir="auto">${esc(l.title)}
-        ${l.done?'<span class="badge ok">أُنجز'+(l.best!=null?' '+AR(l.best)+'٪':'')+'</span>':''}
-        ${next?'<span class="badge next">التالي</span>':''}
-        ${l.locked?'<span class="badge lock">🔒</span>':''}</div>
-      ${/* 🆕 b123 · `dir="auto"` كالعنوان فوقه: الصفحةُ `rtl`، فملخّصٌ
-            إنجليزيٌّ داخلها فقرةٌ عربيّةُ الاتجاه — ونقطتُه محايدةٌ
-            فتتبع الفقرةَ لا النصّ، فتُرحَّل إلى يساره: `.vocabulary`.
-            و`auto` لا `ltr`: الاتجاهُ يُقرأ من أوّل حرفٍ قويّ، فيصحّ
-            للعربيّ والإنجليزيّ بسطرٍ واحد. */''}
-      ${/* 🔓 b139 · وسقط الملخّصُ من بطاقة الدرس — **قرارُ صاحب المنصّة.**
-            سطرٌ تحت كلّ عنوانٍ في قائمةٍ يُطيلها ولا يُقرأ، والطالبُ
-            يدخل الدرسَ ليرى لا ليقرأ عنه. **ويبقى للمؤلّف** في المحرّر
-            حيث يُكتب ويُراجَع. */''}
-      ${/* 🆕 b146 · مصادرُ الدرس أيقوناتٌ لا شاراتٍ بأسماء — طلبُ صاحب المنصّة.
-            والعلّة أنّ البطاقة كانت تُطيلها أسماءُ خمسةِ مصادرَ في أسطر،
-            والطالبُ يمسح القائمة ليختار درساً لا ليقرأ فهرسه. والاسمُ
-            لا يسقط بل ينتظر: يظهر عند التمرير وعند التركيز بلوحة المفاتيح.
-         ♿ و`tabindex` و`aria-label` لازمان: تلميحٌ يراه الفأرُ وحده
-            يحجب المعلومةَ عمّن لا فأرَ له — وهو مرفوضٌ صراحةً في هذا
-            المشروع (`match_dnd.js` ③). */''}
-      ${/* 🆕 b148 · والبطاقاتُ آخرَ الصفّ. ولا تنقض «نوعٌ بصريٌّ آخر لا صفٌّ
-            مثلها» (التعليل عند `loadLessonDeck`): الصفُّ **على البطاقة**
-            يقول «ماذا في هذا الدرس»، والبطاقاتُ منه — والطالبُ يستحقّ أن
-            يعرف قبل أن يدخل. والتمييزُ الذي حُفظ يبقى **داخل** الدرس:
-            صفٌّ للمصادر، وبطاقةٌ مستقلّةٌ أسفله.
-         🔑 وعدُّها يصل مع الدرس من `list_lessons` (أضافه `165`) — فلا
-            نداءَ شبكةٍ ثانٍ لرسم أيقونة. */''}
-      ${/* 🆕 b149 · والأيقونةُ صارت **تفتح مصدرَها** — طلبُ صاحب المنصّة.
-            ⇒ `<button>` لا `<span tabindex>`: الزرُّ يعمل بـEnter وSpace
-            بحكم نوعه، ويُعلن نفسَه زرّاً للقارئ الشاشيّ. وما كان وسماً
-            يُقرأ صار فعلاً يقع، والوسمُ لا يُنقَر.
-         🔑 **والاختبارُ مفصولٌ عن المصادر** (قرارُ صاحب المنصّة): يُدفَع
-            إلى طرف السطر بفاصلٍ رفيع. والقسمةُ ليست شكلاً — هي قسمةُ
-            المنصّة نفسِها: ما يُدرَس، وما يَحكم. و`.q` تحمل حلقةً لطيفة
-            فيبقى مميَّزاً ولو التفّ السطرُ فسقط ترتيبُه. */''}
-      <div class="kico">
-        ${(l.items||[]).filter(i=>i.kind!=='quiz').map(i=>`<button type="button"
-          class="kic" data-it="${i.id}"
-          data-tip="${escA(i.title)}" aria-label="${escA((KINDS[i.kind]||i.kind)+'، '+i.title)}"
-          >${ICONS[i.kind]||'•'}</button>`).join("")}
-        ${Number(l.cards||0) ? `<button type="button" class="kic" data-deck="1"
-          data-tip="${escA(N(l.cards,'بطاقة','بطاقتان','بطاقات','بطاقة')+' للاسترجاع')}"
-          aria-label="${escA('بطاقات استرجاع، '+N(l.cards,'بطاقة','بطاقتان','بطاقات','بطاقة'))}"
-          >${DECK_IMG}</button>` : ''}
-        ${(l.items||[]).filter(i=>i.kind==='quiz').map(i=>`<i class="kico-sep"></i>
-          <button type="button" class="kic q" data-it="${i.id}"
-          data-tip="${escA(quizName(i.title))}" aria-label="${escA(quizName(i.title))}"
-          >${ICONS[i.kind]||'•'}</button>`).join("")}
-      </div>
-      ${l.locked?`<div class="lockmsg">${esc(l.reason||'')}</div>`:''}
-    </div>`;
-
-  app.innerHTML = `
-    ${subjTop(subj)}
-    ${/* خيارٌ واحد لا يُصفّي شيئاً ⇒ لا شريط. والفئتان هما فئتا
-          شاشة الأداء نفسُهما — ونسختان تتفارقان دائماً. */''}
-    ${strands.length>1?`<div class="an-bar">
-      <select id="lsnStrand" class="an-sel" aria-label="الفرع">
-        <option value="">كلّ الفروع</option>
-        ${strands.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}
-      </select>
-    </div>`:''}
-    <div id="lsnlist"></div>`;
-
+  /* 🆕 b285 · والرسمُ كلُّه في lessons_page.js: التالي بطاقةٌ كبيرة، ثمّ الوحداتُ صوانيَ. وما حُكم به من قبلُ باقٍ هناك:
+     الملخّصُ للمؤلّف وحده (b139) · والمصادرُ أيقوناتٌ اسمُها عند التمرير والتركيز (b146) تفتح مصدرَها (b149) · والبطاقاتُ منها وعددُها
+     يصل مع الدرس (b148 · `165`) · والاختبارُ آخرَها. */
+  const strm = streamOf(subj), done = S.lessons.filter(l => l.done).length;
+  app.innerHTML = LS.pageHTML({
+    en, subject: subj.name, place: subj.past ? 'صفوف سابقة' : subj.my_level,
+    /* ولا تقدّمَ في الوجه السابق: مراجعةٌ لا مسار (b173) */
+    done, total: subj.past ? 0 : S.lessons.length,
+    mentor: subj.mentor_name, mentorG: subj.mentor_g, stream: strm ? { label: subj.stream_label, name: strm.name } : null, strands
+  });
+  const img = SUBJ_IMG[subj.id] || SUBJ_IMG_CODE[subj.code];
   const list = document.getElementById("lsnlist");
 
-  /* تُعاد القائمةُ وحدها لا الشاشة: فالفتاتُ والمعلّمُ والشريطُ
-     تبقى موصولةً، والمنسدلةُ تحفظ قيمتَها وموضعَ تركيزها. ولا نداءَ
+  /* تُعاد القائمةُ وحدها لا الشاشة: فالرأسُ والمعلّمُ وشريطُ الفروع
+     تبقى موصولةً، وزرُّ الفرع يحفظ تركيزَه. ولا نداءَ
      شبكةٍ في التصفية أصلاً — ما وصل كافٍ. */
   function paint(){
     const ls = pick==null ? S.lessons
                           : S.lessons.filter(l=>strandsOf(l).has(pick));
-
-    const groups = {};
-    ls.forEach(l=>{ (groups[l.level||'—'] ||= []).push(l); });
-    /* وعنوانُ المستوى يُحسب بعد التصفية لا قبلها، فلا يبقى
-       عنوانٌ فوق فراغ، ولا يُكتب عنوانٌ واحدٌ لما لا يحتمل قسيماً.
-       🆕 b173 · **إلّا في الوجه السابق:** هناك يُكتب ولو كان واحداً —
-          فهو وحده ما يقول «هذه دروسُ الصفّ الأوّل»، إذ البروازُ يقول
-          «صفوف سابقة» ولا يسمّي أيَّها. وغيابُه هو ما جعل دروسَ الأوّل
-          تُقرأ دروسَ الثاني قبل هذا البناء. */
-    const many = subj.past || Object.keys(groups).length>1;
 
     /* 🆕 b175 · «التالي» — أوّلُ درسٍ في المعروض لم يُنجَز ولم يُقفَل.
        🔑 **من المعروض لا من الكلّ:** من صفّى بفرعٍ يسأل «من أين في هذا الفرع؟»،
@@ -1384,25 +1294,13 @@ export async function loadLessons(subj){
        🆕 b176 · والحكمُ في `nextOf` — تقرؤه الرئيسةُ أيضاً. */
     const nx = nextOf(subj, ls);
 
-    list.innerHTML =
-      !S.lessons.length ? '<div class="status">لا توجد دروس في هذه المادة بعد</div>'
-      /* ولا يقع ما دامت الخياراتُ من الموجود — ولافتةٌ تُقال
-         خيرٌ من شاشةٍ فارغةٍ تُقرأ «لا مادّةَ هنا». */
-      : !ls.length      ? '<div class="status">لا دروس في هذا الفرع</div>'
-      : Object.keys(groups).map(g=>`
-          ${/* 🆕 b172 · `dir="auto"` كأخواتها في شاشة المؤلّف. و`g` اسمُ
-                المستوى من القاعدة (`list_lessons` ⇐ `levels.name`).
-             📌 **وحارسٌ لا إصلاح — قِيس ٢٢ أكتوبر:** ١٨ مستوًى، **صفرٌ
-                يبدأ بلاتينيّ**، فالشاشةُ اليوم لا تتبدّل بها حرفاً. ومستوًى
-                لاتينيٌّ يُكتب غداً (`Band 5.0`) يجد الحكمَ مكتوباً. */''}
-          ${many?`<div class="grp" dir="auto">${esc(g)}</div>`:''}
-          ${groups[g].map(l => lcard(l, l === nx)).join("")}`).join("");
+    list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img ? `/img/subj_${img}.webp` : '' });
 
-    list.querySelectorAll(".lsn").forEach(el=>el.onclick=()=>{
-      const l = S.lessons.find(v=>String(v.id)===el.dataset.i);
-      if(l.locked){ toast(l.reason||"هذا الدرس غير متاح بعد"); return; }
-      openLesson(l);
-    });
+    const of = el => S.lessons.find(v => String(v.id) === el.closest('[data-i]').dataset.i);
+    /* والمقفلُ يقول سببَه عند الضغط أيضاً: السطرُ تحت اسمه قد يُقصّ في الضيّق */
+    const shut = l => l.locked && (toast(LS.lockText(l, en), en ? 'en' : undefined), true);
+
+    list.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const l = of(b); if(!shut(l)) openLesson(l); });
 
     /* 🆕 b149 · أيقونةُ المصدر تفتح مصدرَها من البطاقة — بثلاثة طرقٍ لا طريق،
        لأنّ الأنماط ثلاثةُ أصناف لا صنفٌ واحد (قُرئ `openItem` قبل البناء):
@@ -1415,16 +1313,15 @@ export async function loadLessons(subj){
             إليه. والوعدُ محفوظ: الأيقونةُ تُوصل إلى المصدر دائماً.
          ③ الاختبارُ ⇒ يبدأ مباشرةً (قرارُ صاحب المنصّة)، و`S.lesson` تُضبط
             قبله فترجع «عودة» إلى درسه لا إلى فراغ.
-       ⛔ و`stopPropagation` في الثلاثة: البطاقةُ نفسُها تفتح الدرس. */
-    list.querySelectorAll(".kic").forEach(btn => btn.onclick = async e => {
-      e.stopPropagation();
-      const card = btn.closest(".lsn");
-      const l = S.lessons.find(v => String(v.id) === card.dataset.i);
-      if(!l) return;
-      if(l.locked){ toast(l.reason || "هذا الدرس غير متاح بعد"); return; }
+       🆕 b285 · والزرُّ فوق زرّ البطاقة لا داخله (`.ls-open::after`)، فسقطت الحاجةُ إلى `stopPropagation`. */
+    list.querySelectorAll('.ls-rb').forEach(btn => btn.onclick = async () => {
+      const l = of(btn);
+      if(!l || shut(l)) return;
 
       if(btn.dataset.deck){
         S.lesson = l;
+        /* وجلسةُ البطاقات عربيّةٌ بعدُ ولا تمرّ بـ`nav()` — التعليلُ عند `openDeck` */
+        if(en) contentDir(false);
         return openLessonDeck({ id: S.subj.id, name: S.subj.name }, l,
                               () => loadLessons(S.subj));
       }
@@ -1442,21 +1339,24 @@ export async function loadLessons(subj){
          إليه كما كان. ولا يُنادى `openItem` بعدها: مصدرٌ فتحه الدرسُ بنفسه كانت النقرةُ الثانيةُ تطويه */
       if(canEmbed(i) || isSim(i)) return openLesson(l, i);
 
-      if(!i.url){ toast("هذا المصدر غير متاح بعد"); return; }
+      if(!i.url){ en ? toast("This resource isn’t available yet", 'en') : toast("هذا المصدر غير متاح بعد"); return; }
       window.open(siteUrl(i.url), '_blank', 'noopener');   // 🆕 b167 · انظر siteUrl
       await api.markItemCompleted(i.id);
       i.status = 'completed';
-      toast("سُجّل اطّلاعك على المصدر");
+      en ? toast("Marked as viewed", 'en') : toast("سُجّل اطّلاعك على المصدر");
     });
   }
 
   bindSubjTop(subj);
 
-  const sel = document.getElementById("lsnStrand");
-  if(sel) sel.onchange = e => {
-    pick = e.target.value==='' ? null : Number(e.target.value);
+  /* 🆕 b285 · والفروعُ أزرارٌ في سطرٍ واحدٍ لا منسدلة: تُرى كلُّها وتُختار بضغطةٍ لا بضغطتين */
+  const br = app.querySelectorAll('.ls-br [data-b]');
+  br.forEach(b => b.onclick = () => {
+    pick = b.dataset.b === '' ? null : Number(b.dataset.b);
+    br.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    b.scrollIntoView({ block: 'nearest', inline: 'center' });
     paint();
-  };
+  });
 
   paint();
   scrollTop();
