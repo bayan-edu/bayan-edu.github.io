@@ -1483,10 +1483,8 @@ function toggleStage(card, i){
 export async function openItem(i){
   if(i.kind==='quiz' && i.quiz_id){
     api.markItemOpened(i.id);
-    /* 🆕 b271 · **واختبارُ المادّة الإنجليزيّة يُفتح يميناً كما كان** — صفحاتُه لم تُنقل بعد (المرحلة الثانية)، و`startQuiz` لا تمرّ
-       بـ`nav()` التي تردّ الاتجاه: فلولا هذا لرُسمت أسئلتُه العربيّةُ في `#app` يساراً ورثته من الدرس. ومكتبةُ `sk_read` لا تدخل هنا:
-       اختبارُها يضع اتّجاهَه بنفسه (`libEN` · quiz.js) */
-    if(enSubject(S.subj)) contentDir(false);
+    /* 🔓 b288 · سقط `contentDir(false)` لاختبارات الموادّ الإنجليزيّة (b271): كان لأنّ صفحاتها لم تُنقل بعد. وقد نُقلت (`pageEN` ·
+       quiz.js)، وكلُّ شاشةٍ من شاشات الاختبار تضع اتّجاهَها بنفسها — فلا يرث سؤالٌ عربيٌّ يساراً من درسٍ إنجليزيّ. */
     return startQuiz({ id:i.quiz_id, item_id:i.id });
   }
 

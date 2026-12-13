@@ -107,8 +107,14 @@ function setup(mq, onChange){
   const paintUsed = () => {
     const used = new Set([...mq.querySelectorAll('.pair-slot')]
       .map(s => s.dataset.v).filter(Boolean));
-    mq.querySelectorAll('.bank-w').forEach(b =>
-      b.classList.toggle('used', used.has(b.dataset.bw)));
+    const bank = [...mq.querySelectorAll('.bank-w')];
+    bank.forEach(b => b.classList.toggle('used', used.has(b.dataset.bw)));
+    /* 🆕 b288 · ورقمُ الزوج على طرفيه (`data-p`): تصميمُ صفحة الاختبار يلوّنهما بلونٍ واحدٍ وشكلٍ واحد، فيُرى أيُّ بندٍ
+       لأيّ مقابل بلا قراءة. والرقمُ موضعُ المقابل في قائمته — ثابتٌ لا يتبدّل بترتيب الإسناد. ولا يقرؤه التدرّب. */
+    const at = new Map(bank.map((b, i) => [b.dataset.bw, i]));
+    const tag = (el, i) => { if(i == null) delete el.dataset.p; else el.dataset.p = i; };
+    bank.forEach(b => tag(b, used.has(b.dataset.bw) ? at.get(b.dataset.bw) : null));
+    mq.querySelectorAll('.pair').forEach(p => tag(p, at.get(p.querySelector('.pair-slot')?.dataset.v)));
   };
   paintUsed();
 

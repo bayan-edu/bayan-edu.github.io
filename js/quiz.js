@@ -50,18 +50,22 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, bar, head, toast, esc, fmt, AR, mmss, media, pgMedia, srcOf,
-        optLabel, dirOf, ICONS, nav, scrollTop, skeleton, waiting, G, contentDir,
+import { app, bar, head, toast, esc, escA, fmt, AR, pgMedia, srcOf,
+        optLabel, dirOf, ICONS, nav, scrollTop, waiting, contentDir, enSubject,
         /* `N` محجوزةٌ هنا لخريطة أرقام الأسئلة (السطر ٦٦) — فتُستورد
            دالّةُ العدد والمعدود باسمٍ آخر، ولا يُعاد تسميةُ المحلّية:
            هي في أربعة عشر موضعاً وتلك في موضعٍ واحد. */
         N as عدد, pushView, joinList, quizName } from './ui.js';
-import { loadList, loadLessons, isLibrary } from './student.js';
+import { loadList, loadLessons, openLessonAt, isLibrary } from './student.js';
 /* `kindLabel` لا `KIND_LABEL`: اسمُ النمط صار يتبع لسانَ الورقة
    (render_q.js · b142)، والخريطةُ الخام لم يبقَ لها قارئٌ هنا. */
 import { questionText, questionBody, kindLabel, paperIsEnglish, gapCount,
          bodyRead, sentenceText, sentencesOf, sentencePart, judgments, orderingUnit } from './render_q.js';   // 🆕 b255 · sentencePart
 import { wireMatching } from './match_dnd.js';
+/* 🆕 b288 · الرسمُ وحده في quiz_page.js (ويرسم به المؤلّفُ معاينتَه) — والإجاباتُ والزمنُ والمسودّةُ والتسليمُ باقيةٌ هنا */
+import { SKY, hudHTML, clockText, qCard, sheetHTML, pillHTML, footHTML, clayHTML, waitHTML, noteHTML,
+         WIDE, sheetTo, wireSheet } from './quiz_page.js';
+import { BACK } from './lesson_page.js';
 
 /* مشتقّاتُ عرضٍ لا حالةَ محاولة — تُبنى كلُّها من S.quiz و S.ans عند
    البدء، ولو ضاعت أُعيد بناؤها بسطر. فمكانها الوحدة لا الحالة:
@@ -226,6 +230,7 @@ function begin(data, meta, draft){
   S.key   = draft ? draft.key   : newKey();    // 🆕 b265 · مفتاحُ هذه المحاولة: يولد معها ويُرسل مع كلّ تسليمٍ لها — انظر «التسليمُ الذي لا يضيع»
   mark = Date.now(); touched = null;           // وما غابه الطالبُ لا يُنسَب إلى سؤال
   sig = sigOf(data); stored = !!draft; drafting = true;
+  enter = draft ? 'rest' : 'first';
 
   starsBefore();   // 🆕 b257 · صورةُ النجوم قبل المحاولة — انظر paintStars
   pushView();      // 🆕 b168 · الرجوعُ من النتيجة يبلغ الدرس — التعليلُ عند pushView في ui.js
@@ -240,7 +245,8 @@ function begin(data, meta, draft){
   renderPage();
 }
 
-function timeUp(){ clearInterval(S.tick); toast("انتهى الوقت — تسليم تلقائي"); finish(true); }
+/* 🆕 b288 · وبلا توستٍ: سطرُ الانتظار نفسُه يقولها، وصفحةُ النتيجة تُبقيها («سُلّم تلقائياً») — وكانت تُقال ثلاثاً. */
+function timeUp(){ clearInterval(S.tick); finish(true); }
 
 /* ═══════════ ③-ب المسودّة — b266 (الخطوةُ الرابعة من «التسليم الذي لا يضيع») ═══════════
 
@@ -375,24 +381,19 @@ function offer(data, meta, draft){
   S.quiz = data;                         // `PT()` تسأل: أهذا اختبارُ كتابٍ في المكتبة الإنجليزيّة؟
   clearInterval(S.tick);
   const T = PT();
-  if(libEN()) contentDir(true);
-  head(data.title, '');
+  contentDir(pageEN());
+  head(quizName(data.title, pageEN()), '');
   pushView();
-  app.innerHTML = `
-    <div class="pl-paused" id="q-draft">
-      <div class="pend-hero" role="status">
-        <div class="pend-t">${esc(T.undone)}</div>
-        <div class="pend-s">${esc(T.kept)}</div>
-      </div>
-      <div class="nav">
-        <button class="btn ghost" id="fresh">${esc(T.fresh)}</button>
-        <button class="btn primary" id="goon">${esc(T.goOn)}</button>
-      </div>
-    </div>`;
+  app.innerHTML = noteHTML({ id: 'q-draft', title: T.undone, name: noteName(), lines: [T.kept],
+    buttons: `<button type="button" class="qz-quiet" id="fresh">${esc(T.fresh)}</button>
+      <button type="button" class="qz-btn" id="goon">${esc(T.goOn)}</button>` });
   /* ومن أطال الوقوفَ على البطاقة حتى انتهى وقتُه سُلّمت له عند «متابعة» — `begin` تحسب الباقي لحظتَها */
   document.getElementById('goon').onclick  = () => begin(data, meta, draft);
   document.getElementById('fresh').onclick = () => { dropDraft(meta.id); begin(data, meta, null); };
 }
+
+/* أيُّ اختبارٍ هذا؟ — اسمُ الدرس، فعنوانُ الاختبار في أكثر الدروس «الاختبار» وحدها فلا يقول شيئاً */
+function noteName(){ return quizInLesson() && S.lesson?.title ? S.lesson.title : quizName(S.quiz.title, pageEN()); }
 
 /* تسليمٌ بقي على الجهاز: يُرسَل كما هو — المفتاحُ نفسُه والحمولةُ نفسُها والمدّةُ التي ثبتت يومَها — وما بعده لـ`send`
    (نتيجةٌ أو بطاقة). والاختبارُ يُبنى من المحفوظ لا من جلبٍ جديد: لا نداءَ قبل النداء الذي ينتظره الطالب. */
@@ -405,8 +406,8 @@ function resumeSend(d, meta){
   S.key = d.key; S.t0 = d.t0; S.total = d.total;
   drafting = false;
   clearInterval(S.tick);
-  if(libEN()) contentDir(true);
-  head(quizName(S.quiz.title), '');
+  contentDir(pageEN());
+  head(quizName(S.quiz.title, pageEN()), '');
   starsBefore();
   pushView();
   send(d.job);
@@ -444,12 +445,11 @@ async function paintStars(){
                              k0: before ? (before.lessons?.[lid] || {}) : null });
 }
 
+/* 🆕 b288 · الوقتُ في حبّته رقمٌ وحده، والدقيقةُ الأخيرة تبدّل هيئتَها (`last`) — بلا أحمر ولا نبض (hudHTML · quiz_page.js) */
 function paintClock(){
   const c = document.getElementById("clock"); if(!c) return;
-  c.textContent = mmss(Math.max(0,S.left));
-  c.className = "clock" + (S.left<=60 ? " crit" : (S.left<=300 ? " warn" : ""));
-  const f = document.getElementById("tf");
-  if(f) f.style.width = Math.max(0,(S.left/S.total)*100) + "%";
+  c.textContent = clockText(Math.max(0, S.left), !!PL?.en || pageEN());
+  c.parentElement?.classList.toggle('last', S.left <= 60);
 }
 
 /* ═══════════ جلسةُ التسكين ═══════════
@@ -499,12 +499,9 @@ const paperDir = on => on ? document.body.setAttribute('dir', 'ltr')
 /* نصوصُ الجلسة بلسانَيها. والعربيةُ تبقى كما كانت حرفاً — فالمُضاف
    لسانٌ ثانٍ لا تعديلٌ على الأوّل. */
 const PT_AR = {
-  tip:     'فكّر جيداً، وأجب بتأنّ',
-  tipF:    'فكّري جيداً، وأجيبي بتأنّ',
   once:    'يُشغَّل المقطع مرّة واحدة — والاطّلاع على الأسئلة قبل تشغيله',
   plays:   n => `يُشغَّل المقطع ${AR(n)} مرّات — والاطّلاع على الأسئلة أولاً`,
   free:    'الاطّلاع على الأسئلة أولاً ثمّ تشغيل المقطع',
-  passage: 'أسئلة نصّ واحد — يُرجَع إليه عند الحاجة',
   next:    'التالي',
   prev:    'السابق',
   blank:   'متابعة دون إجابة',
@@ -527,9 +524,13 @@ const PT_AR = {
   undone:  'لديك اختبار لم يكتمل',
   goOn:    'متابعة',
   fresh:   'بداية جديدة',
-  blanks:  list => `بلا إجابة: ${list} —
-    الجواب إن كان لك ترجيح، وتُترك فارغة إن لم يكن.
-    التخمين يقع في مشتّت فيُسجَّل لك تشخيص لا يخصّك.`,
+  /* 🆕 b288 · والتنبيهُ سطرٌ واحد في ذيل البطاقة: ما الناقص، والحكمُ القائم منذ b24 بلفظٍ أقصر — التخمينُ يقع في مشتّتٍ فيُسجَّل
+     للطالب تشخيصٌ لا يخصّه. فلا يُكتب هنا ما يحثّ على ملء الفراغ. */
+  blank1:  'السؤال بلا إجابة. وتركه أفضل من التخمين.',
+  blanks:  list => `بلا إجابة: ${list}. وتركها أفضل من التخمين.`,
+  finish:  'إنهاء وتسليم',
+  anyway:  'تسليم دون إكمال',
+  auto:    'انتهى الوقت — تسليم تلقائي',
   title:   s => `اختبار تحديد المستوى، ${s}`,
   level:   l => `مستواك: ${l}`,
   go:      'بدء التعلّم ←',
@@ -552,18 +553,12 @@ const PT_AR = {
   levelPS:   'بداية لا حكم، ورفوفك صارت على هذا المستوى.'
 };
 
-/* 🔑 ولا `tipF` هنا — **ونقصٌ مقصودٌ لا سهو**: الأمرُ الإنجليزيُّ لا
-   جنسَ له، فصيغتان متطابقتان تُوهمان قارئَهما بعد سنةٍ أنّ ثَمّ فرقاً
-   يُحفظ، ومن غيّر إحداهما وحدها لم يُغيّر شيئاً وظنّ أنّه فعل.
-   و`renderPage` تستثني الإنجليزية من `G()` صراحةً عند `TIP_M`. */
 const PT_EN = {
-  tip:     'Think carefully, and answer at your own pace',
   once:    'You will listen to the track ONCE only — read the questions before you play it',
   plays:   n => `You may play the track ${n} times — read the questions first`,
   free:    'Read the questions first, then play the track',
-  passage: 'All the questions below refer to one passage — you may look back at it',
   next:    'Next',
-  prev:    'Back',
+  prev:    'Previous',
   blank:   'Continue without answering',
   q:       n => `Question ${n}`,
   qShort:  n => 'Q' + n,
@@ -579,9 +574,11 @@ const PT_EN = {
   undone:  'You have an unfinished quiz',
   goOn:    'Continue',
   fresh:   'Start over',
-  blanks:  list => `Unanswered: ${list} —
-    answer if you have a reason to prefer one, and leave it blank if you do not.
-    A guess lands on a distractor, and you are given a diagnosis that is not yours.`,
+  blank1:  'No answer yet. Leaving it blank is better than guessing.',
+  blanks:  list => `No answer yet: ${list}. Leaving them blank is better than guessing.`,
+  finish:  'Finish and submit',
+  anyway:  'Submit anyway',
+  auto:    'Time is up. Your quiz is being submitted.',
   /* 🆕 b246 · واسمُ المادّة العربيّ لا يُسبَق به العنوانُ الإنجليزيّ: «مكتبة بيان Placement Test» سطرٌ بلسانين
      ينقلب ترتيبُه (قِيس في المختبر) ⇒ العنوانُ وحده. وIELTS اسمٌ لاتينيّ فيبقى كما كان. */
   title:   s => dirOf(s) === 'ltr' ? `${s} Placement Test` : 'Placement Test',
@@ -612,7 +609,12 @@ const PT_EN = {
       «المتابعة» لا يمرّ بشاشة مادّته — فلولا هذا لخرج اختبارُ الرياضيّات بالإنجليزيّة وبنجوم المكتبة. ⇒ الاختبارُ في الكتاب المفتوح نفسِه. */
 const quizInLesson = () => !!S.quiz && (S.lesson?.items || []).some(i => String(i.quiz_id) === String(S.quiz.id));
 const libEN = () => !PL && S.subj?.code === 'sk_read' && quizInLesson();
-const PT = () => (PL?.en || libEN()) ? PT_EN : PT_AR;
+/* 🆕 b288 · **وموادُّ الإنجليزيّة معها** (المرحلةُ الثانية من قرار ٩ ديسمبر: «ابدأ في English, STEP, English Lab, IELTS … مع بقاء
+   شريط المنصّة والتشخيص بالعربية كما في المكتبة»): صفحاتُ الأسئلة وبطاقتا الانتظار ورأسُ النتيجة بالإنجليزيّة يساراً، والمراجعةُ عربيّة.
+   🔑 و`libEN` تبقى لما يخصّ المكتبةَ وحدها من الألفاظ (الرفوف · الكتاب · النجوم)، و`pageEN` للّسان والاتّجاه.
+   ⚠️ وبالحارس نفسِه (`quizInLesson`): `S.subj` تبقى على آخر مادّةٍ دُخلت، فلا يخرج اختبارُ الرياضيّات بالإنجليزيّة. */
+const pageEN = () => libEN() || (!PL && enSubject(S.subj) && quizInLesson());
+const PT = () => (PL?.en || pageEN()) ? PT_EN : PT_AR;
 
 /* 🆕 b246 · و`stage` من الجلسة التكيّفيّة (213): «تمهيد» يكتب بطاقتَه فوق سؤاليه، ومحطّاتُ IELTS بلا مرحلة كما كانت */
 export function startPlacementQuiz(session, quiz, subject, resumed, stage){
@@ -675,7 +677,7 @@ function mountStation(data){
   A = new Map(S.ans.map(a => [a.q, a]));
   N = new Map(data.questions.map((q,i) => [q.id, i+1]));
   pages = paginate(data.questions);
-  S.p = 0;
+  S.p = 0; enter = 'first';
   S.total = budget(data); S.left = S.total;
   S.t0 = Date.now();
   mark = Date.now(); touched = null;
@@ -705,7 +707,7 @@ function mountStation(data){
       و`End` طرفاه، والنقرةُ المزدوجة تردّه. وضبطٌ لذي الفأرة وحده
       مرفوضٌ في هذا المشروع صراحةً (match_dnd.js · ③).                */
 
-const SPLIT_MIN = 24, SPLIT_MAX = 72, SPLIT_DEF = 38;
+const SPLIT_MIN = 24, SPLIT_MAX = 72, SPLIT_DEF = 50;   // 🆕 b288 · كان ٣٨ حين كانت الأسئلةُ متراصّةً في عمودها؛ والآن سؤالٌ واحد، فالنصُّ أحوجُ إلى العرض
 const SPLIT_KEY = 'bayan.split';
 
 /* النسبةُ تُحفَظ للجهاز لا للحساب: ضبطُ نافذةٍ لا صفةُ طالب.
@@ -748,7 +750,7 @@ function wireSplit(){
   /* ⚠️ الجَنبتان تُصفَّران صراحةً: `scrollTop()` في ذيل `renderPage`
      يحرّك النافذة لا الأوعية — فصفحةٌ جديدة كانت ستُفتح على موضع
      تمرير سابقتها، وهو صمتٌ يراه الطالب ولا يفهمه. */
-  a.scrollTop = 0; b.scrollTop = 0;
+  a.querySelector('.qz-sheet').scrollTop = 0; b.querySelector('.qz-qs').scrollTop = 0;   // 🆕 b288 · اللوحُ والبطاقةُ هما ما يُمرَّر، لا العمودان
   fitSplit();
 
   const set = p => {
@@ -798,78 +800,79 @@ function wireSplit(){
   h.ondblclick = () => set(SPLIT_DEF);
 }
 
-/* ═══════════ ④ عرض الصفحة ═══════════ */
+/* ═══════════ ④ عرض الصفحة ═══════════
+
+   🆕 b288 · **سؤالٌ واحد في النظر** — التصميمُ المعتمد: بطاقةٌ فيها السؤالُ وزرّاه، والنصُّ بجوارها (أو في لوحٍ يصعد على الهاتف).
+   🔑 **والصفحةُ لم تتغيّر:** `pages` و`S.p` والمسودّةُ والزمنُ على صفحات النصوص كما كانت (`paginate`). وأسئلةُ النصّ الواحد تُرسم
+      كلُّها مرّةً، ويُظهَر منها واحد (`show`) — فالانتقالُ بينها إظهارٌ لا رسم: لا يُهدم نصٌّ ولا تُنسى جملةٌ اختيرت.
+   🔒 **ولا يُحسب زمنٌ عند الانتقال بينها** (`leavePage` عند مغادرة الصفحة وحدها كما كان): الوقتُ السابقُ للّمسة يُنسب إلى السؤال
+      الملموس، وهو القياسُ نفسُه حين كانت الأسئلةُ متراصّة.
+   ⚠️ **وصفحةُ الصوت أسئلتُها كلُّها ظاهرة:** المقطعُ يجري والطالبُ يتنقّل بينها بعينه، وقد يُشغَّل مرّةً واحدة — فسؤالٌ محجوبٌ وراء
+      «التالي» يُسمع جوابُه قبل أن يُقرأ. */
+let enter = 'first';      // أين تُفتح الصفحة: أوّلُ أسئلتها · آخرُها (بالسابق) · أوّلُ ما بقي منها بلا إجابة (مسودّةٌ تُستأنف)
+
+/* أبلا إجابةٍ هو؟ — موضعٌ واحد يسأل عنه التنبيهُ والاستئناف */
+function blankQ(q){
+  const a = A.get(q.id);
+  return (a.kind==='mcq' || a.kind==='sentence') ? a.o === null     // 🆕 b241
+       : a.kind==='judge' ? (a.j === null || a.o === null)               // 🆕 b242 · نصفُ جوابٍ فراغٌ يُنبَّه عليه
+       : a.kind==='ordering' ? a.seq.length < (q.options || []).length   // 🆕 b243 · ترتيبٌ ناقصٌ كذلك
+       : a.kind==='msq' ? a.os.length === 0
+       : a.kind==='gap' ? a.txt.every(v => !v.trim())
+       /* 114 · و«إكمال من قائمة» كالمزاوجة: كائنٌ فارغ ⇒ لم يُسنَد شيء */
+       : (a.kind==='matching' || a.kind==='cloze')
+           ? Object.values(a.pairs).every(v => !v)
+       :                  !a.essay.trim();
+}
 
 function renderPage(){
   const P = pages[S.p], qs = P.qs, tot = S.quiz.questions.length;
-  const many = qs.length > 1;
   const last = S.p === pages.length - 1;
   const pg   = P.pg ? S.passages[P.pg] : null;
 
-  /* نصّا الزرّ في موضعٍ واحد وبحارسٍ واحد: صار النصُّ يتبدّل عند
+  /* نصوصُ الزرّ في موضعٍ واحد وبحارسٍ واحد: صار النصُّ يتبدّل عند
      التنبيه ويعود بعد الإجابة، فلو كُتب كلٌّ في موضعه لافترقا —
      ولعاد «إنهاء وتسليم» بعد التنبيه «التالي».
      🔒 و`PL` تُستثنى في الاثنين معاً: آخرُ صفحةٍ في محطّة تسكينٍ
      ليست آخرَ الجلسة — المحطّةُ التالية تُركَّب مكانها. فزرٌّ يقول
      «سلّم» يُفشي للطالب حدَّ المحطّة وأصلُه يقول «التالي»، ويُخبره
      أنّ ما مضى قُضي فيه — وهو ما يمنعه التسكين عمداً. */
-  const T = PT(), EN = !!PL?.en || libEN();
-  const LBL_NEXT  = last && !PL ? (EN ? 'Finish and submit' : 'إنهاء وتسليم')   : T.next;
-  const LBL_BLANK = last && !PL ? (EN ? 'Submit anyway'     : 'تسليم دون إكمال') : T.blank;
-  if(libEN()) contentDir(true, true);              // 🆕 b260 · الصفحةُ وشريطُ العدّاد يساراً — و`nav()` التالية تردّهما
+  const T = PT(), EN = !!PL?.en || pageEN();
+  const LBL_NEXT  = last && !PL ? T.finish : T.next;
+  const LBL_BLANK = last && !PL ? T.anyway : T.blank;
+  contentDir(pageEN(), true);                      // 🆕 b260 · الصفحةُ وشريطُ العدّاد بلسان المادّة — و`nav()` التالية تردّهما
 
   /* pgMedia تعرض الصوت في كل ما ليس صورةً ولا فيديو — فليكن
      التمييز هنا بالقاعدة نفسها، لا بقائمةٍ ثانية تتباعد عنها. */
   const isAudio = !!(pg && pg.media && pg.kind !== 'video' && pg.kind !== 'image');
+  const solo    = !isAudio;                        // 🆕 b288 · سؤالٌ واحد في النظر — وعلّةُ استثناء الصوت في رأس القسم
 
   /* حدُّ التشغيل خاصّةٌ للاختبار لا مبدأ للمنصّة:
      في الدرس الإعادة مباحة — وإلا قاس الكودُ الذاكرةَ العاملة لا الفهم.
      وفي التسكين مرّةٌ واحدة — والإعادة ترفع التقدير نصف نطاق. */
   const lim = S.quiz.plays || null;
 
-  /* 🔑 **تنبيهُ السؤال الواحد خطابٌ مباشر، فنزل إلى `G()`.** وكان
-     «الجواب بتأنّ» محايداً، لكنّه يحمل نصفَ الرسالة: الأناةُ في
-     الجواب بلا التفكير قبله. والمحايدُ الكامل مصادرُ متتابعة
-     («التفكير جيداً والجواب بتأنّ») تنهى عنها الهويّة اللغوية —
-     فكان فصلُ الصيغتين أطبعَ وأسهل، وهو موضعُ `G()` لا ضرورتُها.
+  /* 🔓 b288 · وسقط سطرُ «فكّر جيداً، وأجب بتأنّ» و«أسئلة نصّ واحد — يُرجَع إليه عند الحاجة» من رأس الصفحة: التصميمُ المعتمد بلا
+     ترويسة — السؤالُ أوّلُ ما يُقرأ، والنصُّ يُرى بجوار سؤاله فلا يُقال إنّه يُرجَع إليه. وتعليمةُ الصوت وحدها باقية (فوق المشغّل):
+     مرّةٌ واحدةٌ تضيع على من لم يقرأها. والعنوانُ لقارئ الشاشة (‎.sr-only‎ في الصفحة). */
+  const TITLE = PL ? T.title(PL.subject?.name || '') : quizName(S.quiz.title, EN);
+  head(TITLE, '');
 
-     🔴 **وسقط الذيلُ «كلّ خيار خاطئ يمثّل فخاً مقصوداً» — قرار المالك
-        ١٥ أكتوبر ٢٠٢٦.** وهو صادقٌ في وصف التأليف، لكنّه يقع في
-        **مستهلّ** الاختبار حيث يُقرأ تحذيراً: يُدخل الطالبَ في حذرٍ من
-        الورقة بدل إقباله على السؤال. **والتوتيرُ ليس تربية**، ونيّةُ
-        المشتّت تُشرح في التشخيص بعد المحاولة لا في ترويستها قبلها.
-        ⚠️ فلا يُعَد هذا اختصاراً يُستدرك، ولا يُردّ الذيلُ ظنّاً أنّه سقط سهواً.
+  let at = !solo || enter === 'first' ? 0 : qs.length - 1;
+  if(solo && enter === 'rest'){ const k = qs.findIndex(blankQ); if(k >= 0) at = k; }
+  const fresh = enter === 'first' && qs.every(blankQ);       // صفحةٌ تُرى أوّلَ مرّة
+  enter = 'first';
 
-     🔴 **والخانة الرابعة مذكّرةٌ بقرار المالك كذلك، لا بنسيانِ
-        محايدة.** فمن لم يُسأل عن صيغته يقرأ المذكّر هنا عمداً، وتُكتب
-        الخانة صريحةً ولا تُترك فراغاً: الفراغُ يُطلق إنذارَ «نصّ بلا
-        صيغة محايدة» في الطرف، وإنذارٌ بلا موضعٍ يُدرِّب الناظر على
-        تجاهل أخيه الصادق.
+  const num  = q => T.num(N.get(q.id));
+  const many = !solo && qs.length > 1;
+  const hud  = () => {
+    const a = qs[at], z = solo ? a : qs[qs.length - 1];
+    const l = many ? `<bdi>${num(a)}–${num(z)}</bdi>` : num(a);
+    return { label: PL ? l : `${l} / ${T.num(tot)}`, part: PL ? null : N.get(z.id) / tot };       /* بلا مقام في الجلسة */
+  };
+  bar.innerHTML = hudHTML({ ...hud(), left: Math.max(0, S.left), en: EN });
 
-     📌 والمذكّر ثابتٌ واحد يُقرأ في خانتيه، فلا تفترق نسختاه —
-        كما فُعل بنصّي الزرّ أعلاه.
-
-     🆕 **b142 · والصيغُ الثلاث للعربية وحدها.** الأمرُ الإنجليزيُّ لا
-        جنسَ له، فلو مرّ على `G()` لحملت خاناتُه الثلاث نصّاً واحداً —
-        وذاك يُوهم قارئَه بعد سنةٍ أنّ ثَمّ فرقاً يُحفظ، ومن غيّر خانةً
-        منها وحدها لم يُغيّر شيئاً وظنّ أنّه فعل. ⇒ تُستثنى صراحةً. */
-  const TIP_M = T.tip;
-
-  head(PL ? T.title(PL.subject?.name || '') : quizName(S.quiz.title),
-    !many     ? (EN ? TIP_M : G(S.prof?.gram_gender, TIP_M, T.tipF, TIP_M))
-    : isAudio ? (lim === 1 ? T.once : lim ? T.plays(lim) : T.free)
-    :           T.passage);
-
-  const from = T.num(N.get(qs[0].id)), to = T.num(N.get(qs[qs.length-1].id));
-  bar.innerHTML = `<div class="timerbar">
-    <span class="clock" id="clock">${mmss(S.left)}</span>
-    <span class="track"><span class="trackfill" id="tf"></span></span>
-    <span class="qcount">${PL
-      ? (many ? `<bdi>${from}–${to}</bdi>` : from)          /* بلا مقام في الجلسة */
-      : `${many?`<bdi>${from}–${to}</bdi>`:from} / ${T.num(tot)}`}</span></div>`;
-  paintClock();
-
-  /* المقطع الصوتي يخرج من بطاقة النصّ إلى شريطٍ ملتصق: الصفحة صارت
+  /* المقطع الصوتي يخرج من بطاقة النصّ إلى شريطٍ ملتصق: الصفحة
      طويلة، وزرُّ الإعادة يجب أن يبقى في المتناول — فالإعادة غير
      المحدودة هي ما يمنع الكود من قياس الذاكرة العاملة بدل الفهم. */
   /* 🆕 b241 · اختيارُ الجملة (208 · ق١٦): **النصُّ المشترك نفسُه يصير مَنقراً** — الجملُ تُلفّ في متنه
@@ -877,7 +880,11 @@ function renderPage(){
      ونقرُ بطاقةِ غيره يسلّحها. ⚠️ ولفٌّ تعذّر (النصُّ تغيّر بعد تقسيمه) ⇒ النصُّ كما هو، والجملُ قائمةٌ في البطاقة. */
   /* 🆕 b242 · و«حكمٌ ودليلُه» (209) يشارك اختيارَ الجملة نقرَه: دليلُه جملةٌ في النصّ نفسِه — وجملُه `S…` من خياراته (`sentencesOf`) */
   const sq = qs.filter(q => q.kind === 'sentence' || q.kind === 'judge');
-  if(!sq.some(q => q.id === S.arm)) S.arm = sq[0]?.id ?? null;
+  const isSq = q => sq.includes(q);
+  /* 🆕 b288 · وحيث يُرى سؤالٌ واحد فالمسلَّحُ هو ما يُرى — وسؤالٌ ليس من هذا النمط لا يُسلَّح أحدٌ عنه: نقرةٌ في النصّ كانت ستُجيب
+     عن سؤالٍ محجوب */
+  if(solo) S.arm = isSq(qs[at]) ? qs[at].id : null;
+  else if(!sq.some(q => q.id === S.arm)) S.arm = sq[0]?.id ?? null;
   /* 🆕 b255 · **يُلفّ نطاقُ السؤال المسلَّح وحده** (ق٢٠): كان يُلفّ نطاقُ السؤال الأوّل (`sq[0]`) ويُطابَق غيرُه بنصّ الجملة —
      وذاك صحيحٌ ما دام النطاقُ النصَّ كلَّه في كلّ سؤال. وفي المكتبة لكلّ سؤالٍ فقرتُه، فجملُ الثاني لا تكون ملفوفةً أصلاً.
      ⇒ يُعاد لفُّ النصّ حين يُسلَّح سؤالٌ آخر (`rewrap`)، والجملةُ الملفوفة تحمل معرّفَ خيارها (`data-o`) فلا مطابقةَ بالنصّ.
@@ -889,46 +896,22 @@ function renderPage(){
   const sntHtml = sq.length ? wrapOf(armQ()) : null;
   const psgCls  = sntHtml ? ` snt-on${partOf(armQ()) ? ' snt-part' : ''}` : '';
 
-  const pgHtml = !pg ? '' : `
-    ${isAudio ? `<div class="psg-audio">${pgMedia(pg)}</div>` : ''}
-    <div class="card" style="padding:16px">
-      ${pg.title?`<div class="psg-t" dir="auto">${esc(pg.title)}</div>`:''}
-      ${isAudio ? '' : pgMedia(pg)}
-      ${pg.body?`<div class="psg${psgCls}" dir="auto">${sntHtml ?? fmt(pg.body)}</div>`:''}
-    </div>`;
-
+  /* والقسمُ يُكتب حيث في الاختبار أكثرُ من قسم: عنوانٌ واحدٌ على كلّ سؤالٍ لا يميّز شيئاً */
+  const secs = new Set(S.quiz.questions.map(q => q.section).filter(Boolean)).size > 1
+            || (S.quiz.questions.some(q => q.section) && S.quiz.questions.some(q => !q.section));
   let seen = null;                       // آخرُ عنوان قسمٍ كُتب في هذه الصفحة
-  const cards = qs.map(q => {
+  const cards = qs.map((q, i) => {
     const a = A.get(q.id), multi = q.kind === 'msq';
-         const qAudio = srcOf(q.audio);
     const picked = o => multi ? a.os.includes(o.id) : a.o === o.id;
-
-       const body = questionBody(q, { picked, essay:a.essay, values:a.txt, seq:a.seq,
-                                      pairs:a.pairs, en:EN, pickedJ: o => a.j === o.id,
-                                      part: sq.includes(q) && partOf(q) });   // 🆕 b255 · «في الجزء المظلّل»
-
-    const sec = (q.section && q.section !== seen)
-      ? `<div class="q-sec" dir="auto">${esc(q.section)}</div>` : '';
+    const sec = secs && q.section && (solo || q.section !== seen) ? q.section : '';
     seen = q.section || seen;
-
-        return `${sec}
-      <div class="card qcard${sq.length > 1 && q.id === S.arm ? ' armed' : ''}" id="q${q.id}" data-q="${q.id}">
-        <div class="qnum" dir="auto">${T.q(N.get(q.id))}${T.sep}${kindLabel(q.kind, EN)}</div>
-        ${media(q)}
-        ${qAudio?`<audio controls preload="metadata" src="${esc(qAudio)}"
-                   style="width:100%;margin-bottom:12px"></audio>`:''}
-        ${questionText(q, q.kind === 'cloze' ? a.pairs : a.txt, false, EN)}
-        ${body}
-      </div>`;
+    return qCard(q, { n: num(q), name: `${T.q(N.get(q.id))}${T.sep}${kindLabel(q.kind, EN)}`, num: many, sec, kind: !!PL, en: EN,
+      hidden: solo && i !== at, values: q.kind === 'cloze' ? a.pairs : a.txt,
+      body: { picked, essay: a.essay, values: a.txt, seq: a.seq, pairs: a.pairs, pickedJ: o => a.j === o.id,
+              part: isSq(q) && partOf(q) } });   // 🆕 b255 · «في الجزء المظلّل»
   }).join("");
 
-  /* الذيلُ في موضعٍ واحد: يسكن داخل جَنبة الأسئلة حين تُقسَم الشاشة،
-     وفي ذيل العمود حين لا تُقسَم — ونسختان منه تفترقان يوم يتغيّر زرّ. */
-  const tail = `<div id="warn"></div>
-    <div class="nav">
-      ${S.p>0?`<button class="btn ghost" id="prev">${T.prev}</button>`:''}
-      <button class="btn primary" id="next">${LBL_NEXT}</button>
-    </div>`;
+  const card = clayHTML(cards, footHTML(T.prev, LBL_NEXT), solo ? '' : ' all');
 
   /* 🆕 b143 · قسمةُ شاشة النصّ المشترك — عمودان بمقبض.
      الدَّينُ مسجَّلٌ فوق `.psg` في screens.css منذ كُتب: «والحلّ الناضج
@@ -938,10 +921,12 @@ function renderPage(){
         وحدها تقرّر أعمودان أم عمودٌ واحد. ولو اختُلف الوسمُ بالعرض
         لاحتاج دورانُ الجهاز إعادةَ رسم — **وإعادةُ الرسم تهدم `<audio>`
         وتُلوّث `a.sec`**، وهي علّةُ b22 بعينها.
-     🔒 **وللنصّ المقروء وحده**: صفحةُ الصوت ليس فيها نصٌّ يُقسَم،
-        وشريطُها الملتصق مبنيٌّ على حشو `.wrap` (`margin-inline:-18px`)
-        فيفسد داخل جَنبة. */
-  const splitable = !!(pg && pg.body && !isAudio);
+     🔒 **وصفحةُ الصوت خارجها**: أسئلتُها كلُّها ظاهرة وشريطُها ملتصقٌ بأعلى الصفحة، فيفسد داخل جَنبة.
+     🆕 b288 · والصورةُ والمقطعُ المرئيّ كالنصّ: يُنظر إليهما والسؤالُ بجوارهما. ودون حدّ القسمة يصير العمودُ لوحاً يصعد من أسفل
+        (`sheetTo` · quiz_page.js) — **إلّا حيث الجوابُ نقرةٌ في النصّ نفسِه** (`inl`): لوحٌ يغطّي السؤالَ وهو يُجاب فيه يُضيّعه. */
+  const splitable = !!(pg && !isAudio && (pg.body || pg.media));
+  const inl  = sq.length > 0;
+  const body = pg?.body ? (sntHtml ?? fmt(pg.body)) : '';
 
   /* 🆕 b246 · بطاقةُ التمهيد (213 · ق١٧): فوق سؤاليه، محايدةٌ لا عائلةَ لها — تشرح ولا تحكم.
      وفي المرّة الثانية تقول ذلك («السؤالان نفساهما») فلا يظنّ الطالبُ أنّ الشاشة علقت. */
@@ -949,17 +934,25 @@ function renderPage(){
     <div class="pl-note" role="note"><b>${esc(PL.retry ? T.again : T.practice)}</b><span>${
       esc(PL.retry ? T.againS : T.practiceS)}</span></div>` : '';
 
-  app.innerHTML = !splitable ? `${plNote}${pgHtml}${cards}${tail}` : `${plNote}
-    <div class="split" id="split" style="--split:${splitPct()}%">
-      <div class="split-a" id="splitA">${pgHtml}</div>
+  app.innerHTML = `<div class="lp qz qz-run"${EN ? ' data-en' : ''}>${SKY}
+    <h1 class="sr-only"><bdi>${esc(TITLE)}</bdi></h1>${plNote}${!splitable ? `
+    ${isAudio ? `<div class="psg-audio">${pg.title ? `<div class="psg-t" dir="auto">${esc(pg.title)}</div>` : ''}
+      ${pgMedia(pg)}<p class="qz-say">${esc(lim === 1 ? T.once : lim ? T.plays(lim) : T.free)}</p></div>
+      ${pg.body ? `<section class="qz-sheet flat"><div class="psg${psgCls}" dir="auto">${body}</div></section>` : ''}` : ''}
+    ${card}` : `
+    <div class="split${inl ? ' inl' : ''}" id="split" style="--split:${splitPct()}%">
+      <div class="split-a" id="splitA">${sheetHTML(pg, EN, body, psgCls)}</div>
       <div class="split-h" id="splitH" role="separator" aria-orientation="vertical"
            tabindex="0" aria-label="${esc(T.splitAria)}"
            aria-valuemin="${SPLIT_MIN}" aria-valuemax="${SPLIT_MAX}"
            aria-valuenow="${splitPct()}"></div>
-      <div class="split-b" id="splitB">${cards}${tail}</div>
-    </div>`;
+      <div class="split-b" id="splitB">${inl ? '' : pillHTML(pg, EN)}${card}</div>
+    </div>`}</div>`;
 
-  if(splitable) wireSplit();
+  const root = app.firstElementChild;
+  if(splitable){ wireSplit(); wireSheet(); }
+  /* والنصُّ أوّلاً على الشاشة الضيّقة: صفحةٌ تُرى أوّلَ مرّة يُفتح لوحُها، فلا يُجاب عن نصٍّ لم يُعلم أنّه هناك. وما بعدها بزرّه. */
+  if(splitable && !inl && fresh) sheetTo(true, false);
 
   /* 🆕 b241 · لفٌّ تعذّر ⇒ القائمةُ الاحتياطيّة في بطاقات الجمل (رأسُ `sentenceText`) —
      🆕 b255 · لكلّ سؤالٍ بلفّه هو: سؤالٌ تعذّر لفُّه تظهر قائمتُه وحدها، وأخوه الملفوفُ يُنقر في النصّ */
@@ -976,14 +969,14 @@ function renderPage(){
     app.querySelectorAll('.psg .snt').forEach(s =>
       s.classList.toggle('sel', !!a && a.o === +s.dataset.o));
     app.querySelectorAll('.qcard').forEach(c =>
-      c.classList.toggle('armed', sq.length > 1 && +c.dataset.q === S.arm));
+      c.classList.toggle('armed', !solo && sq.length > 1 && +c.dataset.q === S.arm));
   };
   /* 🆕 b255 · والنطاقُ يُرى: يُمرَّر إليه **داخل وعائه وحده** — الجَنبةُ في القسمة، والنصُّ نفسُه في العمود الواحد (سقفُه ٤٤vh) —
      ولا تتحرّك الصفحة: الطالبُ نقر بطاقةَ سؤاله، وصفحةٌ تقفز عنها تُضيّعه. ونطاقٌ ظاهرٌ كلُّه لا يُحرَّك. */
   const showRange = () => {
     const box = app.querySelector('.psg.snt-part'); if(!box) return;
     const spans = box.querySelectorAll('.snt'); if(!spans.length) return;
-    const pane = [box, box.closest('.split-a')].find(el => el && el.scrollHeight > el.clientHeight + 1
+    const pane = [box, box.closest('.qz-sheet')].find(el => el && el.scrollHeight > el.clientHeight + 1
                    && getComputedStyle(el).overflowY !== 'visible');
     if(!pane) return;
     const r = pane.getBoundingClientRect(), f = spans[0].getBoundingClientRect(),
@@ -1000,7 +993,7 @@ function renderPage(){
     paintSnt();
     showRange();
   };
-  showRange();
+  showRange(); paintSnt();
   const pickSnt = span => {
     const q = sq.find(z => z.id === S.arm), a = A.get(S.arm);
     const o = sntOf(q, span);
@@ -1013,7 +1006,7 @@ function renderPage(){
     if(pick){ pick.innerHTML = fmt(o.body); pick.dir = dirOf(o.body); pick.classList.add('on'); }
     card?.querySelectorAll('.snt-list .opt').forEach(x => x.classList.toggle('sel', +x.dataset.o === o.id));
     paintSnt();
-    syncWarn();
+    syncWarn(); syncAria();
   };
   /* ⚠️ على النصّ نفسِه لا على `#app`: `#app` باقٍ بين الصفحات، ومستمعٌ يُضاف إليه في كلّ رسمٍ يتكاثر.
      🆕 b255 · وعلى `.psg` لا `.psg.snt-on`: المسلَّحُ أوّلاً قد يتعذّر لفُّه، ويُلفّ أخوه حين يُسلَّح (`rewrap`) */
@@ -1034,14 +1027,14 @@ function renderPage(){
     a.onplay = () => { n++; };
     a.onended = () => { if(n >= lim){
       a.insertAdjacentHTML('afterend',
-        `<div class="eq-hint" style="display:block;padding:8px 0">${esc(T.noPlays)}</div>`);
+        `<div class="qz-over" role="status">${esc(T.noPlays)}</div>`);
       a.remove(); } };
   });
   /* ⚠️ كلُّ تبديلٍ في الإجابات يمرّ من هذه المستمعات الثلاثة، فيُلحق
      بها جميعاً تحديثُ التنبيه في موضعٍ واحد — ولا يُترك تذكّرُه لكلّ
      فرعٍ على حدة، فالفروعُ تنمو والنسيان يقع في أحدثها. */
   /* 🆕 b266 · والمسودّةُ معه للعلّة نفسِها (`keep` · ③-ب): إجابةٌ من فرعٍ جديدٍ تُحفظ على الجهاز بلا سطرٍ يُتذكَّر. */
-  const onAns = fn => (...args) => { fn(...args); syncWarn(); keep(); };
+  const onAns = fn => (...args) => { fn(...args); syncWarn(); syncAria(); keep(); };
 
   /* ── المزاوجة: الإسنادُ بنقرتين أو بسحب ──
      الحالةُ تبقى في a.pairs كما كانت، والعقدُ نفسه: مفتاحُ البند
@@ -1151,55 +1144,77 @@ function renderPage(){
     if(t.classList.contains('essay')){ credit(qid); a.essay = t.value; }
   });
 
-  /* ── الفراغ: يُنبَّه عليه مرّة، ثم يُحترَم ── */
+  /* ── الفراغ: يُنبَّه عليه مرّة، ثم يُحترَم ──
+     🆕 b288 · وحيث يُرى سؤالٌ واحد فالتنبيهُ عنه وحده: يُقال والسؤالُ أمام صاحبه، لا أرقاماً يبحث عنها. */
+  const $ = id => document.getElementById(id);
   let warned = false;
-  const blanks = () => qs.filter(q => {
-    const a = A.get(q.id);
-        return (a.kind==='mcq' || a.kind==='sentence') ? a.o === null     // 🆕 b241
-         : a.kind==='judge' ? (a.j === null || a.o === null)               // 🆕 b242 · نصفُ جوابٍ فراغٌ يُنبَّه عليه
-         : a.kind==='ordering' ? a.seq.length < (q.options || []).length   // 🆕 b243 · ترتيبٌ ناقصٌ كذلك
-         : a.kind==='msq' ? a.os.length === 0
-         : a.kind==='gap' ? a.txt.every(v => !v.trim())
-         /* 114 · و«إكمال من قائمة» كالمزاوجة: كائنٌ فارغ ⇒ لم يُسنَد شيء */
-         : (a.kind==='matching' || a.kind==='cloze')
-             ? Object.values(a.pairs).every(v => !v)
-         :                  !a.essay.trim();
-  });
-
-  const warnHtml = b => `<div class="q-hint">${
-    T.blanks(b.map(q => T.qShort(N.get(q.id))).join(T.sep))}</div>`;
+  const edge   = () => !solo || at === qs.length - 1;          // آخرُ سؤالٍ في الصفحة: ما بعده صفحةٌ أو تسليم
+  const blanks = () => (solo ? [qs[at]] : qs).filter(blankQ);
 
   /* والتنبيهُ لا يتجمّد بعد ظهوره: كلُّ إجابةٍ تُعيد حسابه، فيضيق
      بما بقي فارغاً ويزول هو ونصُّ الزرّ معاً إذا لم يبقَ شيء.
      ⚠️ زرٌّ يقول «متابعةٌ دون إجابة» وقد أجاب الطالب يكذّب عليه —
      ووعدُ الشاشة أن تصف الحاضر لا ما مضى. */
-  const syncWarn = () => {
-    if(!warned) return;
-    const b = blanks(),
-          w = document.getElementById("warn"),
-          n = document.getElementById("next");
-    if(w) w.innerHTML   = b.length ? warnHtml(b) : '';
-    if(n) n.textContent = b.length ? LBL_BLANK   : LBL_NEXT;
+  const paintFoot = () => {
+    const b = warned ? blanks() : [];
+    const html = !b.length ? '' : `<p>${esc(solo ? T.blank1 : T.blanks(b.map(num).join(T.sep)))}</p>`;
+    const w = $('warn'), n = $('next'), p = $('prev');
+    if(!w || !n || !p) return;
+    if(w.innerHTML !== html) w.innerHTML = html;               // لا يُعاد النطقُ بما لم يتغيّر (`role=status`)
+    n.textContent = b.length ? (edge() ? LBL_BLANK : T.blank) : (edge() ? LBL_NEXT : T.next);
+    p.hidden = !(S.p > 0 || (solo && at > 0));
+  };
+  const syncWarn = () => { if(warned) paintFoot(); };
+  /* ♿ المختارُ يُقال كما يُرى: الصنف `sel` لونٌ لا يسمعه قارئُ الشاشة */
+  const syncAria = () => app.querySelectorAll('.opt[data-o],.opt[data-j]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.classList.contains('sel'))));
+  syncAria();
+
+  /* ── الانتقالُ بين أسئلة الصفحة — إظهارٌ لا رسم (رأسُ القسم) ── */
+  const show = i => {
+    at = i; warned = false;
+    app.querySelectorAll('.qcard').forEach((c, k) => { c.hidden = k !== at; });
+    if(sq.length){ S.arm = isSq(qs[at]) ? qs[at].id : null; rewrap(); }
+    const h = hud();
+    $('qcount').innerHTML = h.label;
+    $('qpart')?.style.setProperty('--p', h.part);
+    paintFoot(); settle();
+  };
+  /* السؤالُ الظاهر من أوّله، والتركيزُ عليه: من يتنقّل بالمفاتيح أو يسمع الشاشة يجده حيث وقف، لا على زرٍّ زال */
+  const settle = () => {
+    $('qzQs').scrollTop = 0;
+    if(!root.querySelector('.split-a.open')) app.querySelector('.qcard:not([hidden])')?.focus({ preventScroll: true });
+    scrollTop();
   };
 
-  const p = document.getElementById("prev");
-  /* 🆕 b266 · والصفحةُ تُكتب مع تقليبها (`saveNow`): العودةُ تفتح حيث وقف الطالب لا حيث أجاب آخرَ مرّة */
-  if(p) p.onclick = ()=>{ leavePage(); S.p--; saveNow(); renderPage(); };
+  /* ♿ والأسهمُ تتنقّل بين خيارات السؤال. على جذر الصفحة لا على `#app`: `#app` باقٍ بين الصفحات، ومستمعٌ يُضاف إليه يتكاثر. */
+  root.addEventListener('keydown', e => {
+    const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: EN ? 1 : -1, ArrowLeft: EN ? -1 : 1 }[e.key];
+    const o = d && e.target.closest?.('.opts .opt'); if(!o) return;
+    const all = [...o.parentElement.querySelectorAll('.opt')], to = all[all.indexOf(o) + d];
+    e.preventDefault(); to?.focus();
+  });
 
-  document.getElementById("next").onclick = ()=>{
-    leavePage();
+  /* 🆕 b266 · والصفحةُ تُكتب مع تقليبها (`saveNow`): العودةُ تفتح حيث وقف الطالب لا حيث أجاب آخرَ مرّة */
+  $('prev').onclick = () => {
+    if(solo && at > 0){ show(at - 1); return; }
+    if(S.p === 0) return;
+    leavePage(); S.p--; enter = 'last'; saveNow(); renderPage();
+  };
+
+  $('next').onclick = () => {
+    if(edge()) leavePage();
     const b = blanks();
     if(b.length && !warned){
-      warned = true;
-      document.getElementById("warn").innerHTML = warnHtml(b);
-      document.getElementById("next").textContent = LBL_BLANK;
-      document.getElementById('q'+b[0].id)?.scrollIntoView({ behavior:'smooth', block:'start' });
+      warned = true; paintFoot();
+      if(!solo) $('q' + b[0].id)?.scrollIntoView({ behavior:'smooth', block:'start' });
       return;
     }
+    if(!edge()){ show(at + 1); return; }
     if(last) finish(false); else { S.p++; saveNow(); renderPage(); }
   };
 
-  scrollTop();
+  paintFoot(); settle();
 }
 
 /* ═══════════ ⑤ التسليم ═══════════ */
@@ -1212,7 +1227,7 @@ async function finish(auto){
      وهنا لا يُنتظر محتوى بل **حكم**. والطالبُ الذي سلّم للتوّ يسأل
      «ماذا يجري الآن؟» لا «أين سيقع النصّ؟» — فـ«جارٍ التصحيح» جوابٌ،
      وقضبانٌ رماديةٌ تمحوه. ⇒ الشبح للتحميل، والنصُّ للمعالجة. */
-  app.innerHTML = `<div class="status">${esc(PT().marking)}</div>`; bar.innerHTML = "";
+  app.innerHTML = waitHTML(auto && !PL ? PT().auto : PT().marking); bar.innerHTML = "";
 
     const payload = S.ans.map(a =>
       (a.kind==='mcq' || a.kind==='sentence')                          // 🆕 b241 · الجملةُ خيارٌ كالاختيار
@@ -1338,7 +1353,7 @@ async function send(job){
      🆕 b266 · وما دامت دورتي هي الأخيرة: دورتان بمفتاحٍ واحد لا تتنازعان الشاشة. */
   const run = ++sendRun;
   const mine = () => run === sendRun && S.key === job.key && !!document.getElementById('q-send');
-  app.innerHTML = `<div class="status" id="q-send">${esc(PT().marking)}</div>`;
+  app.innerHTML = waitHTML(job.auto ? PT().auto : PT().marking, 'q-send');
   for(let i = 0; ; i++){
     const r = await sendOnce(job);
     /* 🆕 b266 · وصل وسُجّل ⇒ لا يبقى على الجهاز ما يُرسَل — بقي الطالبُ على الشاشة أم غادرها */
@@ -1356,21 +1371,10 @@ async function send(job){
    الموقوف: شيءٌ ينتظر، لا حكمٌ على الطالب. */
 function unsent(job, refusal){
   const T = PT();
-  /* والترويسةُ تُعاد بلا سطرها الثاني: كان تلميحُ صفحة الأسئلة («فكّر جيداً، وأجب بتأنّ») يبقى فوق البطاقة — قِيس بالصورة.
-     وسابقتُه نتيجةُ التسكين (b246). */
-  head(quizName(S.quiz.title), '');
-  app.innerHTML = `
-    <div class="pl-paused" id="q-unsent">
-      <div class="pend-hero" role="status">
-        <div class="pend-t">${esc(refusal === null ? T.unsent : T.refused)}</div>
-        ${refusal ? `<div class="pend-s">${esc(refusal)}</div>` : ''}
-        <div class="pend-s">${esc(T.kept)}</div>
-      </div>
-      <div class="nav">
-        ${refusal !== null ? `<button class="btn ghost" id="fresh">${esc(T.fresh)}</button>` : ''}
-        <button class="btn primary" id="resend">${esc(T.resend)}</button>
-      </div>
-    </div>`;
+  head(quizName(S.quiz.title, pageEN()), '');
+  app.innerHTML = noteHTML({ id: 'q-unsent', title: refusal === null ? T.unsent : T.refused, name: noteName(), lines: [refusal, T.kept],
+    buttons: `${refusal !== null ? `<button type="button" class="qz-quiet" id="fresh">${esc(T.fresh)}</button>` : ''}
+      <button type="button" class="qz-btn" id="resend">${esc(T.resend)}</button>` });
   const again = () => {
     removeEventListener('online', again);
     if(S.key === job.key && document.getElementById('q-unsent')) send(job);
@@ -1385,24 +1389,26 @@ function unsent(job, refusal){
 
 /* ═══════════ ⑥ النتيجة والتشخيص ═══════════ */
 
-function verdict(p, en = false){
-  /* 🆕 b260 · وللمكتبة الإنجليزيّة بلسانها — «الكتاب» لا «الدرس»: الطالبُ لم يرَ في المكتبة درساً (حجّةُ b237) */
-  if(en){
-    if(p>=90) return "Excellent mastery — the next book is within reach";
-    if(p>=75) return "Very good — the review below completes your mastery";
-    if(p>=50) return "A focused review is needed — start with the red questions";
-    return "Read the book again, then try once more";
-  }
-  if(p>=90) return "إتقان ممتاز — والدرس التالي في متناولك";
-  if(p>=75) return "جيد جداً — ومراجعة الفخاخ أدناه تُتمّ الإتقان";
-  if(p>=50) return "المطلوب مراجعة مركّزة — والبداية بالأسئلة الحمراء";
-  return "إعادة قراءة الدرس ثمّ إعادة المحاولة";
-}
+/* 🆕 b288 · **الصفحةُ بالتصميم المعتمد:** شريطُ الدرجة، ثمّ ما يحتاج مراجعةً مفتوحاً بسببه، ثمّ ما أُصيب مطويّاً بسؤاله.
+   🔓 وسقط سطرُ الحكم («إتقان ممتاز …» · `verdict`) ووسمُ «صحيحة/خاطئة» على كلّ بطاقة ورقمُ السؤال: الدرجةُ تقول الأوّل، والقسمُ الذي
+      فيه البطاقةُ يقول الثاني، والرقمُ لا يُكتب إلّا حيث يُشار إليه («تكرّر لديك في السؤالين ٢ و٥»).
+   🔑 **ولسانان بحدٍّ واحد** (قرارُ ٢٢ نوفمبر ثمّ ٩ ديسمبر): ما فوق المراجعة خبرٌ عن المحاولة بلسان المادّة، والمراجعةُ تشخيصٌ يُقرأ
+      ليُفهَم فتبقى عربيّةً يميناً. و`#app` يبقى يميناً (`nav()` ردّته)، والرأسُ وحده في صندوقٍ إنجليزيّ. */
+const RT = {
+  ar: { title: 'نتيجتك', again: 'إعادة الاختبار', time: s => `زمن الحل ${s}`, autoT: 'سُلّم تلقائياً', autoS: 'انتهى الوقت قبل إنهائك للاختبار.',
+        shelf: 'العودة إلى الرفوف', lesson: 'العودة إلى الدرس', list: 'العودة إلى الدروس', subjects: 'العودة إلى المواد',
+        doneL: 'أتممت هذا الدرس', doneB: 'أتممت هذا الكتاب', open: s => `فُتح لك الآن: ${s}`, sep: '، ',
+        sent: 'وصلت إجاباتك', hidden: 'ولا تُعرض نتيجة هذا الاختبار هنا.' },
+  en: { title: 'Your result', again: 'Retake quiz', time: s => `Time ${s}`, autoT: 'Submitted automatically', autoS: 'Time ran out before you finished the quiz.',
+        shelf: 'Back to shelves', lesson: 'Back to lesson', list: 'Back to lessons', subjects: 'Back to subjects',
+        doneL: 'You finished this lesson', doneB: 'You finished this book', open: s => `Now open: ${s}`, sep: ', ',
+        sent: 'Your answers have been received', hidden: 'This quiz does not show its result here.' }
+};
 
 function renderResult(){
-  const r = S.result;
+  const r = S.result, en = pageEN(), T = en ? RT.en : RT.ar;
   nav('subjects');
-  head(libEN() ? "Your result" : "نتيجتك", quizName(S.quiz.title));     // 🆕 b260 · المكتبةُ الإنجليزيّة
+  head(T.title, quizName(S.quiz.title, en));
 
   /* الحرف يُشتقّ هنا أيضاً — فما يقرؤه الطالب في المراجعة
      هو ما رآه في السؤال بالضبط */
@@ -1458,7 +1464,12 @@ function renderResult(){
     :                  { t:'توقُّف قبل الإكمال',
         s:`لا خطأ في حكم واحد، لكن بقي ${AR(narr)} من المجموعة. والتعليمة تطلب كلّ ما ينطبق — فتُكمَل الخيارات كلها قبل الانتقال.` };
 
-  const objective = r.review.filter(x=>x.kind!=='essay').map((x,i)=>{
+  /* ⚠️ والمراجعةُ قد لا تصل: اختبارٌ إعدادُه «لا تُعرض النتيجة» (`reveal = never`) تردّ القاعدةُ عنه رقمَ المحاولة وحده —
+     وكانت الصفحةُ تسقط عنده بيضاء (`r.review` غائبة). */
+  const auto = (r.review || []).filter(x => x.kind !== 'essay');
+  const pair = (mine, right) => `<div class="qz-pair"><div class="mine">إجابتك: <b><bdi>${mine || 'بلا إجابة'}</bdi></b></div>${
+    right === null ? '' : `<div class="true">الصحيحة: <b><bdi>${right || '—'}</bdi></b></div>`}</div>`;
+  const card = (x, n) => {
     const c = opt(x.chosen), k = opt(x.correct);
     const msq = x.kind==='msq';
     const wide = msq ? countJ(x,false,true) : 0;                    // أدخل ما ليس منه
@@ -1475,11 +1486,10 @@ function renderResult(){
             const kk = String((x.accept || [])[j] || '').trim();
             const hit = !!g && g === kk;
             return `<div class="jd ${hit?'hit':'err'}">
-              <span class="key">${AR(j+1)}</span>
               <div style="flex:1">
                 <span dir="${dirOf(p.body)}" style="display:block">${fmt(p.body)}</span>
                 <span class="jd-m">${g ? (hit ? '✔ ' + esc(g) : '✗ ' + esc(g))
-                                       : '— لم تُزاوِج —'}</span>
+                                       : 'بلا إجابة'}</span>
                 ${hit ? '' : `<span class="jd-dx">الصواب: ${fmt(kk || '—')}</span>`}
               </div></div>`;
           }).join("")}</div>`
@@ -1496,7 +1506,7 @@ function renderResult(){
               <span class="key">${AR(j+1)}</span>
               <div style="flex:1">
                 <span class="jd-m">${g ? (hit ? '✔ ' + esc(g) : '✗ ' + esc(g))
-                                       : '— لم تختر كلمة —'}</span>
+                                       : 'بلا إجابة'}</span>
                 ${hit ? '' : `<span class="jd-dx">الصواب: ${fmt(k2 || '—')}</span>`}
               </div></div>`;
           }).join("")}</div>`
@@ -1513,10 +1523,10 @@ function renderResult(){
           const keyed = !!(jo && map[jo.k]);
           const sup   = keyed && !!so && (map[jo.k] || []).includes(so.k);
           const max   = acc.mode === 'two' ? 2 : 1;
-          return `<div class="line">حكمك: <b>${jo ? fmt(jo._l + ') ' + jo.body) : '— بلا اختيار —'}</b>${
+          return `<div class="line">حكمك: <b>${jo ? fmt(jo._l + ') ' + jo.body) : 'بلا إجابة'}</b>${
               jo ? ` <span class="jd-m">${keyed ? '✔' : '✗'}</span>` : ''}</div>
             <div class="line">دليلك: ${so ? `<b class="snt-q"><bdi>${fmt(so.body)}</bdi></b>${
-              keyed ? ` <span class="jd-m">${sup ? '✔' : '✗'}</span>` : ''}` : '<b>— بلا اختيار —</b>'}</div>
+              keyed ? ` <span class="jd-m">${sup ? '✔' : '✗'}</span>` : ''}` : '<b>بلا إجابة</b>'}</div>
             <div class="line">الدرجة: <b>${AR(g.score ?? 0)} من ${AR(max)}</b></div>
             ${x.is_correct ? '' : `<div class="line" style="margin-top:8px">ما يدعمه النص:</div>
               ${Object.entries(map).map(([jk, ss]) => `<div class="line">${fmt(byK(jk)?.body || '')} — ${
@@ -1530,57 +1540,50 @@ function renderResult(){
           const key = x.accept || [], g = x.given || [];
           const link = i => i > 0 && key.indexOf(g[i]) >= 0 && key.indexOf(g[i]) === key.indexOf(g[i-1]) + 1;
           const hits = g.filter((_, i) => link(i)).length;
+          const short = key.every(id => String(opt(id)?.body || '').length <= 24)
+            ? ` data-l="s" dir="${dirOf(key.map(id => opt(id)?.body || '').join(' '))}"` : '';   // كلماتٌ: صفٌّ يُقرأ جملةً كما رُتّبت، من جهة لغته
           const row = (id, i, cls) => {
             const o = opt(id);
             return `<div class="jd${cls ? ' ' + cls : ''}">
               <span class="key">${AR(i+1)}</span>
-              <div style="flex:1">
-                <span dir="${dirOf(o?.body || '')}" style="display:block">${fmt(o?.body || '')}</span>
-                ${cls ? `<span class="jd-m">${cls === 'hit' ? '✔' : '✗'}</span>` : ''}
-              </div></div>`;
+              <div><span dir="${dirOf(o?.body || '')}">${fmt(o?.body || '')}</span></div>
+              ${cls ? `<span class="jd-m">${cls === 'hit' ? '✔' : '✗'}</span>` : ''}</div>`;
           };
           return `<div class="line">ترتيبك:</div>
-            ${g.length ? `<div class="jds">${g.map((id, i) => row(id, i, i ? (link(i) ? 'hit' : 'err') : '')).join('')}</div>`
-                       : '<div class="line"><b>— بلا ترتيب —</b></div>'}
+            ${g.length ? `<div class="jds ord-r"${short}>${g.map((id, i) => row(id, i, i ? (link(i) ? 'hit' : 'err') : '')).join('')}</div>`
+                       : '<div class="line"><b>بلا إجابة</b></div>'}
             <div class="line">الدرجة: <b>${AR(hits)} من ${AR(Math.max(0, key.length - 1))}</b> — درجة لكل بند جاء بعد ما يسبقه في الترتيب الصحيح</div>
             ${x.is_correct ? '' : `<div class="line" style="margin-top:8px">الترتيب الصحيح:</div>
-              <div class="jds">${key.map((id, i) => row(id, i, '')).join('')}</div>`}`;
+              <div class="jds ord-r"${short}>${key.map((id, i) => row(id, i, '')).join('')}</div>`}`;
         })()
       : x.kind==='sentence'
       ? (() => {
           const ks = (x.correct_ids?.length ? x.correct_ids : [x.correct]).map(opt).filter(Boolean);
-          return `<div class="line">إجابتك: ${c ? `<b class="snt-q"><bdi>${fmt(c.body)}</bdi></b>` : '<b>— لم تُجب —</b>'}</div>
-            ${x.is_correct ? '' : `<div class="line">الصحيحة: ${ks.length
-              ? ks.map(k => `<b class="snt-q"><bdi>${fmt(k.body)}</bdi></b>`).join(' · ') : '<b>—</b>'}</div>`}`;
+          return pair(c && fmt(c.body), x.is_correct ? null : ks.map(k => fmt(k.body)).join('</bdi></b> · <b><bdi>'));
         })()
       : x.kind==='gap'
-      ? `<div class="line" dir="auto">إجابتك: <b dir="auto">${
-             esc(joinList((x.given||[]).filter(v=>v.trim()), '  ·  ')) || '— لم تُجب —'}</b></div>
-         ${x.is_correct?'':`<div class="line" dir="auto">المقبول: <b dir="auto">${
-             fmt(joinList((x.accept||[]).map(s=>s.join(' / ')), '  ·  ')) || '—'}</b></div>`}`
-      : `<div class="line" dir="auto">إجابتك: <b>${c?fmt(c._l+') '+c.body):'— لم تُجب —'}</b></div>
-         ${x.is_correct?'':`<div class="line" dir="auto">الصحيحة: <b>${
-             k?fmt(k._l+') '+k.body):'—'}</b></div>`}`;
-    return `<div class="rev ${x.is_correct?'ok':'no'}">
-      <span class="tag ${x.is_correct?'ok':'no'}">${x.is_correct?'صحيحة':'خاطئة'}</span>
-      <div class="rev-q" dir="auto">${AR(i+1)}. ${bodyRead(x.body)}</div>
+      ? pair(esc(joinList((x.given||[]).filter(v=>v.trim()), '  ·  ')),
+             x.is_correct ? null : fmt(joinList((x.accept||[]).map(s=>s.join(' / ')), '  ·  ')))
+      : pair(c && fmt(c.body), x.is_correct ? null : k && fmt(k.body));
+    /* 🆕 b288 · السببُ أوّلاً ثمّ الإجابتان: «لماذا» هو ما جاء الطالبُ يقرؤه، و«أيُّها» تحته. والشرحُ نثرٌ عربيّ، وملاحظةُ التشخيص
+       (`note`) خطوتُه التالية تحت خطٍّ — وكلٌّ يُكتب إن وُجد. */
+    const q = bodyRead(x.body), hint = !msq && (x.note || x.remedy);
+    if(x.is_correct) return `<details class="qz-right"><summary><span dir="auto">${q}</span></summary><div class="qz-rb">${answer}</div></details>`;
+    return `<article class="qz-wrong">
+      <h3 class="qz-rq">${n ? `<span class="qz-n">${AR(n)}</span>` : ''}<span dir="auto">${q}</span></h3>
+      ${x.explanation || hint ? `<div class="qz-why">${x.explanation ? `<div dir="auto">${fmt(x.explanation)}</div>` : ''}${
+        hint ? `<div class="qz-do" dir="auto">${fmt(hint)}</div>` : ''}</div>` : ''}
       ${answer}
-      ${x.is_correct?'':`
-                          <div class="trap"><strong>تشخيص الخطأ:</strong>
-          ${fmt(x.explanation||'')}
-                      ${!msq && (x.note || x.remedy)?`<div style="margin-top:8px;opacity:.9">${fmt(x.note || x.remedy)}</div>`:''}</div>
-        ${x.remedial?`<div class="remedy"><strong>مراجعة قبل الإعادة</strong>
-          <a href="${esc(x.remedial.url||'#')}" target="_blank" rel="noopener"
-             style="color:var(--accent)">${ICONS[x.remedial.kind]||'📎'} ${esc(x.remedial.title)}</a></div>`:''}`}
-    </div>`;
-  }).join("");
+      ${x.remedial ? `<a class="qz-quiet" href="${esc(x.remedial.url||'#')}" target="_blank" rel="noopener">${ICONS[x.remedial.kind]||''} <bdi>${esc(x.remedial.title)}</bdi></a>` : ''}
+    </article>`;
+  };
 
      /* ما تكرّر — يُجمع على النصّ لا على الكود، لأن النصّ هو ما يقرؤه الطالب.
      ويُوصف الوقوع ولا يُضاف إلى الطالب: «تكرّر لديك» لا «نمطك».
      والأرقام تحمل العدد، فلا يُذكر معها. */
   const recur = (() => {
     const map = new Map();                                  // نصّ → مجموعة أرقام
-    r.review.filter(x => x.kind !== 'essay').forEach((x, i) => {
+    auto.forEach((x, i) => {
       const n = i + 1;
       const add = t => { if(!t) return;
         if(!map.has(t)) map.set(t, new Set());
@@ -1604,56 +1607,55 @@ function renderResult(){
       });
 
     return rows.length
-      ? `<div class="recur"><h3>ما تكرّر معك اليوم</h3>${rows.join("")}</div>`
+      ? `<section class="qz-again"><h2 class="qz-h">ما تكرّر معك اليوم</h2>${rows.join("")}</section>`
       : '';
   })();
-  const ess = r.review.filter(x=>x.kind==='essay').map(x=>`
-    <div class="rev">
-      <div class="rev-q" dir="auto">${fmt(x.body)}</div>
-      <div class="line" dir="auto">إجابتك: <b>${x.essay?esc(x.essay).replace(/\n/g,"<br>"):'— لم تُكتب —'}</b></div>
-      <div class="model"><strong>الإجابة النموذجية — للمقارنة</strong>${fmt(x.model||'')}</div>
-    </div>`).join("");
+  const ess = (r.review || []).filter(x=>x.kind==='essay').map(x=>`
+    <article class="qz-essay">
+      <h3 class="qz-rq"><span dir="auto">${fmt(x.body)}</span></h3>
+      <div class="qz-et"><strong>إجابتك</strong><div dir="auto">${x.essay ? esc(x.essay).replace(/\n/g,"<br>") : 'بلا إجابة'}</div></div>
+      ${x.model ? `<div class="qz-et model"><strong>الإجابة النموذجية للمقارنة</strong><div dir="auto">${fmt(x.model)}</div></div>` : ''}
+    </article>`).join("");
 
   /* 🆕 b237 · وكتابُ المكتبة: «العودة» تقول وِجهتَها — الرفوف (`loadLessons` للمكتبة رفوف) لا عنوانَ الكتاب الذي تغادره،
      وسطرُ الإتمام «الكتاب» لا «الدرس»: الطالبُ لم يرَ في المكتبة درساً. */
   const lib = isLibrary(S.subj);
-  /* 🆕 b260 · **والمكتبةُ الإنجليزيّة: البطلُ بالإنجليزيّة يساراً، والمراجعةُ التشخيصيّة عربيّةٌ يميناً** (قرارُ المالك: «التشخيص عربي»).
-     فالحدُّ بين النصفين حدُّ اللسان: ما فوق «المراجعة التشخيصية» خبرٌ عن المحاولة، وما تحتها تشخيصٌ يُقرأ ليُفهَم. و`#app` يبقى
-     يميناً (`nav()` ردّته)، والبطلُ وحده في صندوقٍ إنجليزيّ. */
-  const en = libEN();
-  const top = en ? `
-    <div dir="ltr" lang="en">
-    <div class="crumb" id="back">← Back to shelves</div>
-    ${r.auto?'<div class="err"><b>Submitted automatically</b>Time ran out before you finished the quiz.</div>':''}
-    <div class="score-hero">
-      <div class="score-num">${r.score} / ${r.total}</div>
-      <div class="score-of">Auto-marked questions · time ${mmss(r.secs)}</div>
-      <div class="verdict">${verdict(r.pct, true)}</div>
-      ${starsHere() ? '<div class="nj-box" id="bkStars" hidden></div>' : ''}
-      ${r.lesson_done?'<div class="unlocked">You finished this book</div>':''}
-      ${(r.unlocked||[]).length?`<div class="unlocked">Now open: <bdi>${esc(r.unlocked.join(', '))}</bdi></div>`:''}
+  /* 🆕 b288 · **و«العودة إلى الدرس» تعود إليه** — كانت تحمل اسمَ الدرس وتفتح قائمةَ الدروس. والدرسُ يُجلب من جديد (`openLessonAt`):
+     المحاولةُ قد أتمّته أو فتحت ما بعده. واختبارٌ لم يُفتح من درسه (البحث · المتابعة) لا درسَ يُعاد إليه. */
+  const home = lib ? 'shelf' : S.subj && S.lesson?.id && quizInLesson() ? 'lesson' : S.subj ? 'list' : 'subjects';
+  const shown = !!r.review;                              // `reveal = never` ⇒ خبرُ الوصول وحده
+  const wrong = [], right = [];
+  auto.forEach((x, i) => (x.is_correct ? right : wrong).push(card(x, recur ? i + 1 : 0)));
+  const num = v => en ? String(v) : AR(v);
+  const time = `<div class="qz-time">${esc(T.time(clockText(r.secs || 0, en)))}</div>`;
+  app.innerHTML = `<div class="lp qz qz-res">${SKY}
+    <div${en ? ' dir="ltr" lang="en"' : ''}>
+      <h1 class="sr-only">${esc(T.title)}</h1>
+      <div class="qz-bar"><button type="button" class="lp-back" id="back">${BACK}<span>${esc(T[home])}</span></button>
+        <button type="button" class="qz-quiet" id="again">${esc(T.again)}</button></div>
+      ${r.auto ? `<p class="qz-auto"><b>${esc(T.autoT)}.</b> ${esc(T.autoS)}</p>` : ''}
+      <div class="qz-score">
+        <img class="qz-3d" src="/img/kind/quiz.webp" alt="" width="76" height="76" draggable="false">
+        <div class="qz-fig">${shown && r.total > 0 ? `<div class="qz-num">${num(r.score)} / ${num(r.total)}</div>${time}`
+          : `<div class="qz-sent">${esc(T.sent)}</div>${shown ? time : `<div class="qz-time">${esc(T.hidden)}</div>`}`}</div>
+        ${r.lesson_done || (r.unlocked || []).length ? `<div class="qz-news">${
+          r.lesson_done ? `<p>${esc(lib ? T.doneB : T.doneL)}</p>` : ''}${
+          (r.unlocked || []).length ? `<p>${T.open(`<bdi>${esc(r.unlocked.join(T.sep))}</bdi>`)}</p>` : ''}</div>` : ''}
+        ${lib && starsHere() ? '<div class="nj-box" id="bkStars" hidden></div>' : ''}
+      </div>
     </div>
-    <div class="nav"><button class="btn primary" id="again">Retake the quiz</button></div>
-    </div>` : `
-    <div class="crumb" id="back">→ ${lib ? 'رجوع للرفوف' : S.lesson ? esc(S.lesson.title) : 'قائمة المواد'}</div>
-    ${r.auto?'<div class="err"><b>سُلّم تلقائياً</b>انتهى الوقت قبل إنهائك للاختبار.</div>':''}
-    <div class="score-hero">
-      <div class="score-num">${AR(r.score)} / ${AR(r.total)}</div>
-      <div class="score-of">الأسئلة المصحَّحة آلياً، زمن الحل ${mmss(r.secs)}</div>
-      <div class="verdict">${verdict(r.pct)}</div>
-      ${lib && starsHere() ? '<div class="nj-box" id="bkStars" hidden></div>' : ''}
-      ${r.lesson_done?`<div class="unlocked">${lib ? 'أتممت هذا الكتاب' : 'أتممت هذا الدرس'}</div>`:''}
-      ${(r.unlocked||[]).length?`<div class="unlocked">فُتح لك الآن: ${esc(r.unlocked.join('، '))}</div>`:''}
-    </div>
-    <div class="nav"><button class="btn primary" id="again">إعادة الاختبار</button></div>`;
-  app.innerHTML = `${top}
-    <h2 class="sec">المراجعة التشخيصية</h2>${objective}${recur}
+    ${wrong.length ? `<section><h2 class="qz-h">للمراجعة</h2>${wrong.join('')}</section>` : ''}
+    ${recur}
+    ${ess ? `<section><h2 class="qz-h">بانتظار تصحيح معلمك</h2>${ess}</section>` : ''}
     <div id="lsn"></div>
-    <h2 class="sec">الأسئلة المقالية — بانتظار تصحيح معلمك</h2>${ess}`;
+    ${right.length ? `<section><h2 class="qz-h">إجابات صحيحة</h2>${right.join('')}</section>` : ''}
+  </div>`;
 
   document.getElementById("again").onclick = ()=>startQuiz({ id:S.quiz.id, item_id:S.itemId });
   document.getElementById("back").onclick  = ()=>{
-    if(S.subj) loadLessons(S.subj); else loadList();
+    if(home === 'lesson') openLessonAt(S.subj.id, S.lesson.id);
+    else if(S.subj) loadLessons(S.subj);
+    else loadList();
   };
   scrollTop();
   listenText(r);
@@ -1671,7 +1673,7 @@ async function listenText(r){
   if(!slot || !r?.attempt_id || !audio) return;
   const { data, error } = await api.attemptLines(r.attempt_id).then(x => x, e => ({ error: e }));
   if(error || !data?.ok || !data.passages?.length || !slot.isConnected) return;
-  slot.innerHTML = `<h2 class="sec">نص الاستماع</h2>${data.passages.map((p, k) => `
+  slot.innerHTML = `<h2 class="qz-h">نص الاستماع</h2>${data.passages.map((p, k) => `
     <div class="card al-rvw" data-k="${k}">
       ${p.title ? `<div class="psg-t" dir="auto">${esc(p.title)}</div>` : ''}
       <div class="aud"><audio class="aud-p" controls preload="metadata" src="${esc(srcOf(p.media) || '')}"></audio></div>

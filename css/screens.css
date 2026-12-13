@@ -4360,3 +4360,398 @@ body:has(.fc-run){padding-bottom:0}
   .fc-run .fc-bar .lp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .fc-done{padding:22px 16px 20px}
 }
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b288 · صفحاتُ الاختبار ونتيجتُه — «Clay Studio» (quiz_page.js · quiz.js — تصميمٌ من Gemini راجعناه ورآه المالك ١٢ ديسمبر:
+   «التصميم جيد»، وأذن ببنائه ١٣ ديسمبر)
+
+   الجذرُ ‎.lp.qz‎: الأرضيّةُ والهالاتُ وزرُّ الرجوع ورموزُ السطح من صفحة الدرس أعلاه، وهنا ما يخصّ الاختبار.
+   ① **طينٌ عاجيٌّ والاختيارُ كهرمانيّ** — لونُ الاختبار في صفحة الدرس نفسُه. والمختارُ يُضغط في الطين (حافّتُه تنخفض) وحرفُه يمتلئ:
+      ثلاثُ علاماتٍ لا لونٌ وحده. **ولا أخضرَ ولا أحمرَ قبل التسليم** — هما للحكم في المراجعة وحدها.
+   ② **والطينُ كلُّه تحت ‎.qz‎:** وسمُ الأسئلة (render_q.js) يشاركه التدرّبُ والمحرّر، وشكلُهما باقٍ كما هو.
+   ③ **والأزرقُ لا يتسرّب:** القطعُ القديمة (جملُ النصّ · حقلُ الفراغ · خانةُ الكلمة) تلوّنها رموزُ `--accent`، فتُعاد هنا كهرمانيّة.
+   ④ **والقياس:** كلُّ حبرٍ على أرضيّته فوق ٤٫٥ في السِمتين، وما يُضغط لا يقلّ عن ٤٤px، وزرُّ «التالي» ظاهرٌ دائماً (ذيلٌ ملتصق).
+   ⚠️ ولا `transform` ولا `z-index` باقيين على ‎.lp‎ (علّتُه في رأس صفحة الدرس) — ولوحُ النصّ `position:fixed` من داخلها.
+   ══════════════════════════════════════════════════════════ */
+.wrap:has(.qz-run){--w:1276px}
+/* ومعاينةُ المؤلّف ترسم البطاقةَ نفسَها داخل شاشته: رأسُها باقٍ، والارتفاعُ من عندها لا من `fitSplit` */
+.wrap.wide:has(.qz-pv){max-width:1276px}
+.wrap:has(.qz-pv)>header{display:block}
+.qz-pv .split{--h:clamp(460px,calc(100svh - 110px),600px)}
+.qz-pv .qz-hud{padding-inline:4px}
+.qz-pv .psg-audio{position:static!important}
+body:has(.qz-run){padding-bottom:14px}
+body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent);backdrop-filter:blur(16px)}       /* الهالةُ تمرّ تحته بلا حافّةٍ تقطعها */
+
+.qz{--cream:#FFF7E4;--cream-bd:#F2DB9F;--cream-lip:#E2BE6B;--tile:#fff;--tile-bd:#E8D9B7;--tile-lip:#D9C495;
+  --stone:#F3EFE8;--stone-bd:#E1D8CB;--stone-lip:#CEC3B3;--paper:#FFFDF8;
+  --amber:#F5A400;--amber-deep:#C48000;--amber-soft:#FEEBB8;--amber-ring:#D68A00;--on-amber:#171923;
+  --qz-drop:0 20px 42px -18px rgba(138,86,0,.2),0 4px 10px -2px rgba(23,25,35,.05);--qz-press:rgba(138,86,0,.16);
+  --accent:#8A5600;--accent-soft:#FFF1CC;--accent-fill:#FEE5A3;--accent-line:#E5C371;--accent-edge:#D68A00;--on-accent:#fff}
+/* والمتغيّراتُ لشريط الاختبار أيضاً: هو في `#bar` خارج ‎.qz‎ */
+.qz-hud{--stone:#F3EFE8;--stone-bd:#E1D8CB;--amber:#F5A400;--amber-soft:#FEEBB8;--amber-ring:#D68A00;--text:#171923;--text-muted:#494E61}
+:root[data-theme="dark"] .qz{--cream:#262119;--cream-bd:#524124;--cream-lip:#9F7422;--tile:#1D2134;--tile-bd:#383F5E;--tile-lip:#505B84;
+  --stone:#1C2033;--stone-bd:#333A57;--stone-lip:#4B557C;--paper:#191E30;
+  --amber-deep:#B57500;--amber-soft:#3D2E12;--amber-ring:#F5A400;--qz-drop:0 22px 44px -16px rgba(0,0,0,.62);--qz-press:rgba(0,0,0,.4);
+  --accent:#FFC14D;--accent-soft:#2E2515;--accent-fill:#4A3612;--accent-line:#6B5220;--accent-edge:#F5A400;--on-accent:#171923}
+:root[data-theme="dark"] .qz-hud{--stone:#1C2033;--stone-bd:#333A57;--amber-soft:#3D2E12;--amber-ring:#F5A400;--text:#F3F5FC;--text-muted:#B6BED4}
+.qz [hidden]{display:none!important}
+.qz-ic{flex:none;width:17px;height:17px}
+.qz-3d{flex:none;display:block;object-fit:contain;user-select:none;pointer-events:none}
+
+/* ── شريطُ الاختبار ── */
+.timerbar.qz-hud{position:static;max-width:1276px;margin:0 auto;padding:8px 18px;background:none;border:0;gap:16px;color:var(--text)}
+.qz-prog{flex:1 1 auto;display:flex;align-items:center;gap:12px;max-width:440px;min-width:0}
+.qz-hud .qcount{font-family:inherit;font-size:.92rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.qz-track{flex:1;height:10px;border-radius:999px;background:var(--stone);border:1px solid var(--stone-bd);overflow:hidden}
+.qz-track i{display:block;width:100%;height:100%;border-radius:999px;background:var(--amber);transform:scaleX(var(--p,0));transform-origin:right center;
+  transition:transform .28s cubic-bezier(.22,1,.36,1)}
+[dir="ltr"] .qz-track i{transform-origin:left center}
+.qz-clock{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:999px;background:var(--stone);border:1.5px solid var(--stone-bd);
+  color:var(--text-muted);transition:border-radius .2s}
+.qz-clock .clock{font-family:inherit;font-size:.9rem;font-weight:600;letter-spacing:0;color:inherit;min-width:2.7em;text-align:center}
+.qz-clock.last{border-radius:12px;border:2px solid var(--amber-ring);background:var(--amber-soft);color:var(--text)}
+.qz-clock.last .clock{font-weight:700}
+
+/* ── الأزرار ── */
+.qz-btn,.qz-quiet{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:16px;cursor:pointer;
+  font:inherit;font-size:.95rem;line-height:1.5;text-align:center;transition:transform .16s var(--lp-spring)}
+.qz-btn{padding:8px 22px 9px;border:0;font-weight:700;background:var(--amber);color:var(--on-amber);box-shadow:0 5px 0 var(--amber-deep),0 10px 18px -6px rgba(196,128,0,.34)}
+.qz-quiet{padding:7px 18px 8px;border:1.5px solid var(--stone-bd);font-weight:600;background:var(--stone);color:var(--text);box-shadow:0 4px 0 var(--stone-lip)}
+:is(.qz-btn,.qz-quiet):hover{transform:translateY(-1px)}
+:is(.qz-btn,.qz-quiet):active{transform:translateY(3px)}
+.qz :is(button,summary,a,input,textarea,.snt):focus-visible{outline:3px solid var(--text);outline-offset:2px}
+
+/* ── البطاقة ── */
+.qz-card{position:relative;display:flex;flex-direction:column;max-width:1040px;min-height:min(430px,calc(100svh - 118px));margin:30px auto 0;padding:26px 30px 0;
+  border-radius:28px;background:var(--cream);border:1.5px solid var(--cream-bd);border-block-end:8px solid var(--cream-lip);box-shadow:var(--qz-drop)}
+.qz-card>.qz-3d{position:absolute;top:-32px;inset-inline-end:26px;width:70px;height:70px;z-index:2}
+.qz-qs{flex:1;display:flex;flex-direction:column;min-width:0}
+.qz-q{flex:1;display:flex;flex-direction:column;gap:22px;min-width:0;padding-bottom:20px;scroll-margin-top:70px;outline:0}
+.qz-q:focus{outline:0}
+.qz-top{display:flex;align-items:flex-start;gap:12px;padding-inline-end:64px}
+.qz-stem{flex:1;min-width:0}
+.qz-ans{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+.qz-ans:empty{display:none}
+.qz .qtext{margin:0;font-family:inherit;font-weight:700;font-size:clamp(1.25rem,2.1vw,1.56rem);line-height:1.6;overflow-wrap:anywhere}
+.qz .qtext[data-l="m"]{font-size:clamp(1.12rem,1.6vw,1.24rem);line-height:1.65}
+.qz .qtext[data-l="l"]{font-size:1.06rem;font-weight:600;line-height:1.75}
+.qz[data-en] .qtext{line-height:1.45}
+.qz[data-en] .qtext:is([data-l="m"],[data-l="l"]){line-height:1.55}
+.qz .q-sec{margin:0 0 4px;padding:0;border:0;font-family:inherit;font-weight:600;font-size:.86rem;letter-spacing:0;line-height:1.6;color:var(--text-muted)}
+.qz-kd{margin-bottom:4px;font-size:.86rem;font-weight:600;line-height:1.6;color:var(--text-muted)}
+/* التعليمةُ سطرٌ هادئ: كانت صندوقاً بلون «انتبه» فوق كلّ سؤالٍ متعدّد، والطينُ نفسُه يقول إنّه اختبار */
+.qz .q-hint{margin:0;padding:0;border:0;background:none;font-family:inherit;font-weight:500;font-size:.95rem;line-height:1.7;color:var(--text-muted)}
+
+/* وسيطُ السؤال: صورتُه في عمودٍ وسؤالُها في عمود ما اتّسع المكان */
+.qz-media{min-width:0}
+.qz .media{width:auto;max-width:100%;max-height:min(46svh,360px);margin:0 auto;border:1.5px solid var(--tile-bd);border-radius:18px;object-fit:contain;background:#fff}
+.qz .media-v{margin:0;border-radius:18px}
+.qz-media audio{display:block;width:100%}
+
+/* ── الخيارات ── قطعٌ من طينٍ أبيض: مدوّرةُ الحرف لجوابٍ واحد، ومربّعتُه لأكثر */
+.qz .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.qz .opts[data-n="3"]{grid-template-columns:minmax(0,1fr);gap:11px}
+.qz .opts[data-n="3"][data-l="s"],.qz .opts[data-n="6"][data-l="s"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qz .opts:is([data-l="x"],[data-n="5"][data-l="l"]){grid-template-columns:minmax(0,1fr);gap:10px}
+.qz .opt{align-items:center;gap:14px;min-height:62px;padding:10px 16px;border:2px solid var(--tile-bd);border-block-end-width:5px;border-block-end-color:var(--tile-lip);border-radius:18px;
+  background:var(--tile);font-size:1.06rem;font-weight:500;line-height:1.6;transition:transform .15s var(--lp-spring)}
+.qz .opts:is([data-l="l"],[data-l="x"]) .opt{min-height:54px;font-size:.97rem}
+.qz .opt:hover{background:var(--tile);border-color:var(--tile-bd);border-block-end-color:var(--tile-lip);transform:translateY(-1px)}
+.qz .opt:active{transform:translateY(3px)}
+.qz .opt>span{min-width:0;overflow-wrap:anywhere}
+.qz .opt .key{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--tile-lip);background:var(--cream);color:var(--text);font-family:inherit;font-weight:700;font-size:.95rem}
+.qz .opts.multi .key{border-radius:11px}
+.qz .opt.sel,.qz .opt.sel:hover{background:var(--amber-soft);border-color:var(--amber-ring);border-block-end-width:2px;transform:translateY(3px);box-shadow:inset 0 3px 6px var(--qz-press);font-weight:700}
+.qz .opt.sel .key{background:var(--amber);border-color:var(--amber-deep);color:var(--on-amber)}
+.qz .tick{display:none}                          /* علامةٌ واحدة: حرفُ القطعة يمتلئ */
+:root[data-theme="dark"] .qz .opt.sel .key{border-color:var(--amber)}
+
+/* ── الذيل ── ملتصقٌ بأسفل الشاشة ما دامت البطاقةُ أطولَ منها: «التالي» لا يُبحث عنه */
+.qz-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px 14px;margin:0 -30px;padding:12px 30px 17px;background:var(--cream);border-radius:0 0 26px 26px}
+.qz-foot::before{content:"";position:absolute;top:0;inset-inline:30px;height:1.5px;background:var(--cream-bd)}
+.qz-warn{flex:1;min-width:0;display:flex;justify-content:flex-end}
+.qz-warn p{margin:0;padding:7px 14px;border-radius:12px;border:1.5px solid var(--amber-ring);background:var(--amber-soft);font-size:.89rem;font-weight:600;line-height:1.6}
+
+/* ── صفحةُ الصوت: أسئلتُها كلُّها في بطاقةٍ واحدة، والمشغّلُ ملتصقٌ فوقها ── */
+.qz .psg-audio{top:54px;z-index:15;max-width:1040px;margin:4px auto 0;padding:12px 18px 12px;border-radius:20px;background:var(--paper);border:1.5px solid var(--stone-bd);
+  border-block-end:5px solid var(--stone-lip);box-shadow:var(--qz-drop)}
+.qz .psg-audio audio{display:block}
+.qz-say,.qz-over{margin:8px 2px 0;font-size:.92rem;font-weight:600;line-height:1.65;color:var(--text-muted)}
+.qz-over{margin:0;padding:9px 0;color:var(--text)}
+.qz .psg-t{margin:0 0 8px;font-family:inherit;font-weight:700;font-size:1.06rem;line-height:1.6;color:var(--text)}
+.qz-card.all .qz-q{flex:none;scroll-margin-top:190px}
+.qz-card.all .qz-q+.qz-q{padding-top:20px;border-top:1.5px solid var(--cream-bd)}
+.qz-card.all .qz-top{padding-inline-end:0}
+.qz-card.all .qz-q:first-child .qz-top{padding-inline-end:64px}
+.qz-card.all .qtext{font-size:1.14rem}
+.qz-n{flex:none;min-width:34px;height:34px;padding:0 8px;display:grid;place-items:center;border-radius:11px;background:var(--amber-soft);border:1.5px solid var(--cream-bd);font-weight:700;font-size:.95rem;line-height:1}
+.qz .qcard.armed{box-shadow:none}
+.qz .qcard.armed .qz-n{background:var(--amber);color:var(--on-amber);border-color:var(--amber-deep)}
+
+/* ── النصُّ المشترك ── ورقٌ هادئ بلا خطٍّ ملوّنٍ ولا أرضيّةٍ داخليّة: يُقرأ طويلاً */
+.qz-sheet{background:var(--paper);border:1.5px solid var(--stone-bd);border-block-end:7px solid var(--stone-lip);border-radius:28px;box-shadow:var(--qz-drop);padding:22px 26px;outline:0;overscroll-behavior:contain}
+.qz-sheet:focus{outline:0}
+.qz-sh{display:flex;align-items:center;gap:12px}
+.qz-sh .psg-t{flex:1;min-width:0;margin:0 0 10px;font-size:1.22rem}
+.qz-sh .psg-t:empty{display:none}
+.qz-sh .qz-btn{display:none}
+.qz .psg{margin:0;padding:0;border:0;background:none;border-radius:0;max-height:none;overflow:visible;font-size:1.09rem;line-height:1.95;color:var(--text)}
+.qz[data-en] .psg{line-height:1.72}
+.qz-sheet .media{margin-bottom:14px}
+.qz-sheet.flat{max-width:1040px;margin:14px auto 0}
+.qz-pill{display:none}
+.qz .psg.snt-on .snt{text-decoration-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+
+/* ── واسعةٌ: عمودان بمقبض · ودونها لوحٌ يصعد من أسفل ── والشرطُ شرطُ ‎.split‎ أعلاه بحرفه */
+@media (min-width:1000px) and (min-height:520px){
+  .qz .split{margin-top:8px}
+  .qz .split-a,.qz .split-b{display:flex;flex-direction:column;overflow:visible;padding:0}
+  .qz .split-a{flex-basis:var(--split,50%)}
+  .qz .split .qz-sheet{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--stone-lip) transparent}
+  .qz .split .qz-card{flex:1;max-width:none;min-height:0;margin:0;padding:22px 24px 0}
+  .qz .split .qz-card>.qz-3d{display:none}
+  .qz .split .qz-qs{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--cream-lip) transparent;margin-inline:-8px;padding-inline:8px;scroll-padding-block:8px}
+  .qz .split .qz-q{gap:16px;padding-bottom:16px}
+  .qz .split .qz-top{padding-inline-end:0}
+  .qz .split .qz-ans{justify-content:flex-start}
+  .qz .split .qz-foot{margin-inline:-24px;padding-inline:24px}
+  .qz .split .qz-foot::before{inset-inline:24px}
+  .qz .split .qtext{font-size:1.28rem}
+  .qz .split .qtext[data-l="m"]{font-size:1.12rem}
+  .qz .split .qtext[data-l="l"]{font-size:1.02rem}
+  .qz .split .opts{grid-template-columns:minmax(0,1fr);gap:10px}
+  .qz .split .opts[data-l="s"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qz .split .opt{min-height:52px;padding-block:7px;font-size:.98rem}
+  .qz .split .opt .key{width:34px;height:34px;font-size:.9rem}
+  .qz .split-h{flex-basis:20px}
+  .qz .split-h::before{inset-block:42%;inset-inline-start:8px;width:4px;border-radius:4px;background:var(--stone-lip)}
+  .qz :is(.split-h:hover,.split-h:focus-visible,.sizing .split-h)::before{inset-block:38%;inset-inline-start:8px;width:4px;background:var(--amber-ring)}
+}
+@media not all and (min-width:1000px) and (min-height:520px){
+  .qz-pill{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:1040px;min-height:46px;margin:6px auto 0;padding:7px 16px;cursor:pointer;
+    font:inherit;font-size:.95rem;font-weight:700;line-height:1.5;color:var(--text);text-align:start;background:var(--paper);border:1.5px solid var(--stone-bd);border-block-end:4px solid var(--stone-lip);border-radius:15px}
+  .qz-pill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qz .split:not(.inl) .split-a{position:fixed;inset:54px 0 0;z-index:300;display:flex;align-items:flex-end;background:rgba(18,21,36,.56);visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s}
+  .qz .split:not(.inl) .split-a.open{visibility:visible;opacity:1}
+  .qz .split:not(.inl) .qz-sheet{width:100%;max-width:820px;max-height:86%;margin-inline:auto;overflow:auto;padding:0 20px 28px;border-radius:28px 28px 0 0;border-block-end:0;transform:translateY(24px);transition:transform .26s cubic-bezier(.22,1,.36,1)}
+  .qz .split:not(.inl) .open .qz-sheet{transform:none}
+  .qz .split:not(.inl) .qz-sh{position:sticky;top:0;z-index:2;margin:0 -20px 12px;padding:12px 20px 14px;background:var(--paper);border-bottom:1.5px solid var(--stone-bd)}
+  .qz .split:not(.inl) .qz-sh .psg-t{margin:0;font-size:1.08rem}
+  .qz .split:not(.inl) .qz-sh .qz-btn{display:inline-flex;margin-inline-start:auto;min-height:44px;padding:7px 16px 8px}
+  body:has(.qz .split-a.open){overflow:hidden}
+  /* والنصُّ الذي يُجاب بالنقر فيه يبقى فوق سؤاله، بسقفٍ يُبقي السؤالَ في النظر */
+  .qz .split.inl .qz-sheet{max-width:1040px;max-height:44svh;margin:6px auto 0;overflow:auto;padding:16px 18px}
+}
+
+/* ── المزاوجة ── عمودان متقابلان، والزوجُ لونٌ وشكلٌ على طرفيه (`data-p` · match_dnd.js) */
+.qz .mq:not(.cz){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;align-items:start}
+.qz .mq:not(.cz) :is(.bank,.pairs){display:grid;gap:10px;margin:0;align-content:start}
+.qz .mq:not(.cz) .pairs{grid-column:1;grid-row:1}
+.qz .mq:not(.cz) .bank{grid-column:2;grid-row:1}
+.qz .mq:not(.cz) :is(.pair,.bank-w){--pc:var(--tile-bd);--pb:var(--tile);position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:10px;min-height:54px;padding:8px 16px;border-radius:16px;
+  background:var(--pb);border:2px solid var(--pc);border-block-end:4px solid var(--pc);color:var(--text);font-size:1rem;font-weight:600;line-height:1.6;text-align:start;opacity:1;
+  overflow-wrap:anywhere;transition:transform .15s var(--lp-spring)}
+.qz .mq:not(.cz) :is(.pair,.bank-w):not([data-p]){border-block-end-color:var(--tile-lip)}
+.qz .mq:not(.cz) :is(.pair,.bank-w:not(:disabled)):hover{transform:translateY(-1px);background:var(--pb);border-color:var(--pc)}
+.qz .mq:not(.cz) .bank-w:active{transform:translateY(2px)}
+.qz .pair .key,.qz .pair .slot-x{display:none}
+.qz .pair .pair-p{flex:1;order:0;font-size:inherit;line-height:inherit}
+/* الخانةُ زرٌّ يغطّي قطعتَه كلَّها: تُنقر القطعةُ لا مربّعٌ بجوارها. ونصُّ ما اختير يقوله لونُه وشكلُه في الواسعة، ويُكتب حيث يفترق الطرفان (الهاتف) */
+.qz .pair .pair-slot{position:static;flex:none;order:2;min-width:0;max-width:none;width:0;height:0;padding:0;border:0;background:none;overflow:visible}
+.qz .pair .pair-slot::after{content:"";position:absolute;inset:-2px -2px -4px;border-radius:16px}
+.qz .pair .slot-t{display:none}
+.qz .pair .pair-slot:focus-visible{outline:0}
+.qz .pair .pair-slot:focus-visible::after{outline:3px solid var(--text);outline-offset:2px}
+.qz .mq:not(.cz) :is(.bank-w.armed,.pair:has(.armed)){--pc:var(--amber-ring);--pb:var(--amber-soft);transform:translateY(2px);border-block-end-width:2px;box-shadow:inset 0 3px 6px var(--qz-press)}
+.qz .mq.arming:not(.cz):has(.bank-w.armed) .pair:not(.filled),.qz .mq.arming:not(.cz):has(.pair-slot.armed) .bank-w:not(.used){border-style:dashed;border-color:var(--amber-ring)}
+.qz .pair:has(.over){--pc:var(--amber-ring);--pb:var(--amber-soft)}
+/* موضعُ العلامة: حلقةٌ متقطّعة تنتظر، ثمّ شكلُ الزوج. والأشكالُ ثمانيةٌ والألوانُ أربعة — أكثرُ مجموعةٍ قائمةٍ سبعة */
+.qz .mq:not(.cz) :is(.pair,.bank-w)::after{content:"";flex:none;order:3;margin-inline-start:auto;width:20px;height:20px;box-sizing:border-box}
+.qz .mq:not(.cz) .pair:not([data-p])::after{border:2px dashed var(--tile-lip);border-radius:50%}
+.qz .mq:not(.cz) [data-p]::after{background:var(--pc);clip-path:var(--ps)}
+.qz .mq :is([data-p="0"],[data-p="4"]){--pc:#0B3B8C!important;--pb:#E6EEFC!important}
+.qz .mq :is([data-p="1"],[data-p="5"]){--pc:#5B16B5!important;--pb:#F2EAFE!important}
+.qz .mq :is([data-p="2"],[data-p="6"]){--pc:#0F8A80!important;--pb:#E4F7F5!important}
+.qz .mq :is([data-p="3"],[data-p="7"]){--pc:#B45309!important;--pb:#FEF1D0!important}
+:root[data-theme="dark"] .qz .mq :is([data-p="0"],[data-p="4"]){--pc:#93C5FD!important;--pb:#1E2E52!important}
+:root[data-theme="dark"] .qz .mq :is([data-p="1"],[data-p="5"]){--pc:#D8B4FE!important;--pb:#2E1F4A!important}
+:root[data-theme="dark"] .qz .mq :is([data-p="2"],[data-p="6"]){--pc:#5EEAD4!important;--pb:#163638!important}
+:root[data-theme="dark"] .qz .mq :is([data-p="3"],[data-p="7"]){--pc:#FDE68A!important;--pb:#3D2F14!important}
+.qz [data-p="0"]{--ps:circle(50%)}
+.qz [data-p="1"]{--ps:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.qz [data-p="2"]{--ps:polygon(50% 4%,100% 94%,0 94%)}
+.qz [data-p="3"]{--ps:inset(8% round 3px)}
+.qz [data-p="4"]{--ps:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.qz [data-p="5"]{--ps:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.qz [data-p="6"]{--ps:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
+.qz [data-p="7"]{--ps:polygon(0 6%,100% 6%,50% 96%)}
+.mq-ghost:where(body:has(.qz) *){background:#F5A400;color:#171923;font-family:inherit}
+
+/* ── الإكمال ── بنكُ الكلمات قطعٌ، والفراغُ في موضعه من الجملة */
+.qz .mq.cz .bank,.qz .qz-ans>.bank{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.qz .qz-ans>.bank{margin:0;order:-1}
+.qz :is(.mq.cz,.qz-ans>.bank) .bank-w,.qz .qz-ans>.bank>.bank-w{min-height:44px;display:inline-flex;align-items:center;padding:5px 16px;border-radius:14px;background:var(--tile);border:2px solid var(--tile-bd);
+  border-block-end:4px solid var(--tile-lip);color:var(--text);font-size:1rem;font-weight:600}
+.qz .mq.cz .bank-w:hover:not(:disabled){background:var(--tile);border-color:var(--tile-bd);border-block-end-color:var(--tile-lip);transform:translateY(-1px)}
+.qz .mq.cz .bank-w.armed{background:var(--amber-soft);border-color:var(--amber-ring);border-block-end-width:2px;color:var(--text);box-shadow:inset 0 3px 6px var(--qz-press)}
+.qz .mq.cz .bank-w.used:not(.armed){opacity:1;background:none;border-style:dashed;border-block-end-width:2px;color:var(--text-muted)}
+.qz .mq.cz .cz-text{line-height:2.75}
+.qz .cz-slot{min-height:44px;align-items:center;justify-content:center;border-width:2px;border-color:var(--amber-ring);border-radius:13px;background:var(--tile);font-family:inherit;font-size:1rem;font-weight:700;color:var(--text-muted)}
+.qz .cz-slot.filled{font-family:inherit;border-color:var(--amber-ring);background:var(--amber-soft);color:var(--text)}
+.qz .cz-slot.armed{background:var(--amber-soft);border-style:solid}
+.qz .gap-in{width:min(100%,210px);min-width:0;max-width:100%;min-height:44px;margin:3px 4px;border:2px solid var(--tile-bd);border-block-end:3px solid var(--amber-ring);border-radius:13px;background:var(--tile);color:var(--text);font-weight:700}
+.qz .gap-in:focus{box-shadow:none;background:var(--tile);border-color:var(--amber-ring)}
+.qz .qtext:has(.gap-in){line-height:2.4}
+
+/* ── الترتيب ── القائمةُ في عمودٍ وخاناتُها المرقّمةُ في عمود؛ والكلماتُ القصيرة قطعٌ في صفّ */
+.qz .ord{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;align-items:start}
+.qz .ord-pool{order:-1;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;margin:0;padding:0;border:0}
+.qz .ord:not(:has(.ord-pool)) .ord-seq{grid-column:1/-1}
+.qz .ord-seq{gap:9px}
+.qz .ord :is(.opt,.ord-gap){min-height:52px;padding:7px 14px;border-radius:16px;font-size:1rem;line-height:1.6}
+.qz .ord-gap{border:2px dashed var(--tile-lip);gap:14px}
+.qz .ord .key{width:32px;height:32px;flex:none;border-radius:11px;background:var(--amber-soft);border:0;color:var(--text);font-family:inherit;font-weight:700;font-size:.92rem;opacity:1}
+.qz .ord-x{color:var(--text-muted);font-size:.85rem}
+.qz .ord .opt.sel{font-weight:600}
+.qz .ord[data-l="s"]{grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
+.qz .ord[data-l="s"] .ord-pool{order:0;display:flex!important;flex-flow:row wrap;justify-content:center;gap:12px!important}
+.qz .ord[data-l="s"] .ord-seq{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:12px}
+.qz .ord[data-l="s"] :is(.opt,.ord-gap){width:auto;min-width:112px;min-height:58px;justify-content:center}
+.qz .ord[data-l="s"] .ord-pool .opt>span{flex:none!important}
+
+/* ── الجملةُ والحكم ── */
+.qz .snt-pick{padding:12px 16px;border:2px dashed var(--tile-lip);border-radius:16px;background:none;font-size:1.02rem}
+.qz .snt-pick.on{border:2px solid var(--amber-ring);background:var(--amber-soft);font-weight:600}
+.qz .snt-list{margin:0}
+.qz .q-hint[style]{margin-top:4px!important}
+
+/* ── الكتابة ── */
+.qz textarea.essay{width:100%;min-height:200px;padding:16px 18px;border:2px solid var(--tile-bd);border-radius:20px;background:var(--tile);color:var(--text);font:inherit;font-size:1.05rem;line-height:1.85;resize:vertical;box-shadow:inset 0 2px 6px rgba(23,25,35,.05)}
+.qz textarea.essay:focus{border-color:var(--amber-ring)}
+.qz .qz-ans:has(>textarea.essay){justify-content:flex-start}
+.qz .qz-ans>textarea.essay{flex:1}
+
+/* ── التمهيدُ (التسكين) · الانتظارُ · وما ينتظر صاحبَه ── */
+.qz .pl-note{max-width:1040px;margin:8px auto 0;background:var(--paper);border-color:var(--stone-bd);border-radius:18px}
+.qz>.status{padding-top:22vh;font-size:1.05rem;font-weight:600}
+.qz-note{max-width:560px;margin:56px auto 0;padding:0 28px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;border-radius:28px;background:var(--cream);
+  border:1.5px solid var(--cream-bd);border-block-end:8px solid var(--cream-lip);box-shadow:var(--qz-drop)}
+.qz-note .qz-3d{margin-top:-34px;width:96px;height:96px}
+.qz-note .qz-nt{margin:0;font-family:inherit;font-weight:700;font-size:1.42rem;line-height:1.6}
+.qz-note p{margin:4px 0 0;font-size:1rem;line-height:1.75;color:var(--text-muted)}
+.qz-note .qz-nn{font-weight:600;color:var(--text)}
+.qz-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:8px}
+
+/* ── حيث يضيق المكان ── */
+@media (min-width:761px){
+  .qz-card:not(.all) .qz-q.has-m{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;gap:18px 26px}
+  .qz-card:not(.all) .has-m .qz-media{grid-row:1/span 2;align-self:center}
+  .qz .has-m .opts{grid-template-columns:minmax(0,1fr);gap:10px}
+  .qz .has-m .opts[data-l="s"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qz .split .qz-q.has-m{display:flex}
+}
+@media (max-width:760px){
+  .qz .opts,.qz .opts[data-n="3"][data-l="s"],.qz .opts[data-n="6"][data-l="s"]{grid-template-columns:minmax(0,1fr);gap:11px}
+  .qz-card{margin-top:32px;padding:22px 16px 0;border-radius:24px;min-height:min(430px,calc(100svh - 112px))}
+  .qz-card>.qz-3d{top:-28px;inset-inline-end:18px;width:50px;height:50px}
+  .qz-pill+.qz-card{margin-top:34px}
+  .qz-top{padding-inline-end:40px}
+  .qz-card.all .qz-q:first-child .qz-top{padding-inline-end:40px}
+  .qz-ans{justify-content:flex-start}
+  .qz-foot{flex-wrap:wrap;margin:0 -16px;padding:11px 16px 14px;border-radius:0 0 22px 22px}
+  .qz-foot::before{inset-inline:16px}
+  .qz-warn:not(:empty){order:-1;flex:1 0 100%;justify-content:center}
+  .qz-warn:empty{flex:1}
+  .qz-warn p{text-align:center}
+  .qz .opt{min-height:56px;padding:9px 13px;gap:12px;font-size:1rem}
+  .qz .gap-in{width:min(100%,148px)}                                            /* فيبقى الفراغُ في سطر جملته */
+  .qz .mq:not(.cz){grid-template-columns:minmax(0,1fr);gap:18px}
+  .qz .mq:not(.cz) :is(.pairs,.bank){grid-column:1;grid-row:auto}
+  .qz .mq:not(.cz) .bank{display:flex;flex-wrap:wrap;order:-1}
+  .qz .mq:not(.cz) .bank-w{min-height:46px;padding:5px 14px;touch-action:pan-y}
+  .qz .mq:not(.cz) .pair{flex-wrap:wrap}
+  .qz .pair .pair-p{flex:1 1 0}
+  .qz .pair .pair-slot.filled{order:4;flex:1 0 100%;width:auto;height:auto;padding:5px 0 0;border-top:1.5px dashed var(--pc);border-radius:0;color:var(--text);font-family:inherit;font-size:.95rem;font-weight:600;line-height:1.6;text-align:start}
+  .qz .pair .pair-slot.filled .slot-t{display:block;white-space:normal}
+  .qz .ord{grid-template-columns:minmax(0,1fr);gap:16px}
+  .qz .ord-pool{order:0}
+  .qz-note{padding:0 18px 20px}
+  .timerbar.qz-hud{padding:8px 14px;gap:12px}
+}
+@media (max-height:519px){ .qz-card,.qz-card:not(.all){min-height:0} .qz-foot{padding-block:8px 11px} }
+
+/* ── النتيجةُ والمراجعة ── الأحمرُ والأخضرُ هنا وحدهما: الحكمُ وقع */
+.qz-res{--bad:#FEF3F2;--bad-bd:#F5C2C0;--bad-lip:#E99B98;--bad-ink:#991B1B;--good:#F1FAF3;--good-bd:#BFE6CA;--good-lip:#8DCBA0;--good-ink:#166534;
+  --note:#FFFDF7;--note-bd:#EDD8A8;--note-dash:#E2C684;--well:rgba(255,255,255,.78);max-width:1040px;margin-inline:auto}
+:root[data-theme="dark"] .qz-res{--bad:#2A171C;--bad-bd:#6E323A;--bad-lip:#A64B56;--bad-ink:#FCA5A5;--good:#14281E;--good-bd:#2B5E42;--good-lip:#408C62;--good-ink:#86EFAC;
+  --note:#201D18;--note-bd:#594726;--note-dash:#7C6230;--well:rgba(18,21,36,.65)}
+.qz-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.qz-auto{margin:0 0 14px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--amber-ring);background:var(--amber-soft);font-size:.95rem;line-height:1.7}
+.qz-score{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:14px 22px;border-radius:24px;background:var(--cream);border:1.5px solid var(--cream-bd);border-block-end:6px solid var(--cream-lip);box-shadow:var(--qz-drop)}
+.qz-num{font-size:2rem;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.qz-sent{font-size:1.25rem;font-weight:700;line-height:1.6}
+.qz-time{font-size:.92rem;font-weight:600;line-height:1.6;color:var(--text-muted)}
+.qz-news{margin-inline-start:auto;text-align:start}
+.qz-news p{margin:0;font-size:1rem;font-weight:600;line-height:1.75}
+.qz-news p+p{font-weight:500;color:var(--text-muted)}
+.qz-score .nj-box{margin:0;margin-inline-start:auto;max-width:100%;background:var(--paper);border:1.5px solid var(--cream-bd);border-radius:18px}
+.qz-news+.nj-box{margin-inline-start:0}
+.qz-h{margin:26px 4px 12px;font-family:inherit;font-size:1.19rem;font-weight:700;line-height:1.6}
+.qz-res section>:is(article,details)+:is(article,details){margin-top:14px}
+:is(.qz-wrong,.qz-essay){display:flex;flex-direction:column;gap:14px;padding:20px 22px;border-radius:26px;border:1.5px solid var(--bad-bd);border-block-end:6px solid var(--bad-lip);background:var(--bad)}
+.qz-essay{background:var(--cream);border-color:var(--cream-bd);border-block-end-color:var(--cream-lip)}
+.qz-rq{display:flex;align-items:flex-start;gap:12px;margin:0;font-family:inherit;font-size:1.12rem;font-weight:700;line-height:1.65;overflow-wrap:anywhere}
+.qz-rq>span:last-child{flex:1;min-width:0}
+.qz-wrong .qz-n{background:var(--well);border-color:var(--bad-bd)}
+.qz-why{padding:15px 18px;border-radius:20px;border:1.5px solid var(--note-bd);background:var(--note);font-size:1.05rem;font-weight:500;line-height:1.9;overflow-wrap:anywhere}
+.qz-do{font-size:.98rem;font-weight:400;color:var(--text-muted)}
+.qz-why>div+.qz-do{margin-top:11px;padding-top:11px;border-top:1.5px dashed var(--note-dash)}
+.qz-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qz-pair>div{padding:10px 15px;border-radius:15px;border:1.5px dashed var(--bad-lip);background:var(--well);font-size:.97rem;line-height:1.75;overflow-wrap:anywhere}
+.qz-pair>.true{border:1.5px solid var(--good-lip);background:var(--good)}
+.qz-pair>div:only-child{grid-column:1/-1}
+.qz-pair b{font-weight:600}
+.qz-right{border-radius:18px;border:1.5px solid var(--good-bd);border-block-end:5px solid var(--good-lip);background:var(--good)}
+.qz-res section>.qz-right+.qz-right{margin-top:10px}
+.qz-right summary{display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 18px;cursor:pointer;list-style:none;font-size:1rem;font-weight:600;line-height:1.65;overflow-wrap:anywhere;border-radius:16px}
+.qz-right summary::-webkit-details-marker{display:none}
+.qz-right summary>span{flex:1;min-width:0}
+.qz-right summary::after{content:"";flex:none;width:9px;height:9px;margin-block-start:-4px;border-right:2.4px solid var(--good-ink);border-bottom:2.4px solid var(--good-ink);transform:rotate(45deg);transition:transform .2s}
+.qz-right[open] summary::after{margin-block-start:4px;transform:rotate(225deg)}
+.qz-rb{padding:2px 18px 15px}
+.qz-right .qz-pair>.mine{border:1.5px solid var(--good-lip);background:var(--well)}
+/* سطورُ ما له أجزاء: حكمٌ لكلّ خيارٍ أو بندٍ أو فراغ */
+.qz-res .jds{display:grid;gap:8px;margin:0}
+.qz-res .jd{display:flex;align-items:flex-start;gap:11px;margin:0;padding:10px 14px;border-radius:15px;border:1.5px solid var(--tile-bd);background:var(--well);color:var(--text);opacity:1;font-size:1rem;line-height:1.75;overflow-wrap:anywhere}
+.qz-res .jd>div{flex:1;min-width:0}
+.qz-res .ord-r .jd{align-items:center}
+.qz-res .ord-r[data-l="s"]{display:flex;flex-flow:row wrap}
+.qz-res .ord-r[data-l="s"] .jd>div{flex:none}
+.qz-res .jd.hit{border-color:var(--good-lip);background:var(--good)}
+.qz-res .jd.err{border-color:var(--bad-lip);background:var(--well)}
+.qz-res .jd .key{flex:none;width:30px;height:30px;border-radius:10px;border:1.5px solid var(--tile-lip);background:var(--cream);color:var(--text);font-family:inherit;font-weight:700;font-size:.88rem}
+.qz-res .jd-m{display:inline-block;margin:0;font-family:inherit;font-size:.92rem;font-weight:600;line-height:1.7;color:var(--text-muted)}
+.qz-res .jd.hit .jd-m{color:var(--good-ink)}
+.qz-res .jd.err .jd-m{color:var(--bad-ink)}
+.qz-res .jd-dx{display:block;margin:5px 0 0;padding:0;border:0;background:none;font-size:.95rem;line-height:1.75;color:var(--text)}
+.qz-res .line{margin:0 0 6px;font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.qz-res .line:last-child{margin-bottom:0}
+.qz-res .jds+.line{margin-top:12px}
+.qz-again .rc-row{margin:0;padding:13px 18px;border-radius:18px;border:1.5px solid var(--note-bd);background:var(--note)}
+.qz-again .rc-row+.rc-row{margin-top:10px}
+.qz-again .rc-where{margin:0;font-size:.95rem;font-weight:600;line-height:1.7;color:var(--text-muted)}
+.qz-again .rc-note{margin:2px 0 0;font-size:1.02rem;line-height:1.8;color:var(--text)}
+.qz-et{padding:14px 18px;border-radius:18px;border:1.5px solid var(--cream-bd);background:var(--well);font-size:1.02rem;line-height:1.85;overflow-wrap:anywhere}
+.qz-et strong{display:block;margin-bottom:4px;font-size:.92rem;font-weight:600;color:var(--text-muted)}
+.qz-wrong>.qz-quiet{align-self:flex-start}
+.qz-res .al-rvw{margin:0 0 14px;padding:16px 18px;border:1.5px solid var(--stone-bd);border-block-end:5px solid var(--stone-lip);border-radius:22px;background:var(--paper);box-shadow:none}
+@media (max-width:760px){
+  .qz-pair{grid-template-columns:minmax(0,1fr)}
+  .qz-score{padding:13px 16px;gap:10px 14px}
+  .qz-score>.qz-3d{width:60px;height:60px}
+  .qz-news,.qz-score .nj-box{margin-inline-start:0;flex:1 0 100%}
+  :is(.qz-wrong,.qz-essay){padding:17px 15px;border-radius:22px}
+  .qz-bar{margin-top:4px}
+}
+@media (prefers-reduced-motion:reduce){ .qz *,.qz-hud *{transition:none!important} }

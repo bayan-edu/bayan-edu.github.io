@@ -57,7 +57,7 @@ const T_AR = {
   slotSR: n => `مقابل البند ${AR(n)}`,
   slotX:  n => `إزالة مقابل البند ${AR(n)}`,
   gapSR:  n => `الفراغ ${AR(n)}`,
-  essay:  'السلسلة السببية كاملة…',
+  essay:  'إجابتك كاملة…',                 // 🆕 b288 · كان «السلسلة السببية كاملة…» — عبارةُ سؤالِ علومٍ تُقرأ تحت كلِّ سؤالٍ مقاليّ
   snt:    'تُختار الجملة بالضغط عليها في النص',
   sntPart:'تُختار الجملة بالضغط عليها في الجزء المظلّل',               // 🆕 b255 · نطاقُ السؤال جزءٌ من النصّ (ق٢٠)
   sntNone:'لا جملة مختارة بعد',
@@ -90,6 +90,15 @@ const T_EN = {
 };
 
 export const TX = en => en ? T_EN : T_AR;
+
+/* 🆕 b288 · طولُ المكتوب سمةً على وعائه (`data-l`) — يقرؤها تصميمُ صفحة الاختبار وحده (screens.css · ‎.qz‎): نصُّ سؤالٍ من
+   ستمئة حرفٍ بحجم سؤالٍ من سطرٍ يأكل الشاشة، وأربعةُ خياراتٍ من كلمةٍ تقع في صفّين وخياراتٌ من سطرين تتراصّ.
+   📐 والحدودُ من الأسئلة القائمة (قِيست ١٣ ديسمبر): نصُّ السؤال وسيطُه ٩٣ حرفاً و٩٥٪ منها دون ٢٣١، وأطولُ خيارٍ في السؤال
+      وسيطُه ٤٩ و٩٥٪ دون ١٠٦. والتشكيلُ خارج العدّ: علاماتٌ فوق الحروف لا عرضَ لها. */
+const lenOf  = s => String(s || '').replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim().length;
+const stemL  = s => { const n = lenOf(s); return n <= 110 ? 's' : n <= 250 ? 'm' : 'l'; };
+const optsL  = os => { const n = Math.max(0, ...(os || []).map(o => lenOf(o.body))); return n <= 20 ? 's' : n <= 62 ? 'm' : n <= 130 ? 'l' : 'x'; };
+const optsAt = os => ` data-n="${(os || []).length}" data-l="${optsL(os)}"`;
 
 /* ── لسانُ الورقة يُقاس من الورقة ───────────────────────────────────
    🔑 **والحَكَمُ اتجاهُ المحتوى لا وسمُ لغة** — وهو عينُ ما قُرِّر عند
@@ -169,7 +178,7 @@ function clozeUnit(q, pairs = {}, ro = false, en = false){
         <button type="button" class="bank-w" data-bw="${esc(b.k)}"
                 aria-pressed="false" ${ro ? 'disabled' : ''}>${esc(b.t)}</button>`
         ).join("")}</div>` : ''}
-      <div class="qtext cz-text" dir="auto">${text}</div>
+      <div class="qtext cz-text" dir="auto" data-l="${stemL(q.body)}">${text}</div>
       <p class="mq-live sr-only" aria-live="polite" role="status"></p>
     </div>`;
 }
@@ -229,7 +238,7 @@ export function orderingUnit(q, seq = [], ro = false, en = false){
   const pool = all.filter(o => !placed.includes(o));
   /* والخانةُ الفارغة باتجاه البنود لا الصفحة: رقمُها حيث يقع رقمُ البند حين يُملأ (قِيس: كانت يميناً والمملوءةُ يساراً) */
   const d = dirOf(all.map(o => o.body || '').join(' '));
-  return `<div class="ord${ro ? ' ro' : ''}">
+  return `<div class="ord${ro ? ' ro' : ''}" data-l="${optsL(all)}">
       <ol class="ord-seq" dir="${d}">${placed.map((o, i) => `<li>
         <button type="button" class="opt sel ord-on" data-ord="${o.id}"
                 dir="${dirOf(o.body)}" style="text-align:start" ${ro ? 'disabled' : ''}>
@@ -264,7 +273,7 @@ export function questionBody(q, opts = {}){
     const js = judgments(q), ss = sentencesOf(q);
     const cur = ss.find(o => picked(o));
     const pj  = opts.pickedJ || (() => false);
-    return `<div class="opts jd-a">${js.map((o, j) => `
+    return `<div class="opts jd-a"${optsAt(js)}>${js.map((o, j) => `
         <button class="opt ${pj(o) ? 'sel' : ''}" data-j="${o.id}" data-pvo="${j}"
                 dir="${dirOf(o.body)}" style="text-align:start" ${ro ? 'disabled' : ''}>
           <span class="key">${esc(optLabel(o, j))}</span>
@@ -297,7 +306,7 @@ export function questionBody(q, opts = {}){
 
   if(q.kind === 'mcq' || multi)
     return `${multi ? `<div class="q-hint">${esc(T.msq)}</div>` : ''}
-      <div class="opts${multi ? ' multi' : ''}">${(q.options||[]).map((o,j) => `
+      <div class="opts${multi ? ' multi' : ''}"${optsAt(q.options)}>${(q.options||[]).map((o,j) => `
         <button class="opt ${picked(o) ? 'sel' : ''}" data-o="${o.id}" data-pvo="${j}"
                 dir="${dirOf(o.body)}" style="text-align:start" ${ro ? 'disabled' : ''}>
           <span class="key">${esc(optLabel(o,j))}</span>
@@ -385,5 +394,5 @@ export const bodyRead = body => String(body||'').split(SLOT).map((p, i) =>
 export const questionText = (q, values = [], ro = false, en = false) =>
   q.kind === 'cloze'
     ? clozeUnit(q, (values && !Array.isArray(values)) ? values : {}, ro, en)
-    : `<div class="qtext" dir="auto">${
+    : `<div class="qtext" dir="auto" data-l="${stemL(q.body)}">${
         q.kind === 'gap' ? bodyWithSlots(q.body, values, ro, en) : fmt(q.body)}</div>`;

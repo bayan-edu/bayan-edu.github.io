@@ -48,9 +48,10 @@ import { app, head, toast, esc, fmt, AR, errBox, nav, setWide, scrollTop, L,
 import { attachUpload } from './upload.js';
 import { openCourse, openTools, toolBtn, cmdHead } from './editor.js';
 import { openItems } from './editor_items.js';
-import { questionText, questionBody, KIND_LABEL, kindLabel, paperIsEnglish,
+import { questionText, KIND_LABEL, kindLabel, paperIsEnglish,
          gapCount, orderingUnit } from './render_q.js';
 import { wireMatching } from './match_dnd.js';
+import { SKY, hudHTML, qCard as studentCard, sheetHTML, pillHTML, footHTML, clayHTML, wireSheet } from './quiz_page.js';   // 🆕 b288 · بطاقةُ الطالب بعينها في المعاينة
 import { practiceLinkBox } from './practice_links.js';
 import { splitSentences, expandKinds } from './sentences.js';   // 🆕 b244 · قاعدةُ التقسيم وصيغُ ق١٦ المختصرة
 import { openBanks, openForm } from './editor_banks.js';
@@ -2763,16 +2764,12 @@ function pvDraw(keep){
   const q = qs[pv];
   const p = (Z.passages||[]).find(x => String(x.id) === String(q.passage_id));
 
-  /* 🆕 b142 · الثابت ⑨: المعاينةُ تُري ما يراه الطالب — ولسانُه يتبع
-     الورقة **في جلسة التسكين وحدها** (quiz.js). فالشرطان معاً: أداةٌ
-     (أي محطّة · `Z.tool`) وورقةٌ إنجليزية.
-     ⚠️ ولو عُلِّق على الورقة وحدها **لكذبت المعاينة** في اختبارٍ عاديٍّ
-        إنجليزيّ: تُري المؤلّفَ `Choose the correct answer` والطالبُ
-        يقرأ «اختيار من متعدد». وكذبُ المعاينة أسوأ من غيابها.
-     📌 والإطارُ حولها عربيٌّ عمداً (فُتات الطريق · لافتة المعاينة ·
-        الأزرار): ذاك خطابُ المؤلّف لا الورقة، فلا يُقلب معها — ولذلك
-        `dir` على غلافِ الورقة (القسم · النصّ · البطاقة) لا على الصفحة. */
-  const pvEn = !!Z.tool && paperIsEnglish(Z);
+  /* 🆕 b142 · الثابت ⑨: المعاينةُ تُري ما يراه الطالب — ولسانُها لسانُ صفحته هو:
+     ورقةُ التسكين تتبع الورقة (أداةٌ أي محطّة · `Z.tool`)، وما عداها يتبع **المادّة** (🆕 b288 · `pageEN` في quiz.js): اختباراتُ
+     الموادّ الإنجليزيّة تُفتح للطالب بالإنجليزيّة يساراً، وكانت عربيّةً فكانت المعاينةُ عربيّة.
+     ⚠️ ولو عُلِّق على لغة الأسئلة **لكذبت المعاينة** في اختبارٍ إنجليزيّ الأسئلة من مادّةٍ عربيّة. وكذبُ المعاينة أسوأ من غيابها.
+     📌 والإطارُ حولها عربيٌّ عمداً (فُتات الطريق · لافتة المعاينة · شريط الأرقام): ذاك خطابُ المؤلّف لا الورقة، فلا يُقلب معها. */
+  const pvEn = Z.tool ? paperIsEnglish(Z) : authorLang(Z.subject_id ?? ctx?.bank?.id ?? ctx?.course?.subject_id) === 'en';
 
   /* 🆕 b243 · الترتيبُ في المعاينة كما عند الطالب: مخلوطٌ لا بترتيب التأليف (وإلا عرضت المعاينةُ الجوابَ مرتّباً)،
      ولا بترتيبه أبداً، ويُرتَّب بالنقر بالدالّة نفسها. وبندٌ لم يُحفظ بعد يأخذ معرّفاً للمعاينة وحدها. */
@@ -2784,6 +2781,13 @@ function pvDraw(keep){
     return { ...q, options: sh.every((o, i) => o === os[i]) ? sh.reverse() : sh };
   })();
 
+  const num = v => pvEn ? String(v) : AR(v);
+  const split = !!p && !(p.media && p.kind !== 'video' && p.kind !== 'image');       // والصوتُ فوق البطاقة كما عند الطالب
+  const card = clayHTML(
+    studentCard(q, { n: num(pv + 1), name: kindLabel(q.kind, pvEn), sec: q.section, kind: !!Z.tool, en: pvEn, values: [], bodyQ: pq,
+               body: { bank: q.bank, pairs: [], list: true, seq: pvSeq } }),
+    footHTML(pvEn ? 'Previous' : 'السابق', pv === qs.length-1 ? (pvEn ? 'End of preview' : 'نهاية المعاينة') : (pvEn ? 'Next' : 'التالي'), ['pvp', 'pvn']));
+
   const y0 = window.scrollY;   // يُقرأ قبل استبدال المحتوى: القصيرُ يقصّ الصفحةَ فيُقصّ الموضعُ معه
   app.innerHTML = `
     <div class="crumb" id="pvx">→ ${pvOnly === 'form' ? 'رجوع إلى التركيب'
@@ -2793,12 +2797,6 @@ function pvDraw(keep){
         ? ' وهي صيغة واحدة من كلّ سطر، وقد يرى طالب آخر صيغة غيرها.'
         : pvOnly ? ' <b>وتحرير الأسئلة لفريق الإشراف.</b>' : ''}</div>
 
-    <div class="timerbar" style="position:static;border-radius:11px;margin-bottom:14px">
-      <span class="clock">${mmssPv(Z.minutes*60)}</span>
-      <span class="track"><span class="trackfill" style="width:100%"></span></span>
-      <span class="qcount">${AR(pv+1)} / ${AR(qs.length)}</span>
-    </div>
-
     ${/* 🆕 b286 · شريطُ أرقام الأسئلة: نقرةٌ تفتح السؤالَ مباشرةً بدل المرور على ما قبله.
          📌 وهو للمعاينة وحدها لا لشاشة الطالب: الطالبُ يمضي بترتيبه والوقتُ يجري، والمؤلّفُ يفحص سؤالاً بعينه.
          والسؤالُ الحاليّ بلون التفاعل (`accent`: «أنت هنا») والباقي محايد — فلا حكمَ في المعاينة ولا إجابة تُصحَّح. */''}
@@ -2806,35 +2804,19 @@ function pvDraw(keep){
         `<button type="button" class="pv-num" data-pvj="${i}" title="${esc(kindLabel(x.kind, false))}"
                  aria-label="السؤال ${AR(i+1)}"${i === pv ? ' aria-current="true"' : ''}>${AR(i+1)}</button>`).join('')}</nav>` : ''}
 
-    <div ${pvEn ? 'dir="ltr"' : ''}>
-    ${q.section ? `<div class="q-sec" dir="auto">${esc(q.section)}</div>` : ''}
-    ${p ? `<div class="card" style="padding:16px">
-        ${p.title?`<div class="psg-t" dir="auto">${esc(p.title)}</div>`:''}
-        ${pgMedia(p)}
-        ${p.body?`<div class="psg" dir="auto">${fmt(p.body)}</div>`:''}
-      </div>` : ''}
-
-    <div class="card" id="qcard">
-          <div class="qnum" dir="auto">${pvEn ? `Question ${pv+1}`
-                                              : `سؤال ${AR(pv+1)}`} · ${kindLabel(q.kind, pvEn)}</div>
-          ${(()=>{ const i=srcOf(q.image), a=srcOf(q.audio), v=srcOf(q.video); return `
-        ${i?`<img class="media" src="${esc(i)}" alt="">`:''}
-        ${a?`<audio controls preload="metadata" src="${esc(a)}"
-                    style="width:100%;margin-bottom:12px"></audio>`:''}
-        ${v?`<iframe class="media-v" src="${esc(v)}" allowfullscreen></iframe>`:''}`; })()}
-      ${questionText(q, [], false, pvEn)}
-      ${questionBody(pq, { bank: q.bank, pairs: [], en: pvEn, list: true, seq: pvSeq })}
-    </div>
-    </div>
-
-    <div class="nav">
-      ${pv > 0 ? '<button class="btn ghost" id="pvp">السابق</button>' : ''}
-      <button class="btn primary" id="pvn">
-        ${pv === qs.length-1 ? 'نهاية المعاينة' : 'التالي'}</button>
+    ${/* 🆕 b288 · ما تحت الشريط صفحةُ الطالب نفسُها (quiz_page.js): شريطُه وبطاقتُه ونصُّه بجوارها ما اتّسعت الشاشة */''}
+    <div class="lp qz qz-pv"${pvEn ? ' dir="ltr" lang="en" data-en' : ''}>${SKY}
+    ${hudHTML({ label: `${num(pv + 1)} / ${num(qs.length)}`, part: (pv + 1) / qs.length, left: Z.minutes * 60, en: pvEn })}
+    ${split ? `<div class="split" id="split">
+        <div class="split-a" id="splitA">${sheetHTML(p, pvEn, fmt(p.body || ''))}</div><div class="split-h" aria-hidden="true"></div>
+        <div class="split-b" id="splitB">${pillHTML(p, pvEn)}${card}</div></div>`
+      : `${p ? `<div class="psg-audio">${p.title ? `<div class="psg-t" dir="auto">${esc(p.title)}</div>` : ''}${pgMedia(p)}</div>
+          ${p.body ? `<section class="qz-sheet flat"><div class="psg" dir="auto">${fmt(p.body)}</div></section>` : ''}` : ''}${card}`}
     </div>`;
+  if(split) wireSheet();
 
   document.getElementById("pvx").onclick = () => pvBack();
-  const pp = document.getElementById("pvp"); if(pp) pp.onclick = () => pvGo(pv - 1);
+  const pp = document.getElementById("pvp"); pp.hidden = pv === 0; pp.onclick = () => pvGo(pv - 1);
   document.getElementById("pvn").onclick = () => {
     if(pv === qs.length-1){ toast("انتهت المعاينة"); pv = 0; pvBack(); return; }
     pvGo(pv + 1);
@@ -2852,13 +2834,13 @@ function pvDraw(keep){
      فما يجرّبه المؤلّف هو ما سيلمسه الطالب لا محاكاةً له. */
   wireMatching(app);
 
-  if(q.kind === 'ordering') document.getElementById('qcard').addEventListener('click', e => {
+  if(q.kind === 'ordering') app.querySelector('.qcard').addEventListener('click', e => {
     const b = e.target.closest('[data-ord]'); if(!b) return;
     const v = +b.dataset.ord, i = pvSeq.indexOf(v);
     if(i >= 0) pvSeq.splice(i, 1); else pvSeq.push(v);
-    document.querySelector('#qcard .ord').outerHTML = orderingUnit(pq, pvSeq, false, pvEn);
-    (document.querySelector(i >= 0 ? `#qcard .ord-pool [data-ord="${v}"]` : '#qcard .ord-pool [data-ord]')
-      || document.querySelector(`#qcard [data-ord="${v}"]`))?.focus();
+    document.querySelector('.qcard .ord').outerHTML = orderingUnit(pq, pvSeq, false, pvEn);
+    (document.querySelector(i >= 0 ? `.qcard .ord-pool [data-ord="${v}"]` : '.qcard .ord-pool [data-ord]')
+      || document.querySelector(`.qcard [data-ord="${v}"]`))?.focus();
   });
 
   app.querySelectorAll("[data-pvo]").forEach(el => el.onclick = () => {
@@ -2868,14 +2850,13 @@ function pvDraw(keep){
       if(t) t.textContent = el.classList.contains('sel') ? '✔' : '';
       return;
     }
-    app.querySelectorAll(".opt").forEach(x => x.classList.remove('sel'));
+    el.closest('.opts').querySelectorAll(".opt").forEach(x => x.classList.remove('sel'));   // والحكمُ ودليلُه قائمتان
     el.classList.add('sel');
   });
   if(keep) window.scrollTo(0, y0); else scrollTop();
 }
 
-const mmssPv = s => { const m = Math.floor(s/60), x = s%60;
-                      return m + ":" + (x<10?"0":"") + x; };
+
 
 
 /* ═══════════ الاستيراد ═══════════
