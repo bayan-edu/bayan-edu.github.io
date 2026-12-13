@@ -4458,133 +4458,125 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 @media (prefers-reduced-motion:reduce){ .qz *,.qz-hud *{transition:none!important} }
 
 /* ══════════════════════════════════════════════════════════
-   🔁 b290 · الرئيسة «المواد» (home_page.js) — والقرارُ والعقدُ في رأس ذلك الملفّ
+   🔁 b291 · الرئيسة «المواد» (home_page.js) — والقرارُ والمراجعُ والعقدُ في رأس ذلك الملفّ
 
-   ① **لونٌ واحد:** أسطحٌ محايدة، والكحليُّ لـ«متابعة» ولما أُنجز، والأزرقُ لما يُضغط غيرَ الفتح. ولا لونَ لمادّةٍ ولا حالة.
-   ② **والقسمُ لوحة** (`.hm-panel`) رأسُها عنوانُه: لا يُفصل العنوانُ عمّا تحته إلّا بخطٍّ دقيق، واللوحاتُ بينها ٢٤ وما بداخلها أضيق — فيُقرأ القسمُ كتلةً واحدة.
-   ③ **والخطوطُ بين الخلايا بهامشٍ سالبٍ داخل قاطع** (`.hm-clip`): صحيحةٌ لثلاثة أعمدةٍ واثنين وواحد، وللصفّ الناقص، بلا `nth-child` لكلٍّ منها.
+   ① **بطاقاتٌ بيضاءُ متساوية على أرضٍ هادئة**، والصورةُ فيها مئةٌ في اثنين وتسعين على أرضٍ واحدة (`--stage`): اللونُ من الصورة لا من البطاقة.
+   ② **والعنوانُ وحدَه فوق بطاقاته:** بينهما ١٤، وبينه وبين ما قبله ٣٤ — فالقربُ هو الذي يجمع القسم، لا إطارٌ ولا خطّ.
+   ③ **وسطحٌ ملوّنٌ واحد: «متابعة»** بأزرقَ باهت، وزرُّها الزرُّ المعبّأُ الوحيد. و`--act` (`--accent` بعينه) لما يُضغط، وشريطُ التقدّم أفتحُ منه درجة.
    ④ **والأعمدةُ بعرض المكان لا الشاشة** (`@container hmin`): درجُ المنصّة المثبّتُ يأخذ ٢٣٦ من العرض (b285).
    📐 والميزانُ نافذةُ المالك ١٤١٢×٥٧٤: «متابعة» وستُّ موادّ تُرى كلُّها بلا تمرير.
    ⚠️ ولا `transform` باقياً على ‎.lp‎ ولا على ‎.hm-in‎ (علّتُه في رأس صفحة الدرس)؛ وحركةُ الصعود `backwards`.
    ══════════════════════════════════════════════════════════ */
-body:has(.hm){--page:#F5F6F8}
+body:has(.hm){--page:#F6F7F9}
 :root[data-theme="dark"] body:has(.hm){--page:#0F141C}
-.hm{--surface:#fff;--text:#171923;--text-muted:#555B6E;--line:#E2E5EC;--tint:#F3F5F9;--press:#EAEEF5;--tile:#F1F4F9;--tile-bd:#E4E8F0;
-  --navy:#0D345E;--navy-bd:#0A2848;--navy-mut:#C9D8EC;--bar:#0D345E;--track:#E0E4EC;--act:#1D4ED8;--tag:#C9D0DD;--ring:#1D4ED8;--fill-strong:#E7EAF1;
-  --cast:0 1px 2px rgba(13,25,48,.04),0 4px 12px rgba(13,25,48,.035);--ease:cubic-bezier(.2,0,0,1);padding-top:14px}
-:root[data-theme="dark"] .hm{--surface:#171E29;--text:#F1F4F9;--text-muted:#A3AEC1;--line:#293243;--tint:#1E2734;--press:#253041;--tile:#2F3B50;--tile-bd:#3B4960;
-  --navy:#123860;--navy-bd:#22507F;--navy-mut:#BFD3EC;--bar:#78AEFA;--track:#2C3647;--act:#8ABBFF;--tag:#46556D;--ring:#8ABBFF;--fill-strong:#2A3445;
-  --cast:0 1px 2px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.16)}
+.hm{--surface:#fff;--text:#171923;--text-muted:#555B6E;--line:#E2E5EC;--tint:#F3F5F9;--press:#EAEEF5;--stage:#EEF3FA;--hover:#A9C3F2;
+  --next:#E4EDFC;--next-bd:#CCDDF8;--next-mut:#3F5878;--act:#1D4ED8;--act-bg:#1D4ED8;--act-bg-h:#1A43BC;--bar:#2F6BDE;--track:#E3E8F0;--tag:#C9D0DD;--ring:#1D4ED8;--fill-strong:#E7EAF1;
+  --cast:0 1px 2px rgba(13,25,48,.05),0 2px 8px rgba(13,25,48,.04);--lift:0 2px 4px rgba(13,25,48,.05),0 10px 24px rgba(13,25,48,.09);--ease:cubic-bezier(.2,0,0,1);padding-top:10px}
+:root[data-theme="dark"] .hm{--surface:#171E29;--text:#F1F4F9;--text-muted:#A3AEC1;--line:#293243;--tint:#1E2734;--press:#253041;--stage:#243147;--hover:#4A6FA8;
+  --next:#16294A;--next-bd:#264674;--next-mut:#B5C8E6;--act:#8ABBFF;--act-bg:#2C66D6;--act-bg-h:#2559BF;--bar:#78AEFA;--track:#2C3647;--tag:#46556D;--ring:#8ABBFF;--fill-strong:#2A3445;
+  --cast:0 1px 2px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.14);--lift:0 2px 4px rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.3)}
 .hm-in{container:hmin/inline-size}
 .hm button{font:inherit;color:inherit;text-align:start;cursor:pointer}
 .hm :is(h1,h2){margin:0;font-family:inherit;font-weight:700;color:inherit}
-.hm .hm-hi{margin-bottom:12px;font-size:1.32rem;line-height:1.5;overflow-wrap:anywhere}
+.hm .hm-hi{margin-bottom:10px;font-size:1.5rem;line-height:1.45;overflow-wrap:anywhere}
 .hm-ic{width:18px;height:18px;flex:none}
 .hm-ic.s{width:16px;height:16px}
-.hm-chev{color:var(--text-muted);transition:transform .18s var(--ease),opacity .18s var(--ease)}
+.hm-chev{color:var(--text-muted);transition:transform .18s var(--ease)}
 
-/* ── مربّعُ المادّة: واحدٌ لكلّ الصور ── */
-.hm-tile{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--tile);border:1px solid var(--tile-bd);overflow:hidden}
-.hm-tile img{display:block;width:46px;height:46px;object-fit:contain}
-.hm-tile b{font-size:1.3rem;font-weight:700;line-height:1;color:var(--bar)}
+/* ── أرضُ الصورة: واحدةٌ لكلّ الموادّ ── */
+.hm-tile{flex:none;display:grid;place-items:center;width:100px;height:92px;border-radius:12px;background:var(--stage);overflow:hidden}
+.hm-tile img{display:block;width:84px;height:84px;object-fit:contain}
+.hm-tile b{font-size:2.1rem;font-weight:700;line-height:1;color:var(--act)}
 
 /* ── أعلى الصفحة: «متابعة» وبابا اليوم ── */
 .hm-top{display:grid;gap:16px}
 .hm-top.both{grid-template-columns:minmax(0,1fr) 264px}
-/* والنقشُ نجمةٌ ثمانيّة بخطٍّ أبيضَ ٦٪: يُحَسّ ولا يُقرأ، ولا يمرّ تحت حرفٍ فيُضعفه */
-.hm-hero{position:relative;display:flex;align-items:center;gap:18px;min-height:112px;padding:18px 22px;border-radius:16px;border:1px solid var(--navy-bd);color:#fff;background:var(--navy)
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.06'%3E%3Cpath d='M18 18h28v28H18z'/%3E%3Cpath d='M18 18h28v28H18z' transform='rotate(45 32 32)'/%3E%3Cpath d='M0 32h12M52 32h12M32 0v12M32 52v12'/%3E%3C/g%3E%3C/svg%3E");
-  box-shadow:var(--cast)}
-/* مربّعُها فاتحٌ في السمتين: صورُ الموادّ خضراءُ وزرقاءُ داكنة تغرق في الكحليّ */
-.hm-hero .hm-tile{width:68px;height:68px;border-radius:16px;background:#F4F7FB;border-color:transparent}
-.hm-hero .hm-tile img{width:56px;height:56px}
-.hm-hero .hm-tile b{font-size:1.6rem;color:#0D345E}
+.hm-hero{position:relative;display:flex;align-items:center;gap:22px;min-height:114px;padding:12px 26px;border-radius:18px;border:1px solid var(--next-bd);background:var(--next);transition:border-color .18s var(--ease)}
+/* وصورتُها بلا أرض: السطحُ كلُّه أرضُها */
+.hm-hero .hm-tile{width:92px;height:88px;background:none;overflow:visible}
+.hm-hero .hm-tile img{width:92px;height:92px}
+.hm-hero .hm-tile b{font-size:2.6rem}
 .hm-htx{flex:1;min-width:0}
-.hm .hm-eye{margin:0 0 2px;font-size:.9rem;font-weight:500;line-height:1.5;color:var(--navy-mut)}
-.hm .hm-ht{font-size:1.36rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.hm .hm-eye{margin:0 0 2px;font-size:.95rem;font-weight:500;line-height:1.5;color:var(--next-mut)}
+.hm .hm-ht{font-size:1.4rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 /* البطاقةُ كلُّها زرٌّ واحد (`::after` يملؤها) */
 .hm .hm-go{flex:none;padding:0;border:0;background:none}
-.hm-go::after{content:"";position:absolute;inset:-1px;border-radius:16px}
-.hm-go>span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;min-width:122px;padding:0 20px;border-radius:12px;font-weight:600;font-size:1rem;color:#0D345E;background:#fff;transition:background .18s var(--ease)}
-.hm-go .hm-chev,.hm-hero:hover .hm-chev{color:inherit}
-.hm-hero:hover .hm-go>span{background:#E6EEF9}
+.hm-go::after{content:"";position:absolute;inset:-1px;border-radius:18px}
+.hm-go>span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:134px;padding:0 22px;border-radius:12px;font-weight:600;font-size:1.04rem;color:#fff;background:var(--act-bg);transition:background .18s var(--ease)}
+.hm-go .hm-chev{color:inherit}
+.hm-hero:hover{border-color:var(--hover)}
+.hm-hero:hover .hm-go>span{background:var(--act-bg-h)}
 .hm-doors{display:grid;grid-auto-rows:1fr;gap:10px}
 .hm-top:not(.both) .hm-doors{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}        /* بلا «متابعة»: جنباً إلى جنب */
-.hm .hm-door{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--cast);transition:background .18s var(--ease)}
-.hm-dic{flex:none;width:21px;height:21px;color:var(--bar)}
+.hm .hm-door{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--cast);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.hm-dic{flex:none;box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:11px;color:var(--act);background:var(--next)}
 .hm-dtx{flex:1;min-width:0;display:grid;gap:1px}
-.hm-dt{font-size:1rem;font-weight:600;line-height:1.5}
-.hm-dn{font-size:.88rem;line-height:1.5;color:var(--text-muted)}
-/* بابٌ وحدَه بجوار «متابعة»: أيقونتُه فوق اسمه، فيملأ ارتفاعَها ولا يبدو صندوقاً فارغاً ممطوطاً */
-.hm-top.both .hm-door:only-child{flex-wrap:wrap;align-content:space-between;padding:17px 18px 14px}
-.hm-top.both .hm-door:only-child .hm-dic{width:28px;height:28px;margin-inline-end:100%}
+.hm-dt{font-size:1.04rem;font-weight:600;line-height:1.5}
+.hm-dn{font-size:.9rem;line-height:1.5;color:var(--text-muted)}
+.hm-top.both .hm-door:only-child{padding:14px 18px;gap:14px;border-radius:18px}
+.hm-top.both .hm-door:only-child .hm-dic{width:48px;height:48px;padding:11px;border-radius:13px}
 /* والعددُ يُكتب حيث لا قائمةَ جانبيّة تقوله — الحدُّ حدُّها (base.css · `--nav-docked`) */
 @media (min-width:1024px){ .hm-dn{display:none} }
 
-/* ── اللوحة: رأسُها عنوانُ القسم ── */
-.hm :is(.hm-panel,.hm-ask){margin-top:24px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--cast)}
-.hm-in>.hm-hi+:is(.hm-panel,.hm-ask){margin-top:0}
-.hm-panel{overflow:hidden}
-.hm-ph{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;min-height:56px;padding:10px 20px}
-.hm .hm-ph h2,.hm .hm-fh{font-size:1.24rem;line-height:1.5}
-.hm .hm-sum{display:flex;align-items:center;gap:12px;margin:0;font-size:.92rem;font-weight:500;line-height:1.5;color:var(--text-muted)}
-.hm-bar{flex:none;display:block;width:72px;height:5px;border-radius:99px;background:var(--track);overflow:hidden}
-.hm-sum .hm-bar{width:112px}
+/* ── القسم: عنوانُه وحدَه، ثمّ بطاقاتُه ── */
+.hm-sec,.hm .hm-ask{margin-top:34px}
+.hm-in>.hm-hi+:is(.hm-sec,.hm-ask){margin-top:4px}
+.hm .hm-ph{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin:0 0 14px;padding:0}   /* و`header` المنصّة لها حشوٌ عامّ يُصفَّر هنا */
+.hm .hm-ph h2{font-size:1.4rem;line-height:1.4}
+.hm .hm-sum{display:flex;align-items:center;gap:12px;margin:0;font-size:.95rem;font-weight:500;line-height:1.5;color:var(--text-muted)}
+.hm-bar{flex:1;min-width:40px;display:block;height:6px;border-radius:99px;background:var(--track);overflow:hidden}
+.hm-sum .hm-bar{flex:none;width:112px}
 /* `--p` ما أُنجز: الشريطُ بطوله يُزاح نحو بدايته بقدر ما بقي، فيبقى طرفُه مستديراً (`scaleX` يُفلطحه) */
 .hm-bar i{display:block;height:100%;border-radius:99px;background:var(--bar);transform:translateX(calc((1 - var(--p)) * 100%));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 
-/* ── خلايا الموادّ ── */
-.hm-clip{overflow:hidden;border-top:1px solid var(--line)}
-.hm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline-end:-1px;margin-block-end:-1px}
-.hm .hm-cell{display:flex;align-items:center;gap:15px;width:100%;min-height:92px;padding:14px 20px;border:0;border-inline-end:1px solid var(--line);border-block-end:1px solid var(--line);background:none;transition:background .18s var(--ease)}
-.hm-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.hm-nm{font-weight:600;font-size:1.06rem;line-height:1.45;overflow-wrap:anywhere}
-.hm-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:24px;font-size:.92rem;line-height:1.5;color:var(--text-muted)}
+/* ── بطاقاتُ الموادّ ── */
+.hm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hm .hm-cell{display:flex;align-items:center;gap:18px;width:100%;min-height:114px;padding:10px;padding-inline-end:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--cast);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.hm-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.hm-nm{font-weight:700;font-size:1.12rem;line-height:1.45;overflow-wrap:anywhere}
+.hm-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:26px;font-size:.95rem;line-height:1.5;color:var(--text-muted)}
 .hm-act{font-weight:600;color:var(--act)}
-.hm-over{display:inline-flex;align-items:center;gap:5px;font-weight:500;color:var(--bar)}
-.hm :is(.hm-lv,.hm-opt){display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--tag);font-size:.88rem;line-height:1.4;color:var(--text-muted)}
+.hm-over{display:inline-flex;align-items:center;gap:5px}
+.hm :is(.hm-lv,.hm-opt){display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--tag);font-size:.9rem;line-height:1.4;color:var(--text-muted)}
 .hm .hm-lv{font-weight:600;color:var(--text)}
-.hm-foot{display:flex;align-items:flex-start;gap:9px;margin:0;padding:12px 20px 13px;border-top:1px solid var(--line);font-size:.92rem;line-height:1.7;color:var(--text-muted)}
-.hm-foot .hm-ic{margin-top:4px}
-:is(button.hm-cell,.hm-door,.hm-fold):hover{background:var(--tint)!important}
-:is(button.hm-cell,.hm-door,.hm-fold):active{background:var(--press)!important}
-/* والسهمُ يظهر تحت المؤشّر وحده؛ وحيث لا مؤشّرَ يبقى ظاهراً (أدناه) */
+.hm-foot{display:flex;align-items:flex-start;gap:8px;margin:0;padding:12px 2px 0;font-size:.95rem;line-height:1.7;color:var(--text-muted)}
+.hm-foot .hm-ic{margin-top:5px}
 @media (hover:hover){
-  .hm-cell .hm-chev{opacity:0;transform:translateX(4px)}
-  .hm-cell:is(:hover,:focus-visible) .hm-chev{opacity:1;transform:none}
+  :is(button.hm-cell,.hm-door,.hm-fold):hover{border-color:var(--hover)!important;box-shadow:var(--lift)!important}
   :is(.hm-door,.hm-hero):hover .hm-chev{transform:translateX(-3px)}
 }
+:is(button.hm-cell,.hm-door,.hm-fold):active{background:var(--press)!important}
 
-/* ── موادّ صفوفٍ سابقة: لوحةٌ مطويّة، رأسُها زرُّها ── */
-.hm .hm-fold{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;padding:10px 20px;border:0;background:none;transition:background .18s var(--ease)}
+/* ── موادّ صفوفٍ سابقة: مطويّة، وزرُّها بطاقةٌ بعرض الصفحة ── */
+.hm .hm-fold{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;padding:10px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--cast);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.hm .hm-fh{font-size:1.12rem;line-height:1.5}
 .hm-fold .hm-ic{color:var(--text-muted);transition:transform .2s var(--ease)}
 .hm-fold[aria-expanded="true"] .hm-ic{transform:rotate(180deg)}
+#pastBox{margin-top:14px}
 
 /* ── «مسارك» ── */
-.hm-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:15px 20px 16px}
+.hm .hm-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px 22px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--cast)}
 .hm-atx{flex:1 1 300px;min-width:0}
 .hm .hm-at{font-size:1.24rem;line-height:1.5}
-.hm-atx p{margin:1px 0 0;font-size:.95rem;line-height:1.7;color:var(--text-muted)}
+.hm-atx p{margin:1px 0 0;font-size:.98rem;line-height:1.7;color:var(--text-muted)}
 .hm-paths{display:flex;flex-wrap:wrap;gap:10px}
-.hm .hm-paths button{min-height:46px;max-width:100%;padding:7px 20px;border:1px solid var(--tag);border-radius:12px;text-align:center;font-weight:600;font-size:.98rem;line-height:1.5;color:var(--act);background:var(--surface);transition:background .18s var(--ease),border-color .18s var(--ease)}
+.hm .hm-paths button{min-height:46px;max-width:100%;padding:7px 20px;border:1px solid var(--tag);border-radius:12px;text-align:center;font-weight:600;font-size:1rem;line-height:1.5;color:var(--act);background:var(--surface);transition:background .18s var(--ease),border-color .18s var(--ease)}
 .hm .hm-paths button:hover{background:var(--tint);border-color:var(--act)}
 .hm .hm-paths button:disabled{opacity:.6;cursor:default}
 
-.hm-none{max-width:520px;margin-inline:auto;padding:30px 24px 32px;text-align:center}
-.hm-none .hm-tile{margin:0 auto 14px;color:var(--bar)}
-.hm-none .hm-ic{width:26px;height:26px}
-.hm .hm-none h2{margin-bottom:4px;font-size:1.2rem;line-height:1.5}
-.hm-none p{margin:0;font-size:.98rem;line-height:1.8;color:var(--text-muted)}
+.hm .hm-none{max-width:520px;margin-inline:auto;padding:30px 24px 32px;border-radius:18px;border:1px solid var(--line);background:var(--surface);text-align:center}
+.hm-none .hm-tile{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;color:var(--act)}
+.hm-none .hm-ic{width:28px;height:28px}
+.hm .hm-none h2{margin-bottom:4px;font-size:1.24rem;line-height:1.5}
+.hm-none p{margin:0;font-size:1rem;line-height:1.8;color:var(--text-muted)}
 
-.hm :is(.hm-door,.hm-paths button):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.hm :is(.hm-cell,.hm-fold):focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:14px}   /* إلى الداخل: اللوحةُ تقصّ ما خرج عنها */
+.hm :is(.hm-cell,.hm-fold,.hm-door,.hm-paths button):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .hm .hm-go:focus-visible{outline:0}
 .hm-go:focus-visible::after{outline:2px solid var(--ring);outline-offset:2px}
 
 /* الشبحُ بهيئة ما سيحلّ محلَّه (`waitHTML`) */
-.hm-sk{height:112px;border-radius:16px}
-.hm .sk-b.hm-tile{border:0;border-radius:14px}
-.hm-cell .hm-tx>.sk-b+.sk-b{margin-top:6px}
+.hm-sk{height:114px;border-radius:18px}
+.hm .sk-b.hm-tile{border-radius:12px}
 
 /* ── صعودُ أوّل دخولٍ في الجلسة (`homeMotion` · student.js) ── */
 @keyframes hm-rise{from{opacity:0;transform:translateY(8px)}}
@@ -4593,26 +4585,26 @@ body:has(.hm){--page:#F5F6F8}
 @container hmin (max-width:879px){
   .hm-top.both{grid-template-columns:minmax(0,1fr)}
   .hm-top.both .hm-doors{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-  .hm-top.both .hm-door:only-child{flex-wrap:nowrap;align-content:normal;padding:6px 16px}
-  .hm-top.both .hm-door:only-child .hm-dic{width:21px;height:21px;margin-inline-end:0}
+  .hm-top.both .hm-door:only-child{padding:8px 14px}
+  .hm-top.both .hm-door:only-child .hm-dic{width:40px;height:40px;padding:9px;border-radius:12px}
   .hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container hmin (max-width:559px){
-  .hm-hero{flex-wrap:wrap;gap:14px;padding:16px}
-  .hm-hero .hm-tile{width:60px;height:60px}
-  .hm-hero .hm-tile img{width:50px;height:50px}
+  .hm-hero{flex-wrap:wrap;gap:12px 14px;padding:14px 16px 16px}
+  .hm-hero .hm-tile,.hm-hero .hm-tile img{width:76px;height:76px}
   .hm-htx{flex:1 1 0}
-  .hm .hm-ht{font-size:1.2rem}
+  .hm .hm-ht{font-size:1.24rem}
   .hm .hm-go{flex:1 0 100%}
-  .hm .hm-door{min-height:62px}
-  .hm-ph,.hm .hm-fold{padding-inline:16px}
-  .hm-bar,.hm-sum .hm-bar{width:54px}
-  .hm-grid{grid-template-columns:minmax(0,1fr)}
-  .hm .hm-cell{min-height:78px;padding:11px 16px}
-  .hm-cell .hm-chev{opacity:1;transform:none}
-  .hm-foot,.hm-ask{padding-inline:16px}
+  .hm .hm-door{min-height:64px}
+  .hm .hm-ph h2{font-size:1.3rem}
+  .hm-sum .hm-bar{width:54px}
+  .hm-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .hm .hm-cell{gap:14px;min-height:98px;padding:8px;padding-inline-end:16px}
+  .hm-cell .hm-tile{width:88px;height:80px}
+  .hm-cell .hm-tile img{width:74px;height:74px}
+  .hm .hm-ask{padding-inline:16px}
   .hm-paths button{flex:1 1 auto}
-  .hm-sk{height:166px}
+  .hm-sk{height:172px}
 }
 @media (prefers-reduced-motion:reduce){
   .hm *{transition:none!important;animation:none!important}
