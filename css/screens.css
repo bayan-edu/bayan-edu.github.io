@@ -206,330 +206,30 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
       متكافئة — وتلك كذبةٌ تربوية. فبقيت أعمدة عمداً.
    ⚠️ والبطاقات مسطّحةٌ بلا حاوية، فـ#app هو الشبكة. والقاعدة
       «كلُّ شيءٍ يمتدّ إلا البطاقة» — عكسُها يكسر أوّلَ عنصرٍ جديد
-      يُضاف ولا ينتبه له أحد. */
-.wrap:has(.subj) #app,
-.wrap:has(.mentor) #app{display:grid;gap:10px;align-items:start}
-.wrap:has(.subj) #app > *,
+      يُضاف ولا ينتبه له أحد.
+   🔓 b289 · وخرجت الموادُّ من هنا: شبكتُها `.hm-grid` في آخر الملفّ داخل حاويتها، فبقيت هذه للمعلّمين وحدهم.
+   🆕 b139 · و`stretch`: كانت بطاقاتُ المعلّمين على `start`، فتفاوتت ارتفاعاتُ الصفّ
+      الواحد بحسب ما يحمله كلٌّ من مدرسةٍ وخبرةٍ وتعريف (قِيس على ١٣٥٠px:
+      ١٦٧ · ١٣٠ · ١٢١ في صفٍّ واحد). والممتدّ لا يتأثّر: كلٌّ منه في صفّه. */
+.wrap:has(.mentor) #app{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(288px,1fr));
+  align-items:stretch}
 .wrap:has(.mentor) #app > *{grid-column:1/-1}
-.wrap:has(.subj) #app > .subj:not(.mini),
 .wrap:has(.mentor) #app > .mentor{grid-column:auto;margin-bottom:0}
 
-/* ⚠️ مقاسان لا مقاس: بطاقةُ المعلم تحمل سيرةً في أسطر، وبطاقةُ المادة
-   صارت عموداً فيه شكلٌ واسمٌ وشريط (b66). فلو جمعهما رقمٌ واحد لضاق
-   أحدُهما أو تبدّد الآخر. والمشترَك — الشبكةُ نفسها — بقي مشترَكاً. */
-/* ⚠️ stretch لا start لبطاقات المواد: العنوانُ يلتفّ سطرين في مادة
-   ولا يلتفّ في أخرى، والشارةُ تظهر هنا وتغيب هناك — فتتفاوت ارتفاعاتُ
-   الصفّ الواحد ويبدو مهلهلاً. والممتدّ (grid-column:1/-1) لا يتأثّر:
-   كلٌّ منه في صفّه، وارتفاعُ صفّه ارتفاعُه. */
-.wrap:has(.subj)   #app{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  align-items:stretch}
-/* 🆕 b160 · وموادُّ الصفوف السابقة شبكةٌ مثلها. هي داخل #pastBox (يُطوى
-   ويُبسط) لا أبناءٌ مباشرون لـ#app، فلم تبلغها الشبكةُ قطّ: كانت كلُّ
-   بطاقةٍ تمتدّ عرضَ الشاشة كلِّها (قِيس: ٩٦٤px لبطاقةٍ عمودُها ١٥٠).
-   ⚠️ و`:not([hidden])` لازم: `display:grid` يغلب `hidden` فلا يُطوى. */
-#pastBox:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:10px;align-items:stretch}
-/* 🆕 b139 · و`stretch` هنا أيضاً — **والحجّةُ حجّةُ المواد فوقها بحرفها.**
-   كانت بطاقاتُ المعلّمين على `start` الموروثة، فتفاوتت ارتفاعاتُ الصفّ
-   الواحد بحسب ما يحمله كلٌّ من مدرسةٍ وخبرةٍ وتعريف (قِيس على ١٣٥٠px:
-   ١٦٧ · ١٣٠ · ١٢١ في صفٍّ واحد) — وهو بعينه «المهلهل» الذي عولج في
-   المواد ولم يُعالج هنا. */
-.wrap:has(.mentor) #app{grid-template-columns:repeat(auto-fill,minmax(288px,1fr));
-  align-items:stretch}
-
-/* ══════════════════════════════════════════════════════════
-   المواد — بطاقةٌ عمودية: شكلٌ يقول «أيُّ مادة» ولونٌ يقول «أين أنا»
-   (b66)
-
-   🔴 **الشكلُ هوية واللونُ حالة** — ولا يُعكس الدور أبداً.
-      لو حملت كلُّ مادةٍ لوناً خاصّاً بها (كما يُغري التصميم) لاستُهلك
-      اللونُ في التمييز، ولم يبقَ منه ما يقول للطالب «هذه بدأتَها
-      وتلك أوشكت». والطالب يحتاج الثاني كلَّ يوم، والأول مرّةً
-      يحفظه بعدها. ⇒ الشكلُ ثابتٌ للمادة، واللونُ يتحرّك بالتقدّم.
-
-   ⚠️ ولا أسرة ألوانٍ جديدة هنا: accent · ok · line وحدها — وكلُّها
-      مقيسةٌ لعمى الأحمر والأخضر في base.css. أسرةٌ رابعة تعني
-      تحليلَ وصوليةٍ كاملاً، لا اختيارَ درجةٍ تروق.
-
-   🔑 والألوان تُمرَّر بـ--sh-f و--sh-s لا بقواعدَ على العنصر: الشكلُ
-      يُرسم في ui.js وهي لا تعرف الحالة، والحالةُ تُحسب في student.js
-      وهي لا ترسم. المتغيّر هو المفصِل بينهما.
-
-   📌 b157–b160 · ولذوات الصور صورةٌ مجسّمة مكانَ الشكل، والحكمُ نفسُه:
-      الصورةُ هوية، **وقاعدتُها البيضاويّة تقرأ --sh-s** (لونَ حدِّ الشكل)
-      فتحمل الحالة كما حملها الشكل. والتفصيلُ عند «الوجه المجسّم» أدناه.
-   ══════════════════════════════════════════════════════════ */
-/* 🆕 b160 · الإطارُ الذي بناه b158 لذوات الصور صار إطارَ البطاقة كلِّها —
-   حافّةٌ ٢٠ · نهوضٌ بـ`--shadow` · عنوانٌ بـ`--fs-read` · ورفعٌ ٤px.
-   ⚠️ والفارغةُ لا تنهض ولا تتحرّك: النهوضُ يقول «التقطني»، وهي ليست
-      زرّاً (انظر role في student.js). وكانت `.is-3d:hover` تأتي بعد
-      `.soon:hover` بالوزن نفسه فتغلبها — فترتفع الفارغةُ ويزرقّ إطارُها
-      ثمّ لا تُفتح. ⇒ حركاتُ التحويم كلُّها بـ`:not(.soon)`.
-   🆕 b197 · والفارغةُ ذاتُ الشُّعب بابٌ يُفتح ⇒ لا تلبس `.soon` (انظر `soon` في student.js). */
-.subj{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);
-  border-radius:20px;padding:18px 12px 15px;cursor:pointer;
-  transition:border-color .18s,box-shadow .18s,transform .18s}
-.subj:not(.soon):hover{border-color:var(--accent);transform:translateY(-4px)}
-.subj:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.subj.soon{opacity:.5;cursor:default;border-style:dashed;box-shadow:none}
-
-.subj-t{font-family:'Almarai';font-weight:700;font-size:var(--fs-read);line-height:1.4}
-.subj:not(.mini) > .subj-t{margin-bottom:6px}
-/* margin-top:auto يُنزل العدّاد وشريطَه إلى قاع البطاقة — فتصطفّ
-   الأشرطةُ على خطٍّ واحد في الصفّ، ويُقارَن التقدّمُ بلمحةٍ لا بقراءة. */
-.subj-m{font-size:var(--fs-tag);color:var(--text-muted);line-height:1.6;margin-top:auto;
-  padding-top:2px}
-.subj.mini .subj-m{margin-top:0}
-.subj-b{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
-.subj-d{font-size:var(--fs-meta);color:var(--text);opacity:.72;margin-top:4px;line-height:1.8}
+/* 🔓 b289 · وسقطت من هنا بطاقةُ المادّة (`.subj`) وأحوالُها (`.st-*`) وحلقةُ الإنجاز وبطاقةُ المسار وشريطُ «اليوم»: الرئيسةُ كلُّها `.hm-…`
+   في آخر الملفّ، والتعليلُ في رأس home_page.js. وما بقي أدناه يقرؤه غيرُها:
+   ① `.pbar` و`.pfill` وثلاثةُ أحوالٍ ⇒ شريطُ الانتقال في المكتبة (library.js · `.lb-prog-in`)
+   ② و`.qz-t` · `.qz-m` · `.qz-go` ⇒ صفوفُ المؤلّف والمعلّم. */
 .pbar{height:5px;background:var(--fill-strong);border-radius:99px;overflow:hidden;
   margin-top:3px;width:100%}
 .pfill{height:100%;background:var(--track-grad);border-radius:99px;transition:width .5s ease}
-.lvl-tag{display:inline-block;background:var(--accent-fill);color:var(--accent);
-  font-family:'Almarai';font-weight:800;font-size:var(--fs-tag);padding:2px 9px;border-radius:999px}
+.st-active .pfill{background:var(--accent-edge)}
+.st-mid    .pfill{background:var(--accent)}
+.st-done   .pfill{background:var(--ok)}
 .qz-t{font-family:'Almarai';font-weight:700;font-size:var(--fs-read)}
 .qz-m{font-size:var(--fs-meta);color:var(--text-muted);margin-top:3px}
 .qz-go{font-family:'Almarai';font-weight:800;font-size:var(--fs-meta);color:var(--accent);white-space:nowrap}
-
-/* ── الشكل: يحتضن أيقونة المادة ويأخذ لون الحالة ── */
-.sh-wrap{position:relative;width:58px;height:58px}
-.sh{width:100%;height:100%;display:block;
-  fill:var(--sh-f,var(--fill-strong));stroke:var(--sh-s,var(--line-strong));stroke-width:1.6;
-  transition:fill .3s,stroke .3s}
-.sh-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:1.35rem;line-height:1;pointer-events:none}
-
-/* ── الحالات — ستٌّ لا اثنتان: «بدأتُ» ليست «أوشكتُ» ──
-   ⚠️ والفارق بين active وmid في الشدّة لا في الأسرة: تدرّجٌ داخل
-      الأزرق يُقرأ تقدّماً، وقفزةٌ إلى أسرةٍ أخرى تُقرأ تغيّرَ نوع. */
-.st-empty {--sh-f:var(--fill);--sh-s:var(--line-strong)}
-.st-empty  .subj-t{color:var(--text-muted)}
-.st-new   {--sh-f:var(--accent-soft);--sh-s:var(--accent-edge)}
-.st-active{--sh-f:var(--accent-soft);--sh-s:var(--accent)}
-.st-active .pfill{background:var(--accent-edge)}
-.st-mid   {--sh-f:var(--accent-fill);--sh-s:var(--accent)}
-.st-mid    .pfill{background:var(--accent)}
-.st-near  {--sh-f:var(--ok-soft);--sh-s:var(--ok)}
-.st-near   .pfill{background:var(--ok-edge)}
-.st-near   .lvl-tag{background:var(--ok-fill);color:var(--ok)}
-.st-done  {--sh-f:var(--ok-fill);--sh-s:var(--ok)}
-.st-done   .pfill{background:var(--ok)}
-.st-done   .lvl-tag{background:var(--ok-fill);color:var(--ok)}
-/* المستوى وسمُ هوية لا حكمَ تقدّم ⇒ يبقى accent حيث لم تُبلغ الخضرة */
-.st-new .lvl-tag,.st-active .lvl-tag,.st-mid .lvl-tag{background:var(--accent-fill);color:var(--accent)}
-
-/* ══ الوجهُ المجسّم والإطارُ الواحد (b157 · b158 · b160) ══
-   🔴 «الشكلُ هوية واللونُ حالة» باقٍ — والصورةُ أخذت دورَ الشكل وحدَه.
-      كانت الحالةُ تسكن لونَ الشكل (--sh-f · --sh-s)، فلمّا حلّت الصورةُ
-      محلَّه سقطت الحالةُ معه ولم يبقَ لها إلا الشريط (b157–b159).
-      ⇒ b160 · **الصورةُ تقف على قاعدةٍ بيضاويّةٍ بلون الحالة:** الصورةُ
-      تقول «أيُّ مادة» وقاعدتُها تقول «أين أنا» — بـ--sh-s الذي كان حدُّ
-      الشكل يقرؤه، فلا لونَ جديداً ولا قاعدةَ حالةٍ ثانية.
-   ⚠️ وألوانُ الصورة نفسِها لا تُقرأ حالة: هي هويةُ المادة، ثابتةٌ في كلّ
-      حال — كما كان شكلُها ثابتاً.
-
-   🔑 **والإطارُ للبطاقة كلِّها لا لذوات الصور** (b160): كانت `.is-3d`
-      على البطاقة تمنحها حافّةً وظلّاً وعنواناً أكبر ورقاقة — فالمادةُ
-      بلا صورة بدت من تطبيقٍ آخر في الشبكة نفسها. فصارت `.is-3d` على
-      **الوجه** وحده، والإطارُ في `.subj` فوق.
-   🔑 والظلُّ `--shadow` لا قيمةٌ جديدة — معرَّفٌ في السِمتين (base.css).
-      وكان هنا ظلّان خارج النظام ومرشِّحُ ظلٍّ ثالث، وأحدُها بأزرقٍ مكتوبٍ
-      بالرقم لا يتبع الداكنة. **والقاعدةُ البيضاويّة تُغني عن ظلّ الصورة.**
-   ══ */
-.sh-wrap.is-3d{width:62px;height:62px;display:flex;align-items:center;justify-content:center;
-  margin-bottom:4px}
-/* القاعدةُ ظلٌّ ملوَّن لا حلقة: جُرّبت حلقةً بحدِّ --sh-s فبدت طوقاً يحوم
-   تحت الصورة لا أرضاً تقف عليها. والظلُّ بلون الحالة يُقرأ أرضاً وحالةً
-   معاً — رماديٌّ للفارغة، أزرقُ لما بُدئ، أخضرُ لما أوشك. */
-.sh-wrap.is-3d::before{content:"";position:absolute;left:6px;right:6px;bottom:-3px;height:12px;
-  border-radius:50%;background:radial-gradient(closest-side,var(--sh-s,var(--line-strong)),transparent);
-  opacity:.55}
-.sh-img-3d{position:relative;width:58px;height:58px;object-fit:contain;
-  transition:transform .22s cubic-bezier(.34,1.4,.64,1)}
-.subj:not(.soon):hover .sh-img-3d{transform:scale(1.08) translateY(-2px)}
-
-/* الرقاقة: «البدء» أو «تحديد المستوى» — والتعليلُ عند `foot` في student.js.
-   📐 `nowrap`: سطرٌ واحد أو لا شيء. ونصُّها قُصِّر حتى يسعه أضيقُ عمود
-      (١٥٠px)، فالقطعُ هنا حارسٌ لا تصميم. */
-.subj-act-pill{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;
-  width:100%;background:var(--fill-soft);border:1px solid var(--line);padding:5px 10px;
-  border-radius:999px;font-family:'Almarai',sans-serif;font-size:var(--fs-tag);font-weight:700;
-  color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:background-color .2s,border-color .2s,color .2s}
-.subj:not(.soon):hover .subj-act-pill{background:var(--accent-fill);border-color:var(--accent-line);
-  color:var(--accent)}
-.subj-arrow{font-size:.88rem;transition:transform .2s ease}
-.subj:not(.soon):hover .subj-arrow{transform:translateX(-3px)}
-
-/* المكتملة تنكمش سطراً أفقياً — تحتفظ بنتيجتها ولا تُزاحم الحيّ */
-.subj.mini{flex-direction:row;text-align:start;justify-content:space-between;
-  align-items:center;gap:12px;padding:11px 14px;border-radius:13px;opacity:.6;box-shadow:none}
-.subj.mini:hover{opacity:1;transform:none}
-.subj.mini .subj-t{font-size:var(--fs-ui)}
-.subj.mini .sh-wrap{width:34px;height:34px;flex:0 0 34px;margin:0}
-.subj.mini .sh-icon{font-size:.98rem}
-/* 🆕 b160 · وصورتُها بمقاس خانتها. كانت ٥٨px في خانة ٣٤ فتفيض عنها —
-   لأنّ وسيطَ `isMini` في face() لم يُمرَّر قطّ. والقاعدةُ البيضاويّة
-   تسقط هنا: المكتملةُ حالتُها واحدة، ونتيجتُها مكتوبةٌ في طرف السطر. */
-.subj.mini .sh-img-3d{width:34px;height:34px}
-.subj.mini .sh-wrap.is-3d::before{content:none}
-.subj.mini:hover .sh-img-3d{transform:none}
-
-.fold-lbl{font-size:var(--fs-tag);color:var(--text-muted);margin:14px 0 8px;
-  padding-right:3px;letter-spacing:.03em}
-.grp.fold{cursor:pointer;user-select:none}
-.grp.fold .caret{margin-right:auto;font-size:.75rem;color:var(--text-muted);
-  transition:transform .22s}
-.grp.fold.open .caret{transform:rotate(180deg)}
-
-/* ══ 🆕 b184 · حلقةُ الإنجاز في عنوان «موادّ صفّي» — والتعليلُ عند gradeRing في student.js ══
-   📐 حلقةُ الأداء نفسُها مصغّرةً (`.an-gauge`): مسارُها `--fill-strong`، وتسير من الأعلى يساراً
-      (`scaleX(-1)` — اتجاهُ التقدّم في صفحةٍ عربية)، والرقمُ واسمُه داخلها.
-   📐 و`pathLength="100"` يجعل `stroke-dasharray` نسبةً مئويّةً مباشرة: `--p` وحده يرسم ويُحرَّك،
-      والانتقالُ على `stroke-dasharray` كحلقة الأداء.
-   🎨 **بلا لونٍ جديد:** ألوانُ `.pfill` في الحالات الأربع بعينها (`.st-*` أعلاه). */
-.grp-ring .gring{margin-inline-start:auto;display:flex;align-items:center;gap:10px;
-  font-weight:400;font-size:var(--fs-meta);color:var(--text-muted)}
-.gr{position:relative;width:60px;height:60px;flex:none}
-.gr svg{width:100%;height:100%;display:block;transform:scaleX(-1)}
-.gr-bg,.gr-fg{fill:none;stroke-width:6}
-.gr-bg{stroke:var(--fill-strong)}
-.gr-fg{stroke:var(--accent-edge);stroke-linecap:round;stroke-dasharray:var(--p) 100;
-  transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
-.gring.st-mid  .gr-fg{stroke:var(--accent)}
-.gring.st-near .gr-fg{stroke:var(--ok-edge)}
-.gring.st-done .gr-fg{stroke:var(--ok)}
-/* ⚠️ والصفرُ بلا نقطة: شَرطةٌ طولُها صفر برأسٍ مدوَّر تُرسم نقطةً — «بدأتَ» كاذبة */
-.gring[data-zero] .gr-fg{visibility:hidden}
-.gr-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;line-height:1.15;pointer-events:none}
-.gr-n{font-family:'Almarai';font-weight:800;font-size:.82rem;color:var(--text);
-  font-variant-numeric:tabular-nums}
-.gr-l{font-size:var(--fs-tag);color:var(--text-muted)}
-
-/* ══ 🆕 b184 · حركةُ الرئيسة — صعودٌ متتابع في أوّل دخولٍ للجلسة، والأشرطةُ تمتلئ بعده ══
-   والقرارُ متى تُحرَّك (ومتى لا) عند homeMotion في student.js.
-   📐 `backwards` لا `both`: بعد الصعود لا يبقى `transform` مثبَّتاً، فيعمل رفعُ البطاقة بالمرور.
-   📐 و`--i` يرثه الشريطُ من بطاقته: يمتلئ بعد أن تظهر لا قبلها. والتأخيرُ مسقوفٌ باثني عشر
-      (الحدُّ في homeMotion) — فقائمةٌ طويلةٌ لا تنتظر آخرَها نصفَ ثانية. */
-@keyframes homeRise{from{opacity:0;transform:translateY(10px)}}
-.rise{animation:homeRise .36s cubic-bezier(.2,.8,.2,1) backwards;
-  animation-delay:calc(var(--i,0) * 45ms)}
-.rise .pfill{transition-delay:calc(var(--i,0) * 45ms + .2s)}
-@media(prefers-reduced-motion:reduce){
-  .rise{animation:none}
-  .gr-fg{transition:none}
-}
-
-/* 🆕 b173 · بطاقةُ «مسارك» أعلى الرئيسة — والتعليلُ عند pathAsk في student.js.
-   📌 شبكةُ زرَّي الدور بمقاسها (`.rf-roles` في base.css): `auto-fit` يُقيم
-      المساراتِ الأربعةَ صفّاً حيث تتّسع، وينزلها اثنين اثنين حيث تضيق —
-      بلا استعلامِ وسائط. ⚠️ و`min-width:0` لأنّ `button.btn` فيه `flex:1`
-      ولا أثرَ له في grid، فالاسمُ الطويلُ يلتفّ داخل خانته ولا يفيض.
-   ⚠️ ولا لونَ جديد: البطاقةُ `.card` والأزرارُ `.ghost` — الدعوةُ في الموضع
-      والنصّ، لا في لونٍ خارج عائلات المعنى الخمس. */
-.path-ask{margin-bottom:4px}
-.path-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;
-  margin-top:12px}
-.path-opts .btn{min-width:0}
-.path-opts .btn:disabled{opacity:.45;cursor:not-allowed}
-
-/* ══════════════════════════════════════════════════════════
-   شريط «اليوم» — ثلاثة أفعالٍ فوق قائمة المواد  (b66)
-
-   🔴 **حالتُك قبل قائمتك.** الرئيسةُ كانت جرداً: «هذه موادّك، دبّر
-      أمرك». والطالبُ العائد بعد يومين لا يسأل «ما موادّي» بل «بمَ
-      أبدأ الآن» — فسؤاله يُجاب في الأعلى قبل أن يُعرض الجرد.
-
-   ثلاثةٌ لا أكثر، وكلٌّ يقابل نوعاً من العمل لا مكاناً في الواجهة:
-     تابِع   ← الاستئناف   (أين تركتَ · من localStorage)
-     استرجِع ← التباعد     (بطاقاتٌ استحقّت اليوم · counts.due)
-     عالِج   ← التشخيص     (ملاحظاتٌ لم تُقرأ · counts.feedback)
-
-   🔑 ولونُ كلٍّ من أسرته لا من ترتيبه: الاستئنافُ تفاعلٌ (accent)،
-      والاسترجاعُ إتقانٌ يُبنى (ok)، والعلاجُ تشخيصٌ (dx) — وهي
-      نفسها الأسرة التي يراها في شاشة النتيجة. فيتعلّم المعنى
-      مرّةً ويقرؤه في كلّ موضع.
-   ⚠️ ولا يظهر الشريط ببطاقةٍ صفرية: «لا شيء ينتظرك» يُقال بغياب
-      البطاقة لا بصفرٍ يُعرض. وصفرٌ معروضٌ ثلاثَ مرّات كلَّ يوم
-      يُدرِّب على ألّا يُنظر إلى الشريط أصلاً.
-   🆕 b176 · و«تابِع» خرج من الثلاثة بطاقةً رئيسة (`.today-hero` أدناه) — والاثنان
-      عمودٌ بجانبها. وأسرتُه باقية: زرُّه بلون التفاعل.
-   ══════════════════════════════════════════════════════════ */
-.today{display:flex;gap:9px;flex-wrap:wrap;margin:2px 0 4px}
-/* 🆕 b176 · والبطاقاتُ بظلّ النظام كأخواتها في الصفحة — وكانت بلا ظلٍّ وتحتها بطاقاتُ
-   المواد بظلّ، فبدا الفعلُ أخفضَ من الجرد. وظلُّ التحويم كان قيمةً حرفيّة لا تتبع
-   الداكنة (`rgba(0,0,0,.07)`) فسقط: النهوضُ يكفي، والحدُّ بلون الأسرة. ونصفُ القطر ١٦. */
-.today-act{flex:1 1 128px;min-width:0;display:flex;flex-direction:column;
-  align-items:center;gap:6px;padding:14px 10px;border-radius:16px;text-align:center;
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;
-  font-family:inherit;color:var(--text);
-  transition:border-color .18s,transform .18s}
-.today-act:hover{transform:translateY(-2px)}
-.today-act:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.ta-ic{width:38px;height:38px;border-radius:11px;display:flex;flex:0 0 auto;
-  align-items:center;justify-content:center}
-.ta-ic .ic{width:21px;height:21px}
-.ta-tx{display:grid;gap:1px;min-width:0;max-width:100%}
-.ta-lbl{font-family:'Almarai';font-weight:800;font-size:var(--fs-ui)}
-/* 🆕 b176 · `--fs-meta` لا `--fs-tag`: السلّمُ يجعل tag «وسماً يُلمَح»، و«سطرٌ وصفيّ قصير
-   تحت عنوان» meta — وهذا وصفُه بالحرف (رأسُ السلّم في base.css). */
-.ta-val{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.5;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-
-.ta-ok     .ta-ic{background:var(--ok-fill);color:var(--ok)}
-.ta-ok:hover{border-color:var(--ok)}
-.ta-dx     .ta-ic{background:var(--dx-soft);color:var(--dx)}
-.ta-dx:hover{border-color:var(--dx-edge)}
-
-/* ══ 🆕 b176 · «متابعة» بطاقةٌ رئيسة — قرارُ المالك من نموذج الرئيسة ══
-   🔴 **التراتبُ كان مقلوباً:** مبدأُ الشريط «حالتُك قبل قائمتك»، وأفعالُه الثلاثة بلا ظلّ
-      ومحتواها وسطَ صناديقَ تمتدّ نصفَ الصفحة — وبطاقاتُ المواد تحتها بظلٍّ وصورٍ مجسّمة.
-      فكانت العينُ تبلغ الجردَ قبل الفعل.
-   ⇒ الاستئنافُ بطاقةٌ واحدةٌ عريضة: وجهُ المادّة · الدرسُ التالي باسمه · شريطُها ·
-      وزرٌّ ممتلئٌ بلون التفاعل («اضغط هنا» جملتُه) — والاسترجاعُ والمعالجة عمودٌ بجانبها.
-   🔑 **والتباينُ يُنفَق هنا:** الزرُّ الممتلئُ الوحيدُ في الرئيسة. وما سواه سطحٌ بظلّ
-      النظام — فلا ينافسه شيء.
-   📐 ثلثان وثلث، وتحت ٦٤٠px عمودٌ واحد والزرُّ بعرض البطاقة. والبطاقةُ وحدها (لا
-      استرجاعَ ولا معالجة) تملأ السطر: `flex` الشريط يمدّها. */
-.today.has-side{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
-.today-side{display:grid;gap:10px}
-.today-side .today-act{flex-direction:row;justify-content:flex-start;gap:12px;
-  text-align:start;padding:14px 16px}
-.today-hero{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:16px;padding:18px 20px;
-  background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
-  cursor:pointer;transition:border-color .18s,transform .18s}
-.today-hero:hover{border-color:var(--accent);transform:translateY(-2px)}
-.today-hero:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.today-hero .sh-wrap{flex:0 0 auto}
-.today-hero .sh-wrap.is-3d{width:72px;height:72px}
-.today-hero .sh-img-3d{width:68px;height:68px}
-.th-tx{flex:1;min-width:0;display:grid;gap:3px}
-.th-eye{font-size:var(--fs-meta);color:var(--text-muted)}
-.th-t{font-family:'Almarai';font-weight:800;font-size:var(--fs-h);line-height:1.5}
-.th-prog{display:flex;align-items:center;gap:10px;font-size:var(--fs-meta);color:var(--text-muted)}
-.th-prog .pbar{flex:0 1 220px;margin-top:0}
-/* 📐 العدّادُ سطرٌ واحد: عند ٣٧٥px كان الشريطُ يأخذ حصّته فانكسر «٠ / ٣ دروس» سطرين (قِيس) */
-.th-prog > span{white-space:nowrap}
-.th-go{flex:0 0 auto;background:var(--accent);color:var(--on-accent);border-radius:11px;padding:12px 22px;
-  font-family:'Almarai';font-weight:800;font-size:var(--fs-ui)}
-.today-hero:hover .th-go{filter:brightness(1.08)}
-@media(max-width:640px){
-  .today.has-side{grid-template-columns:minmax(0,1fr)}
-  .today-hero{flex-wrap:wrap}
-  .th-go{flex:1 1 100%;text-align:center}
-}
-
-/* 🆕 b160 · والوجهُ المجسّم ورقاقتُه داخلَ الحكم. كانت `.is-3d:hover`
-   أثقلَ وزناً من `.subj:hover` هنا فتغلبها — فترتفع البطاقةُ ٤px وتكبر
-   الصورةُ ١٠٪ عند من طلب ألّا يتحرّك شيء (قِيس في المتصفّح). */
-@media(prefers-reduced-motion:reduce){
-  .subj,.today-act,.today-hero{transition:border-color .18s}
-  .subj:not(.soon):hover,.today-act:hover,.today-hero:hover{transform:none}
-  .subj:not(.soon):hover .sh-img-3d,.subj:not(.soon):hover .subj-arrow{transform:none}
-  .sh,.pfill,.sh-img-3d,.subj-arrow{transition:none}
-}
+@media(prefers-reduced-motion:reduce){ .pfill{transition:none} }
 
 /* ═══ الدروس ═══
    🔓 b285 · سقطت بطاقةُ الدرس الأولى (`.lsn` · `.lockmsg` · `.badge.next`): القائمةُ صوانٍ وبطاقاتٌ ملوّنة (`.ls-…` في آخر الملفّ) */
@@ -919,8 +619,7 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 /* ═══ الإرشاد — اختيار المعلم ═══ */
 /* 🆕 b139 · عمودٌ مرن لا كتلة: تُطاول البطاقةُ أختَها في الصفّ (stretch
    أعلاه)، **والسعةُ تُدفع إلى القاع** فتصطفّ الشاراتُ على خطٍّ واحد بدل
-   أن تطفو كلٌّ عند آخر سطرٍ فيها. وهو نظيرُ `margin-top:auto` في
-   `.subj-m`. ⚠️ ولا يضرّ شاشةَ «موادّي» وهي تستعير `.mentor`: صندوقُ
+   أن تطفو كلٌّ عند آخر سطرٍ فيها. ⚠️ ولا يضرّ شاشةَ «موادّي» وهي تستعير `.mentor`: صندوقُ
    السعة هناك `.m-cap-set` لا `.m-cap`، فيبقى في مجراه. */
 .mentor{background:var(--surface);border:1px solid var(--line);
   border-radius:13px;padding:16px;margin-bottom:10px;cursor:pointer;transition:border-color .18s;
@@ -4366,10 +4065,13 @@ body:has(.fc-run){padding-bottom:0}
    «التصميم جيد»، وأذن ببنائه ١٣ ديسمبر)
 
    الجذرُ ‎.lp.qz‎: الأرضيّةُ والهالاتُ وزرُّ الرجوع ورموزُ السطح من صفحة الدرس أعلاه، وهنا ما يخصّ الاختبار.
-   ① **طينٌ عاجيٌّ والاختيارُ كهرمانيّ** — لونُ الاختبار في صفحة الدرس نفسُه. والمختارُ يُضغط في الطين (حافّتُه تنخفض) وحرفُه يمتلئ:
-      ثلاثُ علاماتٍ لا لونٌ وحده. **ولا أخضرَ ولا أحمرَ قبل التسليم** — هما للحكم في المراجعة وحدها.
+   ① **طينٌ عاجيٌّ والاختيارُ أزرق.** والمختارُ يُضغط في الطين (حافّتُه تنخفض) وحرفُه يمتلئ: ثلاثُ علاماتٍ لا لونٌ وحده.
+      **ولا أخضرَ ولا أحمرَ قبل التسليم** — هما للحكم في المراجعة وحدها.
+      🔁 b289 · كان الاختيارُ وزرُّ «التالي» كهرمانيّين في b288، فسأل المالك: «ليه غيرت theme الازرق في الاختيار ؟» وأقرّ ردَّه (١٣ ديسمبر).
+      والأزرقُ في بيان يقول «اخترتَ / اضغط هنا» في كلّ شاشة (رأسُ base.css)، والكهرمانيُّ يقول «انتبه»: فالمختارُ به كان يُقرأ تنبيهاً.
+      ⇒ `--pick-*` لما اختير وما ينتظر الاختيار، و`--go*` لزرّ الخطوة. **والكهرمانيُّ باقٍ لأيقونة الاختبار وشريط التقدّم والساعة والتنبيه وحدها.**
    ② **والطينُ كلُّه تحت ‎.qz‎:** وسمُ الأسئلة (render_q.js) يشاركه التدرّبُ والمحرّر، وشكلُهما باقٍ كما هو.
-   ③ **والأزرقُ لا يتسرّب:** القطعُ القديمة (جملُ النصّ · حقلُ الفراغ · خانةُ الكلمة) تلوّنها رموزُ `--accent`، فتُعاد هنا كهرمانيّة.
+   ③ **والقطعُ القديمة** (جملُ النصّ · حقلُ الفراغ · خانةُ الكلمة) تلوّنها رموزُ `--accent` العامّة، وهي الزرقةُ نفسُها فلا تُعاد هنا.
    ④ **والقياس:** كلُّ حبرٍ على أرضيّته فوق ٤٫٥ في السِمتين، وما يُضغط لا يقلّ عن ٤٤px، وزرُّ «التالي» ظاهرٌ دائماً (ذيلٌ ملتصق).
    ⚠️ ولا `transform` ولا `z-index` باقيين على ‎.lp‎ (علّتُه في رأس صفحة الدرس) — ولوحُ النصّ `position:fixed` من داخلها.
    ══════════════════════════════════════════════════════════ */
@@ -4385,15 +4087,15 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 
 .qz{--cream:#FFF7E4;--cream-bd:#F2DB9F;--cream-lip:#E2BE6B;--tile:#fff;--tile-bd:#E8D9B7;--tile-lip:#D9C495;
   --stone:#F3EFE8;--stone-bd:#E1D8CB;--stone-lip:#CEC3B3;--paper:#FFFDF8;
-  --amber:#F5A400;--amber-deep:#C48000;--amber-soft:#FEEBB8;--amber-ring:#D68A00;--on-amber:#171923;
+  --amber:#F5A400;--amber-deep:#C48000;--amber-soft:#FEEBB8;--amber-ring:#D68A00;
   --qz-drop:0 20px 42px -18px rgba(138,86,0,.2),0 4px 10px -2px rgba(23,25,35,.05);--qz-press:rgba(138,86,0,.16);
-  --accent:#8A5600;--accent-soft:#FFF1CC;--accent-fill:#FEE5A3;--accent-line:#E5C371;--accent-edge:#D68A00;--on-accent:#fff}
+  --pick:#DCE8FF;--pick-ring:#1D4ED8;--on-pick:#fff;--pick-press:rgba(29,78,216,.2);--go:#0B3B8C;--go-deep:#07265E;--go-glow:rgba(11,59,140,.34)}
 /* والمتغيّراتُ لشريط الاختبار أيضاً: هو في `#bar` خارج ‎.qz‎ */
 .qz-hud{--stone:#F3EFE8;--stone-bd:#E1D8CB;--amber:#F5A400;--amber-soft:#FEEBB8;--amber-ring:#D68A00;--text:#171923;--text-muted:#494E61}
 :root[data-theme="dark"] .qz{--cream:#262119;--cream-bd:#524124;--cream-lip:#9F7422;--tile:#1D2134;--tile-bd:#383F5E;--tile-lip:#505B84;
   --stone:#1C2033;--stone-bd:#333A57;--stone-lip:#4B557C;--paper:#191E30;
   --amber-deep:#B57500;--amber-soft:#3D2E12;--amber-ring:#F5A400;--qz-drop:0 22px 44px -16px rgba(0,0,0,.62);--qz-press:rgba(0,0,0,.4);
-  --accent:#FFC14D;--accent-soft:#2E2515;--accent-fill:#4A3612;--accent-line:#6B5220;--accent-edge:#F5A400;--on-accent:#171923}
+  --pick:#1D2F5C;--pick-ring:#8FB4FF;--on-pick:#0E1630;--pick-press:rgba(0,0,0,.4);--go:#2F6DF6;--go-deep:#1B4BB8;--go-glow:rgba(0,0,0,.4)}
 :root[data-theme="dark"] .qz-hud{--stone:#1C2033;--stone-bd:#333A57;--amber-soft:#3D2E12;--amber-ring:#F5A400;--text:#F3F5FC;--text-muted:#B6BED4}
 .qz [hidden]{display:none!important}
 .qz-ic{flex:none;width:17px;height:17px}
@@ -4416,7 +4118,7 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 /* ── الأزرار ── */
 .qz-btn,.qz-quiet{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:16px;cursor:pointer;
   font:inherit;font-size:.95rem;line-height:1.5;text-align:center;transition:transform .16s var(--lp-spring)}
-.qz-btn{padding:8px 22px 9px;border:0;font-weight:700;background:var(--amber);color:var(--on-amber);box-shadow:0 5px 0 var(--amber-deep),0 10px 18px -6px rgba(196,128,0,.34)}
+.qz-btn{padding:8px 22px 9px;border:0;font-weight:700;background:var(--go);color:#fff;box-shadow:0 5px 0 var(--go-deep),0 10px 18px -6px var(--go-glow)}
 .qz-quiet{padding:7px 18px 8px;border:1.5px solid var(--stone-bd);font-weight:600;background:var(--stone);color:var(--text);box-shadow:0 4px 0 var(--stone-lip)}
 :is(.qz-btn,.qz-quiet):hover{transform:translateY(-1px)}
 :is(.qz-btn,.qz-quiet):active{transform:translateY(3px)}
@@ -4462,10 +4164,9 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz .opt>span{min-width:0;overflow-wrap:anywhere}
 .qz .opt .key{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--tile-lip);background:var(--cream);color:var(--text);font-family:inherit;font-weight:700;font-size:.95rem}
 .qz .opts.multi .key{border-radius:11px}
-.qz .opt.sel,.qz .opt.sel:hover{background:var(--amber-soft);border-color:var(--amber-ring);border-block-end-width:2px;transform:translateY(3px);box-shadow:inset 0 3px 6px var(--qz-press);font-weight:700}
-.qz .opt.sel .key{background:var(--amber);border-color:var(--amber-deep);color:var(--on-amber)}
+.qz .opt.sel,.qz .opt.sel:hover{background:var(--pick);border-color:var(--pick-ring);border-block-end-width:2px;transform:translateY(3px);box-shadow:inset 0 3px 6px var(--pick-press);font-weight:700}
+.qz .opt.sel .key{background:var(--pick-ring);border-color:var(--pick-ring);color:var(--on-pick)}
 .qz .tick{display:none}                          /* علامةٌ واحدة: حرفُ القطعة يمتلئ */
-:root[data-theme="dark"] .qz .opt.sel .key{border-color:var(--amber)}
 
 /* ── الذيل ── ملتصقٌ بأسفل الشاشة ما دامت البطاقةُ أطولَ منها: «التالي» لا يُبحث عنه */
 .qz-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px 14px;margin:0 -30px;padding:12px 30px 17px;background:var(--cream);border-radius:0 0 26px 26px}
@@ -4487,7 +4188,7 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz-card.all .qtext{font-size:1.14rem}
 .qz-n{flex:none;min-width:34px;height:34px;padding:0 8px;display:grid;place-items:center;border-radius:11px;background:var(--amber-soft);border:1.5px solid var(--cream-bd);font-weight:700;font-size:.95rem;line-height:1}
 .qz .qcard.armed{box-shadow:none}
-.qz .qcard.armed .qz-n{background:var(--amber);color:var(--on-amber);border-color:var(--amber-deep)}
+.qz .qcard.armed .qz-n{background:var(--pick-ring);color:var(--on-pick);border-color:var(--pick-ring)}
 
 /* ── النصُّ المشترك ── ورقٌ هادئ بلا خطٍّ ملوّنٍ ولا أرضيّةٍ داخليّة: يُقرأ طويلاً */
 .qz-sheet{background:var(--paper);border:1.5px solid var(--stone-bd);border-block-end:7px solid var(--stone-lip);border-radius:28px;box-shadow:var(--qz-drop);padding:22px 26px;outline:0;overscroll-behavior:contain}
@@ -4526,7 +4227,7 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
   .qz .split .opt .key{width:34px;height:34px;font-size:.9rem}
   .qz .split-h{flex-basis:20px}
   .qz .split-h::before{inset-block:42%;inset-inline-start:8px;width:4px;border-radius:4px;background:var(--stone-lip)}
-  .qz :is(.split-h:hover,.split-h:focus-visible,.sizing .split-h)::before{inset-block:38%;inset-inline-start:8px;width:4px;background:var(--amber-ring)}
+  .qz :is(.split-h:hover,.split-h:focus-visible,.sizing .split-h)::before{inset-block:38%;inset-inline-start:8px;width:4px;background:var(--pick-ring)}
 }
 @media not all and (min-width:1000px) and (min-height:520px){
   .qz-pill{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:1040px;min-height:46px;margin:6px auto 0;padding:7px 16px;cursor:pointer;
@@ -4563,18 +4264,18 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz .pair .slot-t{display:none}
 .qz .pair .pair-slot:focus-visible{outline:0}
 .qz .pair .pair-slot:focus-visible::after{outline:3px solid var(--text);outline-offset:2px}
-.qz .mq:not(.cz) :is(.bank-w.armed,.pair:has(.armed)){--pc:var(--amber-ring);--pb:var(--amber-soft);transform:translateY(2px);border-block-end-width:2px;box-shadow:inset 0 3px 6px var(--qz-press)}
-.qz .mq.arming:not(.cz):has(.bank-w.armed) .pair:not(.filled),.qz .mq.arming:not(.cz):has(.pair-slot.armed) .bank-w:not(.used){border-style:dashed;border-color:var(--amber-ring)}
-.qz .pair:has(.over){--pc:var(--amber-ring);--pb:var(--amber-soft)}
+.qz .mq:not(.cz) :is(.bank-w.armed,.pair:has(.armed)){--pc:var(--pick-ring);--pb:var(--pick);transform:translateY(2px);border-block-end-width:2px;box-shadow:inset 0 3px 6px var(--pick-press)}
+.qz .mq.arming:not(.cz):has(.bank-w.armed) .pair:not(.filled),.qz .mq.arming:not(.cz):has(.pair-slot.armed) .bank-w:not(.used){border-style:dashed;border-color:var(--pick-ring)}
+.qz .pair:has(.over){--pc:var(--pick-ring);--pb:var(--pick)}
 /* موضعُ العلامة: حلقةٌ متقطّعة تنتظر، ثمّ شكلُ الزوج. والأشكالُ ثمانيةٌ والألوانُ أربعة — أكثرُ مجموعةٍ قائمةٍ سبعة */
 .qz .mq:not(.cz) :is(.pair,.bank-w)::after{content:"";flex:none;order:3;margin-inline-start:auto;width:20px;height:20px;box-sizing:border-box}
 .qz .mq:not(.cz) .pair:not([data-p])::after{border:2px dashed var(--tile-lip);border-radius:50%}
 .qz .mq:not(.cz) [data-p]::after{background:var(--pc);clip-path:var(--ps)}
-.qz .mq :is([data-p="0"],[data-p="4"]){--pc:#0B3B8C!important;--pb:#E6EEFC!important}
+.qz .mq :is([data-p="0"],[data-p="4"]){--pc:#A3107C!important;--pb:#FCEBF7!important}                    /* كان أزرقَ: والأزرقُ الآن لما اختير ولم يُوصَل بعد (b289) */
 .qz .mq :is([data-p="1"],[data-p="5"]){--pc:#5B16B5!important;--pb:#F2EAFE!important}
 .qz .mq :is([data-p="2"],[data-p="6"]){--pc:#0F8A80!important;--pb:#E4F7F5!important}
 .qz .mq :is([data-p="3"],[data-p="7"]){--pc:#B45309!important;--pb:#FEF1D0!important}
-:root[data-theme="dark"] .qz .mq :is([data-p="0"],[data-p="4"]){--pc:#93C5FD!important;--pb:#1E2E52!important}
+:root[data-theme="dark"] .qz .mq :is([data-p="0"],[data-p="4"]){--pc:#F9A8E0!important;--pb:#3F1A37!important}
 :root[data-theme="dark"] .qz .mq :is([data-p="1"],[data-p="5"]){--pc:#D8B4FE!important;--pb:#2E1F4A!important}
 :root[data-theme="dark"] .qz .mq :is([data-p="2"],[data-p="6"]){--pc:#5EEAD4!important;--pb:#163638!important}
 :root[data-theme="dark"] .qz .mq :is([data-p="3"],[data-p="7"]){--pc:#FDE68A!important;--pb:#3D2F14!important}
@@ -4586,7 +4287,7 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz [data-p="5"]{--ps:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
 .qz [data-p="6"]{--ps:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
 .qz [data-p="7"]{--ps:polygon(0 6%,100% 6%,50% 96%)}
-.mq-ghost:where(body:has(.qz) *){background:#F5A400;color:#171923;font-family:inherit}
+.mq-ghost:where(body:has(.qz) *){background:#1D4ED8;color:#fff;font-family:inherit}
 
 /* ── الإكمال ── بنكُ الكلمات قطعٌ، والفراغُ في موضعه من الجملة */
 .qz .mq.cz .bank,.qz .qz-ans>.bank{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
@@ -4594,14 +4295,14 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz :is(.mq.cz,.qz-ans>.bank) .bank-w,.qz .qz-ans>.bank>.bank-w{min-height:44px;display:inline-flex;align-items:center;padding:5px 16px;border-radius:14px;background:var(--tile);border:2px solid var(--tile-bd);
   border-block-end:4px solid var(--tile-lip);color:var(--text);font-size:1rem;font-weight:600}
 .qz .mq.cz .bank-w:hover:not(:disabled){background:var(--tile);border-color:var(--tile-bd);border-block-end-color:var(--tile-lip);transform:translateY(-1px)}
-.qz .mq.cz .bank-w.armed{background:var(--amber-soft);border-color:var(--amber-ring);border-block-end-width:2px;color:var(--text);box-shadow:inset 0 3px 6px var(--qz-press)}
+.qz .mq.cz .bank-w.armed{background:var(--pick);border-color:var(--pick-ring);border-block-end-width:2px;color:var(--text);box-shadow:inset 0 3px 6px var(--pick-press)}
 .qz .mq.cz .bank-w.used:not(.armed){opacity:1;background:none;border-style:dashed;border-block-end-width:2px;color:var(--text-muted)}
 .qz .mq.cz .cz-text{line-height:2.75}
-.qz .cz-slot{min-height:44px;align-items:center;justify-content:center;border-width:2px;border-color:var(--amber-ring);border-radius:13px;background:var(--tile);font-family:inherit;font-size:1rem;font-weight:700;color:var(--text-muted)}
-.qz .cz-slot.filled{font-family:inherit;border-color:var(--amber-ring);background:var(--amber-soft);color:var(--text)}
-.qz .cz-slot.armed{background:var(--amber-soft);border-style:solid}
-.qz .gap-in{width:min(100%,210px);min-width:0;max-width:100%;min-height:44px;margin:3px 4px;border:2px solid var(--tile-bd);border-block-end:3px solid var(--amber-ring);border-radius:13px;background:var(--tile);color:var(--text);font-weight:700}
-.qz .gap-in:focus{box-shadow:none;background:var(--tile);border-color:var(--amber-ring)}
+.qz .cz-slot{min-height:44px;align-items:center;justify-content:center;border-width:2px;border-color:var(--pick-ring);border-radius:13px;background:var(--tile);font-family:inherit;font-size:1rem;font-weight:700;color:var(--text-muted)}
+.qz .cz-slot.filled{font-family:inherit;border-color:var(--pick-ring);background:var(--pick);color:var(--text)}
+.qz .cz-slot.armed{background:var(--pick);border-style:solid}
+.qz .gap-in{width:min(100%,210px);min-width:0;max-width:100%;min-height:44px;margin:3px 4px;border:2px solid var(--tile-bd);border-block-end:3px solid var(--pick-ring);border-radius:13px;background:var(--tile);color:var(--text);font-weight:700}
+.qz .gap-in:focus{box-shadow:none;background:var(--tile);border-color:var(--pick-ring)}
 .qz .qtext:has(.gap-in){line-height:2.4}
 
 /* ── الترتيب ── القائمةُ في عمودٍ وخاناتُها المرقّمةُ في عمود؛ والكلماتُ القصيرة قطعٌ في صفّ */
@@ -4622,13 +4323,13 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 
 /* ── الجملةُ والحكم ── */
 .qz .snt-pick{padding:12px 16px;border:2px dashed var(--tile-lip);border-radius:16px;background:none;font-size:1.02rem}
-.qz .snt-pick.on{border:2px solid var(--amber-ring);background:var(--amber-soft);font-weight:600}
+.qz .snt-pick.on{border:2px solid var(--pick-ring);background:var(--pick);font-weight:600}
 .qz .snt-list{margin:0}
 .qz .q-hint[style]{margin-top:4px!important}
 
 /* ── الكتابة ── */
 .qz textarea.essay{width:100%;min-height:200px;padding:16px 18px;border:2px solid var(--tile-bd);border-radius:20px;background:var(--tile);color:var(--text);font:inherit;font-size:1.05rem;line-height:1.85;resize:vertical;box-shadow:inset 0 2px 6px rgba(23,25,35,.05)}
-.qz textarea.essay:focus{border-color:var(--amber-ring)}
+.qz textarea.essay:focus{border-color:var(--pick-ring)}
 .qz .qz-ans:has(>textarea.essay){justify-content:flex-start}
 .qz .qz-ans>textarea.essay{flex:1}
 
@@ -4755,3 +4456,206 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
   .qz-bar{margin-top:4px}
 }
 @media (prefers-reduced-motion:reduce){ .qz *,.qz-hud *{transition:none!important} }
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b289 · الرئيسة «المواد» (home_page.js) — والقرارُ والعقدُ وقاعدةُ اللون في رأس ذلك الملفّ
+
+   ① **الطينُ طينُ أخواتها:** حافّةٌ سفليّةٌ صلبة (`--lip`) تحتها ظلٌّ ناعم، ولمعةٌ في أعلاها؛ ترتفع تحت المؤشّر وتنزل تحت الإصبع.
+   ② **والصورةُ تخرج من أعلى البطاقة** وتقف على قاعدةٍ بلون مادّتها (`--ped`) — فالقاطعُ حول الموج (`.hm-clip`) لا حول البطاقة.
+   ③ **والأعمدةُ بعرض المكان لا الشاشة** (`@container hmin`): درجُ المنصّة المثبّتُ يأخذ ٢٣٦ من العرض (b285).
+   ④ **والأزرقُ لما يُضغط وحدَه:** زرُّ «متابعة» المعبّأُ ورقاقتا «البدء» و«تحديد المستوى». والقاعدةُ من الاختبار بحرفها (b289 أعلاه).
+   ⚠️ ولا `transform` باقياً على ‎.lp‎ ولا على ‎.hm-in‎ (علّتُه في رأس صفحة الدرس)؛ وحركةُ الصعود `backwards`.
+   ══════════════════════════════════════════════════════════ */
+.hm{--navy:#0B3B8C;--navy-deep:#072760;--soft:#DCE8FF;--soft-bd:#B0CAF7;--soft-ink:#0B3B8C;--bg:var(--surface);--wave:var(--fill);--ped:rgba(110,104,96,.14);--lip:#D1C8BC;
+  --gloss:inset 0 1.5px 0 rgba(255,255,255,.85);--cast:0 12px 24px -12px rgba(24,22,42,.2);padding-top:8px}
+:root[data-theme="dark"] .hm{--navy:#2F6DF6;--navy-deep:#1B4BB8;--soft:#1E2E52;--soft-bd:#4668B2;--soft-ink:#A9C5FF;--ped:rgba(140,150,180,.14);--lip:#444C6B;
+  --gloss:inset 0 1.5px 0 rgba(255,255,255,.09);--cast:0 14px 26px -12px rgba(0,0,0,.6)}
+.hm [data-hue="indigo"]{--bg:#E9ECFF;--wave:#CFD7FF;--ped:rgba(108,124,218,.2);--lip:#A7B3F0}
+.hm [data-hue="sky"]{--bg:#E4F2FF;--wave:#C2E1FF;--ped:rgba(70,142,224,.2);--lip:#96C4F4}
+.hm [data-hue="teal"]{--bg:#E2F5F2;--wave:#BEEAE3;--ped:rgba(34,152,144,.2);--lip:#8CD0C8}
+.hm [data-hue="violet"]{--bg:#EFE7FF;--wave:#D8C4FF;--ped:rgba(124,86,214,.2);--lip:#B79DF0}
+.hm [data-hue="amber"]{--bg:#FFF1D9;--wave:#FBD9A4;--ped:rgba(196,134,34,.22);--lip:#E2B66A}
+.hm [data-hue="rose"]{--bg:#FCE6EE;--wave:#F6C8D9;--ped:rgba(194,72,122,.18);--lip:#DF9FB8}
+:root[data-theme="dark"] .hm [data-hue="indigo"]{--bg:#1B213E;--wave:#2B3666;--ped:rgba(118,138,232,.22);--lip:#5264B5}
+:root[data-theme="dark"] .hm [data-hue="sky"]{--bg:#17243D;--wave:#233B66;--ped:rgba(94,162,240,.22);--lip:#4674B3}
+:root[data-theme="dark"] .hm [data-hue="teal"]{--bg:#152834;--wave:#1F4252;--ped:rgba(74,186,188,.2);--lip:#3D848F}
+:root[data-theme="dark"] .hm [data-hue="violet"]{--bg:#231D3B;--wave:#372C5E;--ped:rgba(154,120,240,.22);--lip:#6F5CB5}
+:root[data-theme="dark"] .hm [data-hue="amber"]{--bg:#2A211B;--wave:#453421;--ped:rgba(232,174,78,.2);--lip:#A37B3E}
+:root[data-theme="dark"] .hm [data-hue="rose"]{--bg:#2B1D2D;--wave:#442A47;--ped:rgba(226,114,164,.2);--lip:#9A5780}
+.hm-in{container:hmin/inline-size}
+.hm button{font:inherit;color:inherit;text-align:start;cursor:pointer}
+.hm .hm-hi{margin:0 0 9px;font-family:inherit;font-weight:600;font-size:1.32rem;line-height:1.5;overflow-wrap:anywhere}
+.hm-ic{width:18px;height:18px;flex:none}
+.hm-ic.s{width:15px;height:15px}
+.hm-in>*+.hm-h{margin-top:22px}
+
+/* ── القطعةُ الطينيّة: البطاقةُ والبابان وبطاقةُ «متابعة» ── */
+:is(.hm-card,.hm-door,.hm-hero){position:relative;margin:0;border:0;background:var(--bg);color:var(--text);
+  box-shadow:var(--gloss),0 5px 0 var(--lip),var(--cast);transition:transform .22s var(--lp-spring),box-shadow .22s var(--lp-spring)}
+:is(button.hm-card,.hm-door,.hm-hero):hover{transform:translateY(-2px);box-shadow:var(--gloss),0 7px 0 var(--lip),var(--cast)}
+:is(button.hm-card,.hm-door):active,.hm-hero:has(.hm-go:active){transform:translateY(3px);box-shadow:var(--gloss),0 2px 0 var(--lip);transition-duration:.06s}
+.hm-clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.hm :is(.hm-pic,.hm-hpic,.hm-mpic,.hm-dart){flex:none;display:block;object-fit:contain}
+/* شكلُ المادّة التي بلا صورة: لونُه لونُها، ورمزُها في وسطه */
+.hm-face{position:relative}
+.hm .hm-face .sh{display:block;width:100%;height:100%;fill:var(--wave);stroke:var(--lip);stroke-width:1.6}
+.hm-face>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.1rem;line-height:1}
+
+/* ── أعلى الصفحة: «متابعة» وبابا اليوم ── */
+.hm-top{display:grid;gap:14px}
+.hm-top.both{grid-template-columns:minmax(0,1fr) 284px}
+.hm-hero{display:flex;align-items:center;gap:18px;min-height:124px;padding:13px 22px;border-radius:26px}
+.hm-hero .hm-clip i{position:absolute;bottom:-52px;inset-inline-start:-24px;width:240px;height:180px;border-radius:50%;background:var(--wave);opacity:.78}
+.hm-hpic{position:relative;width:96px;height:96px;filter:drop-shadow(0 8px 11px rgba(23,25,35,.16));transition:transform .28s var(--lp-spring)}
+.hm-hero:hover .hm-hpic{transform:translateY(-3px) scale(1.03)}
+.hm-htx{position:relative;flex:1;min-width:0}
+.hm .hm-eye{margin:0 0 2px;font-size:.85rem;font-weight:600;line-height:1.55;color:var(--text-muted)}
+.hm .hm-ht{margin:0;font-family:inherit;font-weight:600;font-size:1.32rem;line-height:1.5;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+/* البطاقةُ كلُّها زرٌّ واحد (`::after` يملؤها)، والطينُ على ما بداخله: لو تحوّل الزرُّ نفسُه لانكمشت مساحتُه إليه */
+.hm .hm-go{flex:none;padding:0;border:0;background:none}
+.hm-go::after{content:"";position:absolute;inset:0 0 -5px;border-radius:26px}
+.hm-go>span{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:126px;padding:0 22px;border-radius:16px;
+  font-weight:600;font-size:1rem;color:#fff;background:var(--navy);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),0 4px 0 var(--navy-deep),0 8px 16px -6px rgba(11,59,140,.35);
+  transition:transform .18s var(--lp-spring),box-shadow .18s var(--lp-spring)}
+.hm-go:active>span{transform:translateY(3px);box-shadow:0 1px 0 var(--navy-deep)}
+.hm-doors{display:grid;grid-auto-rows:1fr;gap:12px}
+.hm-top:not(.both) .hm-doors{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}        /* بلا «متابعة»: جنباً إلى جنب */
+.hm-door{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 14px;border-radius:22px}
+.hm-dart{width:44px;height:44px;filter:drop-shadow(0 4px 6px rgba(23,25,35,.16))}
+.hm-dtx{flex:1;min-width:0;display:grid;gap:1px}
+.hm-dt{font-size:.95rem;font-weight:600;line-height:1.5}
+.hm-dn{font-size:.85rem;line-height:1.5;color:var(--text-muted)}
+.hm-door>.hm-ic{color:var(--text-muted);transition:transform .2s var(--lp-spring)}
+.hm-door:hover>.hm-ic{transform:translateX(-3px)}
+/* والعددُ يُكتب حيث لا قائمةَ جانبيّة تقوله — الحدُّ حدُّها (base.css · `--nav-docked`) */
+@media (min-width:1024px){ .hm-dn{display:none} }
+
+/* ── «مسارك» ── */
+.hm-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 22px;margin-top:20px;padding:14px 20px 15px;border-radius:26px;background:var(--bg);
+  box-shadow:var(--gloss),0 5px 0 var(--lip),var(--cast)}
+.hm-in>.hm-hi+.hm-ask{margin-top:0}
+.hm-atx{flex:1 1 300px;min-width:0}
+.hm .hm-at{margin:0;font-family:inherit;font-weight:600;font-size:1.1rem;line-height:1.5}
+.hm-atx p{margin:1px 0 0;font-size:.9rem;line-height:1.7;color:var(--text-muted)}
+.hm-paths{display:flex;flex-wrap:wrap;gap:12px 10px}
+.hm .hm-paths button{min-height:46px;max-width:100%;padding:7px 20px;border:1.5px solid var(--soft-bd);border-radius:15px;text-align:center;font-weight:600;font-size:.95rem;line-height:1.5;color:var(--soft-ink);
+  background:var(--surface);box-shadow:0 3px 0 var(--soft-bd);transition:transform .18s var(--lp-spring),box-shadow .18s var(--lp-spring),background .16s}
+.hm .hm-paths button:hover{background:var(--soft)}
+.hm .hm-paths button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--soft-bd)}
+.hm .hm-paths button:disabled{opacity:.6;cursor:default;transform:none}
+
+/* ── عنوانُ المجموعة، وإنجازُ الصفّ في طرفه ── */
+.hm-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;min-height:34px}
+.hm-h h2{margin:0;font-family:inherit;font-weight:600;font-size:1.12rem;line-height:1.5}
+.hm-prog{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.88rem;font-weight:600;line-height:1.6;color:var(--text-muted)}
+.hm-ring{width:21px;height:21px;flex:none;transform:scaleX(-1)}             /* من الأعلى يساراً: اتجاهُ التقدّم في صفحةٍ عربيّة */
+.hm-ring circle{fill:none;stroke-width:4.5;stroke:var(--fill)}
+.hm-ring .on{stroke:var(--soft-ink);stroke-linecap:round;stroke-dasharray:var(--p) 100;transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
+
+/* ── بطاقةُ المادّة ── */
+.hm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 16px;margin-top:22px}
+.hm-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hm-card{display:flex;align-items:center;gap:13px;width:100%;min-height:146px;padding:16px 18px;border-radius:26px}
+.hm-art{position:relative;flex:none;align-self:flex-start;width:122px;height:122px;margin-top:-34px;display:flex}
+.hm-art::before{content:"";position:absolute;bottom:1px;inset-inline:12px;height:24px;border-radius:50%;background:var(--ped)}
+.hm-art>.hm-pic{position:relative;width:100%;height:100%;filter:drop-shadow(0 9px 12px rgba(23,25,35,.17));transition:transform .28s var(--lp-spring)}
+.hm-art>.hm-face{transform:scale(.82)}
+button.hm-card:hover .hm-pic{transform:translateY(-4px) scale(1.04)}
+button.hm-card:hover .hm-face{transform:translateY(-4px) scale(.86)}
+.hm-card.near .hm-pic{transform:translateY(-3px) rotate(-2deg)}
+.hm-tx{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.hm-nm{font-weight:600;font-size:1.12rem;line-height:1.45;overflow-wrap:anywhere}
+.hm-st{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.9rem;font-weight:600;line-height:1.5;color:var(--text-muted)}
+/* الموج: SVG يملأ البطاقة ويُنزَّل بقدر ما لم يُنجَز — والمسارُ يطول عن صندوقه فلا يُرى تحته فراغ */
+.hm-fill{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:var(--wave);transform:translateY(calc((1 - var(--p)) * 100%));transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.hm-card[data-z="a"] .hm-tx{align-self:flex-start;padding-top:4px}
+.hm-card[data-z="b"] .hm-tx{align-self:stretch;justify-content:space-between}
+.hm-card[data-z="c"] .hm-tx{align-self:flex-end;padding-bottom:5px}
+.hm-act{display:inline-flex;align-items:center;min-height:34px;padding:3px 14px;border-radius:12px;border:1.5px solid var(--soft-bd);background:var(--soft);color:var(--soft-ink);font-size:.92rem;line-height:1.5}
+.hm-opt{padding:2px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.8rem}
+.hm-lv{display:inline-flex;align-items:center;justify-content:center;min-width:62px;min-height:44px;padding:2px 15px;border-radius:15px;background:var(--wave);color:var(--text);font-size:1.4rem;font-weight:600;line-height:1.4;
+  box-shadow:var(--gloss),0 3px 0 var(--lip)}
+.hm-lv.long{min-height:34px;font-size:.95rem}
+/* «قيد الإعداد»: غائرةٌ بحدٍّ متقطّع، بلا حافّةٍ ولا حركة — النهوضُ يقول «التقطني» وهي ليست باباً. وذاتُ الشُّعب
+   بابٌ إلى شاشة الاختيار (b197) فتبقى بوجه أخواتها وتحت اسمها «قيد الإعداد» */
+.hm .hm-card.soon{--bg:#F1ECE6;--ped:rgba(110,104,96,.14);border:2px dashed #C8BFB3;box-shadow:none}
+:root[data-theme="dark"] .hm .hm-card.soon{--bg:#1D2130;--ped:rgba(140,150,180,.14);border-color:#4B536E}
+.hm .hm-card.soon{cursor:default}
+.hm-card.soon .hm-art{width:98px;height:98px;margin-top:-8px}
+.hm-card.soon .hm-pic{opacity:.58;filter:grayscale(.45)}
+.hm-card.soon .hm-nm{color:var(--text-muted)}
+
+/* ── آخرُ الصفحة: المكتملةُ وما مضى ── */
+.hm-tail{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 26px;margin-top:26px}
+.hm .hm-lbl{margin:0 0 9px;font-family:inherit;font-weight:600;font-size:.92rem;line-height:1.5;color:var(--text-muted)}
+.hm-minis{display:flex;flex-wrap:wrap;gap:14px 12px}
+.hm-h+.hm-done{margin-top:14px}
+.hm .hm-mini{display:inline-flex;align-items:center;gap:11px;min-height:58px;max-width:100%;padding:6px 12px 6px 15px;border:0;border-radius:20px;background:var(--surface);
+  box-shadow:var(--gloss),0 4px 0 var(--lip),var(--cast);transition:transform .2s var(--lp-spring),box-shadow .2s var(--lp-spring)}
+.hm .hm-mini:hover{transform:translateY(-2px);box-shadow:var(--gloss),0 6px 0 var(--lip),var(--cast)}
+.hm .hm-mini:active{transform:translateY(2px);box-shadow:var(--gloss),0 2px 0 var(--lip);transition-duration:.06s}
+.hm-mpic{width:44px;height:44px}
+.hm-mpic>span{font-size:1.1rem}
+.hm-mini .hm-nm{font-size:.95rem}
+.hm-tick{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--bg);border:1.5px solid var(--lip)}
+.hm .hm-fold{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;border:1.5px solid var(--line);border-radius:20px;background:var(--surface);font-weight:600;font-size:.95rem;line-height:1.5;color:var(--text-muted);
+  transition:color .16s,transform .18s var(--lp-spring)}
+.hm .hm-fold:hover{color:var(--text)}
+.hm .hm-fold:active{transform:translateY(1px)}
+.hm-fold .hm-ic{transition:transform .24s var(--lp-spring)}
+.hm-fold[aria-expanded="true"] .hm-ic{transform:rotate(180deg)}
+#pastBox{margin-top:38px}
+#pastBox>.hm-grid{margin-top:0}
+.hm-none{max-width:520px;margin:34px auto 0;padding:30px 24px 32px;border-radius:28px;text-align:center;background:var(--surface);box-shadow:var(--gloss),0 5px 0 var(--lip),var(--cast)}
+.hm-none img{display:block;margin:0 auto 12px}
+.hm-none h2{margin:0 0 4px;font-family:inherit;font-weight:600;font-size:1.15rem;line-height:1.5}
+.hm-none p{margin:0;font-size:.95rem;line-height:1.8;color:var(--text-muted)}
+
+.hm :is(button.hm-card,.hm-door,.hm-mini,.hm-fold,.hm-paths button):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.hm .hm-go:focus-visible{outline:0}
+.hm-go:focus-visible::after{outline:3px solid var(--text);outline-offset:3px}
+
+/* الشبحُ بهيئة ما سيحلّ محلَّه (`waitHTML`) */
+.hm-sk{height:146px;border-radius:26px}
+.hm-sk.hero{height:124px}
+
+/* ── صعودُ أوّل دخولٍ في الجلسة (`homeMotion` · student.js) — والموجُ يمتلئ بعد بطاقته لا قبلها ── */
+@keyframes hm-rise{from{opacity:0;transform:translateY(10px)}}
+.hm-rise{animation:hm-rise .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+.hm-rise .hm-fill{transition-delay:calc(var(--i,0) * 45ms + .2s)}
+
+@container hmin (max-width:879px){
+  .hm-top.both{grid-template-columns:minmax(0,1fr)}
+  .hm-top.both .hm-doors{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container hmin (max-width:679px){
+  .hm-art{width:96px;height:96px;margin-top:-26px}
+  .hm-card{gap:11px;padding:15px}
+  .hm-hero{padding:13px 18px;gap:14px}
+}
+@container hmin (max-width:559px){
+  .hm-hero{flex-wrap:wrap;gap:10px 14px;padding:14px 16px 17px}
+  .hm-hpic{width:80px;height:80px}
+  .hm-htx{flex:1 1 0}
+  .hm .hm-ht{font-size:1.2rem}
+  .hm .hm-go{flex:1 0 100%}
+  .hm-door{min-height:64px}
+  .hm :is(.hm-grid,.hm-grid.two){grid-template-columns:minmax(0,1fr);gap:27px}
+  .hm-card{min-height:126px;padding:13px 17px}
+  .hm-card[data-z="a"] .hm-tx{padding-top:2px}
+  .hm-card[data-z="c"] .hm-tx{padding-bottom:2px}
+  .hm-card.soon .hm-art{width:88px;height:88px;margin-top:0}
+  .hm-sk{height:126px}
+  .hm-sk.hero{height:176px}
+  .hm-ask{padding:14px 16px 17px}
+  .hm-paths button{flex:1 1 auto}
+  .hm-tail{flex-direction:column;align-items:stretch}
+  .hm-past,.hm .hm-fold{width:100%}
+  .hm .hm-fold{justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  .hm *{transition:none!important;animation:none!important}
+  .hm :is(.hm-card,.hm-door,.hm-hero,.hm-mini):hover,.hm :is(.hm-card,.hm-hero):hover :is(.hm-pic,.hm-hpic){transform:none}
+}

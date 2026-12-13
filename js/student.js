@@ -9,11 +9,12 @@ import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, shape, icon,
-         skeleton, waiting, G, N, NW, fmt,
+         skeleton, waiting, G, N, NW, fmt, firstName,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
          enSubject } from './ui.js';
 import * as LP from './lesson_page.js';      // 🆕 b281 · رسمُ صفحة الدرس
 import * as LS from './lessons_page.js';     // 🆕 b285 · ورسمُ قائمة الدروس
+import * as HM from './home_page.js';        // 🆕 b289 · ورسمُ الرئيسة
 import { startQuiz } from './quiz.js';
 import { mediaUrl, isManaged, accents, speak, playAudio, bookVoice } from './media.js';
 import { isSim, openSim } from './simulations.js';
@@ -67,7 +68,7 @@ function bulk(x){
 /* 🆕 b251 · «قيد الإعداد» — مادّةٌ لم تجهز بعدُ للطالب: بلا دروسٍ في وجهه، **أو مادّةُ تسكينٍ بلا أداة**.
    كانت الثانيةُ تُكتب «تحديد المستوى» على بطاقتها زرّاً، ثمّ تردّ النقرةَ بتنبيه «اختبار تحديد المستوى قيد الإعداد»
    (`startPlacement`) — دعوةٌ يتبعها رفض. ⇒ وحكمُ المالك (١٩ نوفمبر · مكتبةُ بيان العربيّة): «نطبّق المبدأ نفسَه الذي
-   اتّبعناه مع الموادّ السابقة: قيد الإعداد حتى تجهز». فالبطاقةُ والحالُ والبوّابةُ تقرأ هذه وحدها (`card` · `subjectState`
+   اتّبعناه مع الموادّ السابقة: قيد الإعداد حتى تجهز». فالبطاقةُ والحالُ والبوّابةُ تقرأ هذه وحدها (`view` · `heroOf`
    · `enterSubject`) — ثلاثةُ مواضع كانت تكرّر الشرطَ نصّاً، فتفترق لو عُدّل في أحدها.
    📌 والشُّعبةُ قبلها: مادّةٌ تنتظر الاختيار ليست «قيد الإعداد» (b194). */
 function notReady(x){
@@ -92,7 +93,7 @@ const LAST_KEY = 'bayan.last';
 /* 🆕 b173 · والوجهُ يُحفظ مع المادّة: «متابعة» تعود إلى ما كان يُدرَس —
    دروسِ صفّه أو مراجعةِ ما سبقه — لا إلى وجهٍ آخر للمادّة نفسِها.
    🆕 b176 · **ومعهما الدرسُ التالي** ({id, title}) — تسمّيه بطاقةُ «متابعة» في الرئيسة
-      وتفتحه، بلا نداء شبكة (التعليلُ عند `resumeCard`). ويُكتب حيث تُجلب الدروس
+      وتفتحه، بلا نداء شبكة (التعليلُ عند `heroOf`). ويُكتب حيث تُجلب الدروس
       (`loadLessons` · `openLessonAt`) لا حيث تُرسم: الرسمُ يتبع تصفيةَ الفرع، والمحفوظُ
       تالي المادّة كلِّها.
    ⚠️ **ومن لا يعرفه يُبقيه ولا يمحوه:** `loadLessons` تكتب المادّةَ قبل الجلب، فلو محت
@@ -270,100 +271,32 @@ export function subjectArt(s){
   return img ? `/img/subj_${img}.webp` : '';
 }
 
-/* ── حالةُ المادة صنفاً · والألوان في screens.css عند .st-* ──
-   ستٌّ لا اثنتان: «بدأتُ» ليست «أوشكتُ»، والفرقُ بينهما هو ما يجعل
-   الشبكة تُقرأ بلمحة. والصفُّ السابق لا تقدُّمَ فيه يُقاس: مادّتُه
-   مراجعةٌ لا مسار، فحالتُه «فيها ما يُراجَع» أو «لا». */
-function subjectState(x, isPast){
-  if(x.needs_stream)                      return 'st-new';   // 🆕 b194 · كتحديد المستوى — والتعليلُ عند askStream
-  if(notReady(x))                         return 'st-empty';   // 🆕 b251 · ومادّةُ التسكين بلا أداة معها
-  if(x.needs_placement)                   return 'st-new';
-  if(isPast) return (x.lessons_review || 0) > 0 ? 'st-new' : 'st-empty';
-  const t = x.lessons_total || 0;
-  if(!t) return 'st-new';
-  const p = (x.lessons_done || 0) / t;
-  if(p <= 0)   return 'st-new';
-  if(p >= 1)   return 'st-done';
-  if(p < 0.34) return 'st-active';
-  if(p < 0.67) return 'st-mid';
-  return 'st-near';
-}
+/* 🔓 b289 · وسقط من هنا `subjectState` (صنفُ اللون من الحالة) و`todayStrip` و`gradeRing` و`resumeCard`: الرسمُ كلُّه في home_page.js،
+   واللونُ فيه هويةُ المادّة لا حالتُها (التعليلُ في رأسه) — وبقيت هنا الأحكام: من يُستأنَف، وماذا تقول كلُّ بطاقة (`loadList`). */
 
-/* ── شريط «اليوم» · والشرح كاملاً في screens.css عند .today ──
-   يُعيد '' حين لا ينتظر شيء: الغيابُ يقول «لا جديد» أصدقَ من ثلاثة
-   أصفارٍ تُعرض كلَّ يوم حتى يُكفَّ عن النظر إلى الشريط أصلاً.
-   🔒 ولا نداءَ شبكةٍ هنا: الأعداد من S.counts التي ملأها refreshCounts،
-      و«أين تركتَ» من الجهاز. ثلاثُ بطاقاتٍ بلا طلبٍ واحد.
-   🆕 b176 · والاستئنافُ صار بطاقةً رئيسة (`resumeCard`) والاثنان عمودٌ بجانبها —
-      `back` و`face` من loadList: الأوّلُ تقرؤه بطاقةُ المادّة أيضاً، والثاني وجهُها. */
-function todayStrip(back, face){
-  const c = S.counts || {}, acts = [];
-
-  if((c.due || 0) > 0)
-    acts.push(['go-cards',  'cards',    'ta-ok',     'استرجاع', esc(`${N(c.due,'بطاقة','بطاقتان','بطاقات','بطاقة')} استحقّت`)]);
-  if((c.feedback || 0) > 0)
-    acts.push(['go-fb',     'feedback', 'ta-dx',     'معالجة',  esc(N(c.feedback,'ملاحظة جديدة','ملاحظتان جديدتان','ملاحظات جديدة','ملاحظة جديدة'))]);
-
-  /* 🆕 b194 · ومادّةٌ تنتظر شُعبتَها لا تُستأنف كالتي تنتظر مستواها: «متابعة» تتخطّى البوّابة */
-  const hero = back && bulk(back) > 0 && !isDone(back) && !back.needs_placement && !back.needs_stream
-             ? resumeCard(back, face) : '';
-  if(!hero && !acts.length) return '';
-
-  /* 📌 والقيمةُ تحت اسمها في `.ta-tx`: في العمود الجانبيّ تصطفّ البطاقةُ أفقيّاً،
-     فلو بقي الاثنان أخوين للأيقونة لتجاورا سطراً واحداً. */
-  const act = ([id, ic, fam, lbl, val]) => `
-    <button class="today-act ${fam}" id="${id}">
-      <span class="ta-ic">${icon(ic)}</span>
-      <span class="ta-tx"><span class="ta-lbl">${lbl}</span>
-        <span class="ta-val" dir="auto">${val}</span></span>
-    </button>`;
-  if(!hero) return `<div class="today">${acts.map(act).join('')}</div>`;
-  return `<div class="today${acts.length ? ' has-side' : ''}">${hero}${
-    acts.length ? `<div class="today-side">${acts.map(act).join('')}</div>` : ''}</div>`;
-}
-
-/* ── 🆕 b184 · حلقةُ الإنجاز — في عنوان «موادّ صفّي» لا في الترحيب ──
-   🔑 **مجموعُ البطاقات تحتها لا نداءٌ ثانٍ:** `lessons_done / lessons_total` لموادّ الصفّ — وهو
-      بعينه «الإنجاز» في الأداء منذ `179` (بابُه `lesson_progress` قِيس عليها: صفرُ فرق). فالاسمُ
-      اسمُه («إنجاز»)، والعدّادُ صيغةُ البطاقات.
-   ⚠️ **والنسبةُ المكتوبة عددٌ صحيح، والقوسُ بمنزلته العشريّة:** `AR()` تُبقي النقطةَ اللاتينيّة،
-      و«١٣.٢» بأرقامٍ هنديّة تُقرأ «١٣٠٢» — علّةُ «·» بعينها (b179). والأداءُ يكتبها كذلك اليوم:
-      بابُها `AR()` نفسُها لا هذه الحلقة.
-   🔑 **وموضعُها جوارُ ما تجمعه:** في الترحيب تنافس «متابعة» — الزرَّ الممتلئَ الوحيد — على أوّل
-      نظرة، وهنا تُقرأ عنواناً لما تحتها (خطّةُ الحلقة كما اعتمدها المالك).
-   📌 ولونُها سُلّمُ حالة المادّة (`subjectState`) على المجموع: الهويةُ لا تتبدّل بالموضع (b160).
-   📌 و`role="img"` باسمٍ بـ«من»: «٥ / ٣٨» يقرؤها قارئُ الشاشة بشَرطتها.
-   ⚠️ و`--p` المرسومُ هو النهائيّ: الحركةُ (`homeMotion`) تُضاف على صحيحٍ ولا تصنعه. */
-function gradeRing(grade){
-  const total = grade.reduce((s, x) => s + (x.lessons_total || 0), 0);
-  const done  = grade.reduce((s, x) => s + (x.lessons_done  || 0), 0);
-  if(!total) return { pct: null, html: `<div class="grp">موادّ صفّي</div>` };
-  const p  = Math.round(done / total * 1000) / 10;
-  const st = subjectState({ group_key: '1_grade', lessons_total: total, lessons_done: done }, false);
-  const n  = NW(total,'درس','درسان','دروس','درساً');
-  return { pct: p, html: `
-    <div class="grp grp-ring">موادّ صفّي
-      <div class="gring ${st}" role="img" style="--p:${p}" ${p ? '' : 'data-zero'}
-           aria-label="الإنجاز ${AR(Math.round(p))}٪، ${AR(done)} من ${AR(total)} ${n}">
-        <span class="gr-c">${AR(done)} / ${AR(total)} ${n}</span>
-        <span class="gr">
-          <svg viewBox="0 0 60 60" aria-hidden="true">
-            <circle class="gr-bg" cx="30" cy="30" r="26" pathLength="100"/>
-            <circle class="gr-fg" cx="30" cy="30" r="26" pathLength="100" transform="rotate(-90 30 30)"/>
-          </svg>
-          <span class="gr-t"><b class="gr-n">${AR(Math.round(p))}٪</b><span class="gr-l">إنجاز</span></span>
-        </span>
-      </div>
-    </div>` };
+/* 🆕 b176 · b289 · بطاقةُ «متابعة» — أو «البدء» في أوّل يوم — أو لا شيء.
+   🔑 **والعنوانُ أخصُّ ما يُعرف:** الدرسُ التالي إن حُفظ (`lastNext`) وفوقه اسمُ مادّته، وإلّا المادّةُ نفسُها.
+      📌 ورقمُ الدرس («1 - 4») يسقط من عنوانه كما سقط من قائمة الدروس (b285): ترتيبُها يقوله.
+   📌 والوجهُ السابقُ «مراجعة، صفوف سابقة» — لئلّا تُظنّ مراجعةُ الأوّل رياضياتِ الصفّ الحاضر (b173 · b178). والفاصلُ «،» لا «·» (b179).
+   ⚠️ ولا تُستأنَف مادّةٌ تنتظر مستواها أو شُعبتَها: «متابعة» تتخطّى البوّابة (b194).
+   🆕 b289 · **ومن لم يُنجز شيئاً ولم يفتح مادّةً يُدعى إلى أولى موادّ صفّه** بـ«البدء»: كانت الشاشةُ في أوّل يومٍ بطاقاتٍ تتساوى ولا تقول
+      من أين يُبدأ. وهي دعوةٌ لا توجيه — الموادُّ كلُّها تحتها، والزرُّ يمرّ ببوّابات المادّة (`enterSubject`). */
+function heroOf(back, first, face){
+  if(back && bulk(back) > 0 && !isDone(back) && !back.needs_placement && !back.needs_stream){
+    const n = lastNext(), name = `<bdi>${esc(back.name)}</bdi>`;
+    return { ...face(back), title: n ? LS.plainTitle(n.title) : back.name, eye: n ? name : back.past ? 'مراجعة، صفوف سابقة' : '', go: 'متابعة' };
+  }
+  return first ? { ...face(first), title: first.name, eye: '', go: 'البدء' } : null;
 }
 
 /* ── 🆕 b184 · حركةُ الرئيسة — حركةٌ تقول شيئاً، لا زينة ──
-   ① أوّلُ دخولٍ في الجلسة: البطاقاتُ تصعد متتابعة، والأشرطةُ والحلقةُ تمتلئ من الصفر.
+   ① أوّلُ دخولٍ في الجلسة: البطاقاتُ تصعد متتابعة، والموجُ والحلقةُ يمتلئان من الصفر.
    ② وعودةٌ بعد تقدّم: الحلقةُ من قيمتها السابقة إلى الجديدة — «تقدّمتَ» بلا كلمة.
    ③ وما سواهما بلا حركة: الرئيسةُ يُعاد إليها كثيراً، ودخولٌ يتكرّر يؤخّر ولا يُخبر (سابقةُ مشهد
       الافتتاح: مرّةً في الجلسة · `bayan.splash.seen`). ولا حركةَ دائمة: نبضٌ يشغل العينَ عن الدرس.
    ⚠️ و«تقليلُ الحركة» في الجهاز أو صفحةٌ مخفيّة ⇒ الحالةُ النهائيّة فوراً، وهي المرسومةُ أصلاً.
-   ⚠️ وحارسٌ بعد ١٫٤ ثانية يُتمّ ما بقي: إطارٌ متوقّف لا يُبقي بطاقةً شفّافة ولا حلقةً على قديمها. */
+   ⚠️ وحارسٌ بعد ١٫٤ ثانية يُتمّ ما بقي: إطارٌ متوقّف لا يُبقي بطاقةً شفّافة ولا حلقةً على قديمها.
+   🔓 b289 · وسقط العدُّ مع الحلقة (`countUp`): لم تعد نسبةٌ تُكتب فيها، والعددُ بجوارها نهائيٌّ من أوّله. */
 function homeMotion(to){
   const calm = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seen = false, from = null;
@@ -376,91 +309,26 @@ function homeMotion(to){
   }catch(e){}
   if(calm) return;
 
-  const ring  = to != null ? app.querySelector('.gring') : null;
+  const ring  = to != null ? app.querySelector('.hm-ring') : null;
   const start = ring ? (seen ? from : 0) : null;
   const moves = start != null && start !== to;
-  const rise  = seen ? [] : [...app.children];
-  const fills = seen ? [] : [...app.querySelectorAll('.pfill')];
+  /* ‎.lp‎ نفسُها لا تُحوَّل (علّتُه في رأس صفحة الدرس · screens.css): يصعد ما فيها */
+  const rise  = seen ? [] : [...app.querySelectorAll('.hm-in>:is(.hm-hi,.hm-ask,.hm-h,.hm-tail,.hm-none),.hm-hero,.hm-door,.hm-in>.hm-grid>*')];
+  const fills = seen ? [] : [...app.querySelectorAll('.hm-fill')];
   if(!rise.length && !moves) return;
 
-  const widths = fills.map(f => f.style.width);
-  rise.forEach((el, i) => { el.classList.add('rise'); el.style.setProperty('--i', Math.min(i, 12)); });
-  fills.forEach(f => { f.style.width = '0'; });
+  const levels = fills.map(f => f.style.getPropertyValue('--p'));
+  rise.forEach((el, i) => { el.classList.add('hm-rise'); el.style.setProperty('--i', Math.min(i, 12)); });
+  fills.forEach(f => f.style.setProperty('--p', '0'));
   if(moves) ring.style.setProperty('--p', start);
   app.getBoundingClientRect();     // البدايةُ تُحسَب قبل النهاية — وإلّا قفز الانتقالُ إليها
-  fills.forEach((f, k) => { f.style.width = widths[k]; });
-  if(moves){ ring.style.setProperty('--p', to); countUp(ring, start, to); }
+  fills.forEach((f, k) => f.style.setProperty('--p', levels[k]));
+  if(moves) ring.style.setProperty('--p', to);
 
   setTimeout(() => {
-    rise.forEach(el => el.classList.remove('rise'));
-    if(!moves) return;
-    ring.getAnimations?.({ subtree: true }).forEach(a => { try{ a.finish(); }catch(e){} });
-    const n = ring.querySelector('.gr-n');
-    if(n) n.textContent = AR(Math.round(to)) + '٪';
+    rise.forEach(el => el.classList.remove('hm-rise'));
+    if(moves) ring.getAnimations?.({ subtree: true }).forEach(a => { try{ a.finish(); }catch(e){} });
   }, 1400);
-}
-
-/* العدُّ مع امتلاء الحلقة — بأعدادٍ صحيحة كالمكتوب (والعلّةُ عند gradeRing). واسمُ الحلقة لقارئ
-   الشاشة نهائيٌّ من أوّلها: العدُّ للعين وحدها. */
-function countUp(ring, from, to){
-  const n = ring.querySelector('.gr-n');
-  if(!n) return;
-  const t0 = performance.now(), ease = k => 1 - Math.pow(1 - k, 3);
-  const step = now => {
-    if(!n.isConnected) return;
-    const k = Math.min(1, (now - t0) / 900);
-    n.textContent = AR(Math.round(from + (to - from) * ease(k))) + '٪';
-    if(k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-/* 🆕 b176 · «متابعة» بطاقةٌ رئيسة لا ثالثةُ ثلاث — والتعليلُ عند `.today-hero` في screens.css.
-   🔑 **والعنوانُ أخصُّ ما يُعرف:** الدرسُ التالي إن حُفظ (`lastNext`)، وإلّا المادّة —
-      ونزلت المادّةُ حينها إلى سطر السياق فوقه: «الدرس التالي، العلوم المتكاملة».
-      و«الدرس التالي» اسمٌ قائم في المنصّة (quiz.js: «والدرس التالي في متناولك»).
-   🔑 والوجهُ وجهُ المادّة في الشبكة، وحالتُها صنفُها (`subjectState`) — فقاعدتُه
-      البيضاويّةُ وشريطُه بلونها هناك: **الهويةُ لا تتبدّل بالموضع** (b160).
-   ⚠️ و`div` بدور زرّ لا `button`: الوجهُ `div` (face)، ولا يسكن الزرَّ إلا نصٌّ مُصاغ.
-      وهو نمطُ `.subj` بعينه — role و tabindex ولوحةُ المفاتيح في loadList.
-   📌 والاسمُ في `<bdi>` (b173): `dir="auto"` يتخطّى ما فيها، فـ«English» لا تقلب سطرَ
-      السياق `ltr`.
-   🆕 b178 · **والعنوانُ `<bdi>` في سطرٍ يرث اتجاهَ البطاقة — لا `dir="auto"`.** كان
-      `dir="auto"` يُقيم سطرَ «English» (أو عنوانَ درسٍ إنجليزيّاً) `ltr` فينحاز يساراً إلى
-      الزرّ، وسطرا السياق والعدّاد فوقه وتحته يميناً — كتلةٌ من ثلاثة أسطر بمحاذاتين
-      (لقطةُ المالك من الموقع الحيّ). ⇒ السطرُ يميناً مع أخويه، و`<bdi>` يحفظ للنصّ
-      الإنجليزيّ ترتيبَه وعلامةَ استفهامه في آخره.
-      ⚠️ **وليس نقضاً لقائمة الدروس:** هناك العنوانُ سطرُ بطاقته الوحيد، فيتبع لسانَه
-         (b172 · b175). وهنا وسطَ كتلة، فتحكمها محاذاتُها.
-   🆕 b178 · **والوجهُ السابقُ «مراجعة · صفوف سابقة» و«N دروس»** — كان «صفوف سابقة» و«N
-      للمراجعة». والعددُ بلا معدودٍ فقد سياقَه هنا: في بطاقة المادّة يقع تحت «موادّ صفوف
-      سابقة»، وهنا يجاور «استرجاع · ٤٠ بطاقة استحقّت» فقُرئ «عشرةُ أشياءَ تنتظرك» (سؤالُ
-      المالك). وهي دروسٌ منشورة من صفٍّ مضى، خارج حساب التقدّم (`lessons_review` ·
-      `list_subjects`). ⇒ الفعلُ في سطر السياق («مراجعة» — المصدرُ اسمُ الفعل · معجمُ
-      الفروق: إعادةُ قراءةٍ لا بطاقةٌ استحقّت)، والمعدودُ في العدّاد. وبطاقةُ المادّة تبقى
-      «N للمراجعة»: عرضُها ١٥٠px وسياقُها عنوانُ مجموعتها. وتبقى «صفوف سابقة» لئلّا تُظنّ
-      مراجعةُ الأوّل رياضياتِ الصفّ الحاضر (b173).
-   🆕 b179 · **والفاصلُ «،» لا «·»:** «مراجعة، صفوف سابقة» · «الدرس التالي، العلوم المتكاملة»
-      — قرارُ المالك، والتعليلُ عند `joinList` في ui.js. */
-function resumeCard(back, face){
-  const n     = lastNext();
-  const name  = `<bdi>${esc(back.name)}</bdi>`;
-  const eye   = n ? `الدرس التالي، ${name}` : (back.past ? 'مراجعة، صفوف سابقة' : '');
-  const done  = back.lessons_done || 0, total = back.lessons_total || 0;
-  const prog  = back.past
-      ? `<span>${N(back.lessons_review || 0,'درس واحد','درسان','دروس','درساً')}</span>`
-      : total ? `<div class="pbar"><div class="pfill" style="width:${Math.round(done / total * 100)}%"></div></div>
-                 <span>${AR(done)} / ${AR(total)} ${NW(total,'درس','درسان','دروس','درساً')}</span>` : '';
-  return `
-    <div class="today-hero ${subjectState(back, back.past)}" id="go-resume" role="button" tabindex="0">
-      ${face(back)}
-      <div class="th-tx">
-        ${eye ? `<div class="th-eye">${eye}</div>` : ''}
-        <div class="th-t"><bdi>${esc(n ? n.title : back.name)}</bdi></div>
-        ${prog ? `<div class="th-prog">${prog}</div>` : ''}
-      </div>
-      <span class="th-go">متابعة</span>
-    </div>`;
 }
 
 export async function loadList(){
@@ -468,14 +336,17 @@ export async function loadList(){
      (ui.js · PATHS)، فلو سكتت هذه لبقي /subjects/7 فوق الرئيسة. */
   nav('subjects', '/subjects');
   /* 🆕 b139 · والترحيبُ معروفٌ قبل الجلب — فيُكتب الآن لا بعد الشبكة.
-     وهو موضعُ البلاغ: كان البرواز يبقى من الشاشة السابقة حتى يصل الردّ. */
-  waiting('subjects', null, "أهلاً " + S.prof.full_name, "");
+     وهو موضعُ البلاغ: كان البرواز يبقى من الشاشة السابقة حتى يصل الردّ.
+     🆕 b289 · وفي الصفحة نفسِها (`.hm-hi`) لا في رأس المنصّة — ورأسُها يُخفى في صفحات الطين، و`head` هنا لعنوان التبويب.
+        وبالاسم الأوّل (`firstName` · ui.js): «أهلاً ليلى» ترحيب، و«أهلاً ليلى حسن» كشفُ أسماء. */
+  const hi = 'أهلاً ' + firstName(S.prof.full_name);
+  head(hi, '');
+  app.innerHTML = HM.waitHTML(hi, (S.subjects || []).filter(x => x.group_key === '1_grade').length || 6);
 
   /* 🆕 b173 · ومساراتُ الصفّ معها لا بعدها — نداءان متوازيان لا متتابعان */
   const [{ data, error }, paths] = await Promise.all([api.listSubjects(), pathChoices()]);
   if(error){
-    head("أهلاً "+S.prof.full_name, "");
-    app.innerHTML = `<div class="err"><b>تعذّر التحميل</b>${esc(error.message)}</div>`; return; }
+    app.innerHTML = HM.failHTML(hi, error.message); return; }
   S.subjects = data || [];
 
   /* العدد من S.counts — يملؤها refreshCounts، وهي نفسها التي يقرؤها
@@ -495,14 +366,7 @@ export async function loadList(){
         طريقين». **والحجّةُ سقطت بالنظر لا بالجدل:** الشريطُ بطاقةٌ فيها
         أيقونةُ تشغيلٍ و«متابعة» واسمُ المادة، وتحتها عناوينُ المجموعات
         وبطاقاتُها — فالطريقان مرئيّان، **والسطرُ يصفهما بعبارةٍ أثقل
-        ممّا يصف.** وهو نظيرُ أختِه لا استثناءٌ منها.
-
-     ⚠️ وبناءُ الشريط لم يعد يسبق الترويسة لسبب — وكان يسبقها لأنّ
-        «وجودَه يغيّر ما تقوله». 🆕 b176 · وانتقل إلى ما بعد `face`: بطاقةُ
-        «متابعة» تلبس وجهَ المادّة.
-     ⚠️ والفارغُ يُخفى ولا يُفرَّغ: `head()` تُسقط `.sub` حين تغيب
-        (`display:none`) فلا تحجز حشوَها — وتعليلُه عندها في ui.js. */
-  head("أهلاً " + S.prof.full_name, "");
+        ممّا يصف.** وهو نظيرُ أختِه لا استثناءٌ منها. */
 
   /* ثلاث مجموعات: صفّي · صفوف سابقة · مهارات
      🆕 b173 · و«صفوف سابقة» تجمع **الوجهَ السابق** من كلّ مادّةٍ مضت لها
@@ -526,188 +390,90 @@ export async function loadList(){
         غيرَ شكلها في المجموعة الأخرى، بلا شكوى. */
   const shapeOf = x => shape(S.subjects.findIndex(v => v.id === x.id));
 
-  /* الوجه: صورةُ المادة المجسّمة إن كانت لها صورة، وإلّا شكلُها برمزه.
-     🆕 b160 · والصورةُ في كلّ موضعٍ تظهر فيه المادة — الحيّةُ والمكتملةُ
-        وموادُّ الصفوف السابقة. كانت السابقةُ تسقط إلى الشكل، **فالمادةُ
-        الواحدة تلبس وجهين بحسب مجموعتها؛ والهويةُ لا تسقط بالإتمام ولا
-        بمرور الصفّ** (وهي حجّةُ «المكتملة» تحتها بحرفها).
-     🔑 و`alt` فارغ: الصورةُ زخرفة واسمُ المادة مكتوبٌ تحتها — ولو حمل
-        الاسمَ لقرأه قارئُ الشاشة مرّتين. والمقاسُ في الوسم نفسِه فلا
-        تقفز البطاقةُ حين تصل الصورة. */
+  /* الوجه: صورةُ المادة المجسّمة إن كانت لها صورة، وإلّا شكلُها برمزه — ولونُها معه (`hueOf` · home_page.js).
+     🆕 b160 · وهو واحدٌ في كلّ موضعٍ تظهر فيه المادة — بطاقةُ «متابعة» والحيّةُ والمكتملةُ وموادُّ الصفوف السابقة: كانت
+        السابقةُ تسقط إلى الشكل، **والهويةُ لا تسقط بالإتمام ولا بمرور الصفّ.** */
   const face = x => {
     const img = subjectArt(x);
-    return img
-      ? `<div class="sh-wrap is-3d"><img class="sh-img-3d" src="${img}"
-           alt="" width="58" height="58" decoding="async"></div>`
-      : `<div class="sh-wrap">${shapeOf(x)}<span
-           class="sh-icon">${esc(x.icon || '')}</span></div>`;
+    return { art: img, shape: img ? '' : shapeOf(x), icon: x.icon, hue: HM.hueOf(x, img, S.subjects.findIndex(v => v.id === x.id)) };
   };
 
-  /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — يقرؤه الشريطُ وبطاقةُ مادّته معاً، فلا تقول
-     الرئيسةُ «متابعة» فوق «البدء» للمادّة نفسِها (والتعليلُ عند `foot`). */
+  /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — تقرؤه بطاقةُ «متابعة» وبطاقةُ مادّته معاً، فلا تقول الرئيسةُ «متابعة» فوق «البدء»
+     للمادّة نفسِها.
+     🆕 b289 · و`fresh` أوّلُ يوم: لا مادّةَ فُتحت ولا درسَ أُنجز. فيها تدعو البطاقةُ الأولى وحدَها (`heroOf`)، وتقول بطاقاتُ الموادّ كم
+        درساً فيها بلا دعوة: ستُّ دعواتٍ إلى «البدء» في شاشةٍ واحدة ليست دعوة. */
   const back  = lastSubject();
-  const strip = todayStrip(back, face);
+  const fresh = !back && grade.length && S.subjects.every(x => !x.lessons_done);
+  const first = fresh ? grade.find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;
+  const hero  = heroOf(back, first, face);
 
-  /* 🆕 b173 · والوجهُ يُقرأ من المادّة نفسِها (`past`) لا من وسيطٍ يُمرَّر —
-     فلا تُرسم نسخةٌ سابقةٌ بوجه الصفّ لأنّ نداءً نسي وسيطَه. */
-  const card = x => {
-    const isPast = !!x.past;
-    /* 🆕 b194 · والمادّةُ قبل شُعبتها ليست فارغة: مقرَّراتُها محجوبةٌ حتى يختار (183) */
-    const empty = notReady(x);   // 🆕 b251 · ومادّةُ التسكين بلا أداة «قيد الإعداد» (`notReady`)
-    /* 🆕 b197 · والفارغةُ ذاتُ الشُّعب بابٌ إلى شاشة الاختيار (حدُّ `183` ① — والتعليلُ عند `enterSubject`):
-       تبقى «قيد الإعداد» برماديّها، وتُعلَن زرّاً وتنهض كسائر الأبواب. ⇒ `soon` للمغلقة وحدها:
-       `.subj.soon` في screens.css هي «ليست زرّاً» بحرفها (`cursor:default` ولا نهوض)، فلا يلبسها باب. */
-    const soon  = empty && !(x.streams || []).length;
-    const pct   = x.lessons_total ? Math.round(x.lessons_done / x.lessons_total * 100) : 0;
-    /* نصٌّ قصير: البطاقة ١٥٠px، وجملةٌ كاملة تلتفّ ثلاثة أسطر فتتفاوت
-       ارتفاعاتُ الشبكة. والجملةُ الطويلة باقيةٌ حيث يقع الفعل —
-       في toast عند النقر، وفي شاشة المادة. */
-    const meta  =
-        empty             ? 'قيد الإعداد'
-      : x.needs_stream    ? streamAct(x)
-      : x.needs_placement ? 'تحديد المستوى'
-      : isPast            ? `${AR(x.lessons_review)} للمراجعة`
-      : `${AR(x.lessons_done)} / ${AR(x.lessons_total)} ${
-            NW(x.lessons_total,'درس','درسان','دروس','درساً')}`;
-    /* ⚠️ ولا شارةَ «قريباً»: البطاقةُ الفارغة تحمل أصلاً حدّاً متقطّعاً
-       وبهتاناً وشكلاً رمادياً و«قيد الإعداد» — خمسُ إشاراتٍ لمعنىً
-       واحد في ١٥٠px. والإفراطُ في الإشارة يُدرِّب على تجاهلها. */
-    /* 🆕 b160 · وسمُ المستوى يسقط حيث يكرّر عنوانَ مجموعته وحدَه:
-       مستوى موادّ الصفّ هو الصفُّ نفسُه («الصف الأول الثانوي») وفوقها
-       «موادّ صفّي» ⇒ حشو. **أمّا المهارات فمستواها نتيجةُ اختبار المستوى**
-       («متوسط — B1» · «نطاق 5.5 — متوسط») — أثمنُ ما على بطاقتها.
-       ⚠️ وكان b157 يُسقطه بشرط الصورة (`!is3D`) فأسقط الاثنين معاً:
-          لم يكن للصورة ذنبٌ، والحشوُ في المجموعة لا في الوجه. */
-    /* ⚠️ و«اختيارية» وصفُ مقرَّر الصفّ لا المادّة (b173): الوجهُ السابقُ نسخةٌ
-       ترث الحقل، ورياضياتُ الأوّل ليست اختياريّةً لأنّ رياضياتِ المسار كذلك. */
-    const tags = [
-      x.my_level && !isPast && x.group_key !== '1_grade'
-                            ? `<span class="lvl-tag">${esc(x.my_level)}</span>` : '',
-      x.elective && !isPast ? '<span class="badge lock">اختيارية</span>'        : ''
-    ].filter(Boolean).join('');
-
-    /* 🆕 b158 · مادةٌ لم تُبدأ تدعو إلى البدء، ومادةٌ تنتظر اختبارها تدعو
-       إليه — في رقاقةٍ واحدة الصيغة. وما بدأ يبقى على عدّاده وشريطه:
-       **الشريطُ هو جوابُ «أين أنا» فلا تُغطّيه دعوة.**
-       🔑 b160 · «البدء» مصدرٌ لا أمر. كان b158 كتب «ابدأ الآن» — وهو مذكّرٌ
-          صريح يخاطب الطالبةَ بالمذكّر، والزرُّ سيّدُه المصدر (مهارةُ الهوية
-          اللغوية §٦، وهذا مثالُها الأوّل بعينه). والحالةُ في سلسلةٍ تتبع
-          سلسلتها: «قيد الإعداد» · «٥ / ٣٢ درساً» · «البدء» — أسماءٌ كلُّها.
-       📐 وسطرٌ واحد: كانت «… · ابدأ الآن ←» تنكسر عند ١٥٠px فتسقط «الآن»
-          وحدها في سطرٍ ثانٍ (قِيس: ٥٧px بدل ٣٨).
-       ⚠️ و`lessons_done` لا `pct === 0`: درسٌ من ثلاثمئة يُقرَّب صفراً،
-          فتُدعى إلى البدء مادةٌ بُدئت.
-       📌 والصورةُ لا تحكم هنا — كانت الرقاقةُ لذوات الصور وحدها (`is3D`)،
-          فتلبس المادةُ بلا صورة سلوكاً آخر لا وجهاً آخر فحسب. */
-    /* 🆕 b176 · وآخرُ مادّةٍ فُتحت لا تُدعى إلى «البدء»: بطاقةُ «متابعة» فوقها تدعو
-       إليها — فعلان لشيءٍ واحد في شاشةٍ واحدة (بلاغُ المالك). **ولم يُتَمّ فيها درسٌ
-       بعد**، فالعدّادُ لا يقولها؛ والرقاقةُ تبقى وتتبدّل كلمتُها وحدها، ولا لونَ لها:
-       البطاقةُ الرئيسةُ فوقها تُبرزها، وإبرازٌ ثانٍ ينفق التباينَ مرّتين.
-       ⚠️ والوجهُ شرطٌ: متابعةُ مراجعة الأوّل لا تجعل رياضياتِ الصفّ «متابعة». */
-    const here = back && !isPast && !back.past && String(back.id) === String(x.id);
-    const openable = !isPast && !empty;
-    const go   = t => `<div class="subj-act-pill">${t}<span class="subj-arrow" aria-hidden="true">←</span></div>`;
-    const foot =
-        openable && x.needs_stream           ? go(streamAct(x))
-      : openable && x.needs_placement        ? go('تحديد المستوى')
-      : openable && x.lessons_total && !x.lessons_done
-            ? go(`${N(x.lessons_total,'درس واحد','درسان','دروس','درساً')}، ${here ? 'متابعة' : 'البدء'}`)
-      : `<div class="subj-m">${meta}</div>
-         ${(x.needs_placement || x.needs_stream || empty || isPast) ? '' :
-           `<div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>`}`;
-
-    /* 🔑 الوصفُ في title لا على الوجه: سطران فيه يُطيلان البطاقة حتى
-       تفقد الشبكةُ انتظامها — وانتظامُها هو ما يجعل الشكل واللون
-       يُقرآن بلمحة. ولم يُحذف: يظهر بالمرور ويقرؤه قارئُ الشاشة،
-       وموضعُه الطبيعيّ شاشةُ المادة نفسها.
-       ⚠️ والفارغة بلا role ولا tabindex: ليست زرّاً فلا تُعلن زرّاً،
-          ولا تُلتقط بالتنقّل بلوحة المفاتيح إلى بابٍ لا يُفتح.
-          🆕 b197 · إلّا ذاتَ الشُّعب: لها بابٌ يُفتح (`soon` أعلاه). */
-    return `<div class="subj ${subjectState(x, isPast)} ${soon ? 'soon' : ''}"
-                 data-i="${x.id}" ${isPast ? 'data-past="1"' : ''} ${soon ? '' : 'role="button" tabindex="0"'}
-                 ${x.description ? `title="${esc(x.description)}"` : ''}>
-      ${face(x)}
-      <div class="subj-t" dir="auto"><bdi>${esc(x.name)}</bdi></div>
-      ${tags ? `<div class="subj-b">${tags}</div>` : ''}
-      ${foot}
-    </div>`;
+  /* ما تقوله كلُّ بطاقة — والرسمُ في `card` (home_page.js).
+     🆕 b173 · والوجهُ يُقرأ من المادّة نفسِها (`past`) لا من وسيطٍ يُمرَّر — فلا تُرسم نسخةٌ سابقةٌ بوجه الصفّ لأنّ نداءً نسي وسيطَه. */
+  const view = x => {
+    const past = !!x.past, done = x.lessons_done || 0, total = x.lessons_total || 0;
+    const empty = notReady(x);   // 🆕 b251 · ومادّةُ التسكين بلا أداة «قيد الإعداد» · b194 · والمادّةُ قبل شُعبتها ليست فارغة
+    /* 🆕 b197 · والفارغةُ ذاتُ الشُّعب بابٌ إلى شاشة الاختيار (حدُّ `183` ① — والتعليلُ عند `enterSubject`): تبقى «قيد الإعداد»
+       وتُعلَن زرّاً كسائر الأبواب. ⇒ `shut` للمغلقة وحدها. */
+    const shut = empty && !(x.streams || []).length;
+    /* 🆕 b158 · مادّةٌ لم تُبدأ تدعو إلى البدء، ومادّةٌ تنتظر اختبارها أو شُعبتَها تدعو إليهما.
+       🔑 b160 · «البدء» مصدرٌ لا أمر: «ابدأ الآن» مذكّرٌ صريح (مهارةُ الهوية اللغوية §٦).
+       ⚠️ و`done` لا نسبةٌ مقرّبة: درسٌ من ثلاثمئة يُقرَّب صفراً، فتُدعى إلى البدء مادّةٌ بُدئت.
+       🆕 b176 · b289 · **وآخرُ مادّةٍ فُتحت لا تُدعى هنا:** بطاقةُ «متابعة» فوقها تدعو إليها — فعلان لشيءٍ واحد في شاشةٍ واحدة (بلاغُ
+          المالك). ⚠️ والوجهُ شرطٌ: متابعةُ مراجعة الأوّل لا تُسقط الدعوةَ عن رياضيات الصفّ. */
+    const here = hero && back && !past && !back.past && String(back.id) === String(x.id);
+    const act  = empty || past  ? '' : x.needs_stream ? streamAct(x) : x.needs_placement ? 'تحديد المستوى'
+               : total && !done && !here && !fresh ? 'البدء' : '';
+    /* 🆕 b160 · والمستوى يُكتب للمهارات وحدها: هو فيها نتيجةُ اختبار المستوى («R9» · «نطاق 5.5»)، وفي موادّ الصفّ هو الصفُّ نفسُه
+       وعنوانُ المجموعة يقوله. 🆕 b289 · **والمكتبةُ مستواها وحده، بلا موجٍ ولا عدد:** رفوفُها تزيد كلَّ أسبوع، و«١٤ من ١٢٠ كتاباً» ليست
+       مساراً يُتَمّ. */
+    const level = x.my_level && !past && !act && !empty && x.group_key !== '1_grade' ? x.my_level : '';
+    const shelf = isLibrary(x) && !!level;
+    const note  = past || (!total && x.lessons_review) ? N(x.lessons_review || 0, 'درس واحد للمراجعة', 'درسان للمراجعة', 'دروس للمراجعة', 'درساً للمراجعة')
+                : shelf || !total ? '' : N(total, 'درس واحد', 'درسان', 'دروس', 'درساً');
+    return { ...face(x), id: x.id, past, name: x.name, desc: x.description || '', empty, shut, act, level, note, done, total,
+             p: act || empty || past || shelf || !total ? 0 : done / total,
+             /* ⚠️ و«اختيارية» وصفُ مقرَّر الصفّ لا المادّة (b173): الوجهُ السابقُ نسخةٌ ترث الحقل، ورياضياتُ الأوّل ليست اختياريّةً
+                لأنّ رياضياتِ المسار كذلك */
+             elective: !!x.elective && !past };
   };
 
-  /* المكتملة تنكمش إلى سطر يحمل نتيجتها — لا تختفي.
-     وتحتفظ بشكلها مصغَّراً: الهويةُ لا تسقط بالإتمام. */
-  const mini = x => `<div class="subj mini st-done" data-i="${x.id}"
-                          role="button" tabindex="0">
-      ${face(x)}
-      <div style="flex:1;min-width:0"><div class="subj-t" dir="auto"><bdi>${esc(x.name)}</bdi></div></div>
-      <div class="qz-go">${AR(x.lessons_done)} / ${AR(x.lessons_total)}</div>
-    </div>`;
+  const sum  = k => grade.reduce((n, x) => n + (x[k] || 0), 0);
+  const ring = { done: sum('lessons_done'), total: sum('lessons_total') };          // 🆕 b184 · «الإنجاز» في الأداء بعينه
+  const c    = S.counts || {};                                                        // 🔒 ولا نداءَ شبكةٍ لبابَي اليوم
+  /* 🆕 b289 · والمهارةُ المكتملةُ تنكمش كأختها من موادّ الصفّ — إلّا المكتبة: كتبُها تزيد، فمن قرأها اليوم يجد فيها جديداً غداً */
+  const over = x => isDone(x) && !isLibrary(x);
+  app.innerHTML = HM.homeHTML({ hi, hero, due: c.due || 0, notes: c.feedback || 0, paths, ring,
+    grade: grade.filter(x => !isDone(x)).map(view), done: grade.filter(isDone).map(view),
+    skills: skills.filter(x => !over(x)).map(view), doneSkills: skills.filter(over).map(view), past: past.map(view) });
 
-  const live = grade.filter(x => !isDone(x));
-  const done = grade.filter(isDone);
-  const ring = gradeRing(grade);   // 🆕 b184 · حلقةُ الإنجاز في عنوان المجموعة
-
-  app.innerHTML = `
-    ${strip}
-    ${paths.length ? pathAsk(paths) : ''}
-    ${grade.length?`${ring.html}
-      ${live.map(x => card(x)).join("")}
-      ${/* 🆕 b179 · «أتممتها: ٣» لا «أتممتها · ٣» — النقطةُ قبل رقمٍ هنديّ تُقرأ صفراً («٠ ٣»).
-            والنقطتان لا الفاصلة: عنوانٌ وعددُه علاقةُ «وسمٍ: قيمة»، كـ«مستواك: …» و«بلا إجابة: …». */''}
-      ${done.length?`<div class="fold-lbl">أتممتها: ${AR(done.length)}</div>${done.map(mini).join("")}`:''}`:''}
-
-    ${past.length?`<div class="grp fold" id="pastHdr">موادّ صفوف سابقة
-        <span class="chip">${AR(past.length)}</span><span class="caret">▾</span></div>
-      <div id="pastBox" hidden>${past.map(x => card(x)).join("")}</div>`:''}
-
-    ${skills.length?`<div class="grp">مهاراتي</div>${skills.map(x => card(x)).join("")}`:''}
-
-    ${!S.subjects.length?`<div class="card" style="text-align:center;padding:28px">
-        <div style="font-size:2rem;margin-bottom:10px">📚</div>
-        <div class="rev-q">لا توجد مواد متاحة بعد</div>
-        <div class="line">موادّ صفّك وتدريبات المهارات قيد الإعداد — ستظهر هنا فور جهوزها.</div>
-      </div>`:''}`;
-
-  /* البطاقة صارت role=button ⇒ لها لوحةُ المفاتيح كما لها الفأرة.
-     ولا div بلا هذا: الطالبُ الذي لا يستعمل فأرةً يقف عند الرئيسة. */
-  app.querySelectorAll(".subj").forEach(el => {
-    const go = () => {
-      const base = S.subjects.find(v => String(v.id) === el.dataset.i);
-      if(!base) return;
-      /* 🆕 b173 · والوجهُ من البطاقة: المادّةُ الواحدة بطاقتان في مجموعتين */
-      const x = el.dataset.past ? pastOf(base) : base;
-      enterSubject(x);     // 🆕 b194 · البوّاباتُ بترتيبها — والتعليلُ عندها
-    };
-    el.onclick   = go;
-    el.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } };
+  app.querySelectorAll('button[data-i]').forEach(el => el.onclick = () => {
+    const base = S.subjects.find(v => String(v.id) === el.dataset.i);
+    /* 🆕 b173 · والوجهُ من البطاقة: المادّةُ الواحدة بطاقتان في مجموعتين · 🆕 b194 · والبوّاباتُ بترتيبها عند `enterSubject` */
+    if(base) enterSubject(el.dataset.past ? pastOf(base) : base);
   });
 
   /* ⚠️ زرُّ «متابعة» يُعيد قراءة المادة لا يلتقطها من الإغلاق: بين
      الرسم والنقر قد تُعاد الشبكةُ، فمرجعٌ قديم يفتح دروساً قديمة.
      🆕 b176 · **ويفتح الدرسَ التالي نفسَه** إن حُفظ — بـ`openLessonAt` وحارسِها كالرابط
         والبحث: مقفلٌ ⇒ سببُه وقائمةُ مادّته · غائبٌ ⇒ القائمة. وبلا تالٍ ⇒ القائمة كما كان.
-     ⚠️ والبطاقةُ `div` بدور زرّ ⇒ لها لوحةُ المفاتيح كبطاقة المادّة (أعلاه). */
+     🆕 b289 · و«البدء» في أوّل يومٍ يمرّ بالبوّابات: لم تُفتح المادّةُ من قبل. */
   const on = (id, fn) => { const el = document.getElementById(id); if(el) el.onclick = fn; };
-  const resume = () => {
+  on('go-resume', () => {
+    if(hero && !back){ const x = S.subjects.find(v => v.id === first.id); return x ? enterSubject(x) : loadList(); }
     const x = lastSubject();
     if(!x) return loadList();
     const n = lastNext();
     return n ? openLessonAt(x.id, n.id, x.past) : loadLessons(x);
-  };
-  on('go-resume', resume);
-  const heroEl = document.getElementById('go-resume');
-  if(heroEl) heroEl.onkeydown = e => {
-    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); resume(); } };
+  });
   on('go-cards',  loadFlashcards);
   on('go-fb',     loadFeedback);
-
-  const ph = document.getElementById("pastHdr");
-  if(ph) ph.onclick = ()=>{
-    const box = document.getElementById("pastBox");
+  on('pastHdr', () => {
+    const box = document.getElementById('pastBox');
     box.hidden = !box.hidden;
-    ph.classList.toggle('open', !box.hidden);
-  };
+    document.getElementById('pastHdr').setAttribute('aria-expanded', String(!box.hidden));
+  });
 
-  /* 🆕 b173 · المسارُ بنقرة — والتعليلُ عند pathAsk */
+  /* 🆕 b173 · المسارُ بنقرة — والتعليلُ عند `pathChoices` */
   app.querySelectorAll('[data-path]').forEach(b => b.onclick = async () => {
     const all = app.querySelectorAll('[data-path]');
     all.forEach(x => x.disabled = true);
@@ -722,7 +488,7 @@ export async function loadList(){
     loadList();
   });
 
-  homeMotion(ring.pct);   // 🆕 b184 · والتعليلُ عندها
+  homeMotion(ring.done ? +(ring.done / ring.total * 100).toFixed(1) : null);   // 🆕 b184 · والتعليلُ عندها
   scrollTop();
 }
 
@@ -739,17 +505,8 @@ export async function loadList(){
    📌 و«المسار» اسمُه في البكالوريا المصرية وفي لوحة الإدارة (`paths`).
       ⚠️ وهو في معجم الفروق (مهارةُ الهوية اللغوية §١٠) «طريقُ التسكين»
          — وذاك اسمٌ لا يراه الطالبُ في شاشةٍ من شاشاته، والتقاؤهما مكتوبٌ
-         في STATE ليُحسم هناك لا هنا. */
-function pathAsk(paths){
-  return `
-    <div class="card path-ask">
-      <div class="rev-q">مسارك</div>
-      <div class="line">موادّ مسارك تظهر هنا بعد اختياره، ويمكنك تغييره لاحقاً من ملفّك.</div>
-      <div class="path-opts">${paths.map(x => `
-        <button type="button" class="btn ghost" data-path="${x.id}">${esc(x.name)}</button>`).join('')}
-      </div>
-    </div>`;
-}
+         في STATE ليُحسم هناك لا هنا.
+   🔓 b289 · ورسمُ البطاقة في home_page.js (`ask`). */
 
 /* مساراتُ صفّ الطالب إن لم يختر — وإلّا فلا شيء.
    🔑 **والحكمُ حكمُ `set_my_grade` بحرفه:** مسارٌ نشطٌ في سلّمه بلغ صفُّه
@@ -794,7 +551,7 @@ async function pathChoices(){
       والخياران يجيبان، وسطرُ العون تحت كلٍّ من `streams.hint` (وفيه سطرُ ق١ مع صفوف الخطوة ٤).
    📌 **وصندوقُ الخيار `.mentor` مستعار** — كاستعارة «موادّي» له (screens.css): الخياران بطاقتان
       بالاسم وسطرِ العون، والاختيارُ الحاليّ `cur` بشارة «اختيارك الحالي» نفسِها. و`div` بدور زرّ
-      كبطاقة المادّة (`.subj`): role و tabindex ولوحةُ المفاتيح. */
+      كبطاقة المادّة قبل b289 (وهي الآن زرٌّ أصيل في home_page.js): role و tabindex ولوحةُ المفاتيح. */
 
 /* اسمُ الفعل — على بطاقة المادّة وفي عنوان شاشتها */
 function streamAct(x){ return x.stream_label ? 'اختيار ' + x.stream_label : 'اختيار'; }

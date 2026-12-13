@@ -55,6 +55,9 @@ for(const [tone, art, ...names] of [
 const bare  = s => String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
 const NUM   = /^\s*[\d٠-٩]+\s*[-–]\s*[\d٠-٩]+(?:\s*[-–]\s*[ء-ي]ـ?(?=\s))?\s+/;
 
+/* 🆕 b289 · والعنوانُ بلا رقمه وحدَه — لبطاقة «متابعة» في الرئيسة (student.js): النوعُ يبقى فيه، فلا سطرَ فوقه يقوله */
+export const plainTitle = title => String(title || '').trim().replace(NUM, '') || String(title || '');
+
 /* ⇒ { word النوعُ كما كُتب أو '' · name الاسمُ بلا رقمٍ ولا نوع } */
 function splitTitle(title){
   const t = String(title || '').trim(), s = t.replace(NUM, '') || t, k = s.indexOf(':');
