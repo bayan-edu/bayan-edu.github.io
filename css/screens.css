@@ -532,41 +532,10 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 }
 
 /* ═══ الدروس ═══
-   🆕 b175 · بطاقةُ الدرس سطحٌ بظلّ النظام — كبطاقة المادة منذ b160.
-   كانت `--fill-soft` بلا ظلّ منذ ٢٧ أغسطس، والصفحةُ يومئذٍ كريميّة تفصلها عنها ١٫١٢.
-   فلمّا حُيّدت الصفحةُ (b61) صار الفرقُ ١٫٠٤ — ‎#FAFAF9 على ‎#F5F5F4 (قِيس) — ولم يبقَ
-   يرسمها إلا حدُّها، فـ«تذوب في الصفحة» بعبارة المالك. **والتحييدُ لم يمرّ بها.**
-   ⇒ `--surface` يرفعها إلى ١٫٠٩ (والداكنة ١٫٠٨ ← ١٫١٨)، والظلُّ `--shadow` نفسُه لا قيمةٌ جديدة.
-   ⚠️ والمقفلُ لا ينهض: النهوضُ يقول «التقطني» وهو لا يُفتح — حجّةُ `.subj.soon` بحرفها. */
-.lsn{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
-  padding:15px;margin-bottom:10px;cursor:pointer;transition:border-color .18s}
-/* 🆕 b175 · «التالي» — أوّلُ درسٍ في المعروض لم يُنجَز ولم يُقفَل (يحسبه `paint` في student.js).
-   🔑 العمودُ يقول «تابِع» (رأسُ الشبكة أعلاه) ولم يكن يقول **من أين**: للبطاقة حالتان
-      «مقفل» و«أُنجز» لا ثالثةَ لهما. ⇒ تُميَّز بطاقةٌ واحدة لا كلُّها: التباينُ يُنفَق
-      على ما يُفعل الآن، وما يُرفع في كلّ بطاقةٍ لا يُبرز واحدة.
-   🔑 والعائلةُ accent لأنّ جملتَها «اضغط هنا» بعينها — والمعنى على الوسم «التالي»
-      لا على اللون وحده (رأسُ base.css).
-   ⚠️ **والصبغةُ طبقةٌ فوق السطح لا بدلَه.** `--accent-soft` شفّافةٌ في الداكنة، فخلفيّةً
-      وحدَها يُرى عبرها لونُ الصفحة لا السطح: ١٫٢١ وأخواتُها ١٫١٨ — أهمُّها لا يعلو.
-      وفوق السطح ١٫٤٧. والتدرّجُ لونٌ واحد لا تدرّج: صيغةُ CSS لطبقةِ لونٍ فوق لون.
-   📐 وفي الفاتحة الصبغةُ صلبة (‎#EFF6FF) وفرقُها عن الصفحة ١٫٠٠ — فالتمييزُ هناك
-      بالصبغة والحدّ والوسم، والنهوضُ بالظلّ كأخواتها.
-   ⚠️ وقبل `:hover` عمداً: الوزنُ واحد، فالتحويمُ بعده يغلب حدَّه. */
-.lsn.next{background:linear-gradient(var(--accent-soft),var(--accent-soft)) var(--surface);
-  border-color:var(--accent-line)}
-.lsn:hover{border-color:var(--accent)}
-.lsn.locked{opacity:.5;cursor:not-allowed;border-style:dashed;box-shadow:none}
-.lsn.locked:hover{border-color:var(--line)}
-.lsn.done{border-color:var(--ok-edge)}
-/* 🆕 b175 · وسمُ «التالي» محدَّدٌ على السطح لا `.badge.on`: تعبئةُ on فوق صبغة البطاقة
-   تُنزل نصَّها في الداكنة إلى ٤٫٤٥ — دون حدّ ٤٫٥ (وعلى السطح وحده ٥٫٣٢). وهذا ٦٫٧٠
-   فاتحةً و٨٫٣٩ داكنة (قِيس). */
-.badge.next{background:var(--surface);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-line)}
-.lsn-t{font-family:'Almarai';font-weight:700;font-size:var(--fs-read)}
-.lsn-m{font-size:var(--fs-meta);color:var(--text-muted);margin-top:4px}
-.lockmsg{font-size:var(--fs-meta);color:var(--warn);margin-top:5px}
+   🔓 b285 · سقطت بطاقةُ الدرس الأولى (`.lsn` · `.lockmsg` · `.badge.next`): القائمةُ صوانٍ وبطاقاتٌ ملوّنة (`.ls-…` في آخر الملفّ) */
 
 /* ══ صفُّ أيقونات المصادر على بطاقة الدرس  (b146) ══
+   📌 b285 · وهي اليومَ في المحرّر وحده (`.ed-kico`): قائمةُ الطالب اختصاراتُها خطّيّة (`.ls-rb`).
    🔑 **٢٨px لا أقلّ.** قِيس بالمتصفّح: دون ٢٢ يصير رمزُ الأيقونة لطخةً
       ويبقى اللونُ وحده — واللونُ لا يميّز ثلاثةَ عشرَ نمطاً (أدنى ΔE ٤٫٠).
       فالرمزُ هو حاملُ المعنى، ولا يُصغَّر إلى ما دون قراءته.
@@ -605,12 +574,6 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
    🔑 **ولا بديلَ محايدٌ يستحقّ:** البطاقةُ تحمل «أُنجز ٨٢٪» سلفاً، وشاشةُ
       الدرس تحمل `✔` لكلّ مصدر. وثالثةٌ على الأيقونة تُزاحم رسمَها
       وتُكرّر ما قيل مرّتين. (أُضيفت ثمّ قِيست ثمّ رُفعت — والفجوة تُرى.)
-
-/* ⚠️ وتلميحُ الاختبار يُسنَد إلى الطرف المقابل **في بطاقة الطالب وحدها**:
-   هناك يدفعه الفاصلُ إلى آخر السطر، فالإسنادُ العامّ يُخرجه عن البطاقة.
-   🔴 وكان غيرَ مقيَّدٍ فخرج عن حافّة الشاشة في صفّ المحرّر — حيث الاختبارُ
-      **أوّلُ** السطر لا آخرُه (قِيس بالمتصفّح، b150). */
-.lsn .kic.q::after{inset-inline-start:auto;inset-inline-end:0}
 
 /* الاسمُ عند التمرير — ويظهر بالتركيز أيضاً (♿).
    🔴 **تحت الأيقونة لا فوقها.** جُرّب فوقها فغطّى عنوانَ الدرس — وصفُّ
@@ -4160,3 +4123,150 @@ body:has(.lp){--page:#FAF7F4;padding-bottom:48px}
   .lp .al-dl .al-pli{max-width:100%}
   .lp .al-go .al-pr{padding-inline:12px}
 }
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b285 · قائمةُ دروس المادّة — «Clay Studio» (lessons_page.js · تصميمٌ من Gemini راجعناه ورآه المالك ١٢ ديسمبر: «التصميم جيد»)
+
+   الجذرُ ‎.lp.ls‎: الأرضيّةُ والهالاتُ وزرُّ الرجوع ورموزُ السطح من صفحة الدرس أعلاه، وهنا ما يخصّ القائمة.
+   ① **اللونُ لنوع الدرس** (القراءة فيروزيّة · الاستماع ورديّ · اللغة زرقاء …) والكلمةُ مكتوبةٌ بجواره — ولا أخضرَ ولا أحمرَ صريحاً:
+      هما للحكم على الإجابة وحدها. و`--t-ink` حبرُ الكلمة، مقيسٌ فوق ٤٫٥ على أرضيّته في السِمتين.
+   ② **والمُنجَزُ مضغوطٌ في صينيّته** (حافّةٌ رقيقةٌ وظلٌّ داخليّ) لا باهت: يُفتح للمراجعة كغيره. **والمقفلُ متقطّعٌ بلا لون** وحبرُه
+      الخافتُ كاملٌ لا شفّاف — الشفافيةُ نزلت بنصّه إلى ٣٫٧٥ في النموذج.
+   ③ **والأعمدةُ بعرض المكان لا الشاشة** (`@container lsin`): درجُ المنصّة المثبّتُ يأخذ ٢٣٦ من العرض. واختصاراتُ المصادر على
+      البطاقات حيث يتّسع المكان (≥ ٩٠٠)، ودونه تبقى على التالي وحده: البطاقةُ كلُّها تفتح الدرس، وفيه مصادرُه.
+   ══════════════════════════════════════════════════════════ */
+.ls{--tray:#F3ECE3;--tray-bd:#E5DACA;--navy:#0B3B8C;--navy-deep:#072760;--navy-ink:#0B3B8C;--ls-press:rgba(23,25,35,.07)}
+:root[data-theme="dark"] .ls{--tray:#181D31;--tray-bd:#2B3352;--navy:#2F6DF6;--navy-deep:#1B4BB8;--navy-ink:#93B8FF;--ls-press:rgba(0,0,0,.28)}
+
+/* bg الأرضيّة · bd الحدّ · lip الحافّةُ السفلى · ink الكلمة */
+.ls [data-tone]{--t-bg:#FFF0E6;--t-bd:#F8D2B4;--t-lip:#EDA877;--t-ink:#9A3F0A}                                   /* writing · وما لا لونَ له */
+.ls [data-tone="reading"]{--t-bg:#E7F8F6;--t-bd:#BBEBE5;--t-lip:#8CD9CF;--t-ink:#0D6E66}
+.ls [data-tone="listening"]{--t-bg:#FCECF4;--t-bd:#F6C5DF;--t-lip:#E698C2;--t-ink:#9E0056}
+.ls [data-tone="language"]{--t-bg:#ECF2FF;--t-bd:#C7D9FC;--t-lip:#9BBBF8;--t-ink:#0B3EBA}
+.ls [data-tone="novel"]{--t-bg:#FFF6E0;--t-bd:#F3DA9E;--t-lip:#E2BC68;--t-ink:#8A5800}
+.ls [data-tone="texts"]{--t-bg:#EEF0FD;--t-bd:#CCD2F8;--t-lip:#A2ADF0;--t-ink:#273694}
+.ls [data-tone="rhetoric"]{--t-bg:#F4EEFD;--t-bd:#DAC4FA;--t-lip:#BC99F2;--t-ink:#5B16B5}
+:root[data-theme="dark"] .ls [data-tone]{--t-bg:#2D1D15;--t-bd:#683C22;--t-lip:#AD602F;--t-ink:#FDBA74}
+:root[data-theme="dark"] .ls [data-tone="reading"]{--t-bg:#152B2E;--t-bd:#23575C;--t-lip:#2E858C;--t-ink:#5EEAD4}
+:root[data-theme="dark"] .ls [data-tone="listening"]{--t-bg:#2E1828;--t-bd:#6B2953;--t-lip:#A63C7E;--t-ink:#F9A8D4}
+:root[data-theme="dark"] .ls [data-tone="language"]{--t-bg:#182342;--t-bd:#2C468A;--t-lip:#3D66C7;--t-ink:#93C5FD}
+:root[data-theme="dark"] .ls [data-tone="novel"]{--t-bg:#2A2318;--t-bd:#5C4924;--t-lip:#9E7727;--t-ink:#FDE68A}
+:root[data-theme="dark"] .ls [data-tone="texts"]{--t-bg:#1C2040;--t-bd:#3B4382;--t-lip:#5561B8;--t-ink:#C7D2FE}
+:root[data-theme="dark"] .ls [data-tone="rhetoric"]{--t-bg:#251B3D;--t-bd:#53328C;--t-lip:#7B4EC9;--t-ink:#DDD6FE}
+
+.ls-in{container:lsin/inline-size}
+.ls ul{list-style:none;margin:0;padding:0}
+
+/* ── الرأس: سطرٌ واحد — الرجوعُ والمادّةُ والمستوى، ثمّ التقدّمُ والمعلّم ── */
+.ls-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:0;margin:0 0 8px}
+.ls .ls-subj{margin:0;font-family:inherit;font-weight:600;font-size:1.36rem;line-height:1.5;overflow-wrap:anywhere}
+.ls-side{display:flex;align-items:center;flex-wrap:wrap;gap:2px 18px;margin-inline-start:auto;font-size:.82rem;font-weight:600;color:var(--text-muted)}
+.ls-prog{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ls-prog i{display:block;width:64px;height:8px;border-radius:999px;overflow:hidden;background:var(--tray);border:1px solid var(--tray-bd)}
+.ls-prog b{display:block;height:100%;border-radius:999px;background:var(--navy)}
+.ls-who{display:inline-flex;align-items:center;gap:2px;font-weight:400}
+.ls-sw{min-height:44px;padding:4px 8px;border:0;background:none;cursor:pointer;font:inherit;font-weight:600;color:var(--navy-ink);
+  text-decoration:underline;text-underline-offset:4px;border-radius:10px}
+.ls-sw:hover{text-decoration-thickness:2px}
+
+/* ── الفروع: سطرٌ واحدٌ ينزلق إن طال ── */
+.ls-br{display:flex;gap:7px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px 4px}
+.ls-br::-webkit-scrollbar{display:none}
+.ls-br button{position:relative;flex:none;min-height:36px;padding:5px 15px;border-radius:999px;border:1.5px solid var(--tray-bd);background:var(--surface);
+  color:var(--text-muted);font:inherit;font-size:.82rem;font-weight:600;line-height:1.5;cursor:pointer;white-space:nowrap;transition:transform .2s var(--lp-spring)}
+.ls-br button::after{content:"";position:absolute;inset:-5px 0}
+.ls-br button:hover{transform:translateY(-1px)}
+.ls-br button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--page)}
+
+/* ── التالي ── */
+.ls-next{position:relative;display:flex;align-items:center;gap:18px;min-height:132px;margin:26px 0 14px;padding:14px 22px;border-radius:28px;
+  background:var(--t-bg);border:1.5px solid var(--t-bd);border-block-end:8px solid var(--t-lip);box-shadow:var(--lp-drop),var(--lp-gloss)}
+.ls-art{flex:none;display:block;width:60px;height:60px}
+.ls-art img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(20,18,36,.16));transition:transform .32s var(--lp-spring)}
+.ls-next .ls-art{width:122px;height:122px;margin-block:-36px -8px}
+.ls-next:hover .ls-art img{transform:translateY(-4px) rotate(-2deg)}
+.ls-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ls-top{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;margin:0;font-size:.79rem;line-height:1.6;color:var(--text-muted)}
+.ls-kind{font-weight:600;color:var(--t-ink)}
+.ls-pill{padding:1px 11px;border-radius:999px;background:#F5A400;color:#1E1400;font-weight:600}
+/* ⚠️ والحشوُ الرأسيُّ يردّه هامشٌ سالب: `overflow:hidden` كان يقصّ ذيولَ الحروف وتشكيلَها («الطّائيّ» · «والشروع») */
+.ls-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-family:inherit;font-weight:600;
+  font-size:.94rem;line-height:1.65;padding-block:.14em .2em;margin-block:-.14em -.2em;color:var(--text);overflow-wrap:anywhere}
+.ls-next .ls-name{margin-inline:0;font-size:clamp(1.15rem,2cqi,1.5rem);-webkit-line-clamp:3;line-clamp:3}
+[dir="ltr"] .ls-name{line-height:1.35}
+.ls-act{flex:0 1 auto;max-width:55%;display:flex;align-items:center;gap:14px}
+/* البطاقةُ كلُّها تفتح الدرس، والزرُّ بابُها (`::after`). ⚠️ والحركةُ على ما داخله لا عليه: زرٌّ محوَّلٌ يصير هو إطارَ ‎::after‎ فتنكمش عن البطاقة */
+.ls-start{flex:none;padding:0;border:0;background:none;cursor:pointer;font:inherit}
+.ls-start::after{content:"";position:absolute;inset:0;border-radius:27px}
+.ls-start span{display:block;padding:12px 24px 13px;border-radius:16px;font-weight:600;font-size:.95rem;line-height:1.5;white-space:nowrap;
+  background:var(--navy);color:#fff;box-shadow:0 5px 0 0 var(--navy-deep);transition:transform .2s var(--lp-spring)}
+.ls-next:hover .ls-start span{transform:translateY(-2px)}
+.ls-next .ls-start:active span{transform:translateY(3px)}
+
+/* ── اختصاراتُ المصادر ── */
+/* وما كثُر منها يلتفّ سطراً ثانياً ولا يُضيّق الاسمَ دون نصف البطاقة */
+.ls-res{position:relative;z-index:1;flex:0 1 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.ls-card .ls-res{flex:none;max-width:50%}
+.ls-rb{position:relative;width:36px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;font:inherit;border-radius:12px;cursor:pointer;
+  color:var(--text-muted);transition:transform .2s var(--lp-spring)}
+.ls-rb .ic{width:19px;height:19px;stroke-width:1.9}
+.ls-rb:hover,.ls-rb:focus-visible{transform:translateY(-2px);color:var(--k-ink)}
+.ls-next .ls-rb{width:40px;color:var(--k-ink)}
+.ls-next .ls-rb .ic{width:21px;height:21px}
+/* حبرُ كلّ نوعٍ لونُ زرّه في صفحة الدرس (`--k-btn` أعلاه) — إلّا ما لا يُقرأ منها خطّاً رفيعاً على أرضيّةٍ فاتحة */
+.ls .ls-rb{--k-ink:var(--k-btn)}
+:root:not([data-theme="dark"]) .ls .ls-rb[data-kind="quiz"]{--k-ink:#8A5800}
+:root:not([data-theme="dark"]) .ls .ls-rb:is([data-kind="image"],[data-kind="simulation"]){--k-ink:#0B6E66}
+/* والتلميحُ يُسنَد إلى آخر الزرّ فيمتدّ إلى داخل البطاقة: التوسيطُ يُخرج آخرَها عن حافّة الشاشة */
+.ls-rb::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 2px);inset-inline-end:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding:5px 11px;border-radius:10px;background:var(--text);color:var(--page);font-size:var(--fs-tag);font-weight:600;line-height:1.6;
+  pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .16s,transform .16s;z-index:9}
+.ls-rb:hover::after,.ls-rb:focus-visible::after{opacity:1;visibility:visible;transform:none}
+
+/* ── الوحداتُ وبطاقاتُها ── */
+.ls-lv{font-family:inherit;font-weight:600;font-size:1.15rem;line-height:1.6;margin:22px 4px 8px}
+.ls-tray{padding:10px 13px 14px;margin:0 0 14px;border-radius:24px;background:var(--tray);border:1.5px solid var(--tray-bd)}
+.ls-ut{margin:0 5px 8px;font-family:inherit;font-weight:600;font-size:1.02rem;line-height:1.65;color:var(--text);overflow-wrap:anywhere}
+.ls-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ls-grid.one{grid-template-columns:minmax(0,600px)}
+.ls-card{position:relative;display:flex;align-items:center;gap:8px;min-height:80px;padding:7px 12px;border-radius:22px;background:var(--t-bg);
+  border:1.5px solid var(--t-bd);border-block-end:6px solid var(--t-lip);box-shadow:0 8px 18px -10px rgba(20,18,36,.16);transition:transform .22s var(--lp-spring)}
+:root[data-theme="dark"] .ls-card{box-shadow:0 10px 20px -10px rgba(0,0,0,.55)}
+.ls-card:hover{transform:translateY(-2px)}
+.ls-card:hover .ls-art img{transform:scale(1.06) rotate(-2deg)}
+.ls-card:has(.ls-open:active){transform:translateY(2px)}
+.ls-open{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.ls-open::after{content:"";position:absolute;inset:-1.5px -1.5px -6px;border-radius:22px}
+.ls-card.done,.ls-card.done:hover{border-block-end-width:2px;transform:translateY(2px);box-shadow:inset 0 3px 7px var(--ls-press)}
+.ls-card.done .ls-open::after{inset-block-end:-2px}
+.ls-card.locked,.ls-card.locked:hover{transform:none;background:none;border:1.5px dashed color-mix(in srgb,var(--text-muted) 55%,transparent);box-shadow:none}
+.ls-card.locked .ls-open{cursor:default}
+.ls-card.locked .ls-art img{opacity:.55;filter:grayscale(.7);transform:none}
+.ls-card.locked :is(.ls-name,.ls-kind){color:var(--text-muted)}
+.ls-why{display:flex;align-items:center;gap:6px;max-width:100%;font-size:.79rem;line-height:1.6;color:var(--text-muted)}
+.ls-why>span{min-width:0;padding-block:.1em .22em;margin-block:-.1em -.22em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-lk{flex:none;width:14px;height:14px}
+
+.ls :is(.ls-start,.ls-open,.ls-rb,.ls-sw):focus-visible,.ls-br button:focus-visible{outline:0}
+.ls :is(.ls-rb,.ls-sw):focus-visible,.ls-br button:focus-visible{outline:3px solid var(--text);outline-offset:1px}
+.ls :is(.ls-start,.ls-open):focus-visible::after{outline:3px solid var(--text);outline-offset:2px}
+
+/* ── حيث يضيق المكان ── */
+@container lsin (max-width:899px){ .ls-card .ls-res{display:none} }
+@container lsin (max-width:699px){
+  .ls-grid,.ls-grid.one{grid-template-columns:minmax(0,1fr)}
+  .ls-side{margin-inline-start:0;width:100%;justify-content:space-between;gap:0 10px;font-size:.79rem}
+  .ls-prog i{display:none}                                                              /* فيبقى التقدّمُ والمعلّمُ في سطر */
+  .ls .lp-back{width:44px;padding:6px;justify-content:center}                            /* والاسمُ لقارئ الشاشة (`aria-label`) */
+  .ls .lp-back span{display:none}
+  .ls-next{flex-wrap:wrap;align-items:flex-start;gap:8px 13px;margin-top:20px;padding:13px 15px 15px;border-radius:24px}
+  .ls-next .ls-art{width:84px;height:84px;margin-block:-24px 0}
+  .ls-next .ls-txt{flex:1 1 0}
+  .ls-next .ls-name{-webkit-line-clamp:4;line-clamp:4}
+  .ls-act{flex:1 0 100%;max-width:none;justify-content:space-between;flex-direction:row-reverse}
+  .ls-next .ls-res{margin-inline-end:-9px}
+  .ls-start::after{border-radius:23px}
+  .ls-tray{padding:9px 9px 11px;border-radius:22px}
+  .ls-name{-webkit-line-clamp:3;line-clamp:3}
+}
+@media (prefers-reduced-motion:reduce){.ls-br{scroll-behavior:auto}}
