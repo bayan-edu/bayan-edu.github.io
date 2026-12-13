@@ -2911,60 +2911,11 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
   .an-gauge{width:140px;height:140px}
   .an-one{width:120px}
 }
-/* ══════ البطاقات: القلب والمعاينة ══════
-   يخدم editor_cards.js — والقلبُ تحوّلٌ لا استبدالُ محتوى:
-   الوجهان في الصندوق نفسه، فلا يختلف ارتفاعُ البطاقة بين حالتيها. */
+/* ══════ البطاقات: زرُّ النطق وصورةُ الوجه ══════
+   🆕 b287 · الوجهان والقلبُ وأزرارُ التقدير انتقلت إلى ‎.fc‎ (آخرَ هذا الملفّ) للطالب ومعاينة المؤلّف معاً، وسقطت نسختُها هنا.
+   وبقي ما تبنيه ui.js (`sayGroup` · `cardImg`) ويستعمله غيرُ البطاقة: صفوفُ المحرّر والكتابُ والمكتبة. */
 
-/* 🆕 b262 · **العرضُ يتبع الشاشة** — وكان ‎340px‎ ثابتةً: مقاسُ هاتفٍ فُرض على كلّ شاشة.
-   قِيس على ١٢٨٠×٧٢٠ ببطاقةٍ من «العدد التخيلي وقواه» (ملاحظةُ المالك · ٢٤ نوفمبر): العمودُ ٧٢٤px والبطاقةُ ٣٤٠
-   في وسطه، فبلغ shrinkFont بالجواب أرضيّتَه (١٢٫٦px) **وبقي الظهرُ يفيض ٤٣px بشريط تمريرٍ يقصّ الأزرار**.
-   ⇒ البطاقةُ تملأ عمودَها، والعمودُ رتبةُ القراءة ① (‎.wrap:has(.bf-wrap)‎ في base.css ⇒ ٦٨٠، و٦٤٤ بعد حشوه):
-     • المكتبُ واللوح: ٦٤٤px — والبطاقةُ نفسُها بلا تمرير وبخطّها كاملاً (١٦٫٨px).
-     • الهاتف: العمودُ دون السقف فتأخذه كلَّه — ٣٣٩ على ٣٧٥ كما كانت، وتتّسع على الأعرض (٣٧٨ على ٤١٤).
-   📌 **والسقفُ هنا هو عرضُ عمود الطالب بعينه (٦٨٠ − ٣٦) — يتغيّران معاً.** وهو لمعاينة المحرّر: ‎.wrap.wide‎
-      تغلب الرتبةَ هناك (١١٨٠)، وبلا سقفٍ يرى المؤلّفُ بطاقةً أعرضَ ممّا يراه طالب (ثابت ⑨).
-   ⚠️ **والارتفاعُ لم يُمسّ** (قواعدُه الثلاث أدناه): باتّساع السطر قلّ ما يحتاجه النصّ. وما زال يفيض ما ثقُل —
-      ظهرٌ فيه مسوّدةٌ وصورةٌ ومثال (٧٢px على المكتب)، وكلُّ ظهرٍ طويلٍ على الهاتف — فالتمريرُ داخل الوجه باقٍ له. */
-.bf-wrap{max-width:644px;margin:0 auto}
-.bf-top{display:none}                     /* رقم الموضع سقط: يكذب في طابور الطالب */
-
-/* مفتاح «حركة أقل» — checkbox حقيقيّ مخفيّ، والمرسوم غلافٌ فوقه */
-.bf-bar{display:flex;justify-content:flex-end;margin-bottom:10px}
-.bf-toggle{display:inline-flex;flex-direction:row-reverse;align-items:center;
-           gap:8px;cursor:pointer;font-size:.78rem;color:var(--text-muted)}
-.bf-toggle input{position:absolute;opacity:0;width:0;height:0}
-.bf-track{width:34px;height:19px;border-radius:999px;background:var(--fill);
-          border:1px solid var(--line);position:relative;flex:0 0 auto;
-          transition:background .18s,border-color .18s}
-.bf-knob{position:absolute;top:2px;inset-inline-start:2px;width:13px;height:13px;
-         border-radius:50%;background:var(--text-muted);
-         transition:transform .18s,background .18s}
-.bf-toggle input:checked + .bf-track{background:var(--accent-fill);border-color:var(--accent-edge)}
-.bf-toggle input:checked + .bf-track .bf-knob{background:var(--accent);transform:translateX(-15px)}
-.bf-toggle input:focus-visible + .bf-track{outline:2px solid var(--accent);outline-offset:2px}
-
-/* المسرح والبطاقة — الارتفاع min(px,dvh): سقفٌ للشاشات الطويلة، ومرونةٌ للقصيرة */
-.bf-stage{perspective:1200px}
-.bf-stage.bf-out{opacity:0;transform:translateY(5px)}
-.bf-card{position:relative;height:min(400px,78dvh);cursor:pointer;
-         transform-style:preserve-3d}
-.bf-card.flipped{transform:rotateY(180deg)}
-
-.bf-face{position:absolute;inset:0;display:flex;flex-direction:column;
-         background:var(--surface);border:1px solid var(--line);border-radius:20px;
-         box-shadow:var(--shadow);padding:20px 18px;overflow-y:auto;
-         backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.bf-back{transform:rotateY(180deg)}
-.bf-face textarea{cursor:text}
-
-/* 🔊 سطرُ الكلمة وزرِّها — الزرُّ **بجوارها** لا فوقها.
-   والاتّجاه يُكتب على السطر من JS (اتّجاه النصّ لا الصفحة)، فيقع
-   الزرُّ **بعد** الكلمة في ترتيب القراءة لا قبلها.
-   وflex-wrap لأجل الجمل الطويلة: تلتفّ الكلمةُ ويتبعها الزرّ. */
-.bf-qrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bf-qrow.ctr{justify-content:center}
-.bf-qrow > .bf-front-q,.bf-qrow > .bf-answer{flex:0 1 auto;min-width:0}
-
+/* 🔊 الزرُّ **بجوار الكلمة** لا فوقها، وبعدها في ترتيب القراءة: الاتّجاه يُكتب على السطر من JS (اتّجاه النصّ لا الصفحة) */
 .bf-say-grp{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
 
 /* ٣٢px حدُّ اللمس الأدنى المعتمد هنا — أصغرُ من .iconbtn (٣٨) لأنّه
@@ -2982,135 +2933,23 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .bf-say-t{font-size:var(--fs-tag);font-weight:600;letter-spacing:.02em;
   font-family:system-ui,sans-serif}
 
-.bf-prompt{color:var(--text-muted);font-size:var(--fs-meta);text-align:center;margin-bottom:14px}
-.bf-front-q{font-size:var(--fs-q);font-weight:700;text-align:center;line-height:1.7}
-.bf-recall{margin-top:auto;padding-top:14px}
-.bf-term{font-size:.95rem;font-weight:700;margin-bottom:10px}
-/* 🔑 b137 · والوسمُ بـ--fs-tag لا بـ.72rem: تلك ١١٫٥px، وتحت الحدّ
-   المعلن في رأس base.css («ولا شيء تحت ١٢px في أيّ شاشة»). ورقمٌ
-   يُكتب بيده يخرج عن النظام صامتاً، والمتغيّرُ يُبقيه تحت حكمٍ واحد. */
-.bf-label{font-size:var(--fs-tag);font-weight:700;letter-spacing:.02em;
-          color:var(--text-muted);margin-bottom:3px}
-.bf-mine{background:var(--fill-soft);border-radius:9px;padding:8px 10px;margin-bottom:9px;
-         font-size:var(--fs-meta);color:var(--text-muted)}
-/* 🆕 b137 · الجوابُ بطلُ الظهر — ٦٠٠ لا الوزن الموروث. وقِيس على
-   أطول معنًى في القاعدة (٢٤٤ حرفاً) مع مثاله: لم يُقزّمه shrinkFont،
-   بقي ١٦٫٨px كما كان. فالثِّخَنُ هنا لا يُشترى بتصغير الخطّ. */
-.bf-answer{font-size:var(--fs-read);line-height:1.8;font-weight:600}
-
-/* 🆕 b138 · سطرُ الملحق المعجميّ — تحت التعريف ودونه درجةً.
-   وهو محايدٌ كالمثال: «الجَمْع» و«المضادّ» بيانٌ لا حكم. ولا وسمَ فوقه،
-   فمفاتيحُه تقول نفسَها («المضادّ: …») — ووسمٌ فوق وسمٍ حشو. */
-.bf-meta{margin-top:8px;font-size:var(--fs-meta);color:var(--text-muted);
-         line-height:1.75}
-
-/* 🆕 b137 · لوحةُ المثال — وسقط معها وسمُ «مثال» والفاصلُ .bf-divider
-   (وكان لا مستهلكَ له سواه، فذهب ولم يُترك رقعةً لصنفٍ لا وجود له).
-
-   📌 **الوسمُ سقط لأنّ اللوحة تقوله**: أرضيّةٌ ومِسطرةٌ وحبرٌ مكتوم
-      تفصل المثالَ عن الجواب من أوّل نظرة، وكلمةٌ فوق ما يُرى حشوٌ
-      يُقرأ مرّةً ثمّ تتخطّاه العين أبداً.
-   📌 **والعددُ «· ٣٠» سقط معه**: المثالُ يُنتقى عشوائياً في كلّ ظهور
-      (pickExample) فلا يصحّ أن يُقال «الأوّلُ من ثلاثين» — ورقمٌ لا
-      يدلّ على موضعه حِملٌ بلا دلالة. وهو خبرُ تأليفٍ لا خبرُ تعلّم،
-      وله موضعُه حيث يفيد: شارةُ «٣ أمثلة» في قائمة المؤلّف
-      (editor_cards.js) — فلم يُفقد، بل عاد إلى أهله.
-   ♿ ويبقى الوسمُ لقارئ الشاشة في .sr-only: الأعمى لا يرى اللوحةَ
-      التي أغنت البصيرَ عن الكلمة.
-   🎨 **والحبرُ محايدٌ بقصد** (--text-muted على --fill-soft): المثالُ
-      لا يقول جملةَ عائلةٍ من الخمس — لا «أصبتَ» ولا «أخطأتَ» — وصبغةٌ
-      له تُضعف الصبغةَ حين يُحكَم بها فعلاً (ثابت ① في هوية بيان).
-      فالتمييزُ بالدرجة والمِسطرة، لا بصبغةٍ تَعِد بحكمٍ لا يقع.
-   📐 والمِسطرةُ border-inline-start لا border-right: تنتقل وحدَها
-      إلى الطرف الآخر في البطاقة الإنجليزيّة بلا قاعدةٍ ثانية. */
-.bf-ex{margin-top:15px;padding:11px 13px;border-radius:12px;
-       background:var(--fill-soft);border:1px solid var(--line);
-       border-inline-start:3px solid var(--line-strong);
-       font-size:var(--fs-meta);line-height:1.85;color:var(--text-muted)}
-
-.bf-note{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
-
-/* 🆕 b135 · جرّةُ البطاقة — في الوجهين، وتبنيها cardImg في ui.js.
-
-   📏 والارتفاع **محجوزٌ بنسبةٍ** (height) لا مقيَّدٌ بسقفٍ (max-height)،
-      وتلك علّةٌ قياسيّة لا ذوق: shrinkFont يقيس الوجهَ أوّلَ رسمه،
-      وصورةٌ لم تَصِل بعدُ لا تشغل مكاناً — فيُقاس الوجهُ ناقصاً ويبقى
-      الخطُّ كبيراً، ثمّ تصل الصورةُ فيفيض الوجهُ ويقفز النسق.
-      وبالحجز يصدُق القياسُ من أوّل رسمة، ولا يقفز شيءٌ عند الوصول.
-      والنسبةُ تُحلّ: ‎.bf-face مطلقٌ بـinset:0 فارتفاعُه معلوم.
-      ⚠️ وheight على ‎.bf-imgbox‎ لا يُستبدل بـmax-height: تعود العلّةُ
-         كما هي. أمّا max-* على الصورة نفسِها فمقصودةٌ — انظر 📦 أدناه.
-   📦 **والحاجزُ علبةٌ والصورةُ داخلَها** — ولم يكن كذلك أوّلَ مرّة:
-      حُجز الارتفاعُ على الصورة نفسِها، فظهرت الصورةُ العريضة
-      (١٢٠٠×٤٠٠) في صندوقٍ أطولَ منها، وبان شريطان من لون الخلفيّة
-      فوقها وتحتها — قِيسا في المتصفّح وزالا بالعلبة. فالعلبةُ تحجز،
-      والصورةُ تأخذ مقاسَها هي (max-* لا height)، فيلتصق بها إطارُها.
+/* 🆕 b135 · جرّةُ البطاقة — في الوجهين، وتبنيها cardImg في ui.js: علبةٌ والصورةُ داخلَها بمقاسها هي، فيلتصق بها إطارُها.
    📐 ولا تُقصّ الصورة لتملأ: هي معنًى لا زينة.
-   🎨 والإطارُ **محيَّد** (‎--line + --fill-soft): الصورةُ ليست حكماً
-      على صوابٍ ولا خطأ، فلا تأخذ لوناً من أُسَر المعنى (ثابت ⑤).
-   🔑 ولا stopPropagation عليها: الوجهُ كلُّه زرُّ قلبٍ، وصورةٌ تحتلّ
-      ثلثَه ولا تقلب تُحدث **منطقةً ميتة** في وسط البطاقة — ومن لمسها
-      فلم يحدث شيءٌ حسبها عاطلة. فاللمسُ يقلب كما يقلب لمسُ الكلمة. */
-.bf-imgbox{flex:0 0 auto;height:40%;margin-top:12px;
-           display:flex;align-items:flex-start;justify-content:center}
-.bf-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;
-        border-radius:11px;border:1px solid var(--line);background:var(--fill-soft)}
-/* 🔴 b137 · أزرارُ التقدير كانت **خارج نظام التصميم**: button.btn لا
-   خلفيةَ فيه إلا بـ.primary أو .ghost، وهذه الثلاثة عاريةٌ منهما ⇒
-   كانت تأخذ خلفيةَ المتصفّح الافتراضية — قِيست في Chromium:
-   rgb(239,239,239) بحبرٍ أسود وبلا حدّ. وفي الفاتحة تمرّ بالكاد،
-   **وفي الداكنة ثلاثةُ ألواحٍ بيضاء** أشدُّ ضوءاً من كلّ ما في
-   البطاقة، فالجوابُ يهمس والأزرارُ تصيح.
-   📌 وعلاجُها هنا لا في الصنف: موضعان ينادِيانها (الجلسة والمعاينة)،
-      وقاعدةٌ واحدة تخدمهما — ولا نسختان من مسطرةٍ واحدة تفترقان.
+   🎨 والإطارُ **محيَّد** (‎--line + --fill-soft): الصورةُ ليست حكماً على صوابٍ ولا خطأ، فلا تأخذ لوناً من أُسَر المعنى (ثابت ⑤). */
+.bf-imgbox{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center}
+.bf-img{display:block;max-width:100%;max-height:170px;width:auto;height:auto;
+        border-radius:14px;border:1px solid var(--line);background:var(--fill-soft)}
 
-   🎨 **وتبقى محايدةً ولا تُلوَّن بمعناها**: «لم أتذكّرها» إخبارٌ عن
-      النفس لا حكمٌ على إجابة، ولو لبست الحُمرة عاقبنا الصادقَ ودفعنا
-      المتردّدَ إلى «بسهولة» هرباً من اللون — **فتفسد الجدولةُ من حيث
-      أردنا تجميلها**، وهي مبنيّةٌ على صدق هذا الإخبار وحده.
-   👆 و:active يلبس accent وحدَها — وجملتُها «اخترتَ» بنصّها. */
-.bf-btn-row{margin-top:auto;padding-top:14px;display:flex;gap:7px}
-.bf-btn-row .btn{flex:1;font-size:.82rem;padding:10px 4px;border-radius:12px;
-  background:var(--fill);color:var(--text);border:1px solid var(--line);
-  transition:background .15s,border-color .15s,color .15s,transform .12s}
-.bf-btn-row .btn:hover{background:var(--fill-strong)}
-.bf-btn-row .btn:active{background:var(--accent-fill);
-  border-color:var(--accent-line);color:var(--accent)}
-
-/* التلميح يُخفى بصرياً ولا يُحذف — فيبقى للوحة المفاتيح وقارئ الشاشة */
-.bf-hint{position:absolute;width:1px;height:1px;margin:-1px;padding:0;
-         overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.bf-hint:focus{position:static;width:auto;height:auto;margin:0;padding:8px 0 2px;
-               overflow:visible;clip:auto;white-space:normal;background:none;
-               color:var(--accent);font-size:.78rem;cursor:pointer}
-
-/* 🔑 حركةُ البطاقة تسكن هنا وحدها، ويحكمها المفتاح وحده (b63).
-   كانت هنا قاعدةٌ تُطفئ الحركة مع .calm — والمفتاح بها يُطفئ ولا يُشعل:
-   base.css يُطفئ كلَّ انتقالٍ بـ!important حين يطلب النظامُ التخفيف،
-   فمن اختار «حركة أكثر» صراحةً بقي بلا حركة، وصار المفتاح بلا قيمة.
-   ⇒ الحركة لا تُكتب إلا حين لا يكون .calm، وبـ!important تعلو قاعدةَ
-      النظام (خصوصيّتها أعلى من *). والنظامُ لم يُهمَل: هو القيمةُ
-      الابتدائية للمفتاح في flashcards.js و editor_cards.js، والاختيارُ
-      الصريح يعلوه في الاتجاهين. مرجعٌ واحد لا اثنان.
-   ⚠️ ولا تُضَف transition إلى .bf-card أو .bf-stage في موضعٍ آخر: تعود
-      القاعدتان تتنازعان. */
-.bf-wrap:not(.calm) .bf-stage{transition:opacity .18s ease,transform .18s ease!important}
-.bf-wrap:not(.calm) .bf-card{transition:transform .5s cubic-bezier(.4,.15,.2,1)!important}
-.bf-front-q[dir="ltr"], .bf-answer[dir="ltr"],
-.bf-note[dir="ltr"], .bf-term[dir="ltr"]{text-align:left}
-.bf-front-q[dir="rtl"]{text-align:center}
 /* ── نصٌّ بلغتين: كلُّ سطرٍ يأخذ اتجاهه من محتواه ──
    🆕 b136 · وأُلحقت بها مواضعُ الظهر الثلاثةُ الباقية: صفُّ المحرّر
       (`ed-bk`) · منتقي 🂠 (`cd-b`) · شاشةُ رابط التدرّب (`pr-bk`).
       فـ`backText` تشطر الظهرَ سطرين، **وبلا هذه القاعدة يقع السطران
       باتّجاهٍ واحد** — فنصفُ الإصلاح أسوأُ من تركه. */
-.bf-answer, .bf-note, .bf-ex, .bf-meta, .bf-mine, .mg-ex, .pick-b, .pick-f,
+.mg-ex, .pick-b, .pick-f,
 .ed-bk, .cd-b, .pr-bk{
   unicode-bidi:plaintext;
   white-space:pre-line;
 }
-@media(max-width:560px){.bf-card{height:min(370px,74dvh)}}
-@media(orientation:landscape) and (max-height:480px){.bf-card{height:min(320px,70dvh)}}
 
 /* ── قائمة اختيار البطاقات للاشتراك ── */
 .pick-row{display:flex;align-items:flex-start;gap:11px;cursor:pointer;
@@ -4283,3 +4122,241 @@ body:has(.lp){--page:#FAF7F4;padding-bottom:48px}
   .ls-name{-webkit-line-clamp:3;line-clamp:3}
 }
 @media (prefers-reduced-motion:reduce){.ls-br{scroll-behavior:auto}}
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b287 · «تذكّرها» — «Clay Studio» (cards_page.js · تصميمٌ من Gemini راجعناه ورآه المالك ١٢ ديسمبر: «التصميم جيد»)
+
+   الجذرُ ‎.lp.fc‎: الأرضيّةُ والهالاتُ وزرُّ الرجوع ورموزُ السطح من صفحة الدرس أعلاه، وهنا ما يخصّ البطاقات.
+   ① **الطينُ الأزرقُ للسؤال والكهرمانيُّ للإجابة** — الوجهان يُعرفان بلونهما قبل أن يُقرآ، ولا أخضرَ ولا أحمرَ في زرّ تقدير.
+   ② **والبطاقةُ لا تعلو على الشاشة** (`--h`): الشريطان والرزمةُ وما يبقى لها، ونصُّها وحدَه يُمرَّر (‎.fc-mid · .fc-body‎) — فأزرارُ التقدير ظاهرةٌ
+      أبداً مهما طال الجواب. و`.more` (JS) تُذيب آخرَ سطرٍ ظاهرٍ حين يبقى تحته كلام.
+   ③ **والوجهان في خانةٍ واحدةٍ من شبكة** لا موضعان مطلقان: فالبطاقةُ بطول أطولهما، ولا قياسَ في JS ولا تصغيرَ خطٍّ بالتجربة (كان `shrinkFont`).
+   ④ **والحركةُ تسكن هنا وحدها** ويحكمها «حركة أقل» (‎.calm‎): القاعدةُ العامّة في base.css تُطفئ كلَّ حركةٍ بـ`!important` حين يطلبها النظام، ومن
+      أطفأ المفتاحَ بيده يريدها (b63) — فتعلوها هذه بـ`!important` وخصوصيّةٍ أعلى. ⚠️ ولا تُكتب `transition` لـ‎.fc-card‎ ولا ‎.fc-fly‎ في موضعٍ آخر.
+   ══════════════════════════════════════════════════════════ */
+.fc{--blue:#EEF4FF;--blue-bd:#D2E1FC;--blue-lip:#B6CEF8;--blue-2:#DCE9FD;--amb:#FFF7E2;--amb-bd:#F5DFAC;--amb-lip:#E6C372;--amb-2:#FBECC4;
+  --stone:#F3EFE9;--stone-bd:#E2DACF;--stone-lip:#CFC5B7;--well:rgba(255,255,255,.78);--q-lip:#CFC7BC;--slate:#4B5563;
+  --navy:#0B3B8C;--navy-deep:#07265E;--navy-ink:#0B3B8C;--pill:#FEEFC7;--pill-bd:#F9D27F;--pill-ink:#171923;--gold:#F5A400;--gold-deep:#C48000;
+  --fc-drop:0 20px 38px -18px rgba(11,59,140,.24),0 5px 12px -4px rgba(23,25,35,.07);--fc-spring:cubic-bezier(.22,1.22,.36,1)}
+:root[data-theme="dark"] .fc{--blue:#1B2440;--blue-bd:#2E4172;--blue-lip:#3D5DA8;--blue-2:#233056;--amb:#292319;--amb-bd:#524124;--amb-lip:#9C7323;--amb-2:#352C1D;
+  --stone:#1C2033;--stone-bd:#313854;--stone-lip:#475073;--well:rgba(18,21,36,.62);--q-lip:#3E4666;--slate:#94A3B8;
+  --navy:#2F6DF6;--navy-deep:#1B4BB8;--navy-ink:#93B8FF;--pill:#3B2D12;--pill-bd:#7A5A1C;--pill-ink:#FDE68A;--gold-deep:#B57500;--fc-drop:0 22px 44px -16px rgba(0,0,0,.6)}
+.fc [hidden]{display:none!important}
+.fc ul{list-style:none;margin:0;padding:0}
+.fc-ic{flex:none;width:17px;height:17px}
+.fc-3d{flex:none;display:block;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(20,18,36,.16))}
+
+/* ── الأزرار ── */
+.fc-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 22px 9px;border:0;border-radius:15px;cursor:pointer;
+  font:inherit;font-weight:600;font-size:.95rem;line-height:1.5;white-space:nowrap;background:var(--navy);color:#fff;box-shadow:0 5px 0 0 var(--navy-deep);transition:transform .18s var(--fc-spring)}
+button.fc-btn:hover{transform:translateY(-1px)}
+button.fc-btn:active{transform:translateY(3px)}
+button.fc-btn:disabled{opacity:.6;cursor:default}
+.fc-quiet{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 15px 7px;border:1.5px solid var(--line);border-radius:15px;cursor:pointer;
+  font:inherit;font-size:.86rem;font-weight:600;line-height:1.5;white-space:nowrap;background:var(--surface);color:var(--text);box-shadow:0 4px 0 0 var(--q-lip);transition:transform .18s var(--fc-spring)}
+.fc-quiet .fc-ic{width:15px;height:15px}
+.fc-quiet:hover{transform:translateY(-1px)}
+.fc-quiet:active{transform:translateY(3px)}
+.fc :is(.fc-btn,.fc-quiet,.fc-judge button,.bf-say,.fc-sets button):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.fc-n{flex:none;display:inline-block;padding:3px 12px;border-radius:999px;background:var(--pill);border:1.5px solid var(--pill-bd);color:var(--pill-ink);font-size:.86rem;font-weight:600;line-height:1.5;white-space:nowrap}
+
+/* ── «تذكّرها»: الرأسُ والرزم ── */
+.fc-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;padding:0;margin:2px 0 0}
+.fc .fc-t{margin:0;font-family:inherit;font-weight:600;font-size:1.5rem;line-height:1.5;overflow-wrap:anywhere}
+.fc .fc-k{margin:0;font-family:inherit;font-weight:600;font-size:.92rem;line-height:1.6;color:var(--text-muted)}
+.fc .fc-rest{margin:24px 4px 10px}
+#fcBody{container:fcin/inline-size}
+.fc-decks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 44px}
+.fc .fc-decks{padding:24px 12px 2px}
+.fc-decks[data-n="1"]{grid-template-columns:minmax(0,620px)}
+.fc-go{position:relative;display:block;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.fc-go:focus-visible{outline:0}
+.fc-go:focus-visible .fc-top{outline:3px solid var(--text);outline-offset:3px}
+/* الأوراقُ تُرى فوق العليا وعن جانبيها: رزمةٌ مفرودةٌ لا ظلّ */
+.fc-sh{position:absolute;inset:0;border-radius:28px;border:1.5px solid var(--amb-bd);border-block-end-width:5px;background:var(--amb-2);transform-origin:50% 100%;transition:transform .28s var(--fc-spring)}
+.fc-sh.a{background:var(--amb);transform:rotate(-2.4deg)}
+.fc-sh.b{background:var(--blue-2);border-color:var(--blue-bd);transform:rotate(2.8deg)}
+.fc-sh.c{transform:rotate(-4.4deg) scale(.985)}
+.fc-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:168px;padding:18px 24px;border-radius:28px;overflow:hidden;
+  background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:8px solid var(--blue-lip);box-shadow:var(--fc-drop);transition:transform .24s var(--fc-spring)}
+.fc-top::before{content:"";position:absolute;top:-70px;inset-inline-end:-50px;width:250px;height:250px;background:radial-gradient(circle,rgba(245,164,0,.22),transparent 68%)}
+.fc-top>*{position:relative}
+.fc-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.fc-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;max-width:100%}
+.fc-name{min-width:0;font-weight:600;font-size:1.42rem;line-height:1.45;overflow-wrap:anywhere}
+.fc-go:hover .fc-top{transform:translateY(-6px) rotate(-.5deg)}
+.fc-go:hover .fc-sh.a{transform:rotate(-3.6deg)}
+.fc-go:hover .fc-sh.b{transform:rotate(4.2deg)}
+.fc-go:hover .fc-sh.c{transform:rotate(-6.4deg) scale(.985)}
+.fc-go:active .fc-top{transform:translateY(2px)}
+.fc-acts{display:flex;flex-wrap:wrap;gap:8px}
+.fc-deck .fc-acts{position:relative;margin:16px 6px 0}
+
+/* ── موادُّ بلا بطاقاتٍ اليوم: صناديقُ مغلقة ── */
+.fc-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.fc .fc-decks~.fc-boxes,.fc-boxes{margin-block-start:0}
+.fc-box{position:relative;display:flex;align-items:center;gap:8px 14px;min-height:78px;padding:11px 16px 9px;border-radius:24px;overflow:hidden;
+  background:var(--stone);border:1.5px solid var(--stone-bd);border-block-end:6px solid var(--stone-lip)}
+.fc-box::before{content:"";position:absolute;top:0;inset-inline:24px;height:4px;border-radius:0 0 6px 6px;background:var(--stone-lip);opacity:.7}
+.fc-bn{flex:1;min-width:0;font-weight:600;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+.fc-box .fc-acts{flex:none;justify-content:flex-end}
+
+/* ── «حركة أقل» ── */
+.fc-calm{display:flex;align-items:center;gap:10px;width:fit-content;min-height:44px;margin:16px 4px 0;font-size:.86rem;color:var(--text-muted);cursor:pointer}
+.fc-calm input{position:absolute;opacity:0;width:1px;height:1px}
+.fc-calm i{position:relative;flex:none;width:40px;height:24px;border-radius:999px;background:var(--stone);border:1.5px solid var(--slate)}
+.fc-calm i::after{content:"";position:absolute;top:3.5px;inset-inline-start:4px;width:14px;height:14px;border-radius:50%;background:var(--slate);transition:inset-inline-start .18s}
+.fc-calm input:checked+i{background:var(--navy);border-color:var(--navy)}
+.fc-calm input:checked+i::after{inset-inline-start:19px;background:#fff}
+.fc-calm input:focus-visible+i{outline:3px solid var(--text);outline-offset:2px}
+
+/* ── الجلسة ──
+   `--h` أعلى ما تبلغه البطاقة: الشاشةُ ناقصةً شريطَ المنصّة (`--topbar-h`) وشريطَ الجلسة والرزمةَ والهوامش. ودون ٣٣٠ (هاتفٌ مستلقٍ) تُمرَّر الصفحة */
+body:has(.fc-run){padding-bottom:0}
+.fc-run{--h:max(330px,calc(100svh - var(--topbar-h,57px) - 106px))}
+.fc-bar{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:10px;max-width:760px;margin:0 auto 10px;padding:0}
+.fc-bar .lp-back{justify-self:start}
+.fc .fc-pill{margin:0;min-width:0;padding:5px 16px;border-radius:999px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:var(--blue);border:1.5px solid var(--blue-bd);font-family:inherit;font-size:.88rem;font-weight:600;line-height:1.65}
+.fc-left{justify-self:end;font-size:.9rem;font-weight:600;color:var(--text-muted);white-space:nowrap}
+.fc-stage{container:fcst/inline-size;max-width:760px;margin:0 auto}
+.fc-pile{position:relative;perspective:1500px;padding-block-end:26px}
+.fc-slabs i{position:absolute;inset-inline:8px;inset-block-end:26px;height:40px;border-radius:0 0 26px 26px;background:var(--blue-2);border:1.5px solid var(--blue-bd);border-block-end:3px solid var(--blue-lip);
+  transform:translateY(calc(var(--i)*5px)) scaleX(calc(1 - var(--i)*.014));transition:transform .26s ease,opacity .22s ease}
+.fc-slabs i.off{opacity:0;transform:none}
+.fc-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr);transform-style:preserve-3d}
+.fc-card.flipped{transform:rotateY(180deg)}
+.fc-face{grid-area:1/1;min-width:0;min-height:min(400px,var(--h));max-height:var(--h);display:flex;flex-direction:column;gap:14px;padding:20px 28px 18px;border-radius:28px;box-shadow:var(--fc-drop);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:9px solid var(--blue-lip)}
+.fc-back{transform:rotateY(180deg);background:var(--amb);border-color:var(--amb-bd);border-block-end-color:var(--amb-lip)}
+.fc-fly[data-out="away"]{opacity:0;transform:translateX(34px) rotate(1.6deg)}
+[dir="ltr"] .fc-fly[data-out="away"]{transform:translateX(-34px) rotate(-1.6deg)}
+.fc-fly[data-out="under"]{opacity:0;transform:translateY(34px) scale(.95)}
+.fc-run:not(.calm) .fc-card{transition:transform .5s cubic-bezier(.4,.15,.2,1)!important}
+.fc-run:not(.calm) .fc-fly{transition:opacity .18s ease,transform .18s ease!important}
+.fc-run:not(.calm) .fc-fly.in{animation:fc-in .3s cubic-bezier(.22,1,.36,1) backwards!important}
+.fc-run .still,.fc-run .still *{transition:none!important}
+@keyframes fc-in{from{opacity:0;transform:translateY(14px) scale(.975)}}
+.fc-wait{height:min(400px,var(--h));border-radius:28px;background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:9px solid var(--blue-lip);animation:fc-wait 1.3s ease-in-out infinite alternate}
+@keyframes fc-wait{to{opacity:.55}}
+
+/* ── وجهُ السؤال ── */
+.fc-mid{flex:1;min-height:0;overflow-y:auto;cursor:pointer}
+.fc-mid-in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-block:4px}
+.fc-say{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;max-width:100%}
+.fc-front .fc-say{justify-content:center}
+/* المقاسُ من طول النصّ (`data-z`) وسقفُه أطولُ كلمةٍ فيه (`--w`) */
+.fc .fc-q{--z:1.32rem;margin:0;min-width:0;max-width:30em;font-family:inherit;font-weight:600;line-height:1.6;text-align:center;overflow-wrap:anywhere;text-wrap:balance;
+  font-size:min(var(--z),calc(80cqi/(var(--w)*.6)))}
+.fc .fc-q[data-z="1"]{--z:2.7rem;line-height:1.4}
+.fc .fc-q[data-z="2"]{--z:2.05rem;line-height:1.45}
+.fc .fc-q[data-z="3"]{--z:1.62rem;line-height:1.55}
+.fc-gap{opacity:.6}
+.fc-ask{margin:0;font-size:.92rem;font-weight:600;color:var(--text-muted)}
+.fc-chip{align-self:center;margin-block-end:-8px;padding:2px 14px;border-radius:999px;background:var(--pill);border:1.5px solid var(--pill-bd);color:var(--pill-ink);font-size:.82rem;font-weight:600;line-height:1.7}
+.fc .bf-say-grp{gap:6px}
+.fc .bf-say{min-width:44px;min-height:44px;padding:6px 10px;border-radius:14px;border:1.5px solid var(--blue-bd);background:var(--well);color:var(--navy-ink);transition:transform .16s var(--fc-spring)}
+.fc-back .bf-say{border-color:var(--amb-bd)}
+.fc .bf-say:hover{transform:scale(1.06);color:var(--navy-ink);background:var(--well)}
+.fc .bf-say .ic{width:20px;height:20px}
+.fc-dock{flex:none;display:flex;align-items:flex-end;gap:10px;margin:0;padding:8px 8px 12px;border-radius:21px;background:var(--well);border:1.5px solid var(--blue-bd)}
+.fc-dock:focus-within{border-color:var(--navy-ink)}
+/* `field-sizing` تُطيل الحقلَ مع الكتابة إلى ثلاثة أسطر، ومن لا يعرفها من المتصفّحات يبقى حقلُه سطراً يُمرَّر */
+.fc .fc-dock textarea{flex:1;min-width:0;min-height:44px;max-height:94px;margin:0;padding:8px 14px;border:0;background:none;box-shadow:none;resize:none;field-sizing:content;
+  font:inherit;font-size:1rem;line-height:1.7;color:var(--text)}
+.fc .fc-dock textarea:focus{outline:0}
+.fc textarea::placeholder{color:var(--text-muted);opacity:1}
+/* حقلٌ `dir="auto"` فارغٌ يصير يساراً — والتلميحُ عربيّ: فيُردّ إلى اتّجاه الصفحة حتى يُكتب فيه */
+.fc :is(input,textarea):placeholder-shown{direction:inherit}
+
+/* ── وجهُ الإجابة ── */
+.fc-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;margin:0;border-block-end:1.5px solid var(--amb-bd)}
+.fc-term{margin:0;flex:1;min-width:0;font-weight:600;font-size:1.02rem;line-height:1.6;text-align:start;overflow-wrap:anywhere}
+.fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
+.fc-term[data-z="2"]{font-size:1.14rem}
+.fc-body{flex:1;min-height:0;overflow-y:auto;outline:0;scrollbar-width:thin}
+:is(.fc-body,.fc-mid).more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.fc-body-in{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px;padding-block:2px}
+.fc-ans{display:flex;flex-direction:column;gap:6px}
+.fc-ans.one .fc-say{justify-content:center;text-align:center}                          /* جوابٌ من كلمةٍ أو كلمتين في وسطها، لا معلَّقاً في طرف */
+.fc-a{margin:0;min-width:0;font-weight:500;font-size:1.06rem;line-height:1.85;overflow-wrap:anywhere}
+.fc-a[data-z="1"]{font-weight:600;font-size:1.75rem;line-height:1.5}
+.fc-a[data-z="2"]{font-weight:600;font-size:1.28rem;line-height:1.65}
+[dir="ltr"]>.fc-a{line-height:1.65}
+[dir="ltr"]>.fc-a:is([data-z="1"],[data-z="2"]){line-height:1.45}
+.fc-meta{margin:0;font-size:.9rem;line-height:1.75;color:var(--text-muted)}
+.fc-part{padding:10px 14px;border-radius:16px;background:var(--well);border:1.5px solid var(--amb-bd)}
+.fc-part>b{display:block;margin-block-end:2px;font-size:.8rem;font-weight:600;line-height:1.6;color:var(--text-muted)}
+.fc-part>p:not(.fc-meta){margin:0;line-height:1.75;overflow-wrap:anywhere;white-space:pre-line}
+.fc-part.ok{background:var(--blue);border-color:var(--blue-bd)}
+.fc-cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fc-cmp.long{grid-template-columns:minmax(0,1fr)}
+.fc-cmp .fc-a[data-z="1"]{font-size:1.3rem}
+.fc-cmp .fc-a[data-z="2"]{font-size:1.1rem;line-height:1.6}
+.fc-ex{margin:0;padding:10px 15px;border-radius:16px;background:var(--well);border:1px solid var(--amb-bd);font-size:.94rem;line-height:1.75;overflow-wrap:anywhere}
+.fc-judge{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block-end:5px}
+.fc-judge button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 6px;border-radius:16px;cursor:pointer;font:inherit;font-size:.92rem;font-weight:600;line-height:1.5;
+  background:var(--surface);color:var(--text);border:2px dashed var(--slate);box-shadow:0 4px 0 0 var(--q-lip);transition:transform .16s var(--fc-spring),opacity .16s}
+.fc-judge [data-g="2"]{background:var(--pill);color:var(--pill-ink);border:1.5px solid var(--gold);box-shadow:0 4px 0 0 var(--gold-deep)}
+.fc-judge [data-g="3"]{background:var(--navy);color:#fff;border:1.5px solid var(--navy-deep);box-shadow:0 4px 0 0 var(--navy-deep)}
+.fc-judge button:hover{transform:translateY(-2px)}
+.fc-judge button:is(:active,.on){transform:translateY(4px);box-shadow:none}
+.fc-miss{flex:none;margin:0}
+.fc-miss label{display:block;margin:0 4px 5px;font-size:.88rem;font-weight:600;line-height:1.6}
+.fc-miss .fc-dock{border-color:var(--amb-bd)}
+
+/* ── الختام ── */
+.fc-done{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;margin:clamp(14px,7svh,60px) auto 40px;padding:28px 26px 26px;text-align:center;border-radius:28px;
+  background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:8px solid var(--blue-lip);box-shadow:var(--fc-drop)}
+.fc .fc-done-t{margin:0;font-family:inherit;font-weight:600;font-size:clamp(1.25rem,4.4cqi,1.45rem);line-height:1.6;text-wrap:balance}
+.fc-done .nj-box{width:100%;margin:0}
+.fc-done:has(.nj-box:not([hidden])){margin-top:14px;gap:11px}                       /* ومعها تبقى «عودة» ظاهرةً في نافذةٍ علوُّها ٥٧٤ */
+.fc-done:has(.nj-box:not([hidden]))>.fc-3d{width:68px;height:68px}
+.fc-done-a{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-block-start:4px}
+.fc-done-a>*{min-width:150px}
+
+/* ── إضافةُ كلمة · مجموعاتُ المادّة ── */
+.fc-sub .fc-bar{display:flex;flex-wrap:wrap;gap:6px 12px;max-width:none;margin-block-end:14px}
+.fc-sub .fc-t{font-size:1.3rem}
+.fc-form{max-width:640px;margin:0;padding:18px 22px;border-radius:28px;background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:8px solid var(--blue-lip);box-shadow:var(--fc-drop)}
+.fc-form label{display:block;margin:0 4px 5px;font-size:.9rem;font-weight:600;line-height:1.6}
+.fc-form label span{font-weight:400;color:var(--text-muted)}
+.fc-form input+label{margin-block-start:13px}
+.fc .fc-form :is(input,textarea){display:block;width:100%;min-height:48px;margin:0;padding:9px 15px;border:1.5px solid var(--blue-bd);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;font-size:1rem;line-height:1.7;resize:vertical}
+.fc .fc-form :is(input,textarea):focus{outline:0;border-color:var(--navy-ink)}
+.fc-form-a{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-block-start:14px;padding-block-end:5px}
+.fc-form-a p{flex:1 1 220px;margin:0;font-size:.9rem;line-height:1.7}
+.fc-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.fc-sets button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;padding:10px 18px 8px;border-radius:20px;cursor:pointer;font:inherit;font-weight:600;line-height:1.6;text-align:start;
+  color:var(--text);background:var(--stone);border:1.5px solid var(--stone-bd);border-block-end:6px solid var(--stone-lip);transition:transform .18s var(--fc-spring)}
+.fc-sets button:hover{transform:translateY(-2px)}
+.fc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px 14px;align-items:stretch}
+.fc-pick .pick-row{margin:0;border-radius:18px}
+.fc-stick{position:sticky;bottom:14px;z-index:2;display:flex;justify-content:center;margin-block-start:18px;padding-block-end:5px}
+.fc-stick .fc-btn{min-width:min(100%,280px)}
+
+/* ── حيث يضيق المكان ── */
+@container fcin (max-width:760px){
+  .fc-decks,.fc-boxes{grid-template-columns:minmax(0,1fr)}
+  .fc .fc-decks{gap:30px;padding:20px 5px 2px}
+  .fc-sh.b{transform:rotate(2deg)} .fc-sh.c{transform:rotate(-3deg) scale(.985)} .fc-sh.a{transform:rotate(-1.6deg)}
+}
+@container fcin (max-width:460px){
+  .fc-top{min-height:150px;padding:16px 18px;gap:10px}
+  .fc-top .fc-3d{width:72px;height:72px}
+  .fc-box{flex-wrap:wrap}
+  .fc-box .fc-acts{flex:1 0 100%;justify-content:flex-start}
+}
+@container fcst (max-width:560px){
+  .fc-face{padding:15px 15px 13px;gap:11px;border-radius:25px}
+  .fc-front .fc-dock{flex-direction:column;align-items:stretch}
+  .fc-cmp{grid-template-columns:minmax(0,1fr)}
+  .fc-judge{gap:8px}
+  .fc-judge button{flex-direction:column;gap:2px;min-height:62px;padding:7px 3px;font-size:.84rem}
+}
+@media (max-width:560px){
+  .fc-bar{gap:8px}
+  .fc-run .fc-bar .lp-back{width:44px;padding:6px;justify-content:center}                /* والاسمُ لقارئ الشاشة */
+  .fc-run .fc-bar .lp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .fc-done{padding:22px 16px 20px}
+}

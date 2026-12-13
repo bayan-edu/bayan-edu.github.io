@@ -265,14 +265,11 @@ body{background:var(--page);background-attachment:fixed;
 .wrap{max-width:var(--w,760px);margin:0 auto;padding:0 18px}
 
 /* ① قراءة — نصٌّ يُقرأ سطراً سطراً. ٦٨٠ ⇒ ~٧٧ حرفاً
-   🆕 و③ أدناه تنقضها في الامتحان المقسوم وحده — انظر تعليلها هناك.
-   🆕 b262 · وجلسةُ البطاقات منها: ‎.bf-wrap‎ تملأ عمودَها، وسقفُها في screens.css هو هذا العرضُ
-      بعد الحشو (٦٤٤) — **يتغيّران معاً**، والتعليلُ هناك. */
+   🆕 و③ أدناه تنقضها في الامتحان المقسوم وحده — انظر تعليلها هناك. */
 .wrap:has(.qcard),
 .wrap:has(.rev),
 .wrap:has(.chat),
-.wrap:has(.essaybox),
-.wrap:has(.bf-wrap){--w:680px}
+.wrap:has(.essaybox){--w:680px}
 
 /* ② اختيار — مجموعةٌ **غير مرتَّبة** تُمسح بالبصر */
 .wrap:has(.subj),
@@ -796,29 +793,29 @@ body.gate .drawer,body.gate .scrim{display:none}
 :root[data-nav="rail"]{--nav-w:76px}
 @media (prefers-reduced-motion:reduce){ :root{--nav-t:0s} }
 @media (min-width:1024px){
-  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)){
+  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)){
     --nav-docked:1;padding-inline-start:var(--nav-w);transition:padding-inline-start var(--nav-t) ease}
-  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) #bar{
+  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) #bar{
     margin-inline-start:calc(-1 * var(--nav-w))}
-  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .drawer{
+  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .drawer{
     inset-block-start:var(--topbar-h, 57px);width:var(--nav-w);z-index:15;
     transform:none;visibility:visible;box-shadow:none;transition:width var(--nav-t) ease}
-  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .drawer-head{
+  body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .drawer-head{
     display:none}
   /* المطويّ: الاسمُ تحت أيقونته بـ١٢px (لا أصغر — أرضيةُ المنصّة)، والعددُ شارةٌ على زاويتها.
      🔑 والاسمُ باقٍ لا يُكتفى بالأيقونة: «تذكّرها» و«ملاحظاتي» لا تُقرآن من رسمٍ وحده. */
-  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .drawer-nav{
+  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .drawer-nav{
     padding:10px 8px}
-  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .menu-item{
+  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .menu-item{
     flex-direction:column;gap:3px;padding:9px 2px 7px;font-size:var(--fs-tag);text-align:center;position:relative}
-  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .menu-item > span:not(.bdg){
+  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .menu-item > span:not(.bdg){
     flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* ⚠️ والشارةُ على زاوية الأيقونة لا عليها — حكمُ `.bdg` أعلاه بعينه («فصار الرقمُ يمحو
         الأيقونةَ التي يصفها»). قِيست أوّلاً عند `inset-inline-end:8px` فغطّت ربعَ الأيقونة
         (٨×١٢px من ٢٠×٢٠) ⇒ تُسند إلى منتصف البند: الأيقونةُ ٢٠px في وسطه، فحافّةُ الشارة
         على ٩px منه تمسّ حافّتَها بـ١px ولا تغطّيها، وتتّسع بعيداً عنها (أربعةُ أرقامٍ تبقى
         داخل الشريط — قِيس). */
-  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .wrap.wide)) .menu-item .bdg{
+  :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .menu-item .bdg{
     position:absolute;top:2px;inset-inline-start:calc(50% + 9px);inset-inline-end:auto;
     min-width:18px;height:18px;line-height:16px;padding:0 4px}
 }
@@ -912,7 +909,7 @@ body.gate .sbox{display:none}
 /* ── الإتاحة ──
    ⚠️ استثناءٌ واحد يعلو هذه القاعدة عمداً: البطاقات (b63). للطالب هناك
       مفتاحٌ صريح «حركة أقل»، وإعدادُ النظام قيمتُه الابتدائية فقط —
-      فمن أطفأه صراحةً تعود إليه الحركة. انظر .bf-wrap:not(.calm) في screens.css. */
+      فمن أطفأه صراحةً تعود إليه الحركة. انظر .fc-run:not(.calm) في screens.css. */
 /* ⚠️ ::before و::after مذكوران صراحةً (b68): `*` يصيب العناصر لا العناصرَ
    الزائفة، فحركةٌ على `::after` كانت **تتجاوز هذا الحارس صامتةً**. ولم
    يظهر الثقب حتى b68 لأن كلَّ حركةٍ قبله كانت على عنصرٍ حقيقيّ — ومَن

@@ -23,7 +23,8 @@
    🆕 b216 · وصوتُ الوجه العربيّ يُولَّد من النموذج نفسِه (`card_voice.js`): مفتاحُه يملأ حقلَ النطق، وحفظُ البطاقة هو الاعتماد.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, backMeta, shrinkFont, examples, pickExample, sayable, sayGroup, bindSay, cardImg, N, authorLang } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, examples, sayable, sayGroup, bindSay, N, authorLang } from './ui.js';
+import { runHTML, cardStage, calmNow } from './cards_page.js';
 
 import { openCourse, courseTags, toolBtn } from './editor.js';
 import { practiceLinkBox } from './practice_links.js';
@@ -1242,212 +1243,23 @@ function cardForm(c){
 }
 
 
-/* ═══════════ ⑥ معاينة بعين الطالب ═══════════ */
-/*
-   ④ الارتفاع min(px, dvh) لا رقمٌ ثابت — فبطاقةٌ ٤٠٠px على جوالٍ
-      مستلقٍ (ارتفاعُه أحياناً ٣٧٥px فقط) تفيض عن الشاشة كلّها.
-      وdvh تقرأ المساحة الرأسية الحقيقية المتاحة فعلاً، لا نافذة
-      المتصفّح الكاملة التي قد يحجب شريطُ العنوان جزءاً منها.
-
-   ⑤ وإعادة القياس تلحق تدوير الشاشة: النصّ الذي انكمش عند البناء
-      لا يعود ليكبر تلقائياً إن اتّسعت المساحة، ولا يتقلّص أكثر إن
-      ضاقت — إلا بإعادة تشغيل shrink() صراحةً. ⇒ سجلٌّ خفيف
-      (fitters) يُعاد تطبيقه عند كل resize بتهدئةٍ ١٢٠ مللي ثانية.
-*/
-
+/* ═══════════ ⑥ معاينة بعين الطالب ═══════════
+   🆕 b287 · البطاقةُ بطاقةُ الطالب بعينها (`cardStage` · cards_page.js): وجهاها وقلبُها ومقاسُ نصّها ولسانُ مادّتها — وكانت نسخةً ثانيةً من
+   الشيفرة تُرسم بالأصناف نفسِها. وما يفترق هنا واحد: **لا يُحفظ شيء** — التقديرُ يمضي إلى التالية، والبطاقاتُ تدور. */
 function preview(){
   keepSpot();
-  let i = 0, fitters = [], resizeT;
+  const en = subjLang() === 'en', calm = calmNow();
+  let i = 0;
+  app.innerHTML = runHTML({ calm, back: 'عودة للبطاقات', title: 'معاينة بعين الطالب', left: 'لا يُحفظ منها شيء' });
+  /* والبطاقةُ وحدها بلسان المادّة: ما حولها شاشةُ المؤلّف */
+  const host = document.getElementById('fcStage');
+  if(en){ host.dir = 'ltr'; host.lang = 'en'; }
+  document.getElementById('bk').onclick = () => backToList();
 
-  /* 🔊 ولا نسخةَ ثانية من الزرّ: sayGroup و bindSay في ui.js تخدمان
-     هذه الشاشة وشاشةَ الطالب معاً (ثابت ⑨). فمعاينةٌ تختلف عن الشاشة
-     تُطمئن على غير ما سيقع. */
-
-  /* مفتاحٌ صريح لا يُغني عنه إعدادُ النظام: ذاك يقول ما يريده المستخدم
-     دائماً، وهذا ما يريده الآن. ⇒ إعداد النظام قيمةٌ ابتدائية، والاختيار
-     اليدويّ يعلوها ويُحفظ — كما تفعل سِمة المنصّة. */
-  const sysReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let calm;
-  try{ calm = localStorage.getItem('bf-calm'); }catch(err){ calm = null; }
-  calm = calm === null ? sysReduce : calm === '1';
-
-  app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للبطاقات</div>
-    <div class="warnbox" style="margin-bottom:14px">👁 معاينة — لا يُحفظ
-      منها تقدير، ولا تدخل جدولة أحد. النصّ الذي تكتبه في حقل
-      الاسترجاع لا يُخزَّن هنا أيضاً.</div>
-
-    <div class="bf-wrap">
-      <div class="bf-bar">
-        <label class="bf-toggle">
-          <input type="checkbox" id="bfCalm" ${calm ? 'checked' : ''}>
-          <span class="bf-track"><span class="bf-knob"></span></span>
-          <span class="bf-toggle-t">حركة أقل</span>
-        </label>
-      </div>
-      <div class="bf-stage" id="bfStage">
-        <div class="bf-card" id="bfCard">
-          <div class="bf-face bf-front" id="bfFront"></div>
-          <div class="bf-face bf-back"  id="bfBack"></div>
-        </div>
-      </div>
-    </div>`;
-
-  const stage = document.getElementById('bfStage');
-  const cardEl = document.getElementById('bfCard');
-  const front = document.getElementById('bfFront');
-  const back  = document.getElementById('bfBack');
-
-  /* صفٌّ واحد على الحاوية يعطّل القلب والانتقال معاً — فمن طلب حركةً
-     أقلّ لا يريد انزلاقاً عند كل تقدّم أيضاً */
-  const applyCalm = () => document.querySelector('.bf-wrap')
-                             .classList.toggle('calm', calm);
-  applyCalm();
-
-  document.getElementById('bfCalm').onchange = e => {
-    calm = e.target.checked;
-    try{ localStorage.setItem('bf-calm', calm ? '1' : '0'); }catch(err){}
-    applyCalm();
-  };
-
-  function registerFit(face, target, basePx, minPx){
-    fitters = fitters.filter(f => f.face !== face);
-    shrinkFont(face, target, basePx, minPx);
-    fitters.push({ face, target, basePx, minPx });
-  }
-  function onResize(){
-    clearTimeout(resizeT);
-    resizeT = setTimeout(() => {
-      fitters = fitters.filter(f => document.contains(f.target));
-      fitters.forEach(f => shrinkFont(f.face, f.target, f.basePx, f.minPx));
-    }, 120);
-  }
-  window.addEventListener('resize', onResize);
-
-  document.getElementById('bk').onclick = () => {
-    window.removeEventListener('resize', onResize);   // لا تتراكم المستمعات عبر فتحاتٍ متكرّرة
-    backToList();
-  };
-
-  function paint(){
-    const c = C[i];
-    const gap = /\{\{\s*\}\}/.test(c.front);
-    c._ex = pickExample(c.note);      // ثابتٌ ما دامت البطاقة معروضة
-    cardEl.classList.remove('flipped');
-
-    /* 🔑 لا عنوان للمصطلح المجرَّد: «ما معناها؟» تتكرّر في كل بطاقة
-       فتبلى وتصير مشتّتاً، وتُعلّم العين أن تتجاوز أعلى البطاقة.
-       وتبقى لبطاقات الفراغ وحدها — هناك تحمل معلومةً لأن الفراغ وسط
-       جملةٍ قد يُقرأ نصّاً ناقصاً لا سؤالاً. وما لا يتكرّر لا يبلى. */
-    const say = sayable(c);
-    const grp = say && say.side === 'front' ? sayGroup(c) : '';
-
-    front.innerHTML = `
-      ${gap ? '<div class="bf-prompt">ما الكلمة الناقصة؟</div>' : ''}
-      <div class="bf-qrow ctr" dir="${dirOf(c.front)}">
-        <div class="bf-front-q" id="bfQ"
-          >${esc(c.front).replace(/\{\{\s*\}\}/g,
-          '<span style="opacity:.45">______</span>')}</div>
-        ${grp}
-      </div>
-      ${cardImg(c.front_image, c.front)}
-      <div class="bf-recall">
-        <textarea id="bfDraft" dir="auto"
-                  placeholder="${gap ? 'الكلمة…' : 'ما يحضرك…'}"
-                  style="min-height:56px"></textarea>
-        <button class="bf-hint" data-flip="1">رؤية الإجابة</button>
-      </div>`;
-    registerFit(front, document.getElementById('bfQ'), 18.9, 15);
-    if(grp) bindSay(front, c, say);
-
-    back.innerHTML = '';
-  }
-
-  function buildBack(){
-    const c = C[i];
-    const draft = document.getElementById('bfDraft').value.trim();
-
-    /* 🔑 المصطلح لا يُكتب مع شرحه: من نسيه يجده أمامه فيقرأ ويمضي،
-       فتصير البطاقة قراءةً لا استرجاعاً — وهو وهمُ المعرفة بعينه.
-       ومن أراده فالقلب الرجوعيّ يعيده إليه، وتلك محاولةٌ ثانية لا تذكير.
-       والاستثناء: من كتب شيئاً يحتاج المقارَن به لحكمه الذاتيّ. */
-    /* وزرُّ الظهر لحالةٍ واحدة: المنطوقُ في الظهر (معنًى ← الكلمة). */
-    const say = sayable(c);
-    const grp = say && say.side === 'back' ? sayGroup(c) : '';
-    /* ومعاينةُ المؤلّف ترى ما يراه الطالب حرفاً (ثابت ⑨) — فالشطرُ
-       هنا بعينه لا نظيرٌ له. */
-    const [bkMain, bkMeta] = backMeta(c.back);
-    const bk  = backText(bkMain);
-    const ans = `<div class="bf-qrow" dir="${dirOf(bk)}">
-        <div class="bf-answer" id="bfAns">${esc(bk)}</div>${grp}</div>${bkMeta
-      ? `<div class="bf-meta" dir="${dirOf(bkMeta)}">${esc(bkMeta)}</div>` : ''}`;
-
-    back.innerHTML = `
-      ${draft ? `
-        <div class="bf-term" dir="${dirOf(c.front)}">${esc(c.front)}</div>
-        <div class="bf-label">كتبت</div>
-        <div class="bf-mine" dir="auto">${esc(draft)}</div>
-        <div class="bf-label">الصواب</div>
-        ${ans}`
-      : ans}
-      ${cardImg(c.image, c.front)}
-
-      ${c._ex ? `<div class="bf-ex" dir="${dirOf(c._ex)}"
-          ><span class="sr-only">مثال: </span>${esc(c._ex)}</div>` : ''}
-
-      <button class="bf-hint" data-flip="1">العودة للسؤال</button>
-      <div class="bf-btn-row">
-        <button class="btn" data-g="1">لم أتذكّرها</button>
-        <button class="btn" data-g="2">بصعوبة</button>
-        <button class="btn" data-g="3">بسهولة</button>
-      </div>`;
-
-    registerFit(back, document.getElementById('bfAns'), 16.8, 13);
-    if(grp) bindSay(back, c, say);
-
-    back.querySelector('[data-flip]').onclick = e => { e.stopPropagation(); toggle(); };
-    back.querySelectorAll('[data-g]').forEach(b => b.onclick = e => { e.stopPropagation(); next(); });
-  }
-
-  function toggle(){
-    if(cardEl.classList.contains('flipped')){
-      cardEl.classList.remove('flipped');
-    } else {
-      buildBack();
-      cardEl.classList.add('flipped');
-    }
-  }
-
-  cardEl.addEventListener('click', e => {
-    if(e.target.closest('textarea, .bf-btn-row')) return;
-    toggle();
-  });
-
-  function next(){
-    const advance = () => { i = (i + 1) % C.length; paint(); };
-
-    /* 🔴 تُقرأ calm **لحظة الضغط** لا عند فتح الشاشة: المستخدم قد يبدّل
-       المفتاح في منتصف الجلسة. ولو التُقطت مرّةً واحدة، لانتظرنا
-       transitionend لا يقع أبداً بعد التفعيل — فيتجمّد الانتقال بصمت. */
-    if(calm){ advance(); return; }
-
-    /* 🔴 شبكةُ أمان (b63): كان المفتاحُ مطفأً والنظامُ يطلب التخفيف ⇒
-       base.css يُلغي الانتقال فلا يقع transitionend أبداً، وتتجمّد المعاينة
-       بعد أول تقدير — بلا خطأٍ في الطرفية. screens.css صار يمنع هذا، لكنّ
-       الحدث يغيب لأسبابٍ أخرى أيضاً (تبويبٌ مخفيّ · عنصرٌ أُزيل). ⇒ مهلةٌ
-       أطولُ قليلاً من الانتقال (١٨٠ مللي ثانية) تتقدّم إن لم يأتِ، ولا
-       تتقدّم مرّتين إن أتى. */
-    let moved = false;
-    const onEnd = e => { if(e.target === stage) go(); };   // لا حدثَ فقاعةٍ من ابن
-    const go = () => {
-      if(moved) return; moved = true;
-      stage.removeEventListener('transitionend', onEnd);
-      advance(); stage.classList.remove('bf-out');
-    };
-    stage.classList.add('bf-out');
-    stage.addEventListener('transitionend', onEnd);
-    setTimeout(go, 400);
-  }
-
-  paint(); toTop();
+  const stage = cardStage(host, { en, calm, onRate: g => {
+    i = (i + 1) % C.length;
+    stage.show(C[i], C.length, g === 1 ? 'under' : 'away');
+  } });
+  stage.show(C[i], C.length);
+  toTop();
 }

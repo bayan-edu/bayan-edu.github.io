@@ -310,9 +310,9 @@ export async function bookStars(host, { after, k0 = null, k1 = {}, groups, small
 /* 🆕 b261 · **نجمةُ الكلمات في ختام جلسة المراجعة** («تذكّرها» · flashcards.js) — آخرُ لحظات المرحلة ② (`spec-reading-motivation.md` §٧).
    🔑 **والجلسةُ تمسّ كتباً عدّة:** بطاقاتُ «تذكّرها» من كتبٍ شتّى، فقد تكتمل نجمةُ كلماتِ كتابين في جلسةٍ واحدة ⇒ خانةٌ لكلّ كتابٍ اكتملت
       كلماتُه الآن (الفرقُ بين صورتَي `my_stars` قبل الجلسة وبعدها) — لا خاناتُ كتابٍ بعينه.
-   📌 **وبالعربيّة دائماً:** «تذكّرها» قسمٌ في المنصّة لا في المكتبة، وإطارُ المنصّة عربيٌّ بقرار المالك — ولو كانت الكلماتُ إنجليزيّة.
+   📌 **وبلسان الجلسة** (`en` · b287): كانت عربيّةً دائماً لأنّ الجلسةَ كلَّها عربيّة، وصارت جلسةُ المادّة الإنجليزيّة بالإنجليزيّة.
    تعود بعدد النجوم الجديدة (صفرٌ ⇒ لا شيءَ يُرسم). */
-export async function wordStars(host, { before, after } = {}){
+export async function wordStars(host, { before, after, en = false } = {}){
   const per = Number(after?.rule?.cards || 0);
   if(!host || !before || !per) return 0;
   const fresh = Object.entries(after.lessons || {}).filter(([id, k]) => k.cards && !before.lessons?.[id]?.cards);
@@ -320,9 +320,9 @@ export async function wordStars(host, { before, after } = {}){
   await loadCss();
   if(!host.isConnected) return 0;
   const gain = fresh.length * per;
-  return paintBox(host, { num: AR, en: false, total: Number(after.total || 0) - gain, gain,
+  return paintBox(host, { num: en ? String : AR, en, total: Number(after.total || 0) - gain, gain,
     rows: [{ k: 'cards', n: gain, on: false,
-             name: GROUP_NAME.cards + (fresh.length > 1 ? ' · ' + N(fresh.length, 'كتاب', 'كتابان', 'كتب', 'كتاباً') : '') }],
+             name: (en ? GROUP_EN : GROUP_NAME).cards + (fresh.length < 2 ? '' : ' · ' + (en ? `${fresh.length} books` : N(fresh.length, 'كتاب', 'كتابان', 'كتب', 'كتاباً'))) }],
     fresh: () => true });
 }
 

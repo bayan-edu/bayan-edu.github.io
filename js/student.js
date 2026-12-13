@@ -264,6 +264,11 @@ const SUBJ_IMG = {
 /* 🆕 b251 · وبالرمز لما لا يُعرف معرّفُه قبل أن يُطبَّق ملفُّه: «مكتبة بيان» العربيّة (`219`) — معرّفُها من التسلسل يومئذٍ،
    والجافّةُ نفسُها تستهلك أرقاماً منه. وصورتُها صورةُ المكتبة الإنجليزيّة حتى تُرسم لها صورة. */
 const SUBJ_IMG_CODE = { sk_read_ar: 'reading' };
+/* ⇒ مسارُ صورة المادّة أو فراغ — للشبكة وقائمة الدروس و«تذكّرها» (flashcards.js · b287) */
+export function subjectArt(s){
+  const img = SUBJ_IMG[s.id] || SUBJ_IMG_CODE[s.code];
+  return img ? `/img/subj_${img}.webp` : '';
+}
 
 /* ── حالةُ المادة صنفاً · والألوان في screens.css عند .st-* ──
    ستٌّ لا اثنتان: «بدأتُ» ليست «أوشكتُ»، والفرقُ بينهما هو ما يجعل
@@ -530,9 +535,9 @@ export async function loadList(){
         الاسمَ لقرأه قارئُ الشاشة مرّتين. والمقاسُ في الوسم نفسِه فلا
         تقفز البطاقةُ حين تصل الصورة. */
   const face = x => {
-    const img = SUBJ_IMG[x.id] || SUBJ_IMG_CODE[x.code];
+    const img = subjectArt(x);
     return img
-      ? `<div class="sh-wrap is-3d"><img class="sh-img-3d" src="/img/subj_${img}.webp"
+      ? `<div class="sh-wrap is-3d"><img class="sh-img-3d" src="${img}"
            alt="" width="58" height="58" decoding="async"></div>`
       : `<div class="sh-wrap">${shapeOf(x)}<span
            class="sh-icon">${esc(x.icon || '')}</span></div>`;
@@ -886,7 +891,7 @@ function askStream(subj, fromList){
    🔓 ودَينٌ معلَن — المهبط دقيقٌ في اثنين وخشنٌ في اثنين:
      درسٌ ومصدر ⇒ **الدرس نفسه** يُفتح (المصدر يسكن فيه فيُرى بفتحه).
      بطاقةٌ وإجابة ⇒ الشاشةُ العامّة، لا الصفُّ بعينه — لأنّ الهبوطَ
-       الدقيق يقتضي تصديرَ openSubjectCards من flashcards.js وفتحَ
+       الدقيق يقتضي شاشةً لبطاقةٍ بعينها في flashcards.js وفتحَ
        محاولةٍ بعينها في analytics.js، وليس أيٌّ منهما مصدَّراً اليوم.
        والصفُّ نفسه يحمل ما يحتاجه الطالب (وجهُ البطاقة ومعناها ·
        السؤال وتشخيصه)، فالنقرةُ استزادةٌ لا كشف. ⇒ يُحسَّن حين
@@ -1275,7 +1280,7 @@ export async function loadLessons(subj){
     done, total: subj.past ? 0 : S.lessons.length,
     mentor: subj.mentor_name, mentorG: subj.mentor_g, stream: strm ? { label: subj.stream_label, name: strm.name } : null, strands
   });
-  const img = SUBJ_IMG[subj.id] || SUBJ_IMG_CODE[subj.code];
+  const img = subjectArt(subj);
   const list = document.getElementById("lsnlist");
 
   /* تُعاد القائمةُ وحدها لا الشاشة: فالرأسُ والمعلّمُ وشريطُ الفروع
@@ -1294,7 +1299,7 @@ export async function loadLessons(subj){
        🆕 b176 · والحكمُ في `nextOf` — تقرؤه الرئيسةُ أيضاً. */
     const nx = nextOf(subj, ls);
 
-    list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img ? `/img/subj_${img}.webp` : '' });
+    list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img });
 
     const of = el => S.lessons.find(v => String(v.id) === el.closest('[data-i]').dataset.i);
     /* والمقفلُ يقول سببَه عند الضغط أيضاً: السطرُ تحت اسمه قد يُقصّ في الضيّق */
@@ -1320,9 +1325,7 @@ export async function loadLessons(subj){
 
       if(btn.dataset.deck){
         S.lesson = l;
-        /* وجلسةُ البطاقات عربيّةٌ بعدُ ولا تمرّ بـ`nav()` — التعليلُ عند `openDeck` */
-        if(en) contentDir(false);
-        return openLessonDeck({ id: S.subj.id, name: S.subj.name }, l,
+        return openLessonDeck({ id: S.subj.id, code: S.subj.code, name: S.subj.name }, l,
                               () => loadLessons(S.subj));
       }
 
@@ -2222,8 +2225,7 @@ const DECK_IMG = `<img src="/img/kind/deck.webp" class="ic-3d" alt=""
    🆕 b281 · **والبطاقاتُ مصدرٌ بين مصادر الدرس** (حكمُ المالك: «البطاقات تعتبر من مصادر الدرس») — بطاقتُها في الشبكة كأخواتها
       (`deckTile` · lesson_page.js)، وسقط الصفُّ المستقلُّ أسفلَ الصفحة (`loadLessonDeck` · `.deck-card`). وبقي هنا فتحُها وحده. */
 function openDeck(l){
-  /* 🆕 b271 · وجلسةُ البطاقات عربيّةٌ بعدُ (المرحلة الثالثة) ولا تمرّ بـ`nav()` — فتُفتح يميناً لا بما ورثته صفحةُ الدرس الإنجليزيّة */
-  if(enSubject(S.subj)) contentDir(false);
-  return openLessonDeck({ id: S.subj.id, name: S.subj.name }, l,
+  /* 🆕 b287 · والجلسةُ بلسان مادّتها (`cardsEn` · cards_page.js) وتكتب اتّجاهَها بنفسها — فتُمرَّر `code` */
+  return openLessonDeck({ id: S.subj.id, code: S.subj.code, name: S.subj.name }, l,
     () => openLesson(l));                       // العودة إلى الدرس لا إلى «تذكّرها»
 }

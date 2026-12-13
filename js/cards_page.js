@@ -1,0 +1,244 @@
+/* ══════════════════════════════════════════════════════════
+   بيان — cards_page.js · رسمُ «تذكّرها» (🆕 b287)
+
+   قرارُ المالك (١٣ ديسمبر) بعد رؤية النموذج: «التصميم جيد»، ثمّ «نعم، ابدأ بالبطاقات». وهي ثالثةُ الأخوات في الطين نفسِه
+   (`lesson_page.js` · b281 · `lessons_page.js` · b285): الأرضيّةُ والهالاتُ وزرُّ الرجوع منها (`.lp`)، وما يخصّ البطاقات تحت `.fc`.
+
+   🔑 **الرزمةُ هي الزرّ:** في «تذكّرها» رزمةٌ مروحيّةٌ لكلّ مادّةٍ فيها بطاقاتُ اليوم، وضغطةٌ عليها تبدأ — فسقطت الشاشةُ الوسطى التي كانت
+      تعيد اسمَ المادّة وعددَها ثمّ تطلب ضغطةً ثانية. وسُمكُها من عدد بطاقاتها.
+   🔑 **والبطاقةُ واحدةٌ للطالب ولمعاينة المؤلّف** (`cardStage` · ثابت ⑨): flashcards.js يسجّل التقدير، وeditor_cards.js يعرض ولا يسجّل.
+      ومعاينةٌ تختلف عن الشاشة تُطمئن على غير ما سيقع.
+   🔑 **والجوابُ طويلٌ في الواقع لا كلمة:** قِيست بطاقاتُ المنصّة ١٣ ديسمبر — وسيطُ ظهر الإنجليزيّة ١٨٩ حرفاً وأطولُه ٣١٧، والعربيّةِ ١٨٧ و٣٤١.
+      ⇒ مقاسُ الخطّ من طول النصّ (`sizeOf`)، والبطاقةُ لا تعلو على الشاشة، ونصُّها وحدَه يُمرَّر — فأزرارُ التقدير ظاهرةٌ أبداً.
+   🔑 **والتقديرُ بلا أخضرَ ولا أحمر:** «لم أتذكّرها» إخبارٌ عن النفس لا حكمٌ على إجابة، ولو لبست الحُمرةَ لعاقبنا الصادقَ ودفعنا المتردّدَ إلى
+      «بسهولة» — فتفسد الجدولةُ المبنيّةُ على صدقه (b137).
+   🔑 **وفي موادّ الإنجليزيّة بالإنجليزيّة يساراً** (`cardsEn`)، و«تذكّرها» نفسُها عربيّةٌ كشاشات المنصّة.
+
+   ⚠️ **وهذا الملفُّ يرسم ولا يفعل:** لا نداءَ قاعدةٍ هنا — الربطُ في flashcards.js. والعقدُ بينهما: `data-s` المادّة · `data-start` البدء ·
+      `data-add` الإضافة · `data-play` اللعبة · `data-deck` المجموعة · `data-c` بطاقتُها · والمعرّفاتُ `bk` · `fcK` · `fcBody` · `fcCalm` · `fcLeft` · `fcStage`.
+   ══════════════════════════════════════════════════════════ */
+import { esc, escA, AR, N, dirOf, backText, backMeta, pickExample, sayable, sayGroup, bindSay, cardImg, enSubject } from './ui.js';
+import { BACK } from './lesson_page.js';
+
+const L_ = {
+  ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
+        count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'حركة أقل',
+        left: n => n === 1 ? 'البطاقة الأخيرة' : n === 2 ? 'بقيت بطاقتان' : `بقيت ${AR(n)}`,
+        faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
+        mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
+        g1: 'لم أتذكّرها', g2: 'بصعوبة', g3: 'بسهولة', next: 'التالية', quit: 'إنهاء الجلسة الآن؟', nothing: 'لا بطاقات', unsaved: 'تعذّر حفظ المراجعة',
+        end: { miss: 'ما نسيته اليوم يعود غداً ليثبت', first: 'بداية جيدة. والعودة غداً تُري الفرق', hard: 'أصعب ما راجعته سيكون الأكثر ثباتاً', easy: 'حفظتها كلها. لن تعود قريباً' },
+        did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}` },
+  en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
+        left: n => n === 1 ? 'Last card' : `${n} left`,
+        faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', dx: 'From an earlier answer', why: 'Why this card is here',
+        mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
+        g1: 'I forgot', g2: 'It was hard', g3: 'It was easy', next: 'Next', quit: 'End this session now?', nothing: 'No cards', unsaved: 'Your review was not saved',
+        end: { miss: 'What you forgot today comes back tomorrow', first: 'A good start. Come back tomorrow and see the difference', hard: 'The hardest cards will stay with you the longest', easy: 'You know them all. They won’t be back soon' },
+        did: n => `You reviewed ${n === 1 ? 'one card' : `${n} cards`}` }
+};
+export const cardWords = en => L_[en ? 'en' : 'ar'];
+
+/* لسانُ الجلسة لسانُ مادّتها: موادُّ الإنجليزيّة (`enSubject` · ui.js) ومعها المكتبةُ الإنجليزيّة — واجهتُها إنجليزيّةٌ منذ b260 (`libEn` · library.js)،
+   ولا تُستورد من هناك: ملفُّ المكتبة كلُّه لا يُحمَّل لأجل رمزٍ واحد */
+export const cardsEn = subj => enSubject(subj) || subj?.code === 'sk_read';
+
+/* «حركة أقل»: إعدادُ النظام قيمةٌ ابتدائية، والاختيارُ اليدويّ يعلوه ويُحفظ (b63) — ومفتاحُه في آخر «تذكّرها» لا فوق كلّ بطاقة.
+   و`localStorage` يرمي في التصفّح الخاصّ: فلولا `try` لسقطت الجلسةُ كلُّها لأجل قراءةٍ فاشلة */
+export function calmNow(){
+  let v = null;
+  try{ v = localStorage.getItem('bf-calm'); }catch(e){}
+  return v === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1';
+}
+export function setCalm(on){ try{ localStorage.setItem('bf-calm', on ? '1' : '0'); }catch(e){} }
+
+const line = (d, w = 2.2) => `<svg class="fc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  plus: line('<path d="M12 5v14M5 12h14"/>'),
+  go:   line('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('fc-ic', 'fc-ic lp-flip'),          // إلى الأمام: يساراً في العربيّة ويميناً في الإنجليزيّة
+  undo: line('<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  half: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/>'),
+  star: '<svg class="fc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6-2.6 6.9-2.6-6.9L2.5 12l6.9-2.6z"/></svg>'
+};
+const SKY = '<div class="lp-sky" aria-hidden="true"><i data-kind="quiz"></i><i data-kind="deck"></i><i data-kind="video"></i></div>';
+const DECK = n => `<img class="fc-3d" src="/img/kind/deck.webp" alt="" width="${n}" height="${n}" decoding="async">`;
+
+/* ═══════════ «تذكّرها» ═══════════ */
+
+/* الهيكلُ قبل الوصول: رأسُ الصفحة في موضعه، فلا يقفز شيءٌ حين تصل المواد */
+export const homeShell = inner => `<div class="lp fc">${SKY}
+  <header class="fc-head"><h1 class="fc-t">${L_.ar.title}</h1><p class="fc-k" id="fcK"></p></header><div id="fcBody">${inner}</div></div>`;
+
+const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-quiet" ${attr} aria-label="${escA(say)}">${ic}<span>${text}</span></button>`;
+
+/* s: { id, name, due, art صورةُ المادّة أو '' }
+   📌 وما لا بطاقاتَ له اليوم صناديقُ مغلقةٌ تحت عنوانٍ واحد يقول ذلك مرّةً — لا سطراً في كلّ صندوق.
+   📌 و«كلمة × معنى» مخفيّةٌ حتى تُعرف أهليّتُها (flashcards.js): لا يُعرض زرٌّ يعتذر عند الضغط */
+export function homeHTML(subjects, calm){
+  const T = L_.ar, due = subjects.filter(s => s.due > 0), rest = subjects.filter(s => !(s.due > 0));
+  const acts = s => `<div class="fc-acts">${quiet('data-add', T.add, `${T.add}: ${s.name}`, IC.plus)}${
+    quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}</div>`;
+  const deck = s => `<li class="fc-deck" data-s="${escA(s.id)}">
+      <button type="button" class="fc-go" data-start aria-label="${escA(`${T.start}: ${s.name}، ${T.count(s.due)}`)}">
+        ${['c', 'b', 'a'].slice(s.due >= 12 ? 0 : s.due >= 6 ? 1 : s.due >= 2 ? 2 : 3).map(k => `<i class="fc-sh ${k}" aria-hidden="true"></i>`).join('')}
+        <span class="fc-top"><span class="fc-info"><span class="fc-row"><span class="fc-name"><bdi>${esc(s.name)}</bdi></span><span class="fc-n">${T.count(s.due)}</span></span>
+          <span class="fc-btn">${T.start}${IC.go}</span></span>${DECK(88)}</span>
+      </button>${acts(s)}
+    </li>`;
+  const box = s => `<li class="fc-box" data-s="${escA(s.id)}">${s.art ? `<img class="fc-3d" src="${escA(s.art)}" alt="" width="52" height="52" loading="lazy" decoding="async">` : ''}
+      <span class="fc-bn"><bdi>${esc(s.name)}</bdi></span>${acts(s)}</li>`;
+  return `${due.length ? `<ul class="fc-decks" data-n="${due.length}">${due.map(deck).join('')}</ul>` : ''}
+    ${rest.length ? `${due.length ? `<h2 class="fc-k fc-rest">${T.rest}</h2>` : ''}<ul class="fc-boxes">${rest.map(box).join('')}</ul>` : ''}
+    <label class="fc-calm"><input type="checkbox" role="switch" id="fcCalm"${calm ? ' checked' : ''}><i aria-hidden="true"></i><span>${T.calm}</span></label>`;
+}
+export const homeLine = subjects => !subjects.length ? '' : subjects.some(s => s.due > 0) ? L_.ar.today : L_.ar.none;
+
+/* ═══════════ الجلسة ═══════════ */
+
+/* o: { en, title المادّةُ أو الدرس, calm, left الطرفُ الآخرُ من الشريط (فارغٌ حتى تصل البطاقات) } */
+export const runHTML = o => { const T = cardWords(o.en); return `<div class="lp fc fc-run${o.calm ? ' calm' : ''}">${SKY}
+  <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${esc(o.back || T.back)}</span></button>
+    <h1 class="fc-pill"><bdi>${esc(o.title)}</bdi></h1><span class="fc-left" id="fcLeft" role="status">${esc(o.left || '')}</span></header>
+  <div class="fc-stage" id="fcStage"><div class="fc-wait" aria-hidden="true"></div></div>
+</div>`; };
+
+/* ── مقاسُ النصّ من طوله ──
+   والتشكيلُ لا يُحسب: «التَّشْبِيهُ البَلِيغُ» سبعةَ عشرَ حرفاً يشغلها نصُّها لا ثلاثون. و`w` أطولُ كلمةٍ فيه — عليها يُقاس السقفُ في CSS، فلا
+   تخرج «internationalization» عن بطاقةٍ عرضُها عرضُ هاتف */
+export function sizeOf(text, steps){
+  const t = String(text || '').replace(/[ً-ٰٟـ]/g, '').trim();
+  const at = steps.findIndex(n => t.length <= n);
+  return { z: at < 0 ? steps.length + 1 : at + 1, w: Math.max(1, ...t.split(/\s+/).map(x => x.length)) };
+}
+const langOf = (c, t) => dirOf(t) === 'ltr' ? (c.lang && c.lang !== 'ar' ? c.lang : 'en') : 'ar';
+const GAP = /\{\{\s*\}\}/g;
+
+function frontHTML(c, T){
+  const gap = c.front?.search(GAP) >= 0, s = sizeOf(c.front, [18, 36, 72]), say = sayable(c);
+  return `${c.entry === 'dx' ? `<span class="fc-chip">${T.dx}</span>` : ''}
+    <div class="fc-mid"><div class="fc-mid-in">
+      ${gap ? `<p class="fc-ask">${T.gap}</p>` : ''}
+      <div class="fc-say" dir="${dirOf(c.front)}"><h2 class="fc-q" lang="${escA(langOf(c, c.front))}" data-z="${s.z}" style="--w:${s.w}">${
+        esc(c.front).replace(GAP, '<span class="fc-gap">______</span>')}</h2>${say?.side === 'front' ? sayGroup(c) : ''}</div>
+      ${cardImg(c.front_image, c.front)}
+    </div></div>
+    <form class="fc-dock"><textarea rows="1" dir="auto" autocomplete="off" enterkeyhint="go" aria-label="${escA(gap ? T.hintGap : T.hint)}" placeholder="${escA(gap ? T.hintGap : T.hint)}"></textarea>
+      <button class="fc-btn">${T.show}</button></form>`;
+}
+
+/* الجواب: سطران حين يختلف الخطّان (`backText`: الترجمةُ ثمّ التعريف) ولكلٍّ اتّجاهُه، فالترجمةُ أكبرُهما. والملحقُ المعجميُّ (`backMeta`) تحتهما خافتاً */
+function answerHTML(c){
+  const [main, meta] = backMeta(c.back), rows = backText(main).split('\n').filter(x => x.trim()), say = sayable(c);
+  const btn = say?.side === 'back' ? sayGroup(c) : '', ltr = rows.findIndex(x => dirOf(x) === 'ltr');
+  return rows.map((x, i) => { const z = rows.length > 1 && i === 0 && x.length <= 60 ? 2 : sizeOf(x, [28, 90]).z;
+    return `<div class="fc-say" dir="${dirOf(x)}"><p class="fc-a" lang="${escA(langOf(c, x))}" data-z="${z}">${esc(x)}</p>${i === Math.max(ltr, 0) ? btn : ''}</div>`; }).join('')
+    + (meta ? `<p class="fc-meta" dir="${dirOf(meta)}">${esc(meta)}</p>` : '');
+}
+
+/* 📌 والكلمةُ نفسُها باقيةٌ في رأس الإجابة ومعها صوتُها — فقد حاول قبل أن يكشف، وسؤالُ «كيف كان تذكّرها» يُجاب والاثنان أمامه */
+function backHTML(c, draft, T){
+  const say = sayable(c), long = String(c.back || '').length > 200 || draft.length > 160;          // متجاوران ما اتّسع لهما العرض، وإلّا فواحدٌ تحت الآخر
+  const part = (label, body, cls = '') => `<div class="fc-part ${cls}"><b>${label}</b>${body}</div>`;
+  return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${esc(c.front).replace(GAP, '______')}</p>${say?.side === 'front' ? sayGroup(c) : ''}</header>
+    <div class="fc-body" tabindex="-1"><div class="fc-body-in">
+      ${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
+      ${draft ? `<div class="fc-cmp${long ? ' long' : ''}">${part(T.mine, `<p dir="auto">${esc(draft)}</p>`)}${part(T.right, answerHTML(c), 'ok')}</div>` : `<div class="fc-ans${sizeOf(c.back, [28]).z === 1 ? ' one' : ''}">${answerHTML(c)}</div>`}
+      ${cardImg(c.image, c.front)}
+      ${!draft && c.my_note ? part(T.way, `<p dir="auto">${esc(c.my_note)}</p>`, 'way') : ''}
+      ${c._ex ? `<p class="fc-ex" dir="${dirOf(c._ex)}"><span class="lp-sr">${T.ex}: </span>${esc(c._ex)}</p>` : ''}
+    </div></div>
+    <div class="fc-judge" role="group" aria-label="${T.judge}">
+      <button type="button" data-g="1">${IC.undo}<span>${T.g1}</span></button><button type="button" data-g="2">${IC.half}<span>${T.g2}</span></button><button type="button" data-g="3">${IC.star}<span>${T.g3}</span></button></div>
+    <form class="fc-miss" hidden><label for="fcWay">${T.way}</label>
+      <div class="fc-dock"><textarea id="fcWay" rows="1" dir="auto" autocomplete="off" enterkeyhint="next" placeholder="${escA(T.wayHint)}"></textarea><button class="fc-btn">${T.next}</button></div></form>`;
+}
+
+/* ── البطاقةُ على رزمتها ──
+   `show(c, left, how)` تعرض بطاقةً و`left` ما بقي معها، و`how` كيف تخرج التي قبلها: 'away' عُرفت فتطير · 'under' نُسيت فتنزل تحت الرزمة وتعود.
+   `miss(note)` تعرض «طريقتك في تذكّرها» مكانَ أزرار التقدير وتعِد بما كُتب. و`hold(زرّ)` تُبقي المضغوطَ مضغوطاً حتى تُحفظ المراجعة.
+   📌 والمُهَلُ بساعةٍ لا بـ`transitionend`: ذاك يغيب في تبويبٍ مخفيّ أو حركةٍ مُطفأة فتتجمّد الجلسةُ بصمت (b63) */
+export function cardStage(host, { en, calm, onRate }){
+  const T = cardWords(en);
+  host.innerHTML = `<div class="fc-pile"><div class="fc-slabs" aria-hidden="true">${[5, 4, 3, 2, 1].map(i => `<i style="--i:${i}"></i>`).join('')}</div>
+    <div class="fc-fly"><div class="fc-card"><section class="fc-face fc-front" aria-label="${T.faceQ}"></section><section class="fc-face fc-back" aria-label="${T.faceA}"></section></div></div></div>`;
+  const $ = s => host.querySelector(s), pile = $('.fc-pile'), fly = $('.fc-fly'), card = $('.fc-card'), front = $('.fc-front'), back = $('.fc-back');
+  const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;                   // ولا يُفتح مفتاحُ الهاتف على من لم يطلبه
+  let c = null;
+
+  /* Enter تُرسل كما يُرسل الزرّ، وShift+Enter سطرٌ جديد */
+  const form = (f, go) => { f.onsubmit = e => { e.preventDefault(); go(f.querySelector('textarea').value.trim()); };
+    f.querySelector('textarea').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); f.requestSubmit(); } }; };
+  /* أسماءُ أزرار النطق تصل عربيّةً من `sayGroup` — وفي الواجهة الإنجليزيّة بلسانها */
+  const voices = root => { const s = sayable(c); if(s) bindSay(root, c, s);
+    if(en) root.querySelectorAll('[data-say]').forEach(b => { b.title = { 'en-gb': 'British accent', 'en-us': 'American accent' }[b.dataset.say] || 'Listen'; b.setAttribute('aria-label', b.title); }); };
+
+  function reveal(draft){
+    if(card.classList.contains('flipped')) return;
+    back.innerHTML = backHTML(c, draft, T);
+    voices(back);
+    back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => onRate(Number(b.dataset.g), b));
+    watch(back.querySelector('.fc-body'));
+    back.inert = false; front.inert = true;
+    card.classList.add('flipped');
+    back.querySelector('.fc-body').focus({ preventScroll: true });
+  }
+
+  async function show(next, left, how){
+    if(how && !calm){ fly.dataset.out = how; await new Promise(r => setTimeout(r, 190)); if(!host.isConnected) return; }
+    c = next; c._ex = pickExample(c.note);                                                 // ثابتٌ ما دامت البطاقةُ معروضة
+    pile.classList.add('still');                                                           // الوجهُ الجديدُ يُكتب والبطاقةُ غائبة — فلا تُرى وهي تنقلب عائدة
+    card.classList.remove('flipped'); delete fly.dataset.out; fly.classList.remove('in');
+    front.innerHTML = frontHTML(c, T); back.innerHTML = ''; front.inert = false; back.inert = true;
+    host.querySelectorAll('.fc-slabs i').forEach(i => i.classList.toggle('off', Number(i.style.getPropertyValue('--i')) >= left));
+    void pile.offsetWidth; pile.classList.remove('still');
+    if(!calm) fly.classList.add('in');
+    voices(front); watch(front.querySelector('.fc-mid'));
+    const f = front.querySelector('.fc-dock');
+    form(f, reveal);
+    /* واللمسُ على البطاقة يكشفها كما اعتادوه، إلّا ما فيه زرٌّ أو كتابة */
+    front.onclick = e => { if(!e.target.closest('button, .fc-dock')) reveal(f.querySelector('textarea').value.trim()); };
+    if(mouse) f.querySelector('textarea').focus({ preventScroll: true });
+  }
+
+  /* ما بقي تحت الحافّة يُذيب آخرَ سطرٍ ظاهر (‎.more‎): فلا يُظنّ الجوابُ منتهياً حيث انقطع — والصورةُ تصل بعد الرسم فيُعاد السؤال */
+  const more = e => e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6);
+  const watch = e => { e.onscroll = () => more(e); new ResizeObserver(() => more(e)).observe(e.firstElementChild); more(e); };
+
+  const hold = b => { const j = back.querySelector('.fc-judge'); if(!j) return; j.inert = !!b; j.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); };
+  const miss = note => new Promise(done => {
+    const f = back.querySelector('.fc-miss'), t = f.querySelector('textarea');
+    back.querySelector('.fc-judge').hidden = true; f.hidden = false; t.value = note || '';
+    back.querySelector('.fc-part.way')?.remove();                                          // صار في الحقل — فلا يُقال مرّتين
+    form(f, done);
+    if(mouse) t.focus({ preventScroll: true }); else f.querySelector('button').focus({ preventScroll: true });
+  });
+  return { show, hold, miss };
+}
+
+/* ═══════════ الختام ═══════════ */
+/* o: { en, line من `end` أعلاه, n, play, lesson } — و`njWords` تملؤه نجمةُ الكلمات إن كسبها (star_fx.js) */
+export const doneHTML = o => { const T = cardWords(o.en); return `<section class="fc-done">${DECK(104)}
+    <h1 class="fc-done-t">${T.end[o.line]}</h1><p class="fc-n">${T.did(o.n)}</p>
+    <div class="nj-box" id="njWords" hidden></div>
+    <div class="fc-done-a"><button type="button" class="fc-btn" id="back">${o.lesson ? T.backLesson : T.back}</button>${
+      o.play ? `<button type="button" class="fc-quiet" id="play"><span>${T.play}</span></button>` : ''}</div>
+  </section>`; };
+
+/* ═══════════ إضافةُ كلمة ═══════════ */
+export const subHTML = (title, name, inner) => `<div class="lp fc fc-sub">${SKY}
+  <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${L_.ar.back}</span></button>
+    <h1 class="fc-t"><bdi>${esc(title)}</bdi></h1>${name ? `<span class="lp-subj"><bdi>${esc(name)}</bdi></span>` : ''}</header>${inner}</div>`;
+
+/* 📌 و`bdi` حول اسم المادّة في الجملة لا `dir`: اسمٌ أجنبيٌّ في جوف جملةٍ عربيّة ينتهي بمحايدٍ فتُرحَّل علامتُه عنه (b172) */
+export const addHTML = (subject, decks) => subHTML(L_.ar.add, subject.name, `
+  <form class="fc-form" id="fcAdd"><label for="fr">الكلمة أو المصطلح</label><input type="text" id="fr" dir="auto" autocomplete="off">
+    <label for="bk2">معناها <span>(إن كانت جديدة)</span></label><textarea id="bk2" dir="auto" rows="2"></textarea>
+    <div class="fc-form-a"><button class="fc-btn" id="sv">إضافة</button><p id="out" role="status"></p></div></form>
+  ${decks.length ? `<h2 class="fc-k fc-rest">أو من مجموعات <bdi>${esc(subject.name)}</bdi></h2>
+    <ul class="fc-sets">${decks.map(d => `<li><button type="button" data-deck="${escA(d.id)}"><span><bdi>${esc(d.title)}</bdi></span><span class="fc-n">${L_.ar.count(d.cards)}</span></button></li>`).join('')}</ul>` : ''}`);
+
+export const browseHTML = (deck, cards) => subHTML(deck.title, '', `
+  <div class="fc-pick">${cards.map(c => `<label class="pick-row"><input type="checkbox" data-c="${escA(c.id)}"${c.mine ? ' checked disabled' : ''}>
+      <span class="pick-txt"><span class="pick-f" dir="${dirOf(c.front)}">${esc(c.front)}</span><span class="pick-b" dir="${dirOf(c.back)}">${esc(backText(c.back))}</span></span>
+      ${c.mine ? '<span class="fc-n">عندك</span>' : ''}</label>`).join('')}</div>
+  <div class="fc-stick"><button type="button" class="fc-btn" id="sub">إضافة المختار</button></div>`);
