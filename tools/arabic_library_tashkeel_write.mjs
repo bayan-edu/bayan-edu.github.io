@@ -13,6 +13,10 @@
    why         ملفٌّ فيه سطورُ «لماذا» لرأس الدفعة (وإلّا فحكمُ ٤٠٥)
    --patch=<old.json>  [{ id, body }] النصوصُ القديمة بحروفها (بصمتُها = md5_old): لا يُرسَل النصُّ كلُّه بل ما تغيّر منه
                مواضعَ (موضعٌ بالحرف · طولُ ما يُزال · ما يُوضع) — يُبنى النصُّ في القاعدة من نصّه القائم، وبصمتُه بعدُ هي الشاهد
+   --verses=<verses.json>  [{ a: 'سورة:آية', from, to }] آياتٌ يُسمح بإدخالها في موضعٍ (--patch) أو حقل (419 · ١٣ ديسمبر):
+               تبنيها الأداةُ من ملفّ المجمع (.tts-compare/quran/kfgqpc · بصمتُه تُطابَق) من الكلمة from إلى to (العدُّ من 1)
+               فلا تُكتب آيةٌ باليد · وما فيه ﴿…﴾ يُرسَل base64 (نصُّ المصحف ليس على NFC فقد تبدّله القناة)، وكلُّ ﴿…﴾ فيه
+               آيةٌ من هذه بحرفها، وما سواها NFC · وما يُزال من النصّ القديم لا يمسّ ما بين ﴿ ﴾ أبداً
 
    في SQL — وكلُّه في معاملةٍ واحدة:
      ① لكلّ كتاب: مادّةُ نصٍّ واحدة · بصمتُه قبلُ = ما قيس · يُكتب النصُّ · بصمتُه بعدُ = بصمةُ الفاحص
@@ -24,6 +28,8 @@
    ══════════════════════════════════════════════════════════ */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const arg = k => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const md5 = s => createHash('md5').update(s, 'utf8').digest('hex');
@@ -39,6 +45,23 @@ const WHY = arg('why') ? readFileSync(arg('why'), 'utf8').trimEnd() : `   لما
    ثمّ على مراجعٍ مستقلّ.`;
 if(!N || !['report', 'dry', 'real'].includes(MODE)) throw new Error('--n و--mode=report|dry|real');
 
+/* --verses: الآياتُ المسموحُ إدخالُها تُبنى من ملفّ المجمع · ولا يُرسَل ﴿…﴾ إلّا آيةً منها، وما فيه ﴿ ﴾ يُرسَل base64 */
+const VERSES = new Set();
+if(arg('verses')){
+  const KF = join(dirname(fileURLToPath(import.meta.url)), '..', '.tts-compare', 'quran', 'kfgqpc', 'quran-hafs-kfgqpc.txt');
+  const kf = readFileSync(KF, 'utf8');
+  if(md5(kf) !== 'be16fef47c29045f8e39663238c34501') throw new Error('ملفُّ المجمع ليس على بصمته');
+  const K = new Map(kf.split('\n').filter(Boolean).map(l => { const [su, ay, t] = l.split('|'); return [`${su}:${ay}`, t]; }));
+  for(const v of JSON.parse(readFileSync(arg('verses'), 'utf8'))){
+    const w = K.get(v.a)?.split(' ');
+    if(!w || !Number.isInteger(v.from) || !Number.isInteger(v.to) || v.from < 1 || v.from > v.to || v.to > w.length) throw new Error(`آية: ${JSON.stringify(v)}`);
+    VERSES.add('﴿' + w.slice(v.from - 1, v.to).join(' ') + '﴾');
+  }
+}
+const quranOK = x => { const rest = x.replace(/﴿[^﴿﴾]*﴾/g, q => VERSES.has(q) ? '' : '\u0000');
+  return !rest.includes('\u0000') && !/[﴿﴾]/.test(rest) && rest === rest.normalize('NFC'); };
+const lit = (x, tag) => /[﴿﴾]/.test(x) ? `convert_from(decode('${Buffer.from(x, 'utf8').toString('base64')}', 'base64'), 'UTF8')` : `$${tag}$${x}$${tag}$`;
+
 for(const b of books){
   if(md5(b.body) !== b.md5_new) throw new Error(`${b.id}: البصمة`);
   /* بالمواضع لا يُرسَل النصُّ كلُّه: يُفحص كلُّ ما يُرسَل منه (أدناه) */
@@ -47,7 +70,7 @@ for(const b of books){
 for(const q of quotes) if(q.now !== q.now.normalize('NFC') || /\$q\$/.test(q.now)) throw new Error(`مقتبَسٌ ليس NFC: ${q.key}`);
 for(const e of edits){
   if(!['q', 'o', 'k'].includes(e.t) || !/^[0-9a-f]{32}$/.test(e.md5_old) || !Number.isInteger(e.id)) throw new Error(`حقل: ${JSON.stringify(e).slice(0, 80)}`);
-  if(e.now !== e.now.normalize('NFC') || /\$e\$/.test(e.now)) throw new Error(`حقلٌ ليس NFC: ${e.t} ${e.id}`);
+  if(/\$e\$/.test(e.now) || (/[﴿﴾]/.test(e.now) ? !quranOK(e.now) : e.now !== e.now.normalize('NFC'))) throw new Error(`حقلٌ ليس NFC أو فيه ما ليس آيةً مبرهَنة (--verses): ${e.t} ${e.id}`);
 }
 for(const e of titles){
   if(!['lesson', 'item', 'quiz'].includes(e.w) || !/^[0-9a-f]{32}$/.test(e.md5_old) || !Number.isInteger(e.id)) throw new Error(`عنوان: ${JSON.stringify(e).slice(0, 80)}`);
@@ -84,9 +107,9 @@ if(OLD) for(const b of books){
   if(a === undefined || md5(a) !== b.md5_old) throw new Error(`${b.id}: النصُّ القديم ليس على بصمته`);
   b.ops = ops(a, b.body);
   if(md5(applyOps(a, b.ops)) !== b.md5_new) throw new Error(`${b.id}: المواضعُ لا تبني النصَّ الجديد`);
-  /* ما يُرسَل NFC لا مصحفَ فيه — وما يُزال لا مصحفَ فيه كذلك (ما بين ﴿ ﴾ يبقى بحروفه من القاعدة) */
+  /* ما يُرسَل NFC لا مصحفَ فيه إلّا آيةً مبرهَنة (--verses) — وما يُزال لا مصحفَ فيه أبداً (ما بين ﴿ ﴾ يبقى بحروفه من القاعدة) */
   for(const o of b.ops){
-    if(o.s !== o.s.normalize('NFC') || /[﴿﴾]|\$p\$/.test(o.s)) throw new Error(`${b.id}: قطعةٌ ليست NFC أو فيها مصحفٌ أو $p$`);
+    if(/\$p\$/.test(o.s) || (/[﴿﴾]/.test(o.s) ? !quranOK(o.s) : o.s !== o.s.normalize('NFC'))) throw new Error(`${b.id}: قطعةٌ ليست NFC أو فيها مصحفٌ لم يُبرهَن أو $p$`);
     if(/[﴿﴾]/.test(Array.from(a).slice(o.p, o.p + o.n).join(''))) throw new Error(`${b.id}: موضعٌ يمسّ ما بين ﴿ ﴾`);
   }
 }
@@ -115,7 +138,7 @@ begin
 
 ${OLD ? `  /* المواضع: (كتاب · موضعٌ بالحرف من الصفر · طولُ ما يُزال · ما يُوضع) — تُطبَّق من الآخر إلى الأوّل */
   create temp table _ops on commit drop as select * from (values
-${books.flatMap(b => b.ops.map(o => `    (${b.id}, ${o.p}, ${o.n}, $p$${o.s}$p$)`)).join(',\n')}
+${books.flatMap(b => b.ops.map(o => `    (${b.id}, ${o.p}, ${o.n}, ${lit(o.s, 'p')})`)).join(',\n')}
   ) v(l, p, n, s);
 ` : ''}  for r in select * from (values
 ${books.map(b => OLD ? `    (${b.id}, '${b.md5_old}', '${b.md5_new}', null::text)` : `    (${b.id}, '${b.md5_old}', '${b.md5_new}', $b$${b.body}$b$)`).join(',\n')}
@@ -161,7 +184,7 @@ ${quotes.map((q, i) => `    (${i + 1}, ${q.q}, '${q.f}', '${q.key}', $q$${q.now}
 ` : ''}${edits.length ? `
   /* الحقول: سؤالٌ حيٌّ على هذه الكتب، والحقلُ كلُّه على بصمته */
   create temp table _ev on commit drop as select * from (values
-${edits.map((e, i) => `    (${i + 1}, '${e.t}', ${e.id}, '${e.md5_old}', $e$${e.now}$e$)`).join(',\n')}
+${edits.map((e, i) => `    (${i + 1}, '${e.t}', ${e.id}, '${e.md5_old}', ${lit(e.now, 'e')})`).join(',\n')}
   ) v(i, t, id, o, now);
   select md5(string_agg(now, '|' order by i)) into m from _ev;
   if m is distinct from '${md5(edits.map(e => e.now).join('|'))}' then
