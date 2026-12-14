@@ -600,7 +600,12 @@ export async function openCourse(course){
   /* 🔓 b172 · و`head()` تكتب بـ`textContent`، فلا تهريبَ هنا (التعليلُ القديم في سجلّ b186). */
   const n = Number(course.students) || 0;
   const tags = await courseTags(course);
-  head(tr("دروس المقرَّر", "Course lessons"), "", false, [...tags, p?.name, studentsWord(n)]);
+  head(tr("دروس المقرَّر", "Course lessons"), "", false, tags);
+  /* 🆕 b300 · **والبروازُ مخفيٌّ في هذه الصفحة** — المالك على صورتها: «لماذا كل هذا التكرار في البيانات؟». غلافُها يقول
+     الصفَّ واسمَ المقرَّر وعددَ الطلاب في سطرٍ مقروء (`cp-hero`)، فكان الرأسُ يكرّرها ثلاثتها فوقه بأسطر. وتُمرَّر الوسومُ
+     مع ذلك لأنّ `head()` تبني منها عنوانَ التبويب («دروس المقرَّر · المادة»)، ثمّ يُخفى البروازُ وحده.
+     📌 وفي صفحة الدرس يبقى: غلافُها يقول الوحدةَ والعنوان، لا المادّةَ ولا الصفّ. */
+  document.getElementById("headtags").hidden = true;
   app.innerHTML = `<div class="status">${tr('جار تحميل الدروس…', 'Loading lessons…')}</div>`;
 
   const { data, error } = await api.authorLessons(course.id);
