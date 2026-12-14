@@ -604,8 +604,17 @@ export async function openCourse(course){
   /* 🆕 b300 · **والبروازُ مخفيٌّ في هذه الصفحة** — المالك على صورتها: «لماذا كل هذا التكرار في البيانات؟». غلافُها يقول
      الصفَّ واسمَ المقرَّر وعددَ الطلاب في سطرٍ مقروء (`cp-hero`)، فكان الرأسُ يكرّرها ثلاثتها فوقه بأسطر. وتُمرَّر الوسومُ
      مع ذلك لأنّ `head()` تبني منها عنوانَ التبويب («دروس المقرَّر · المادة»)، ثمّ يُخفى البروازُ وحده.
-     📌 وفي صفحة الدرس يبقى: غلافُها يقول الوحدةَ والعنوان، لا المادّةَ ولا الصفّ. */
-  document.getElementById("headtags").hidden = true;
+     📌 وفي صفحة الدرس يبقى: غلافُها يقول الوحدةَ والعنوان، لا المادّةَ ولا الصفّ.
+     🆕 **وفي مادّةٍ إنجليزيّةٍ يصعد الصفُّ إلى البرواز** — المالك: «الصف الاول الثانوي تصعد الى بطاقة لاعلى اليمين فهي العربية
+     الوحيدة في الصفحة». اسمُ الصفّ عربيٌّ في القاعدة، فسطرُه فوق «English» في الغلاف كان النشازَ الوحيد؛ وفي البرواز
+     (طرفُ صفّ العنوان، يميناً لأنّ الصفَّ يُقلب يساراً · screens.css) هو وسمُ سياقٍ كبروازات المنصّة العربيّة. فيغيب من الغلاف. */
+  const kick = [tags[1], p?.name].filter(Boolean);
+  const tg = document.getElementById("headtags");
+  if(EN && kick.length) tg.replaceChildren(...kick.map(x => {
+    const e = document.createElement("span");
+    e.className = "head-tag"; e.dir = "auto"; e.textContent = x; return e;
+  }));
+  else tg.hidden = true;
   app.innerHTML = `<div class="status">${tr('جار تحميل الدروس…', 'Loading lessons…')}</div>`;
 
   const { data, error } = await api.authorLessons(course.id);
@@ -776,7 +785,7 @@ export async function openCourse(course){
     <div class="cp" id="cp">
     <section class="cp-hero" aria-label="${tr('المقرَّر', 'Course')}">
       <div class="cp-hmain">
-        <div class="cp-kick">${[tags[1], p?.name].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<span>·</span>')}</div>
+        ${EN ? '' : `<div class="cp-kick">${kick.map(x => `<span>${esc(x)}</span>`).join('<span>·</span>')}</div>`}
         <h1 class="cp-title" dir="auto">${esc(tags[0] || course.title)}</h1>
         <p class="cp-lede">${EN
           ? `${lessonsWord(lessons.length) || 'No lessons yet'}${units.length ? ` in ${cnt(units.length, [], ['unit', 'units'])}` : ''}, studied by ${
