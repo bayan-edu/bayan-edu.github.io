@@ -11,7 +11,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, N, errBox, nav, setWide, scrollTop, srcOf, SAFE_HOSTS,
-         videoOf, VIDEO_HOSTS, ICONS, KINDS, KINDS_EN, icon, authorLang, enSubject, contentDir } from './ui.js';
+         videoOf, VIDEO_HOSTS, ICONS, KINDS, KINDS_EN, icon, authorLang, enAuthor, contentDir } from './ui.js';
 import { attachUpload, insertLine } from './upload.js';
 import { openCourse, courseTags, removeLesson } from './editor.js';
 import { openCards } from './editor_cards.js';
@@ -25,7 +25,7 @@ let ROW = null, OTHERS = [], UNITS = [], STRANDS = [];   // صفُّ الدرس 
 
 /* 🆕 b300 · **وفي موادّ الإنجليزيّة بالإنجليزيّة يساراً** — قرارُ المالك (١٤ ديسمبر): «هل يمكن أن تكون لغة واتجاه الصفحات باللغة
    الانجليزية طالما المادة تنتمي للغة الانجليزية؟» ثمّ «نعم، ابدأ بهما» (صفحتا المقرَّر والدرس، ونموذجُ المصدر معهما).
-   فحدُّ صفحات الطالب نفسُه (`enSubject` · b271): المحتوى يساراً (`contentDir`) وشريطُ المنصّة عربيّ.
+   فحدُّ صفحات الطالب نفسُه (`enSubject` · b271، وفي المحرّر `enAuthor` بلغة المحتوى): المحتوى يساراً (`contentDir`) وشريطُ المنصّة عربيّ.
    🔑 **لفظان في سطرٍ واحد (`tr`) لا قاموسٌ بعيد** — كما في صفحة الدرس عند الطالب يُقرأ كلُّ لفظٍ بجوار نظيره، فلا يُنسى
       أحدُهما حين يُغيَّر الآخر. والعددُ لاتينيٌّ بجمعه الإنجليزيّ (`cnt`) لا `N` الهنديّة.
    ⚠️ **ولا تمسّ ما يُحفظ:** «اللغة» في النموذج تبقى وسمَ المحتوى (`authorLang`)، وهذه لسانُ الواجهة وحدها.

@@ -11,7 +11,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N,
-         ICONS, KINDS, KINDS_EN, icon, gradesText, yearsText, enSubject, contentDir } from './ui.js';
+         ICONS, KINDS, KINDS_EN, icon, gradesText, yearsText, enAuthor, contentDir } from './ui.js';
 import { openQuiz } from './editor_quiz.js';
 import { openItems, forgetLesson } from './editor_items.js';
 import { mediaUrl } from './media.js';
@@ -587,7 +587,7 @@ export async function openCourse(course){
   const p = byId(t.paths, course.path_id);
 
   /* 🆕 b300 · **وفي موادّ الإنجليزيّة بالإنجليزيّة يساراً** — قرارُ المالك (١٤ ديسمبر): «نعم، ابدأ بهما» (صفحتا المقرَّر والدرس).
-     حدُّ صفحات الطالب نفسُه (`enSubject` · b271): المحتوى يساراً والشريطُ عربيّ. ولفظان في سطرٍ واحد (`tr`) — التعليلُ عند
+     حدُّ صفحات الطالب نفسُه (`enSubject` · b271، وفي المحرّر `enAuthor` بلغة المحتوى): المحتوى يساراً والشريطُ عربيّ. ولفظان في سطرٍ واحد (`tr`) — التعليلُ عند
      `tr` في editor_items.js. 📌 وما يُفتح من «أدوات المادة» و«استيراد» شاشاتٌ عربيّةٌ بعد: أسماؤها هنا وحدها بالإنجليزيّة. */
   const EN = enAuthor(s);
   if(EN) contentDir(true);                  // بعد `nav()` لأنّها تردّ الاتجاه
