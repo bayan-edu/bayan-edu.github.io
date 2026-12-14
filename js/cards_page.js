@@ -19,6 +19,7 @@
    ══════════════════════════════════════════════════════════ */
 import { esc, escA, AR, N, dirOf, backText, backMeta, pickExample, sayable, sayGroup, bindSay, cardImg, enSubject } from './ui.js';
 import { BACK } from './lesson_page.js';
+import { marks, digits } from './stress.js';
 
 const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
@@ -114,6 +115,34 @@ export function sizeOf(text, steps){
 const langOf = (c, t) => dirOf(t) === 'ltr' ? (c.lang && c.lang !== 'ar' ? c.lang : 'en') : 'ar';
 const GAP = /\{\{\s*\}\}/g;
 
+/* 🆕 b304 · **النبرُ على وجه البطاقة الإنجليزيّة** — سأل المالك ١٤ ديسمبر: «هل يمكنك استخدام الادوات التي نستخدمها في مصادر التسجيل
+   الصوتي للعرض البصري of stress». فهي أدواتُ «التدرّب بصوتك» بعينها: المعجمُ وحده (`PE.loadDict` · نحو ١ م.ب مضغوطاً، يُحفظ في
+   المتصفّح فيجده التسجيلُ الصوتيّ أيضاً) و`marks` من `stress.js` — المقطعُ المنبورُ غليظٌ بخطٍّ تحته والمقاطعُ بينها نقطة («pi·GEON»
+   كما في ‎.al-st‎ و‎.al-sy‎). والكلمةُ تظهر فوراً، والعلاماتُ حين يصل المعجم (`wantStress` ثمّ `paintStress` في `cardStage`).
+   📌 وعلى الكلمة وحدها (‎.fc-q‎ و‎.fc-term‎) لا على التعريف والمثال: جملٌ كاملةٌ بعلاماتٍ في كلّ كلمةٍ زحامٌ لا تعليم.
+   📌 والكلمةُ ذاتُ المقطع الواحد لا تُعلَّم في بطاقةٍ من كلمةٍ واحدة: خطٌّ تحت الكلمة كلِّها لا يقول شيئاً؛ وفي الجملة يقول أين تُضغط.
+   ⚠️ و`stressEntry` لا `entry`: ما يتبدّل نبرُه بمعناه (REcord · reCORD) لا يُعلَّم — فلا يُعلَّم خطأً (b284). */
+let SE = null, sxAsk = null;
+const isEn = c => /^en/.test(langOf(c, c.front || ''));
+const wantStress = () => sxAsk ??= import('./pron_engine.js').then(m => m.loadDict().then(ok => { if(ok) SE = m.stressEntry; else sxAsk = null; return ok; }))
+  .catch(e => { sxAsk = null; console.warn('[stress]', e); return false; });
+function stressed(text, gapHTML){
+  const parts = String(text || '').split(GAP), one = !/\s/.test(String(text || '').trim()) && parts.length === 1;
+  return parts.map(part => {
+    const re = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+    let out = '', i = 0, m;
+    while((m = re.exec(part))){
+      out += esc(part.slice(i, m.index));
+      const mk = SE ? marks(m[0], digits(SE(m[0]))) : null;
+      out += mk && !(one && mk.length === 1) ? mk.map(x => x.on ? `<b class="fc-st">${esc(x.s)}</b>` : esc(x.s)).join(mk.length > 1 ? '<span class="fc-sy" aria-hidden="true">·</span>' : '') : esc(m[0]);
+      i = m.index + m[0].length;
+    }
+    return out + esc(part.slice(i));
+  }).join(gapHTML);
+}
+const qText = c => isEn(c) ? stressed(c.front, '<span class="fc-gap">______</span>') : esc(c.front).replace(GAP, '<span class="fc-gap">______</span>');
+const termText = c => isEn(c) ? stressed(c.front, '______') : esc(c.front).replace(GAP, '______');
+
 /* 🆕 b302 · الصورةُ بجوار النصّ لا تحته — طلبُ المالك ١٤ ديسمبر: «اعتقد من الافضل ان تكون الصورة مجاورة للنص وليست اسفل منه، ستوفر مساحة
    ويبدو الشكل افضل». فالنصُّ عمودٌ والصورةُ عمودٌ في طرفه (`.fc-duo`)، وبطاقةٌ بلا صورةٍ تبقى كما كانت بلا غلاف.
    📌 والصورةُ في آخر السطر لا أوّله: يُقرأ النصُّ أوّلاً في الاتّجاهين — يسارَه في العربيّة ويمينَه في الإنجليزيّة. */
@@ -124,8 +153,7 @@ function frontHTML(c, T){
   return `${c.entry === 'dx' ? `<span class="fc-chip">${T.dx}</span>` : ''}
     <div class="fc-mid"><div class="fc-mid-in">
       ${gap ? `<p class="fc-ask">${T.gap}</p>` : ''}
-      ${duo(`<div class="fc-say" dir="${dirOf(c.front)}"><h2 class="fc-q" lang="${escA(langOf(c, c.front))}" data-z="${s.z}" style="--w:${s.w}">${
-        esc(c.front).replace(GAP, '<span class="fc-gap">______</span>')}</h2>${say?.side === 'front' ? sayGroup(c) : ''}</div>`, cardImg(c.front_image, c.front, T === L_.en))}
+      ${duo(`<div class="fc-say" dir="${dirOf(c.front)}"><h2 class="fc-q" lang="${escA(langOf(c, c.front))}" data-z="${s.z}" style="--w:${s.w}">${qText(c)}</h2>${say?.side === 'front' ? sayGroup(c) : ''}</div>`, cardImg(c.front_image, c.front, T === L_.en))}
     </div></div>
     <form class="fc-dock"><textarea rows="1" dir="auto" autocomplete="off" enterkeyhint="go" aria-label="${escA(gap ? T.hintGap : T.hint)}" placeholder="${escA(gap ? T.hintGap : T.hint)}"></textarea>
       <button class="fc-btn">${T.show}</button></form>`;
@@ -144,7 +172,7 @@ function answerHTML(c){
 function backHTML(c, draft, T){
   const say = sayable(c), long = String(c.back || '').length > 200 || draft.length > 160;          // متجاوران ما اتّسع لهما العرض، وإلّا فواحدٌ تحت الآخر
   const part = (label, body, cls = '') => `<div class="fc-part ${cls}"><b>${label}</b>${body}</div>`;
-  return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${esc(c.front).replace(GAP, '______')}</p>${say?.side === 'front' ? sayGroup(c) : ''}
+  return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${termText(c)}</p>${say?.side === 'front' ? sayGroup(c) : ''}
       <button type="button" class="fc-quiet fc-turn" title="${escA(T.toQ)}" aria-label="${escA(T.toQ)}">${IC.turn}<span>${T.toQ}</span></button></header>
     <div class="fc-body" tabindex="-1"><div class="fc-body-in">
       ${duo(`${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
@@ -215,6 +243,7 @@ export function cardStage(host, { en, calm, onRate }){
     pile.classList.add('still');                                                           // الوجهُ الجديدُ يُكتب والبطاقةُ غائبة — فلا تُرى وهي تنقلب عائدة
     card.classList.remove('flipped'); delete fly.dataset.out; fly.classList.remove('in');
     front.innerHTML = frontHTML(c, T); back.innerHTML = ''; front.inert = false; back.inert = true;
+    if(isEn(c) && !SE){ const was = c; wantStress().then(ok => { if(ok && c === was && host.isConnected) paintStress(); }); }
     void pile.offsetWidth; pile.classList.remove('still');
     if(!calm) fly.classList.add('in');
     voices(front); shape(front); watch(front.querySelector('.fc-mid'));
@@ -225,6 +254,12 @@ export function cardStage(host, { en, calm, onRate }){
     if(mouse) f.querySelector('textarea').focus({ preventScroll: true });
   }
 
+  /* 🆕 b304 · العلاماتُ حين يصل المعجم — النصُّ وحده يُعاد، فلا يُمسّ ما كُتب في الحقل ولا الصوتُ ولا القلب */
+  const paintStress = () => {
+    const q = front.querySelector('.fc-q'), t = back.querySelector('.fc-term');
+    if(q) q.innerHTML = qText(c);
+    if(t) t.innerHTML = termText(c);
+  };
   /* 🆕 b302 · الصورةُ العرضيّة تُعرف من مقاسها بعد وصولها، فتأخذ في ‎.fc-duo‎ عرضاً أكبر (CSS) */
   const shape = root => root.querySelectorAll('.fc-duo .bf-img').forEach(img => {
     const set = () => img.naturalWidth && img.closest('.fc-duo').classList.toggle('wide', img.naturalWidth >= img.naturalHeight * 1.3);

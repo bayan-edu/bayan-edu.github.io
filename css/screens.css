@@ -3948,6 +3948,10 @@ body:has(.fc-run){padding-bottom:0}
 /* ── وجهُ الإجابة ── */
 .fc-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;margin:0;border-block-end:1.5px solid var(--amb-bd)}
 .fc-term{margin:0;flex:1;min-width:0;font-weight:600;font-size:1.02rem;line-height:1.6;text-align:start;overflow-wrap:anywhere}
+/* 🆕 b304 · النبرُ على كلمة البطاقة الإنجليزيّة (cards_page.js `stressed`) — شكلُ ‎.al-st‎ و‎.al-sy‎ في «التدرّب بصوتك» بعينه،
+   والسُمكُ والبُعدُ بـem لأنّ الكلمةَ هنا تكبر حتى 2.7rem. لونُ النصّ نفسُه: لا عائلةَ لون، والغلظُ والخطُّ يقولان الموضع */
+.fc-st{font-weight:800;text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em;text-decoration-skip-ink:none}
+.fc-sy{color:var(--text-muted);opacity:.6;margin:0 .06em;font-weight:400}
 .fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
 .fc-term[data-z="2"]{font-size:1.14rem}
 /* 🆕 b302 · «العودة للسؤال» في رأس الإجابة: زرٌّ هادئٌ صغير، وعلى الهاتف أيقونتُه وحدها والاسمُ لقارئ الشاشة */
