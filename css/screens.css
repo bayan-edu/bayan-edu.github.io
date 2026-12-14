@@ -5002,3 +5002,274 @@ body:has(.sx){--page:#F6F7F9}
   .sx *,.sx-dlg{transition:none!important;animation:none!important}
 }
 /* ══ نهايةُ ‎.sx‎ — شاشاتُ «الناس» للطالب ══ */
+   🆕 شاشاتُ المعلّم `.tx` (teacher.js · وقائمةُ الطلاب ولوحتُهم في analytics.js) — كتلةٌ واحدة، ولا قاعدةَ `.tx-` في غيرها
+
+   ① **أرضُ صفحتَي الطالب الهادئتين** (`.hm` · `.pm`): أرضٌ رماديّةٌ فاتحة وبطاقاتٌ بيضاء، وحدودٌ لا ظلالٌ ثقيلة.
+      فالمعلّمُ والطالبُ في منصّةٍ واحدة تُرى واحدة.
+   ② **وقانونُ الألوان كما هو في رأس base.css، بلا استثناء:**
+      `--tx-act` أزرقُ ما يُضغط ويُختار وحده — **لا فقاعةَ المعلّم** (رسالتي ليست اختياراً) · `--tx-och` كهرمانيُّ ما يستعجل
+      (صوتٌ يُحذف خلال يوم · طالبٌ موقوف · رسالةٌ لم تُقرأ · إتقانٌ منخفض) · `--tx-plum` برقوقيُّ التشخيص وحده («أكثر أخطائه»).
+      **ولا أخضرَ ولا أحمرَ في هذه الكتلة:** ليس في عمل المعلّم هنا حكمٌ على إجابة.
+   ③ 🎨 **ونطاقاتُ الإتقان تغيّر معناها اللونيّ (قرارٌ معتمَد):** كانت تستعير ألوانَ الحكم (أحمر · كهرمانيّ · أخضر)،
+      فصار المنخفضُ كهرمانيّاً · والأوسطُ نصّاً عاديّاً بشريطٍ نيليٍّ فاتح · والعالي نيليَّ حبر صفحة الأداء (`.pm` · ‎#312A8F‎).
+      والحدودُ في `band()` لم تتغيّر. والحلقةُ القديمة (`.an-gauge`) باقيةٌ بألوانها لتفاصيل الاختبار وحدها.
+   ④ **والمنضدةُ بعمودين** (التصحيح · القراءة الجهريّة): ما يُقرأ ويُسمع يميناً، وما يُكتب يساراً — بعرض المكان لا الشاشة
+      (`@container tx`)، فالدرجُ المثبّت (٢٣٦) لا يضغطها. وتحت ٩٠٠ عمودٌ واحد بالترتيب نفسِه.
+   📐 التباينُ مقيسٌ (coloraide) في السِمتين: أدنى نصٍّ ٥٫٣١ (الثالثُ على المكتوم، فاتحة) · الأبيضُ على الأزرق ٦٫٧ و٥٫٢٨ ·
+      شرائطُ النطاقات على مسارها ≥ ٣ · والنيليُّ الداكن ‎#A5A1F5‎ لا ‎#A5B4FC‎ (صفحة الأداء): الثاني يذوب في أزرق التفاعل عند عمى الأخضر (ΔE ٠٫٧).
+   ══════════════════════════════════════════════════════════ */
+body:has(.tx){--page:#F4F5F7}
+:root[data-theme="dark"] body:has(.tx){--page:#0F1218}
+.wrap:has(.tx){--w:980px}
+.wrap:has(.tx-wide){--w:1180px}          /* المنضدة */
+.wrap:has(.tx-narrow){--w:760px}         /* الرسائل: سطرٌ مقروءٌ لا ممدود */
+.tx{--tx-surface:#fff;--tx-subtle:#F8F9FB;--tx-muted:#ECEFF4;--tx-line:#E2E6ED;--tx-line-2:#C9D0DC;
+  --tx-text:#14171F;--tx-text-2:#485060;--tx-text-3:#5A6273;
+  --tx-act:#1D4ED8;--tx-act-bg:#1D4ED8;--tx-act-bg-h:#1842B8;--tx-on-act:#fff;--tx-act-tint:#EFF4FF;--tx-act-bd:#BFDBFE;--tx-ring:#1D4ED8;
+  --tx-och:#8C4205;--tx-och-ink:#C26A0C;--tx-och-tint:#FDF6EE;--tx-och-bd:#E8C59E;
+  --tx-plum:#592F62;--tx-plum-tint:#F8F3FA;--tx-plum-bd:#E3D2E8;
+  --tx-hi:#312A8F;--tx-mid:#6C66BD;--tx-track:#E6E9F0;
+  --tx-cast:0 1px 2px rgba(20,23,31,.04);
+  container:tx/inline-size;color:var(--tx-text);padding-top:4px}
+:root[data-theme="dark"] .tx{--tx-surface:#171B24;--tx-subtle:#1D222E;--tx-muted:#242B3A;--tx-line:#2A3140;--tx-line-2:#3C465B;
+  --tx-text:#F1F3F7;--tx-text-2:#BCC4D4;--tx-text-3:#98A3B7;
+  --tx-act:#8ABBFF;--tx-act-bg:#2C66D6;--tx-act-bg-h:#2559BF;--tx-on-act:#fff;--tx-act-tint:#192640;--tx-act-bd:#2C4A82;--tx-ring:#8ABBFF;
+  --tx-och:#F4BA75;--tx-och-ink:#DE8E38;--tx-och-tint:#281E14;--tx-och-bd:#5E3F1C;
+  --tx-plum:#DFB5E8;--tx-plum-tint:#26192B;--tx-plum-bd:#4B3054;
+  --tx-hi:#A5A1F5;--tx-mid:#7975C4;--tx-track:#252C3B;
+  --tx-cast:none}
+.tx :is(h2,h3,p){margin:0}
+.tx button{font:inherit;color:inherit;cursor:pointer}
+.tx :is(button,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--tx-ring);outline-offset:2px}
+.tx-wait{padding:26px 14px;text-align:center;color:var(--tx-text-3)}
+
+/* ── العناوين ── */
+.tx-sec{margin-top:28px}
+.tx .tx-h{margin-bottom:10px;font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-size:1.12rem;line-height:1.45;color:var(--tx-text)}
+.tx .tx-h3{font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-size:1rem;line-height:1.5;color:var(--tx-text)}
+.tx-sec .tx-h3{margin:20px 0 8px;font-size:.92rem;color:var(--tx-text-3)}
+.tx .tx-hint{margin:-4px 0 10px;font-size:.88rem;line-height:1.7;color:var(--tx-text-3)}
+.tx .tx-foot{margin-top:28px;text-align:center;font-size:.8rem;color:var(--tx-text-3)}
+
+/* ── شريطُ العدّ في صدر المكتب ── */
+.tx-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tx-stats:empty{display:none}
+.tx .tx-stat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;min-height:56px;padding:12px 16px;
+  border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);box-shadow:var(--tx-cast);text-align:start}
+.tx-sl{font-weight:700;font-size:.9rem;line-height:1.5;color:var(--tx-text-2)}
+.tx-sn{font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-size:1.45rem;line-height:1.2;color:var(--tx-text);font-variant-numeric:tabular-nums}
+
+/* ── القائمة: صفوفٌ في بطاقةٍ واحدة، والصفُّ زرٌّ حين يُفتح ── */
+.tx-list{display:flex;flex-direction:column;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);box-shadow:var(--tx-cast);overflow:hidden}
+.tx .tx-row{display:flex;align-items:center;gap:12px 14px;width:100%;min-height:60px;padding:13px 18px;margin:0;
+  border:0;border-bottom:1px solid var(--tx-line);border-radius:0;background:var(--tx-surface);text-align:start;color:var(--tx-text)}
+.tx .tx-row:last-child{border-bottom:0}
+/* ما يستعجل: حدٌّ كهرمانيٌّ في طرف الصفّ — إشارةٌ لا صبغةٌ للصفّ كلّه */
+.tx .tx-row.is-och{border-inline-start:3px solid var(--tx-och-ink);padding-inline-start:15px}
+/* وما انتهى أهدأ: أرضٌ أخفض واسمٌ أخفّ، ويبقى يُفتح */
+.tx .tx-row.is-done{background:var(--tx-subtle)}
+.tx-row.is-done .tx-nm{font-weight:700;color:var(--tx-text-2)}
+.tx-list .tx-row:focus-visible{outline-offset:-3px}
+.tx-go{transition:background .15s ease,border-color .15s ease}
+.tx-rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tx-nm{font-weight:800;font-size:1rem;line-height:1.5;color:var(--tx-text);overflow-wrap:anywhere}
+.tx-meta{font-size:.875rem;line-height:1.65;color:var(--tx-text-2);overflow-wrap:anywhere}
+.tx-clip{display:flex;gap:4px;min-width:0}
+.tx-clip>span:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tx-clip>span:last-child{flex:none}
+.tx-end{flex:none;display:flex;align-items:center;gap:10px}
+.tx-chev{flex:none;color:var(--tx-text-3);transition:transform .15s ease}
+.tx .tx-empty{padding:26px 20px;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);text-align:center;color:var(--tx-text-2)}
+
+/* ── الوسوم: محايدٌ أصلاً · كهرمانيٌّ لما يستعجل · أزرقُ ما اختاره المعلّم ── */
+.tx-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--tx-line);border-radius:999px;
+  background:var(--tx-muted);color:var(--tx-text-2);font-size:.8rem;font-weight:700;line-height:1.4;white-space:nowrap}
+.tx-tag.och{border-color:var(--tx-och-bd);background:var(--tx-och-tint);color:var(--tx-och)}
+.tx-tag.on{border-color:var(--tx-act-bd);background:var(--tx-act-tint);color:var(--tx-act)}
+.tx-tag.tx-thin{border-style:dashed;border-color:var(--tx-line-2);background:transparent}
+
+/* ── الأزرار ── */
+.tx .tx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;
+  border:1px solid transparent;border-radius:10px;font-weight:700;font-size:.92rem;line-height:1.3;white-space:nowrap;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.tx .tx-btn.primary{background:var(--tx-act-bg);color:var(--tx-on-act)}
+.tx .tx-btn.quiet{background:var(--tx-surface);border-color:var(--tx-line-2);color:var(--tx-text-2)}
+.tx .tx-btn.soft{background:var(--tx-act-tint);border-color:var(--tx-act-bd);color:var(--tx-act)}
+.tx .tx-btn:disabled{opacity:.55;cursor:default}
+.tx .tx-full{width:100%}
+.tx .tx-back{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;margin:0 0 8px;margin-inline-start:-12px;
+  border:0;border-radius:8px;background:none;color:var(--tx-act);font-weight:700;font-size:.92rem}
+
+/* ── الحقول ── */
+.tx .tx-in{width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--tx-line-2);border-radius:10px;
+  background:var(--tx-surface);color:var(--tx-text);font:inherit;font-size:.95rem;line-height:1.6}
+.tx textarea.tx-in{min-height:120px;resize:vertical;line-height:1.85}
+.tx .tx-in:focus{outline:none;border-color:var(--tx-act);box-shadow:0 0 0 3px var(--tx-act-tint)}
+.tx .tx-in:focus-visible{outline:2px solid var(--tx-ring);outline-offset:1px}
+.tx .tx-in::placeholder{color:var(--tx-text-3);opacity:1}
+.tx .tx-lb{display:block;margin:0 0 6px;font-weight:700;font-size:.9rem;line-height:1.5;color:var(--tx-text)}
+.tx-form{display:flex;flex-direction:column}
+.tx-form .tx-in+.tx-lb{margin-top:16px}
+.tx-form .tx-btn{margin-top:16px}
+.tx .tx-score{max-width:160px}
+.tx-under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;margin-top:6px;font-size:.82rem;color:var(--tx-text-3)}
+/* سطرُ الإفادة: محايدٌ لما تمّ، كهرمانيٌّ لما ينقص — وفارغاً لا يحجز مكاناً */
+.tx .tx-say{margin-top:12px;padding:10px 14px;border:1px solid var(--tx-line-2);border-radius:10px;background:var(--tx-muted);
+  color:var(--tx-text);font-weight:700;font-size:.9rem;line-height:1.6}
+.tx .tx-say:empty{display:none}
+.tx .tx-say.och{border-color:var(--tx-och-bd);background:var(--tx-och-tint);color:var(--tx-och)}
+.tx-acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.tx-acts .tx-say{margin-top:0}
+
+/* ── المنضدة: التصحيحُ والقراءةُ الجهريّة ── */
+.tx .tx-ctx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:16px;font-size:.92rem;line-height:1.7;color:var(--tx-text-2)}
+.tx-bench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:20px;align-items:start}
+.tx-main,.tx-side{min-width:0;display:flex;flex-direction:column;gap:16px}
+/* والدرجةُ والملاحظةُ ثابتتان والإجاباتُ تمرّ تحتهما — حين يتّسع الارتفاع لهما */
+@media (min-height:700px){ .tx-stick{position:sticky;top:80px} }
+.tx-card{border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);box-shadow:var(--tx-cast)}
+.tx-pad{padding:20px}
+.tx-qb{margin-bottom:12px;font-weight:700;font-size:1rem;line-height:1.8;color:var(--tx-text)}
+.tx-ans{max-width:68ch;padding:16px 18px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-subtle);
+  font-size:.98rem;line-height:1.95;color:var(--tx-text);overflow-wrap:anywhere}
+.tx :is(.tx-ans,.tx-read) p+p{margin-top:12px}
+.tx .tx-none{color:var(--tx-text-3)}
+
+/* ── المشغّل: ‎<audio>‎ الحقيقيّ تحته (teacher.js · `bindPlayer`) ── */
+.tx-player{display:flex;align-items:center;gap:12px}
+.tx .tx-play{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--tx-act-bg);color:var(--tx-on-act)}
+.tx-pt{flex:1;min-width:0}
+.tx .tx-seek{display:block;width:100%;height:28px;min-height:0;margin:0;padding:0;border:0;background:transparent;accent-color:var(--tx-act-bg);cursor:pointer}
+.tx .tx-seek:disabled{opacity:.6;cursor:default}
+.tx-times{display:flex;justify-content:space-between;font-size:.82rem;color:var(--tx-text-3);font-variant-numeric:tabular-nums}
+.tx .tx-rate{flex:none;min-width:52px;min-height:44px;padding:0 10px;border:1px solid var(--tx-line);border-radius:8px;background:var(--tx-subtle);color:var(--tx-text);font-weight:700;font-size:.86rem}
+.tx .tx-left{margin-top:12px;font-size:.88rem;color:var(--tx-text-3)}
+.tx .tx-left.och{font-weight:700;color:var(--tx-och)}
+.tx .tx-gone{padding:14px 16px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-subtle);font-size:.92rem;line-height:1.7;color:var(--tx-text-2)}
+.tx-read{max-height:340px;overflow-y:auto;margin-top:12px;padding-inline-end:6px;font-size:1rem;line-height:2;color:var(--tx-text)}
+
+/* ── التحليلُ الآليّ: مُعينٌ محايد — وأنواعُ المواضع بخطّها لا بلونها ── */
+.tx-ai{padding:18px;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-subtle)}
+.tx-ai-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.tx .tx-ai-sum{margin-bottom:12px;padding:10px 12px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-surface);font-weight:700;font-size:.92rem;line-height:1.7;color:var(--tx-text)}
+.tx-ai-list{display:grid;gap:8px;margin:0 0 10px;padding:0;list-style:none}
+.tx-ai-list li{display:flex;align-items:baseline;gap:10px;font-size:.92rem;line-height:1.8;color:var(--tx-text)}
+.tx-fk{flex:none;min-width:3.6em;padding:1px 8px;border:1px solid var(--tx-line);border-radius:8px;background:var(--tx-muted);color:var(--tx-text-2);font-size:.78rem;font-weight:700;text-align:center}
+.tx-fx{min-width:0;overflow-wrap:anywhere}
+.tx-fx bdi{font-weight:700}
+.tx-ai mark.tx-sub{background:none;color:inherit;text-decoration:underline dashed var(--tx-och-ink);text-decoration-thickness:2px;text-underline-offset:6px}
+.tx-ai del{color:var(--tx-text-2);text-decoration:line-through var(--tx-text-3);text-decoration-thickness:2px}
+.tx-ai ins{text-decoration:underline var(--tx-text-2);text-decoration-thickness:2px;text-underline-offset:6px}
+.tx .tx-ai-note{font-size:.86rem;line-height:1.7;color:var(--tx-text-3)}
+.tx-ai-foot{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:12px}
+.tx-sk{display:grid;gap:10px;margin-bottom:10px}
+.tx-sk i{display:block;height:12px;border-radius:6px;background:var(--tx-muted);animation:tx-pulse 1.4s ease-in-out infinite}
+.tx-sk i:nth-child(2){width:65%}
+@keyframes tx-pulse{50%{opacity:.45}}
+
+/* ── المحادثة: فقاعتان محايدتان — الطالبُ أبيض، والمعلّمُ أغمقُ درجة؛ والجهةُ والاسمُ يفرّقان لا اللون ── */
+.tx-talk{overflow:hidden}
+.tx-msgs{display:flex;flex-direction:column;gap:12px;padding:20px;background:var(--tx-subtle)}
+.tx-msgs:empty{display:none}
+.tx .msg{max-width:82%;padding:12px 15px;border-radius:14px;font-size:.95rem;line-height:1.8;color:var(--tx-text);overflow-wrap:anywhere}
+.tx .msg.them{align-self:flex-start;border:1px solid var(--tx-line);background:var(--tx-surface);border-start-start-radius:4px}
+.tx .msg.me{align-self:flex-end;border:1px solid var(--tx-line-2);background:var(--tx-muted);border-start-end-radius:4px}
+.tx .msg .who{margin-bottom:4px;font-size:.8rem;font-weight:800;color:var(--tx-text-2);opacity:1}
+.tx .msg .tm{margin-top:6px;font-size:.76rem;color:var(--tx-text-3);opacity:1}
+.tx-compose{display:flex;flex-direction:column;padding:16px 20px;border-top:1px solid var(--tx-line)}
+.tx-msgs:empty+.tx-compose{border-top:0}
+.tx-compose .tx-acts{justify-content:flex-end;margin-top:12px}
+
+/* ── موادّي ── */
+.tx-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 16px;margin-bottom:18px}
+.tx .tx-lead{flex:1 1 320px;min-width:0;font-size:.95rem;line-height:1.85;color:var(--tx-text-2)}
+.tx-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tx-subj{overflow:hidden;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);box-shadow:var(--tx-cast);transition:border-color .15s ease}
+.tx-subj.is-on{border-color:var(--tx-act-bd)}
+.tx .tx-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:14px 18px;border:0;background:transparent;text-align:start;color:var(--tx-text);transition:background .15s ease}
+.tx-subj.is-on .tx-pick{background:var(--tx-act-tint)}
+.tx-subj:not(.is-on) .tx-pick .tx-tag{display:none}
+.tx-cap{padding:14px 18px 16px;border-top:1px solid var(--tx-line)}
+.tx-caprow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tx .tx-capin{width:110px;text-align:center}
+.tx .tx-capin:disabled{opacity:.5;cursor:not-allowed}
+.tx-capst{font-size:.86rem;font-weight:700;color:var(--tx-text-2)}
+
+/* ── تحليلُ الأداء: الفلاتر · دليلُ النطاقات · القائمة · اللوحة ── */
+.tx-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.tx .tx-fl{flex:1 1 165px;width:auto;min-width:0}
+.tx-seg{flex:none;display:inline-flex;gap:3px;padding:3px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-muted)}
+.tx .tx-segb{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:var(--tx-text-2);font-weight:700;font-size:.9rem}
+.tx .tx-segb[aria-pressed="true"]{background:var(--tx-act-bg);color:var(--tx-on-act)}
+.tx .tx-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:14px;font-size:.84rem;color:var(--tx-text-3)}
+.tx-legend>span{display:inline-flex;align-items:center;gap:6px}
+.tx-lgd{font-weight:700}
+.tx-sw{display:inline-block;width:14px;height:8px;border-radius:3px}
+.tx-trk{display:block;flex:1;min-width:40px;height:8px;border-radius:999px;background:var(--tx-track);overflow:hidden}
+.tx-fill{display:block;height:100%;border-radius:999px;transition:width .5s ease}
+:is(.tx-sw,.tx-fill).low{background:var(--tx-och-ink)}
+:is(.tx-sw,.tx-fill).mid{background:var(--tx-mid)}
+:is(.tx-sw,.tx-fill).high{background:var(--tx-hi)}
+.tx-fill:is(.na,.flat){background:var(--tx-line-2)}
+/* العيّنةُ الصغيرة تبهت ولا تُخفى — العَلَمُ يُخبر والحذفُ يُخفي */
+.tx-fill.thin{opacity:.45}
+.tx-pct{font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;color:var(--tx-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-pct.low{color:var(--tx-och)}
+.tx-pct.high{color:var(--tx-hi)}
+.tx-pct.na{color:var(--tx-text-3)}
+.tx-sh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tx-mrow{display:flex;align-items:center;gap:10px;max-width:340px;margin:2px 0}
+.tx-mrow .tx-pct{min-width:3em}
+/* «أكثر أخطائه» بصوت التشخيص — والعددُ معه في قرصٍ أبيض */
+.tx-dx{display:inline-flex;align-self:flex-start;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:100%;margin-top:4px;padding:3px 10px;
+  border:1px solid var(--tx-plum-bd);border-radius:8px;background:var(--tx-plum-tint);color:var(--tx-plum);font-size:.86rem;line-height:1.6}
+.tx-dxn{padding:0 7px;border:1px solid var(--tx-plum-bd);border-radius:999px;background:var(--tx-surface);font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-size:.8rem}
+.tx-kpi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-bottom:16px;padding:20px}
+.tx .tx-big{font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-size:1.75rem;line-height:1.3;color:var(--tx-text)}
+.tx-kbar{flex:1 1 220px;max-width:340px;display:flex}
+.tx-kbar .tx-trk{height:10px}
+.tx .tx-note{margin-bottom:16px;padding:14px 16px;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);font-size:.92rem;line-height:1.8;color:var(--tx-text-2)}
+.tx .tx-note.och{border-color:var(--tx-och-bd);background:var(--tx-och-tint);color:var(--tx-och)}
+.tx-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.tx-grp{padding:18px}
+.tx-grp .tx-h3{margin-bottom:14px}
+.tx-grows{display:flex;flex-direction:column;gap:16px}
+.tx-gr .tx-sh{flex-wrap:nowrap;justify-content:space-between;margin-bottom:6px}
+.tx-gn{min-width:0;font-weight:700;font-size:.94rem;line-height:1.5;color:var(--tx-text);overflow-wrap:anywhere}
+.tx-gr .tx-meta{margin-top:5px;font-size:.82rem}
+
+@media (hover:hover){
+  .tx .tx-row.tx-go:hover{background:var(--tx-subtle)}
+  .tx .tx-row.is-done.tx-go:hover{background:var(--tx-muted)}
+  .tx .tx-stat.tx-go:hover{border-color:var(--tx-line-2)}
+  .tx-go:hover .tx-chev{transform:translateX(-3px)}
+  .tx .tx-btn.primary:not(:disabled):hover,.tx .tx-play:hover{background:var(--tx-act-bg-h)}
+  .tx .tx-btn.quiet:not(:disabled):hover{background:var(--tx-subtle);color:var(--tx-text)}
+  .tx .tx-btn.soft:not(:disabled):hover{border-color:var(--tx-act)}
+  .tx .tx-back:hover{background:var(--tx-act-tint)}
+  .tx-subj:not(.is-on) .tx-pick:hover{background:var(--tx-subtle)}
+}
+
+/* ── بعرض المكان ── */
+@container tx (max-width:899px){
+  .tx-bench{grid-template-columns:minmax(0,1fr)}
+  .tx-stick{position:static}
+}
+@container tx (max-width:819px){ .tx-board{grid-template-columns:minmax(0,1fr)} }
+@container tx (max-width:639px){
+  .tx-subs{grid-template-columns:minmax(0,1fr)}
+  .tx .tx-row{flex-wrap:wrap;padding:14px}
+  .tx-row .tx-rb{flex:1 1 220px}     /* وسمُ الوقت ينزل تحت الاسم ولا يعصره */
+  .tx .tx-row.is-och{padding-inline-start:11px}
+  .tx .tx-row>.tx-btn{flex:1 0 100%}
+  .tx-pad{padding:15px}
+  .tx-msgs{padding:14px}
+  .tx .msg{max-width:92%}
+  .tx-seg{flex:1 0 100%}
+  .tx .tx-segb{flex:1}
+  .tx .tx-seek{height:44px}
+  .tx-kbar{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .tx *{transition:none!important;animation:none!important}
+}
+/* ══ نهاية شاشات المعلّم `.tx` ══ */
