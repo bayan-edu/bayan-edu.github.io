@@ -4788,3 +4788,217 @@ body:has(.pm){--page:#F6F7F9}
   .pm-sec{padding:16px}
 }
 @media (prefers-reduced-motion:reduce){ .pm *,.pm-ink *{transition:none!important;animation:none!important} }
+
+/* ══════════════════════════════════════════════════════════
+   🆕 b295 · شاشاتُ «الناس» للطالب — ‎.sx‎ (student.js: الملاحظات · المراسلة · اختيار المعلّم ‖ profile.js: ملفّي ‖
+   analytics.js: تفاصيلُ الاختبار `openQuiz`)
+
+   ① **أرضُ الرئيسة والأداء وسطوحُهما** (`.hm` · `.pm`): بطاقاتٌ بيضاءُ على أرضٍ هادئة، والعنوانُ في الصفحة لا في رأس المنصّة.
+      فمن انتقل من الرئيسة إلى ملاحظاته لم يغادر المنتج.
+   ② **ولكلّ عائلةٍ معنى واحد (رأس base.css):** `--act` أزرقُ ما يُضغط وحده · `--warm-…` كهرمانيٌّ لما يستحقّ انتباهاً
+      («جديد» · حدُّ الفرص · الاندفاع · ما تعثّر حفظُه) · الأخضرُ والأحمرُ حكمٌ على إجابةٍ في تفاصيل الاختبار وحدها ·
+      البرقوقيُّ صوتُ التشخيص وحده · وما بقي محايد.
+      🔴 **ورسالةُ الطالب في المراسلة محايدة** (`--mine`) — كانت ‎.msg.me‎ بتعبئة التفاعل، والأزرقُ لا يعني «أنا».
+   ③ **ورأسُ المنصّة يُخفى تحتها** (`.wrap:has(.sx)>header` · كصفحة الدرس): الشاشةُ ترسم عنوانَها، و`head()` تبقى
+      ممرَّ عنوان التبويب. والانتظارُ يُرسم داخل ‎.sx‎ بعنوانه، فلا يقفز العنوانُ حين تصل البيانات.
+   ⚠️ والألوانُ كلُّها رموزٌ تحت ‎.sx‎ بقيمتين للسِمتين — ولا لونَ صريحاً في القواعد تحتها.
+   ══════════════════════════════════════════════════════════ */
+body:has(.sx){--page:#F6F7F9}
+:root[data-theme="dark"] body:has(.sx){--page:#0F141C}
+.wrap:has(.sx){--w:760px}
+.wrap:has(.sx-wide){--w:1000px}
+.wrap:has(.sx)>header{display:none}
+.sx{--surface:#fff;--text:#171923;--soft:#3E4557;--text-muted:#555B6E;--line:#E2E5EC;--line-strong:#C9D0DD;--tint:#F3F5F9;--press:#EAEEF5;--hover:#A9C3F2;
+  --act:#1D4ED8;--act-bg:#1D4ED8;--act-bg-h:#1A43BC;--on-act:#fff;--on:#EDF3FE;--ring:#1D4ED8;--field:#fff;--mine:#EDF0F5;--mine-bd:#D5DCE7;
+  --warm:#8C4205;--warm-ink:#C26A0C;--warm-soft:#FDF6EB;--warm-bd:#EBD0A9;--ink:#312A8F;--ink-deep:#1B174A;--scrim:rgba(13,18,28,.45);
+  --cast:0 1px 2px rgba(13,25,48,.05),0 2px 8px rgba(13,25,48,.04);--lift:0 2px 4px rgba(13,25,48,.05),0 10px 24px rgba(13,25,48,.09);
+  --pop:0 18px 40px rgba(13,25,48,.18);--ease:cubic-bezier(.2,0,0,1);padding-top:10px;color:var(--text)}
+:root[data-theme="dark"] .sx{--surface:#171E29;--text:#F1F4F9;--soft:#C6CFDE;--text-muted:#A3AEC1;--line:#293243;--line-strong:#46556D;--tint:#1E2734;--press:#253041;--hover:#4A6FA8;
+  --act:#8ABBFF;--act-bg:#2C66D6;--act-bg-h:#2559BF;--on-act:#fff;--on:#1B2B47;--ring:#8ABBFF;--field:#121822;--mine:#232D3D;--mine-bd:#36435C;
+  --warm:#F6BA63;--warm-ink:#E59A38;--warm-soft:#2B2620;--warm-bd:#665031;--ink:#A5B4FC;--ink-deep:#D4DCFF;--scrim:rgba(0,0,0,.62);
+  --cast:0 1px 2px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.14);--lift:0 2px 4px rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.3);--pop:0 20px 44px rgba(0,0,0,.55)}
+.sx [hidden]{display:none!important}
+.sx :is(h1,h2,h3,p){margin:0;font-family:inherit;color:inherit}
+.sx button{font:inherit;color:inherit;cursor:pointer}
+.sx .ic{width:18px;height:18px;flex:none}
+.sx bdi,.sx .sx-ltr{unicode-bidi:isolate}
+.sx :is(button,a,.sx-field,summary):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sx a{color:var(--act);font-weight:600;text-underline-offset:3px}
+
+/* ── الرأس: المخرجُ · المادّة · العنوان · الوصف ── */
+.sx-top{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:18px;min-width:0}
+.sx .sx-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline-start:-8px;padding:4px 10px;border:0;border-radius:10px;background:none;font-weight:600;font-size:.95rem;color:var(--act);transition:background .18s var(--ease)}
+.sx .sx-back:hover{background:var(--tint)}
+.sx .sx-crumb{font-size:.95rem;font-weight:600;line-height:1.6;color:var(--soft);overflow-wrap:anywhere}
+.sx .sx-h1{font-size:1.5rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.sx .sx-sub{font-size:.97rem;line-height:1.6;color:var(--text-muted);overflow-wrap:anywhere}
+
+/* ── السطحُ والأدوات المشتركة ── */
+.sx-card{display:block;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--cast)}
+.sx-list{display:grid;gap:12px}
+.sx .sx-sh{font-size:1.14rem;font-weight:700;line-height:1.5}
+.sx .sx-sub-h{font-size:.95rem;font-weight:700;line-height:1.6;color:var(--soft)}
+.sx .sx-note{font-size:.88rem;line-height:1.7;color:var(--text-muted)}
+.sx .sx-txt{font-size:.95rem;line-height:1.85;color:var(--soft)}
+.sx .sx-lab{display:block;margin-bottom:6px;font-size:.92rem;font-weight:600;line-height:1.5;color:var(--text)}
+.sx .sx-field{display:block;width:100%;min-width:0;min-height:46px;margin:0;padding:10px 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--field);color:var(--text);font:inherit;font-size:1rem;line-height:1.6;box-shadow:none;transition:border-color .18s var(--ease)}
+.sx textarea.sx-field{resize:vertical;min-height:84px}
+.sx .sx-field:focus{outline:0;border-color:var(--act);box-shadow:0 0 0 3px var(--on)}
+.sx .sx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;max-width:100%;padding:8px 20px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);font-weight:600;font-size:.98rem;line-height:1.4;color:var(--act);text-align:center;transition:background .18s var(--ease),border-color .18s var(--ease)}
+.sx .sx-btn:hover{background:var(--tint);border-color:var(--act)}
+.sx .sx-btn.is-main{border-color:transparent;background:var(--act-bg);color:var(--on-act)}
+.sx .sx-btn.is-main:hover{background:var(--act-bg-h)}
+.sx .sx-btn:disabled{opacity:.6;cursor:default}
+.sx-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.sx-crow{display:flex;align-items:flex-end;gap:10px}
+.sx-crow .sx-field{flex:1}
+/* سطرُ الحالة: محايدٌ لما وقع، وكهرمانيٌّ لما يحتاج انتباهاً — ولا أخضرَ لـ«حُفظ» (الأخضرُ حكمٌ على إجابة) */
+.sx .sx-say{min-height:1.6em;font-size:.92rem;font-weight:600;line-height:1.6;color:var(--soft)}
+.sx .sx-say:empty{min-height:0}
+.sx .sx-say.is-warn{color:var(--warm)}
+.sx .sx-warn{display:flex;align-items:flex-start;gap:10px;padding:12px 15px;border:1px solid var(--warm-bd);border-radius:12px;background:var(--warm-soft);font-size:.95rem;font-weight:600;line-height:1.7;color:var(--warm)}
+.sx .sx-warn .ic{margin-top:3px;color:var(--warm-ink)}
+.sx .sx-warn:empty{display:none}
+.sx #fbSay{margin-bottom:12px}
+.sx-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:44px 22px;text-align:center}
+.sx-empty .ic{width:32px;height:32px;color:var(--text-muted)}
+.sx .sx-empty p{max-width:52ch;font-size:1rem;font-weight:600;line-height:1.8;color:var(--soft)}
+
+/* ── ① ملاحظاتٌ على إجاباتي ── */
+.sx-fb{padding:18px 22px}
+.sx-fb.is-new{border-inline-start:4px solid var(--warm-ink)}
+.sx-fb-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sx .sx-fb-t{flex:1;min-width:0;font-size:1.08rem;font-weight:700;line-height:1.55;overflow-wrap:anywhere}
+.sx-new{flex:none;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid var(--warm-bd);border-radius:99px;background:var(--warm-soft);font-size:.82rem;font-weight:700;color:var(--warm)}
+.sx .sx-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.6;color:var(--text-muted)}
+.sx .sx-fb-b{margin-top:12px;font-size:1.02rem;line-height:1.9;overflow-wrap:anywhere}
+
+/* ── ② مراسلة المعلّم ── */
+.sx-chat{overflow:hidden}
+.sx-thread{display:flex;flex-direction:column;gap:12px;padding:18px 18px 22px;background:var(--tint)}
+.sx .sx-day{display:flex;align-items:center;gap:12px;font-size:.82rem;font-weight:600;color:var(--text-muted)}
+.sx-day::before,.sx-day::after{content:"";flex:1;height:1px;background:var(--line)}
+.sx-msg{display:flex;flex-direction:column;gap:3px;max-width:82%;min-width:0}
+.sx-msg.is-them{align-self:flex-start}
+.sx-msg.is-me{align-self:flex-end;align-items:flex-end}
+.sx-who,.sx-tm{padding-inline:4px;font-size:.8rem;line-height:1.5;color:var(--text-muted)}
+.sx-who{font-weight:600}
+.sx-bub{padding:11px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:1rem;line-height:1.85;overflow-wrap:anywhere}
+.is-them .sx-bub{border-start-start-radius:4px}
+.is-me .sx-bub{border-color:var(--mine-bd);background:var(--mine);border-start-end-radius:4px}
+.sx-compose{display:grid;gap:6px;padding:16px 18px 14px;border-top:1px solid var(--line)}
+.sx-compose .sx-lab{margin:0}
+.sx .sx-compose textarea.sx-field{min-height:52px}
+.sx-chat>.sx-empty{padding-block:34px}
+
+/* ── ③ اختيارُ المعلّم ── */
+.sx .sx-lead{max-width:66ch;margin:-6px 0 18px;font-size:1rem;line-height:1.85;color:var(--soft)}
+.sx-mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.sx .sx-mentor{display:flex;flex-direction:column;gap:8px;width:100%;min-height:44px;padding:16px 20px 14px;text-align:start;transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
+.sx-m-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.sx-m-n{min-width:0;font-size:1.08rem;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.sx-tag{flex:none;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:99px;font-size:.84rem;font-weight:600;color:var(--soft)}
+.sx-m-m{font-size:.93rem;line-height:1.6;color:var(--soft)}
+.sx-m-b{font-size:.93rem;line-height:1.75;color:var(--text);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.sx-m-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:.9rem;line-height:1.5}
+.sx-m-cap{font-weight:600;color:var(--text-muted)}
+.sx-go{font-weight:600;color:var(--act)}
+.sx .sx-mentor.is-cur{background:var(--tint);border-color:var(--line-strong);box-shadow:none}
+.sx .sx-mentor.is-full{background:var(--tint);box-shadow:none;cursor:not-allowed}
+.sx-mentor.is-full :is(.sx-m-n,.sx-m-m,.sx-m-b){color:var(--text-muted)}
+.sx .sx-mentor.is-self{border-style:dashed;border-color:var(--line-strong);box-shadow:none}
+.sx-mentor[aria-busy="true"]{opacity:.6}
+@media (hover:hover){
+  .sx .sx-mentor:not(.is-full):hover{border-color:var(--hover);box-shadow:var(--lift)}
+  .sx .sx-mentor.is-self:hover{border-color:var(--act)}
+}
+.sx .sx-mentor:not(.is-full):active{background:var(--press)}
+/* حدُّ الفرص — كهرمانيُّ العنوان والخطّ، والزرُّ وحده أزرق */
+.sx-limit{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px 24px 22px;border-inline-start:4px solid var(--warm-ink)}
+.sx-limit h2{font-size:1.2rem;font-weight:700;line-height:1.5;color:var(--warm)!important}
+.sx-limit p{max-width:62ch;font-size:1rem;line-height:1.9}
+/* نافذةُ التأكيد */
+.sx-dlg{width:min(440px,calc(100vw - 32px));max-width:none;margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:var(--pop)}
+.sx-dlg::backdrop{background:var(--scrim)}
+.sx-dlg-in{display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px}
+.sx .sx-dlg-t{font-size:1.12rem;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.sx-dlg-a{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:2px}
+
+/* ── ④ ملفّي ── */
+.sx-sec{display:flex;flex-direction:column;gap:16px;margin-bottom:16px;padding:20px 24px 22px}
+.sx-sec>.sx-sh{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sx-pf-id{display:flex;align-items:center;gap:16px}
+.sx .sx-pf-role{font-size:1rem;line-height:1.6;color:var(--soft)}
+.sx-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sx-fg{display:flex;flex-direction:column;min-width:0}
+.sx-fg .sx-note{margin-top:6px}
+.sx-form>.is-wide,.sx-form:has(#pfPathWrap[hidden]) .sx-grade{grid-column:1/-1}
+.sx-kvs{display:grid}
+.sx-kv{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem;line-height:1.6}
+.sx-kvs>.sx-kv:last-child{border-bottom:0}
+.sx-kvs>.sx-kv:first-child{padding-top:0}
+.sx-kv>span{color:var(--soft);min-width:0}
+.sx-kv>b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.sx-blk{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.sx-blk:last-child{padding-bottom:0;border-bottom:0}
+.sx-blk>.sx-kv{align-self:stretch;padding:0;border:0}
+.sx-blk>.sx-crow{align-self:stretch}
+.sx .sx-link{display:inline-flex;align-items:center;min-height:44px}
+
+/* ── ⑤ تفاصيلُ الاختبار ── */
+.sx-sum{margin-bottom:14px;padding:18px 22px}
+.sx .sx-cap{font-size:.92rem;font-weight:600;line-height:1.6;color:var(--soft)}
+.sx-sum .pm-atts{margin-top:10px}
+.sx .sx-big{font-size:1.15rem;font-weight:600;line-height:1.3;color:var(--soft)}
+.sx-big b{font-size:2.3rem;font-weight:700;color:var(--ink)}
+.sx-big.is-low b{color:var(--warm)}
+.sx-big.is-mid b{color:var(--text)}
+.sx-big.is-na b{color:var(--text-muted)}
+.sx-rushline{margin-bottom:16px}
+.sx-rh{display:grid;gap:4px;margin:6px 0 14px}
+.sx-ans{display:flex;flex-direction:column;gap:10px;padding:16px 20px;border-inline-start:4px solid var(--line-strong)}
+.sx-ans.is-ok{border-inline-start-color:var(--ok)}
+.sx-ans.is-no{border-inline-start-color:var(--danger)}
+.sx-ans-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:10px}
+.sx-ans-n{min-width:1.4em;font-weight:700;font-size:.95rem;color:var(--text-muted)}
+.sx-ans-q{min-width:0;font-weight:600;font-size:1.02rem;line-height:1.75;overflow-wrap:anywhere}
+.sx-judge{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid;border-radius:99px;font-size:.84rem;font-weight:700;white-space:nowrap}
+.sx-judge.is-ok{color:var(--ok);background:var(--ok-soft);border-color:var(--ok-line)}
+.sx-judge.is-no{color:var(--danger);background:var(--danger-soft);border-color:var(--danger-line)}
+.sx :is(.sx-ans-c,.sx-rush,.sx-dx){margin-inline-start:calc(1.4em + 10px)}
+.sx .sx-ans-c{font-size:.95rem;line-height:1.7;color:var(--soft);overflow-wrap:anywhere}
+.sx-ans-c b{font-weight:600;color:var(--text)}
+.sx .sx-rush{padding:10px 14px;border:1px solid var(--warm-bd);border-radius:10px;background:var(--warm-soft);font-size:.93rem;font-weight:600;line-height:1.7;color:var(--warm)}
+/* التشخيص: البرقوقيُّ علامةٌ (الخطُّ والعنوانُ الصغير)، والمتنُ بحبر `--dx-text` — كما في رأس base.css */
+.sx-dx{display:grid;gap:6px;padding:11px 15px;border:1px solid var(--dx-line);border-inline-start:3px solid var(--dx);border-radius:10px;background:var(--dx-soft)}
+.sx-dx-k{font-size:.8rem;font-weight:700;color:var(--dx)}
+.sx .sx-dx-t{font-size:1rem;line-height:1.8;color:var(--dx-text)}
+.sx .sx-dx-c{font-size:.88rem;font-weight:600;line-height:1.6;color:var(--dx)}
+.sx .sx-dx-r{padding-top:6px;border-top:1px solid var(--dx-line);font-size:.93rem;line-height:1.75;color:var(--soft)}
+.sx-qd .hint{margin-top:18px}
+
+/* ── الهاتف ── */
+@media (max-width:720px){
+  .sx-mgrid,.sx-form{grid-template-columns:minmax(0,1fr)}
+  .sx-form:has(#pfPathWrap[hidden]) .sx-grade{grid-column:auto}
+  .sx-msg{max-width:92%}
+  .sx-crow{flex-direction:column;align-items:stretch}
+  :is(.sx-fb,.sx-sum,.sx-ans,.sx-sec,.sx-limit){padding-inline:16px}
+  .sx :is(.sx-ans-c,.sx-rush,.sx-dx){margin-inline-start:0}
+}
+@media (max-width:640px){
+  .sx .sx-h1{font-size:1.36rem}
+  .sx .sx-btn{min-height:48px}
+  .sx-dlg-a .sx-btn{flex:1 1 auto}
+  .sx :is(.sx-new,.sx-tag,.sx-judge){min-height:28px}
+}
+@media (max-width:420px){
+  .sx-thread{padding:14px 12px 18px}
+  .sx-compose{padding-inline:14px}
+  .sx-ans-h{grid-template-columns:auto minmax(0,1fr)}
+  .sx-ans-h .sx-judge{grid-column:2;justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){
+  .sx *,.sx-dlg{transition:none!important;animation:none!important}
+}
+/* ══ نهايةُ ‎.sx‎ — شاشاتُ «الناس» للطالب ══ */

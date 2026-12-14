@@ -180,17 +180,22 @@ function paint(focus){
       لو رأى الطالبُ الصوابَ متى شاء ثمّ أعاد، لقاست الإعادةُ
       الذاكرةَ لا التعلّم، وفرغ أثمنُ رقمٍ في المنصة. */
 async function openQuiz(quizId){
-  /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js. */
+  /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js.
+     🔁 b295 · والشاشةُ بهيئة «الناس» الهادئة (‎.sx‎ · screens.css): المخرجُ والعنوانُ في الصفحة، ورأسُ المنصّة مخفيٌّ تحتها.
+        والانتظارُ داخلها بمخرجه، فلا يقفز شيءٌ حين يصل الردّ. */
   const y = scrollY, tok = ++M.tok;
-  waiting('screen');
+  /* أيقوناتُ هذه الشاشة بمسارات `ICO` في ui.js (السهمُ والعين) والساعة — هنا لا في سطر الاستيراد: الوحدةُ يحرّرها غيرُها */
+  const ic = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const crumb = `<button type="button" class="sx-back" id="bq">${ic('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>')}<span>${M.forMe ? 'أدائي' : 'بطاقة الطالب'}</span></button>`;
+  head('', '');
+  app.innerHTML = `<div class="sx sx-read sx-qd"><div class="sx-top">${crumb}</div>${skeleton('screen')}</div>`;
   const { data, error } = await api.quizDetail(quizId, M.uid);
   if(tok !== M.tok) return;
-  const crumb = `<div class="crumb" id="bq">→ ${M.forMe ? 'أدائي' : 'بطاقة الطالب'}</div>`;
   /* 🔁 b292 · والعودةُ إلى موضع الصفّ الذي ضُغط، ممّا وصل بلا جلبٍ ثانٍ */
   const back  = () => { head(M.forMe ? pageTitle() : M.d.student?.name || pageTitle()); paint(`.pm-q[data-q="${quizId}"]`);
     scrollTo({ top: y, behavior: 'instant' }); };
 
-  if(error){ app.innerHTML = crumb + errBox(error,'تفاصيل الاختبار');
+  if(error){ app.innerHTML = `<div class="sx sx-read sx-qd"><div class="sx-top">${crumb}</div>${errBox(error,'تفاصيل الاختبار')}</div>`;
              document.getElementById('bq').onclick = back; return; }
 
   const d = data || {}, qz = d.quiz || {}, atts = d.attempts || [];
@@ -198,46 +203,70 @@ async function openQuiz(quizId){
   const judge = !M.forMe;
   const scored = atts.filter(a => a.mastery != null), last = scored[scored.length-1];      // 🆕 b292 · ومحاولةٌ تنتظر التصحيح لا نقطةَ لها
 
-  const ansRow = a => `
-    <div class="an-q ${a.is_correct===true?'ok':a.is_correct===false?'no':'na'}">
-      <div class="an-qh">
-        <span class="an-qn">${AR(a.position)}</span>
-        <span class="an-qb">${fmt(a.body || '')}</span>
+  /* 🔑 قانونُ الألوان هنا بحرفه (رأس base.css): الأخضرُ والأحمرُ حكمٌ على **إجابة** — خطُّ الصفّ ووسمُه، والوسمُ نصٌّ
+        (✔ صحيحة · ✗ خاطئة) فلا يُحمل الحكمُ على اللون وحده. والبرقوقيُّ صوتُ التشخيص وحده، ومتنُه بحبر `--dx-text`.
+        والكهرمانيُّ لما يستحقّ انتباهاً: سطرُ الاندفاع وصندوقُه. وما بقي محايد.
+     ⚠️ والتشخيصُ للطالب `note` وحدها (`dx_notes` بلا شكلٍ ولا صيغة: «خلطت» تصحّ للطالب والطالبة)، و`name`·`code`·`remedy`
+        للمعلّم وحده — القاعدةُ تحجبها عن غيره (`quiz_detail` · `is_teacher()`). */
+  const ansRow = a => {
+    const k = a.is_correct===true ? 'ok' : a.is_correct===false ? 'no' : 'na';
+    const dx = !a.rushed && (a.note || a.name || a.remedy);
+    return `
+    <article class="sx-card sx-ans is-${k}">
+      <div class="sx-ans-h">
+        <span class="sx-ans-n">${AR(a.position)}</span>
+        <div class="sx-ans-q">${fmt(a.body || '')}</div>
+        ${k === 'ok' ? '<span class="sx-judge is-ok">✔ صحيحة</span>' : k === 'no' ? '<span class="sx-judge is-no">✗ خاطئة</span>' : ''}
       </div>
-      ${a.chosen  ? `<div class="an-qc">اخترت: ${fmt(a.chosen)}</div>` : ''}
-      ${a.written ? `<div class="an-qc">كتبت: ${esc(a.written)}</div>` : ''}
+      ${a.chosen  ? `<p class="sx-ans-c">اخترت: <b>${fmt(a.chosen)}</b></p>` : ''}
+      ${a.written ? `<p class="sx-ans-c">كتبت: <b dir="auto">${esc(a.written)}</b></p>` : ''}
       ${a.rushed
-        ? `<div class="an-qr">أُجيب في ${N(a.seconds,'ثانية','ثانيتين','ثوان','ثانية')} — أسرع من قراءة السؤال،
-             فلا تشخيص له.</div>`
-        : (a.note ? `<div class="an-qd">${fmt(a.note)}</div>` : '')}
-      ${a.name ? `<div class="qz-m">${esc(a.name)}${a.code?' · '+esc(a.code):''}</div>` : ''}
-      ${a.remedy ? `<div class="an-dx">${fmt(a.remedy)}</div>` : ''}
-    </div>`;
+        ? `<p class="sx-rush">أُجيب في ${N(a.seconds,'ثانية','ثانيتين','ثوان','ثانية')} — أسرع من قراءة السؤال، فلا تشخيص له.</p>`
+        : dx ? `<div class="sx-dx">
+            <span class="sx-dx-k">التشخيص</span>
+            ${a.note ? `<p class="sx-dx-t">${fmt(a.note)}</p>` : ''}
+            ${a.name ? `<p class="sx-dx-c">${esc(a.name)}${a.code ? ` · <bdi dir="ltr">${esc(a.code)}</bdi>` : ''}</p>` : ''}
+            ${a.remedy ? `<p class="sx-dx-r">${fmt(a.remedy)}</p>` : ''}
+          </div>` : ''}
+    </article>`;
+  };
 
-  app.innerHTML = `
-    ${crumb}
+  /* الرقمُ الكبير بحبر «أثر القلم» للطالب. وللمعلّم نطاقُه (`band`): الأدنى كهرمانيّ، والأوسطُ حبرُ النصّ، والأعلى نيليّ — بلا أخضرَ ولا أحمر */
+  const big = m => `<p class="sx-big is-${band(m, judge)}"><b>${pct(m)}</b> إتقان</p>`;
+
+  /* 🆕 b295 · سطرُ الاندفاع للمعلّم بلا ضمير: `student_performance` لا تحمل صيغةَ الطالب، و«إجاباته» تُخاطئ الطالبة */
+  const rush = r => !r || !r.gradable || !r.rushed ? '' : `<p class="sx-warn sx-rushline">
+      ${ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<span><b>${AR(r.rushed)} من ${AR(r.gradable)}</b> ${M.forMe
+      ? `من إجاباتك هنا كانت في أقلّ من ${N(r.threshold,'ثانية','ثانيتين','ثوان','ثانية')}.`
+      : `من الإجابات هنا دون ${N(r.threshold,'ثانية','ثانيتين','ثوان','ثانية')} وخاطئة.`}</span></p>`;
+
+  app.innerHTML = `<div class="sx sx-read sx-qd">
+    <div class="sx-top">${crumb}
+      <h1 class="sx-h1" dir="auto">${esc(qz.title || 'اختبار')}</h1>
+      ${qz.lesson ? `<p class="sx-sub" dir="auto">${esc(qz.lesson)}</p>` : ''}
+    </div>
     ${scored.length > 1 ? `
-      <div class="card">
-        <div class="an-clab">الإتقان في كلّ محاولة، والخطّ المنقّط حدّ النجاح</div>
+      <section class="sx-card sx-sum">
+        <p class="sx-cap">الإتقان في كلّ محاولة، والخطّ المنقّط حدّ النجاح</p>
         <div class="pm-tok pm-ink pm-atts" id="anQChart"></div>
-      </div>` : last ? `
-      <div class="card an-sum">
-        ${gauge(last.mastery, false, 'إتقان', false, judge)}
-        <div class="qz-m an-cen">${atts.length > 1 ? '' : 'محاولة واحدة، '}${N(last.answered,'إجابة','إجابتان','إجابات','إجابة')}،
-          عتبة النجاح ${pct(qz.pass)}</div>
-      </div>` : ''}
+      </section>` : last ? `
+      <section class="sx-card sx-sum">
+        ${big(last.mastery)}
+        <p class="sx-cap">${atts.length > 1 ? '' : 'محاولة واحدة، '}${N(last.answered,'إجابة','إجابتان','إجابات','إجابة')}،
+          عتبة النجاح ${pct(qz.pass)}</p>
+      </section>` : ''}
 
-    ${d.rush ? rushLine(d.rush, M.forMe) : ''}
+    ${rush(d.rush)}
 
     ${!d.revealed
-      ? `<div class="warnbox">هذا الاختبار لا تُعرض مراجعتُه — قرار اتّخذه
-           مؤلّفه، ومحطّات تحديد المستوى كلُّها كذلك.</div>`
-      : `<h2 class="sec">تفاصيل آخر محاولة</h2>
-         <div class="an-foot">الصواب من الخطأ والتشخيص — <b>بلا الإجابة الصحيحة</b>،
-           لتبقى الإعادة قياساً لفهمك لا لذاكرتك.</div>
-         ${(d.answers||[]).map(ansRow).join("") || empty("لا إجابات")}`}
+      ? `<div class="sx-card sx-empty">${ic('<path d="M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.9"/><path d="M4 4l16 16"/>')}<p>هذا الاختبار لا تُعرض مراجعتُه — قرار اتّخذه
+           مؤلّفه، ومحطّات تحديد المستوى كلُّها كذلك.</p></div>`
+      : `<div class="sx-rh"><h2 class="sx-sh">تفاصيل آخر محاولة</h2>
+         <p class="sx-note">الصواب من الخطأ والتشخيص — <b>بلا الإجابة الصحيحة</b>،
+           لتبقى الإعادة قياساً لفهمك لا لذاكرتك.</p></div>
+         ${(d.answers||[]).length ? `<div class="sx-list">${d.answers.map(ansRow).join("")}</div>` : empty("لا إجابات")}`}
 
-    <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p>`;
+    <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p></div>`;
 
   document.getElementById('bq').onclick = back;
   if(scored.length > 1) PF.attemptsInk(document.getElementById('anQChart'), scored, qz.pass || 65);

@@ -703,18 +703,16 @@ export async function loadMentors(subj, switching){
   /* 🆕 b139 · والوصفُ خلا من اسم المادة — نزل إلى صفّ الفتات تحته.
      كانت الشاشة ثلاثةَ أسطرٍ فوق ملاحظةٍ واحدة: العنوان ثمّ المادة ثمّ
      «رجوع للمواد» (قِيس: ١٥ · ٦٠ · ٩٧، والملاحظة عند ١٤٥). **وثلاثةُ
-     أسطرٍ لثلاث كلماتٍ ترويسةٌ تُزاحم ما جاء الطالب من أجله.** */
-  head(switching?"الانضمام إلى معلم آخر":"اختيار معلمك", "");
+     أسطرٍ لثلاث كلماتٍ ترويسةٌ تُزاحم ما جاء الطالب من أجله.**
+     🔁 b295 · والترتيبُ في الصفحة نفسها (`sxTop`): المخرجُ ثمّ المادّةُ ثمّ العنوان — من أين جئت، وأين أنت، وما تفعل. */
+  const T = switching ? "الانضمام إلى معلم آخر" : "اختيار معلمك";
+  head(T, "");
 
-  /* صفُّ الفتات: **من أين جئت · وأين أنت** في سطر.
-     📌 ونصُّه واحدٌ في المسلكين. وكان أحدُهما «← رجوع» مجرّداً — واسمان
+  /* 📌 ونصُّ المخرج واحدٌ في المسلكين. وكان أحدُهما «← رجوع» مجرّداً — واسمان
         لطريقٍ واحد يجعلان الطالبَ يسأل: أراجعٌ إلى المواد أم إلى غيرها؟ */
-  const where = `
-    <div class="crumb-row">
-      <div class="crumb" id="bk">→ رجوع للمواد</div>
-      <span class="crumb-at">${esc(subj.name)}</span>
-    </div>`;
-  app.innerHTML = skeleton('mentors');
+  const top = sxTop({ title: T, back: 'رجوع للمواد', crumb: esc(subj.name) });
+  app.innerHTML = `<div class="sx sx-wide">${top}${skeleton('rows', 3)}</div>`;
+  document.getElementById("bk").onclick = loadList;
 
   const [mRes, sRes] = await Promise.all([
     api.listMentors(subj.id),
@@ -724,70 +722,101 @@ export async function loadMentors(subj, switching){
   const eMentor = mRes.error || sRes.error;
 
   if(switching && !state.can_switch){
-    app.innerHTML = `
-      ${where}
-      <div class="warnbox" style="font-size:.85rem">
-        <b style="font-family:'Almarai';font-weight:800;display:block;margin-bottom:6px">
-          فرص الانتقال في هذه المادة استُوفيت</b>
+    /* 🔁 b295 · بطاقةُ «استُوفيت» كهرمانيّةُ العنوان والخطّ (انتبه) — وكانت ‎.warnbox‎ بخطّها المصغَّر. والزرُّ وحده أزرق */
+    app.innerHTML = `<div class="sx sx-read">
+      ${top}
+      <section class="sx-card sx-limit" aria-labelledby="sxLimH">
+        <h2 id="sxLimH">فرص الانتقال في هذه المادة استُوفيت</h2>
         ${/* 🆕 124 · جملةٌ كاملةٌ بصيغتين لا خمسةُ نداءاتٍ متشابكة: الضميرُ
               والصفةُ والمضافُ إليه تتبع صيغةً واحدة، وتقطيعُها يُنتج
               نصّاً يُقرأ استمارة. و`teacher_g` تصل من `my_mentor`.
               ومحايدُها يتجنّب الضمير الغائب أصلاً — إذ لا ضميرَ محايدَ
               في العربية، فالمخرجُ أن يُصاغ النصّ بلا ضمير. */''}
-        ${G(state.teacher_g,
+        <p>${G(state.teacher_g,
           'الاستمرار مع معلّم واحد يمنحه صورة أوضح عن تقدّمك، ويجعل متابعته لك أدقّ. وما يشكل عليك يُعرَض على معلّمك الحالي — فهو الأقدر على مساعدتك.',
           'الاستمرار مع معلّمة واحدة يمنحها صورة أوضح عن تقدّمك، ويجعل متابعتها لك أدقّ. وما يشكل عليك يُعرَض على معلّمتك الحالية — فهي الأقدر على مساعدتك.',
-          'الاستمرار في إرشاد واحد يعطي صورة أوضح عن تقدّمك، ويجعل المتابعة أدقّ. وما يشكل عليك يُعرَض في المراسلة — فهي أقرب من الانتقال.')}</div>
-      <div class="nav"><button class="btn primary" id="go">متابعة الدروس</button></div>`;
+          'الاستمرار في إرشاد واحد يعطي صورة أوضح عن تقدّمك، ويجعل المتابعة أدقّ. وما يشكل عليك يُعرَض في المراسلة — فهي أقرب من الانتقال.')}</p>
+        <button type="button" class="sx-btn is-main" id="go">متابعة الدروس</button>
+      </section></div>`;
     document.getElementById("bk").onclick = loadList;
     document.getElementById("go").onclick = ()=>loadLessons(subj);
     return;
   }
 
+  /* 🔁 b295 · كلُّ بطاقةٍ زرٌّ واحد (`button`) — وكانت ‎div‎ تُنقر ولا تُبلَغ بلوحة المفاتيح.
+     والمكتملةُ `aria-disabled` لا `disabled`: تبقى تُضغط فتقول سببَها (`toast` أدناه)، وتُقرأ لقارئ الشاشة معطّلة. */
   const card = m => {
     /* المعدودُ يتبع السعةَ لا عددَ المتابَعين: «٣ من ٢٠ طالباً» */
     const cap = NW(m.capacity,'طالب','طالبان','طلاب','طالباً');
+    const cur = state.teacher_id === m.id;
     return `
-    <div class="mentor ${m.full?'full':''} ${state.teacher_id===m.id?'cur':''}" data-t="${m.id}">
-      <div class="m-n">أ. ${esc(m.name)}
+    <button type="button" class="sx-card sx-mentor${m.full?' is-full':''}${cur?' is-cur':''}" data-t="${m.id}"${m.full?' aria-disabled="true"':''}>
+      <span class="sx-m-h">
+        <span class="sx-m-n" dir="auto">أ. ${esc(m.name)}</span>
         ${/* 🆕 124 · الشارةُ بصيغة المعلّم لا بصيغة الطالب — و`m.g` تصل
               من `list_mentors`. ومحايدُها «اختيارك الحالي»: اسمٌ عن
               الطالب لا عن معلّمه، فيصحّ قبل أن يُسأل أحدهما. */''}
-        ${state.teacher_id===m.id
-          ? `<span class="badge on">${G(m.g,'معلمك الحالي','معلمتك الحالية','اختيارك الحالي')}</span>`
-          : ''}</div>
-      <div class="m-m">${esc(m.school||'—')}${m.years?`، ${
-        N(m.years,'سنة خبرة','سنتا خبرة','سنوات خبرة','سنة خبرة')}`:''}</div>
-      ${m.bio?`<div class="m-b">${esc(m.bio)}</div>`:''}
-      ${/* 🆕 124 · ومحايدُ السعة **بلا فعل**: الرقمان يقولان ما يقوله
-            «يتابع/تتابع» بلا صيغة. وهو نموذجُ القاعدة — حيث تُمكن
-            المحايدةُ تُكتب محايدةً، ولا تُستدعى الدالّةُ أصلاً. */''}
-      <span class="m-cap">${m.full ? 'اكتمل النصاب' : G(m.g,
-        `يتابع ${AR(m.students)} من ${AR(m.capacity)} ${cap}`,
-        `تتابع ${AR(m.students)} من ${AR(m.capacity)} ${cap}`,
-        `${AR(m.students)} من ${AR(m.capacity)} ${cap}`)}</span>
-    </div>`;
+        ${cur ? `<span class="sx-tag">${G(m.g,'معلمك الحالي','معلمتك الحالية','اختيارك الحالي')}</span>`
+          : m.full ? '<span class="sx-tag">اكتمل النصاب</span>' : ''}
+      </span>
+      <span class="sx-m-m" dir="auto">${esc(m.school||'—')}${m.years?`، ${
+        N(m.years,'سنة خبرة','سنتا خبرة','سنوات خبرة','سنة خبرة')}`:''}</span>
+      ${m.bio?`<span class="sx-m-b" dir="auto">${esc(m.bio)}</span>`:''}
+      <span class="sx-m-f">
+        ${/* 🆕 124 · ومحايدُ السعة **بلا فعل**: الرقمان يقولان ما يقوله
+              «يتابع/تتابع» بلا صيغة. وهو نموذجُ القاعدة — حيث تُمكن
+              المحايدةُ تُكتب محايدةً، ولا تُستدعى الدالّةُ أصلاً. */''}
+        <span class="sx-m-cap">${m.full ? 'اكتمل النصاب' : G(m.g,
+          `يتابع ${AR(m.students)} من ${AR(m.capacity)} ${cap}`,
+          `تتابع ${AR(m.students)} من ${AR(m.capacity)} ${cap}`,
+          `${AR(m.students)} من ${AR(m.capacity)} ${cap}`)}</span>
+        ${!m.full && !cur ? '<span class="sx-go">انضمام</span>' : ''}
+      </span>
+    </button>`;
   };
 
-  app.innerHTML = `
-    ${where}
+  app.innerHTML = `<div class="sx sx-wide">
+    ${top}
     ${errBox(eMentor,'قائمة المعلمين')}
-    <div class="warnbox">
-      الانضمام إلى معلم يعني أنه سيتابع تقدّمك في هذه المادة، ويصحّح إجاباتك
-      المقالية، ويجيب عن أسئلتك.
-    </div>
-    ${mentors.length?mentors.map(card).join(""):''}
-    <div class="mentor self" data-t="">
-      <div class="m-n">المتابعة الذاتية</div>
-      <div class="m-m">${mentors.length
+    ${/* 🔁 b295 · الشرحُ فقرةٌ محايدة تحت العنوان — وكان ‎.warnbox‎ كهرمانيّاً: تعريفٌ لا تنبيه */''}
+    <p class="sx-lead">الانضمام إلى معلم يعني أنه سيتابع تقدّمك في هذه المادة، ويصحّح إجاباتك المقالية، ويجيب عن أسئلتك.</p>
+    ${mentors.length ? `<div class="sx-mgrid">${mentors.map(card).join("")}</div>` : ''}
+    <button type="button" class="sx-card sx-mentor is-self" data-t="">
+      <span class="sx-m-h"><span class="sx-m-n">المتابعة الذاتية</span></span>
+      <span class="sx-m-m">${mentors.length
         ? 'الدراسة بنفسك، ويمكنك الانضمام إلى معلم متى شئت'
-        : 'لم ينضم معلمون لهذه المادة بعد — والبداية بنفسك، ونُعلمك عند توفّرهم'}</div>
-    </div>`;
+        : 'لم ينضم معلمون لهذه المادة بعد — والبداية بنفسك، ونُعلمك عند توفّرهم'}</span>
+      <span class="sx-m-f"><span></span><span class="sx-go">اختيار</span></span>
+    </button>
+    ${/* 🆕 b295 · التأكيدُ نافذةٌ مصمَّمةٌ في الصفحة (`dialog`) لا نافذةَ المتصفّح الجاهزة: نصُّها بخطّ المنصّة، وتنبيهُ
+          الفرص كهرمانيٌّ تحت السؤال، والزرّان «إلغاء» و«تأكيد الانضمام». و`Esc` يُلغي كما في أيّ نافذة. */''}
+    <dialog class="sx-dlg" id="sxAsk" aria-labelledby="sxAskT">
+      <form method="dialog" class="sx-dlg-in">
+        <h2 class="sx-dlg-t" id="sxAskT" dir="auto"></h2>
+        <p class="sx-warn" id="sxAskN" hidden></p>
+        <div class="sx-dlg-a">
+          <button type="submit" value="no" class="sx-btn">إلغاء</button>
+          <button type="submit" value="yes" class="sx-btn is-main" id="sxAskGo">تأكيد الانضمام</button>
+        </div>
+      </form>
+    </dialog></div>`;
 
   document.getElementById("bk").onclick = loadList;
-  app.querySelectorAll(".mentor").forEach(el=>el.onclick=async()=>{
+  const dlg = document.getElementById('sxAsk');
+  /* يعيد وعداً بـ«نعم/لا». والتركيزُ على «تأكيد» ليُتمّ من اختار بلوحة المفاتيح، ويعود بعد الإغلاق إلى البطاقة */
+  const ask = (title, note, from) => new Promise(done => {
+    document.getElementById('sxAskT').textContent = title;
+    const n = document.getElementById('sxAskN');
+    n.hidden = !note; n.textContent = note || '';
+    dlg.returnValue = '';
+    dlg.onclose = () => { from?.focus(); done(dlg.returnValue === 'yes'); };
+    if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    document.getElementById('sxAskGo').focus();
+  });
+
+  app.querySelectorAll(".sx-mentor").forEach(el=>el.onclick=async()=>{
     const mo = mentors.find(x => x.id === el.dataset.t) || {};
-    if(el.classList.contains('full')){
+    if(el.classList.contains('is-full')){
       toast(G(mo.g, 'اكتمل نصاب هذا المعلم — فيُختار غيره',
                     'اكتمل نصاب هذه المعلمة — فيُختار غيرها',
                     'اكتمل النصاب هنا — ويُختار من بقي')); return; }
@@ -798,14 +827,14 @@ export async function loadMentors(subj, switching){
 
       /* 🆕 124 · «معلم آخر» هنا **مستقبلٌ لم يُختَر بعد** — لا صيغةَ له
          أصلاً، فالمحايدةُ هي الصواب لا البديل. ⇒ «انتقال». */
-      let msg = `الانضمام إلى أ. ${name} في مادة «${subj.name}»؟`;
-      if(tried === 1) msg += "\n\nبعد هذا الانضمام تبقى لك فرصة انتقال واحدة.";
-      else if(tried >= 2) msg += "\n\nهذه آخر فرصة — ولا انتقال بعدها في هذه المادة.";
-
-      if(!confirm(msg)) return;
+      const note = tried === 1 ? "بعد هذا الانضمام تبقى لك فرصة انتقال واحدة."
+                 : tried >= 2 ? "هذه آخر فرصة — ولا انتقال بعدها في هذه المادة." : '';
+      if(!await ask(`الانضمام إلى أ. ${name} في مادة «${subj.name}»؟`, note, el)) return;
     }
 
+    el.setAttribute('aria-busy', 'true');
     const { data:r, error } = await api.chooseMentor(subj.id, tid);
+    el.removeAttribute('aria-busy');
     if(error){ toast(error.message); return; }
     if(!r.ok){ toast(r.error); return; }
 
@@ -823,9 +852,10 @@ export async function loadMentors(subj, switching){
    🆕 b285 · ورأسُ قائمة الدروس رسمُه في lessons_page.js (سقط `subjTop`)، وشريطُ المكتبة أدناه (`libTop`) — والمعرّفاتُ واحدةٌ فيهما
       (`bk` · `mnt` · `strm`) يربطها `bindSubjTop`. */
 const streamOf = subj => subj.stream_label && (subj.streams || []).find(st => st.id === subj.my_stream);
-/* 🆕 124 · `mentor_g` تصل من `list_subjects`. و«الانتقال» بلا مفعولٍ عمداً: الوجهةُ لم تُختَر بعد فلا صيغةَ لها. */
+/* 🆕 124 · `mentor_g` تصل من `list_subjects`. و«الانتقال» بلا مفعولٍ عمداً: الوجهةُ لم تُختَر بعد فلا صيغةَ لها.
+   🔁 b295 · ومحايدُها «أ. فلان» لا «مع أ. فلان»: «مع» تجعل الاسمَ حالاً لا خبراً، فتُقرأ ناقصة. */
 const mentorText = subj => subj.mentor_name
-  ? G(subj.mentor_g, 'معلمك: أ. ', 'معلمتك: أ. ', 'مع أ. ') + esc(subj.mentor_name) + '، انتقال'
+  ? G(subj.mentor_g, 'معلمك: أ. ', 'معلمتك: أ. ', 'أ. ') + esc(subj.mentor_name) + '، انتقال'
   : 'الانضمام إلى معلم';
 
 /* 🆕 b249 · شريطُ رفوف المكتبة — بدلُ الرأس الكبير (قرارُ المالك على لقطة الرفوف · ١٨ نوفمبر).
@@ -1847,33 +1877,66 @@ function toggleAudio(i){
     .catch(e => console.warn('[gist]', e));
 }
 
+/* ═══════════ رأسُ شاشات «الناس» — ملاحظاتٌ ومراسلةٌ واختيارُ معلّم (🆕 b295 · ‎.sx‎ في screens.css) ═══════════
+   🔑 **العنوانُ في الصفحة لا في رأس المنصّة** (كصفحتي الرئيسة والأداء): `head()` تُنادى لعنوان التبويب وحده، ورأسُ
+      المنصّة يُخفى تحت ‎.sx‎. والمخرجُ (`back`) فوق العنوان — يقول «من أين جئت» قبل «أين أنت».
+   📌 وكلُّ ما يأتي من القاعدة `dir="auto"`: عنوانُ اختبارٍ أو مادّةٍ قد يكون إنجليزيّاً. */
+function sxTop({ title, sub = '', back = '', crumb = '' }){
+  return `<div class="sx-top">
+      ${back ? `<button type="button" class="sx-back" id="bk">${icon('back')}<span>${back}</span></button>` : ''}
+      ${crumb ? `<p class="sx-crumb" dir="auto">${crumb}</p>` : ''}
+      <h1 class="sx-h1" dir="auto">${title}</h1>
+      ${sub ? `<p class="sx-sub" dir="auto">${sub}</p>` : ''}
+    </div>`;
+}
+
 /* ═══════════ ⑤ ملاحظات المعلم ═══════════ */
 
 export async function loadFeedback(){
   /* 🆕 124 · «ملاحظات معلمي» ⇐ «ملاحظاتٌ على إجاباتي»: الشاشةُ تجمع
      ملاحظاتِ المواد كلّها، ولكلّ مادةٍ معلّمُها. فالمفردُ خبرٌ غيرُ
      صادق — والصيغةُ فرعٌ عن ذلك لا أصلُ المسألة. */
-  nav('feedback'); head("ملاحظات على إجاباتي", S.prof.full_name);
-  app.innerHTML = skeleton('rows');
+  const T = "ملاحظات على إجاباتي", top = sxTop({ title: T, sub: esc(S.prof.full_name || '') });
+  nav('feedback'); head(T, S.prof.full_name);
+  app.innerHTML = `<div class="sx sx-read">${top}${skeleton('rows')}</div>`;
   const { data, error } = await api.myFeedback(S.user.id);
 
   const list = data || [];
-  app.innerHTML = `
+  /* 🔁 b295 · بطاقةُ ملاحظة: عنوانُ الاختبار ثمّ سطرُ أرقامه ثمّ نصُّ المعلّم تحت خطّ.
+     و«جديد» كهرمانيّ (انتبه) بخطٍّ في أوّل البطاقة — كما كان ‎.rev.new‎ — لا أزرق: لا شيءَ فيها يُضغط.
+     ⚠️ والتاريخُ والأرقامُ في عناصرَ منفصلة: «١٢‏/١٢‏/٢٠٢٦» بجوار «٨/١٠» في سطرٍ واحد يقلبه ثنائيُّ الاتجاه. */
+  const note = f => {
+    const fresh = !f.read_by_student;
+    return `<article class="sx-card sx-fb${fresh ? ' is-new' : ''}">
+      <div class="sx-fb-h">
+        <h2 class="sx-fb-t" dir="auto">${esc(f.quizzes?.title || 'اختبار')}</h2>
+        ${fresh ? '<span class="sx-new">جديد</span>' : ''}
+      </div>
+      <p class="sx-meta">
+        <span>${new Date(f.submitted_at).toLocaleDateString('ar-EG')}</span>
+        <span>اختيار <bdi>${AR(f.score)}/${AR(f.total)}</bdi> (${AR(f.pct)}٪)</span>
+        ${f.essay_score != null ? `<span>مقالي: ${AR(f.essay_score)}</span>` : ''}
+      </p>
+      <p class="sx-fb-b" dir="auto">${esc(f.teacher_comment).replace(/\n/g,"<br>")}</p>
+    </article>`;
+  };
+  app.innerHTML = `<div class="sx sx-read">${top}
     ${errBox(error,'ملاحظات المعلم')}
-    ${list.length?list.map(f=>`
-      <div class="rev ${f.read_by_student?'':'new'}">
-        <div class="rev-q">${esc(f.quizzes?.title||'')} ${f.read_by_student?'':'<span class="badge lock">جديد</span>'}</div>
-        <div class="line">${new Date(f.submitted_at).toLocaleDateString('ar-EG')}، اختيار ${AR(f.score)}/${AR(f.total)} (${AR(f.pct)}٪)${f.essay_score!=null?`، مقالي: ${AR(f.essay_score)}`:''}</div>
-        <div class="model">${esc(f.teacher_comment).replace(/\n/g,"<br>")}</div>
-      </div>`).join(""):'<div class="status">لا توجد ملاحظات بعد</div>'}`;
+    <p class="sx-warn" id="fbSay" role="status" aria-live="polite"></p>
+    ${list.length ? `<div class="sx-list">${list.map(note).join("")}</div>`
+      : `<div class="sx-card sx-empty">${icon('feedback')}<p>لا توجد ملاحظات بعد</p></div>`}</div>`;
 
   /* 🔴 الصمتُ كان العطل: update بلا صفوف ولا خطأ، فبقي الرقم لا يسكت (106).
      الآن: الفشل يُقال للطالب، والفرقُ في العدد يُسجَّل للمطوّر وحده —
-     فقد يسبق تبويبٌ آخر إلى بعضها، وإنذارٌ كاذبٌ للطالب أسوأ من لا إنذار. */
+     فقد يسبق تبويبٌ آخر إلى بعضها، وإنذارٌ كاذبٌ للطالب أسوأ من لا إنذار.
+     🔁 b295 · والقولُ سطرٌ في الصفحة (`aria-live`) لا نافذةٌ عابرة: الطالبُ يقرأ ملاحظاتِه ولا ينظر إلى الحافّة. */
   const unread = list.filter(f=>!f.read_by_student).map(f=>f.id);
   if(unread.length){
     const { data:n, error:eMark } = await api.markFeedbackRead(unread);
-    if(eMark) toast("تعذّر تسجيل قراءتك — ستبقى الملاحظات «جديدة» حتى تنجح");
+    if(eMark){
+      const say = document.getElementById('fbSay');
+      if(say){ say.textContent = "تعذّر تسجيل قراءتك — ستبقى الملاحظات «جديدة» حتى تنجح"; }
+    }
     else if(n !== unread.length)
       console.warn("[feedback] عُلِّم", n, "من", unread.length);
     refreshCounts();          // الشارة تنطفئ في الشريط لا في هذه الشاشة وحدها
@@ -1882,17 +1945,37 @@ export async function loadFeedback(){
 
 /* ═══════════ ⑥ مراسلة المعلم ═══════════ */
 
-export async function loadChat(){
-  nav('chat'); head("مراسلة المعلم", S.prof.full_name);
-  app.innerHTML = skeleton('rows');
+/* `said` ما يُقال بعد الإرسال في سطر الحالة تحت الحقل — الشاشةُ تُرسم من جديد فلا يبقى قولٌ كُتب قبلها */
+export async function loadChat(said){
+  const T = "مراسلة المعلم";
+  nav('chat'); head(T, S.prof.full_name);
+  app.innerHTML = `<div class="sx sx-read">${sxTop({ title: T, sub: esc(S.prof.full_name || '') })}${skeleton('rows')}</div>`;
   const { data, error } = await api.studentThread(S.user.id);
-  renderChat(data || [], error);
+  renderChat(data || [], error, typeof said === 'string' ? said : '');
   await api.studentReadsThread(S.user.id);
   refreshCounts();
 }
 
-function renderChat(msgs, error){
-  app.innerHTML = `
+/* 🆕 b295 · فقاعةُ هذه الشاشة — لا `bubble()` المشتركة: تلك تلبس رسائلَ الطالب تعبئةَ التفاعل (‎.msg.me‎)، والأزرقُ هنا
+   «اضغط» لا «أنا». ⇒ رسالتُك محايدةٌ أغمقُ درجةً من رسالة المعلّم، والفرقُ بالجهة والدرجة لا بعائلةِ معنى.
+   📌 والوقتُ وحده في الفقاعة: اليومُ فاصلٌ فوق رسائله (`day`). */
+const sxTime = d => new Date(d).toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' });
+const sxDay  = d => new Date(d).toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' });
+
+function renderChat(msgs, error, said = ''){
+  let lastDay = '';
+  const row = m => {
+    const mine = m.sender_role === 'student', day = sxDay(m.created_at);
+    const sep = day !== lastDay ? `<p class="sx-day"><span>${day}</span></p>` : '';
+    lastDay = day;
+    return `${sep}<div class="sx-msg ${mine ? 'is-me' : 'is-them'}">
+        <span class="sx-who" dir="auto">${esc(m.profiles?.full_name || (m.sender_role==='teacher'?'المعلم':'أنا'))}</span>
+        <div class="sx-bub" dir="auto">${esc(m.body).replace(/\n/g,"<br>")}</div>
+        <span class="sx-tm">${sxTime(m.created_at)}</span>
+      </div>`;
+  };
+  app.innerHTML = `<div class="sx sx-read">
+    ${sxTop({ title: "مراسلة المعلم", sub: esc(S.prof.full_name || '') })}
     ${errBox(error,'المحادثة')}
     ${/* 🔓 b139 · وسقط «— وسؤالك يُكتب أدناه» من نصّ الفراغ، وصار
           «لا توجد رسائل جديدة» — **قرارُ صاحب المنصّة.** والشطرُ الساقط
@@ -1909,19 +1992,34 @@ function renderChat(msgs, error){
           رسائل بعد». وهو الخيطُ نفسُه بعينين، **واسمان لحالةٍ واحدة**
           يمنعهما §١٠ من `bayan-language-identity`. ⇒ **غُيّرا معاً، ومن
           غيّر أحدَهما يوماً فليغيّر أخاه.** */''}
-    ${msgs.length?`<div class="chat">${msgs.map(m=>bubble(m,m.sender_role==='student')).join("")}</div>`
-      :'<div class="status">لا توجد رسائل جديدة</div>'}
-    <div class="card"><label class="fl">رسالتك</label>
-      <textarea id="mt" placeholder="سؤالك العلميّ…"></textarea></div>
-    <div class="nav"><button class="btn primary" id="snd">إرسال</button></div>`;
-  document.getElementById("snd").onclick = async ()=>{
+    <div class="sx-card sx-chat">
+      ${msgs.length ? `<div class="sx-thread">${msgs.map(row).join("")}</div>`
+        : `<div class="sx-empty">${icon('chat')}<p>لا توجد رسائل جديدة</p></div>`}
+      <form class="sx-compose" id="sxSend" novalidate>
+        <label class="sx-lab" for="mt">رسالتك</label>
+        <div class="sx-crow">
+          <textarea id="mt" class="sx-field" rows="2" dir="auto" placeholder="سؤالك العلميّ…"></textarea>
+          <button type="submit" class="sx-btn is-main" id="snd">إرسال</button>
+        </div>
+        <p class="sx-say" id="sndSay" role="status" aria-live="polite"></p>
+      </form>
+    </div></div>`;
+  /* 🔁 b295 · وما يُقال عن الإرسال سطرٌ تحت الحقل (`aria-live`) لا نافذةٌ عابرة — يُقرأ حيث تنظر العين، ويسمعه قارئُ الشاشة */
+  const say = (t, warn) => { const el = document.getElementById('sndSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+  document.getElementById("sxSend").onsubmit = async e => {
+    e.preventDefault();
+    const btn = document.getElementById("snd");
     const t = (document.getElementById("mt").value||"").trim();
-    if(!t){ toast("رسالتك أولاً"); return; }
+    if(!t){ say("رسالتك أولاً", true); document.getElementById("mt").focus(); return; }
+    btn.disabled = true;
     const { error } = await api.sendMessage({
       studentId:S.user.id, senderId:S.user.id, senderRole:'student', body:t });
-    toast(error?"تعذّر الإرسال":"أُرسلت رسالتك"); loadChat();
+    if(error){ btn.disabled = false; say("تعذّر الإرسال", true); return; }   // والنصُّ يبقى في حقله: لا يُكتب ثانية
+    loadChat("أُرسلت رسالتك");
   };
-  scrollBottom();
+  /* والقولُ يُكتب بعد الرسم لا معه: منطقةٌ حيّةٌ وُلدت بنصّها لا يُعلنها قارئُ الشاشة */
+  if(said) setTimeout(() => say(said), 60);
+  if(msgs.length) scrollBottom();
 }
 
 /* اختبار تحديد المستوى — أداةٌ قائمة بذاتها، لا درسَ لها ولا مقرَّر */
