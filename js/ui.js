@@ -538,7 +538,7 @@ export const siteUrl = u =>
 /* ═══════════ 🆕 b300 · تكبيرُ صورة السؤال ═══════════
    صورةُ السؤال تُقصّ إلى ٣٦٠px في الاختبار (.qz .media)، وفيها أحياناً جدولٌ أو خريطةٌ
    لا تُقرأ بذلك الحجم. ⇒ لمسةٌ عليها تفتحها فوق الصفحة بملء الشاشة، ولمسةٌ ثانية على
-   الصورة المكبَّرة تعرضها بحجمها الأصليّ لمن أراد التفاصيل، فتُمرَّر.
+   الصورة المكبَّرة تضاعفها (أو حجمُها الأصليّ إن كان أكبر) لمن أراد التفاصيل، فتُمرَّر.
    🔑 والمستمعُ واحدٌ على المستند كلّه، يُركَّب مرّةً في عمر الوحدة: الصورُ تُرسم مع كلّ سؤال،
       ولو رُبط كلٌّ بها لتكرّر الربطُ مع كلّ رسم (درسُ shutMenuOnce في editor_quiz.js).
    ♿ الصورةُ زرٌّ لقارئ الشاشة وللوحة المفاتيح، والنافذةُ dialog يأخذ زرُّ إغلاقها التركيز،
@@ -573,7 +573,11 @@ if(typeof document !== 'undefined'){
     if(zoomBox){
       const t = e.target;
       if(t.closest('.zoom-x') || t === zoomBox.el) return closeZoom();
-      if(t.matches('.zoom-ov img')) zoomBox.el.classList.toggle('full');
+      if(t.matches('.zoom-ov img')){
+        /* الحجمُ الأصليّ وحده لا يكفي: صورٌ كثيرة أصغرُ من الشاشة فتبقى كما هي ⇒ الضعفُ على الأقلّ */
+        const on = zoomBox.el.classList.toggle('full');
+        t.style.width = on ? Math.max(t.naturalWidth, t.clientWidth * 2) + 'px' : '';
+      }
       return;
     }
     const img = e.target.closest?.('img.media[data-zoom]');
