@@ -5677,7 +5677,11 @@ button.cp-fact:hover{color:var(--accent)}
 .cp-gap .ic{width:14px;height:14px}
 .cp-open{width:34px;height:34px;align-self:center;transform:scaleX(-1)}
 #app[dir=ltr] .cp-title,#app[dir=ltr] .cp-utitle,#app[dir=ltr] .cp-ltitle,#app[dir=ltr] .cp-ulname{text-align:left}
-#app[dir=ltr] .cp-open{transform:none}   /* b300 · مقرَّرُ مادّةٍ إنجليزية من اليسار: السهمُ يشير يميناً بلا قلب */
+#app[dir=ltr] .cp-open{transform:none}
+/* b300 · ورأسُ هذه الصفحات (العنوانُ وبروازا المادّة والصفّ) خارج #app فيبقى من اليمين، فينفصل العنوانُ الإنجليزيُّ عن بروازيه
+   على الهاتف (العنوانُ يساراً والبروازان يميناً). فيُقلب صفُّه معها — في صفحاتِ المحرّر هذه وحدها (.cp · .ld · .ed-form)؛
+   صفحاتُ الطالب الإنجليزيّة رأسُها عربيٌّ كما أُقرّ في b271 فلا تُمسّ. */
+.wrap:has(> #app[dir=ltr] > :is(.cp,.ld,.ed-form)) .head-row{direction:ltr}   /* b300 · مقرَّرُ مادّةٍ إنجليزية من اليسار: السهمُ يشير يميناً بلا قلب */
 .cp-add{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;
   padding:11px;border:1px dashed var(--line-strong);border-radius:14px;background:none;cursor:pointer;
   font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);color:var(--text-muted)}
