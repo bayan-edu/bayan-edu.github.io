@@ -625,7 +625,7 @@ function qHead(q, locked){
   if(locked){ det.push(T.lock); det.push('و«إصدار جديد» ' + T.nv); }
   if(canVar){
     det.push('و«بديل مكافئ» ' + T.mk);
-    det.push('و«اقرِن» ' + T.pair);
+    det.push('و«اقتران بسؤال قائم» ' + T.pair);
     if(locked) det.push(T.tag);
   }
 
