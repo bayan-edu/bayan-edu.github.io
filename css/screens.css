@@ -5676,6 +5676,8 @@ button.cp-fact:hover{color:var(--accent)}
 .cp-gap.off{cursor:default;font-weight:400}
 .cp-gap .ic{width:14px;height:14px}
 .cp-open{width:34px;height:34px;align-self:center;transform:scaleX(-1)}
+#app[dir=ltr] .cp-title,#app[dir=ltr] .cp-utitle,#app[dir=ltr] .cp-ltitle,#app[dir=ltr] .cp-ulname{text-align:left}
+#app[dir=ltr] .cp-open{transform:none}   /* b300 · مقرَّرُ مادّةٍ إنجليزية من اليسار: السهمُ يشير يميناً بلا قلب */
 .cp-add{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;
   padding:11px;border:1px dashed var(--line-strong);border-radius:14px;background:none;cursor:pointer;
   font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);color:var(--text-muted)}
@@ -5822,6 +5824,10 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ld-go:hover{background:var(--accent-fill)}
 .ld-chev{color:var(--text-muted);flex-shrink:0}
 .ld-chev .ic{width:18px;height:18px;transform:scaleX(-1)}
+/* 🆕 b300 · وفي موادّ الإنجليزيّة الصفحةُ من اليسار (`contentDir` · editor_items.js): العنوانُ والسهمُ يتبعانها.
+   `text-align:right` أعلاه لأنّ العنوانَ `dir="auto"` — عنوانٌ إنجليزيٌّ في صفحةٍ عربيّة كان يقف يساراً وحده. */
+#app[dir=ltr] .ld-title,#app[dir=ltr] .ld-tt{text-align:left}
+#app[dir=ltr] .ld-chev .ic{transform:none}
 .ld-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:10px;
   border:1.5px dashed var(--line-strong);border-radius:14px;background:none;cursor:pointer;
   font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);color:var(--accent)}

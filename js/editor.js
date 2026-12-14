@@ -11,7 +11,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N,
-         ICONS, KINDS, icon, gradesText, yearsText } from './ui.js';
+         ICONS, KINDS, KINDS_EN, icon, gradesText, yearsText, enSubject, contentDir } from './ui.js';
 import { openQuiz } from './editor_quiz.js';
 import { openItems, forgetLesson } from './editor_items.js';
 import { mediaUrl } from './media.js';
@@ -576,7 +576,7 @@ export const cmdHead = (id, backTo, sub) => {
    ⚠️ **والمستعارُ خارج الحساب:** درسُه يُحرَّر في بيت وحدته (184)، فنقصُه لا يُكمَل من هنا ولا يُعدّ عليه. */
 const CP = { course: null, filter: 'all', q: '', closed: new Set() };
 
-const lessonsWord = n => !n ? '' : n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً');
+const lessonsWordAr = n => !n ? '' : n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً');
 const unitsGen    = n => n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : N(n, 'وحدة', 'وحدتان', 'وحدات', 'وحدة');
 
 export async function openCourse(course){
@@ -586,12 +586,22 @@ export async function openCourse(course){
   const s = byId(t.subjects, course.subject_id) || {};
   const p = byId(t.paths, course.path_id);
 
+  /* 🆕 b300 · **وفي موادّ الإنجليزيّة بالإنجليزيّة يساراً** — قرارُ المالك (١٤ ديسمبر): «نعم، ابدأ بهما» (صفحتا المقرَّر والدرس).
+     حدُّ صفحات الطالب نفسُه (`enSubject` · b271): المحتوى يساراً والشريطُ عربيّ. ولفظان في سطرٍ واحد (`tr`) — التعليلُ عند
+     `tr` في editor_items.js. 📌 وما يُفتح من «أدوات المادة» و«استيراد» شاشاتٌ عربيّةٌ بعد: أسماؤها هنا وحدها بالإنجليزيّة. */
+  const EN = enSubject(s);
+  if(EN) contentDir(true);                  // بعد `nav()` لأنّها تردّ الاتجاه
+  const tr  = (ar, en) => EN ? en : ar;
+  const n0  = v => EN ? String(v) : AR(v);
+  const cnt = (v, ar, en) => EN ? `${v} ${Number(v) === 1 ? en[0] : en[1]}` : N(v, ...ar);
+  const lessonsWord = v => !v ? '' : EN ? cnt(v, [], ['lesson', 'lessons']) : lessonsWordAr(v);
+  const studentsWord = v => EN ? cnt(v, [], ['student', 'students']) : v === 1 ? 'طالب واحد' : N(v, 'طالب', 'طالبان', 'طلاب', 'طالباً');
+
   /* 🔓 b172 · و`head()` تكتب بـ`textContent`، فلا تهريبَ هنا (التعليلُ القديم في سجلّ b186). */
   const n = Number(course.students) || 0;
   const tags = await courseTags(course);
-  head("دروس المقرَّر", "", false, [...tags, p?.name,
-       n === 1 ? 'طالب واحد' : N(n, 'طالب', 'طالبان', 'طلاب', 'طالباً')]);
-  app.innerHTML = `<div class="status">جار تحميل الدروس…</div>`;
+  head(tr("دروس المقرَّر", "Course lessons"), "", false, [...tags, p?.name, studentsWord(n)]);
+  app.innerHTML = `<div class="status">${tr('جار تحميل الدروس…', 'Loading lessons…')}</div>`;
 
   const { data, error } = await api.authorLessons(course.id);
   const lessons = data || [];
@@ -613,14 +623,16 @@ export async function openCourse(course){
   const own     = lessons.filter(l => !l.borrowed);
 
   /* البنودُ بترتيب شرطيّتها: ما تردّه القاعدة أوّلاً، ثمّ ما يُكمل الدرس */
+  const MUST = tr('شرط للنشر', 'needed to publish'), FULL = tr('لاكتمال الدرس', 'to complete the lesson');
   const GAPS = [
-    { k: 'no-quiz',   ic: 'quiz',     label: 'بلا اختبار',      note: 'شرط للنشر',      t: r => !r.quiz },
+    { k: 'no-quiz',   ic: 'quiz',     label: tr('بلا اختبار', 'No quiz'),       note: MUST, t: r => !r.quiz },
     ...(strands.length ? [
-    { k: 'no-strand', ic: 'strands',  label: 'بلا فرع',         note: 'شرط للنشر',      t: r => !r.strand }] : []),
-    { k: 'no-res',    ic: 'subjects', label: 'بلا مصدر',        note: 'لاكتمال الدرس',  t: r => !r.res },
-    { k: 'no-cards',  ic: 'cards',    label: 'بلا بطاقات',      note: 'لاكتمال الدرس',  t: r => !r.cards }];
-  const FILTERS = { gaps: 'دروس تحتاج استكمالاً', draft: 'المسودّات', published: 'الدروس المنشورة' };
-  GAPS.forEach(g => { FILTERS[g.k] = 'دروس ' + g.label; });
+    { k: 'no-strand', ic: 'strands',  label: tr('بلا فرع', 'No strand'),        note: MUST, t: r => !r.strand }] : []),
+    { k: 'no-res',    ic: 'subjects', label: tr('بلا مصدر', 'No resources'),    note: FULL, t: r => !r.res },
+    { k: 'no-cards',  ic: 'cards',    label: tr('بلا بطاقات', 'No cards'),      note: FULL, t: r => !r.cards }];
+  const FILTERS = EN ? { gaps: 'Lessons that need work', draft: 'Drafts', published: 'Published lessons' }
+                     : { gaps: 'دروس تحتاج استكمالاً', draft: 'المسودّات', published: 'الدروس المنشورة' };
+  GAPS.forEach(g => { FILTERS[g.k] = EN ? 'Lessons with ' + g.label.toLowerCase() : 'دروس ' + g.label; });
 
   const matches = l => {
     const f = CP.filter, g = GAPS.find(x => x.k === f);
@@ -639,7 +651,7 @@ export async function openCourse(course){
     ls.map(l => `<i${l.borrowed || full(l) ? '' : ' class="gap"'}></i>`).join('')}</span>` : '';
 
   /* ── ⑤ بطاقةُ الدرس ── */
-  const HOME_ONLY = 'يُحرَّر في بيت الوحدة';
+  const HOME_ONLY = tr('يُحرَّر في بيت الوحدة', 'Edited in the unit’s home course');
   const gapBtn = (attrs, label) => `<button type="button" class="cp-gap" ${attrs}>${icon('plus')}<span>${label}</span></button>`;
   const gapTxt = label => `<span class="cp-gap off">${label}</span>`;
   const fact   = (attrs, ic, label) => attrs === null
@@ -651,55 +663,55 @@ export async function openCourse(course){
     const f = [];
     /* المصادرُ عدُّها وأيقوناتُها معاً: العددُ يفتح شاشتَها، وكلُّ أيقونةٍ تفتح مصدرَها (b150 · «غذاءُ الدرس بنظرة») */
     if(rs.length) f.push(`<span class="cp-res">${fact(l.borrowed ? null : `data-it="${l.id}"`,
-        icon('subjects'), N(rs.length, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً'))}<span class="cp-kico">${
+        icon('subjects'), cnt(rs.length, ['مصدر واحد', 'مصدران', 'مصادر', 'مصدراً'], ['resource', 'resources']))}<span class="cp-kico">${
         rs.map(i => `<button type="button" class="kic" data-ed-it="${i.id}" data-tip="${escA(i.title)}"
-          aria-label="${escA((KINDS[i.kind] || i.kind) + ' · ' + i.title)}">${ICONS[i.kind] || '•'}</button>`).join('')}</span></span>`);
-    else f.push(l.borrowed ? gapTxt('بلا مصدر') : gapBtn(`data-it="${l.id}"`, 'إضافة مصدر'));
+          aria-label="${escA(((EN && KINDS_EN[i.kind]) || KINDS[i.kind] || i.kind) + ' · ' + i.title)}">${ICONS[i.kind] || '•'}</button>`).join('')}</span></span>`);
+    else f.push(l.borrowed ? gapTxt(tr('بلا مصدر', 'No resources')) : gapBtn(`data-it="${l.id}"`, tr('إضافة مصدر', 'Add a resource')));
 
-    if(r.quiz) f.push(fact(cur ? `data-q="${l.id}"` : null, icon('quiz'), 'الاختبار'));
-    else f.push(cur ? gapBtn(`data-q="${l.id}"`, 'إضافة اختبار') : gapTxt('بلا اختبار'));
+    if(r.quiz) f.push(fact(cur ? `data-q="${l.id}"` : null, icon('quiz'), tr('الاختبار', 'Quiz')));
+    else f.push(cur ? gapBtn(`data-q="${l.id}"`, tr('إضافة اختبار', 'Add a quiz')) : gapTxt(tr('بلا اختبار', 'No quiz')));
 
     if(strands.length) f.push(l.strand
       ? fact(cur ? `data-l="${l.id}"` : null, icon('strands'), `<bdi>${esc(l.strand.name)}</bdi>`)
-      : cur ? gapBtn(`data-l="${l.id}"`, 'تحديد الفرع') : gapTxt('بلا فرع'));
+      : cur ? gapBtn(`data-l="${l.id}"`, tr('تحديد الفرع', 'Set the strand')) : gapTxt(tr('بلا فرع', 'No strand')));
 
     if(r.cards) f.push(fact(l.borrowed ? null : `data-ed-deck="${l.id}"`, icon('cards'),
-        N(l.cards, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة')));
-    else f.push(cur ? gapBtn(`data-ed-deck="${l.id}"`, 'إضافة بطاقات') : gapTxt('بلا بطاقات'));
+        cnt(l.cards, ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'], ['card', 'cards'])));
+    else f.push(cur ? gapBtn(`data-ed-deck="${l.id}"`, tr('إضافة بطاقات', 'Add cards')) : gapTxt(tr('بلا بطاقات', 'No cards')));
 
-    if(l.extras) f.push(`<span class="cp-fact">+${AR(l.extras)} إضافي</span>`);
+    if(l.extras) f.push(`<span class="cp-fact">${EN ? `+${l.extras} extra` : `+${AR(l.extras)} إضافي`}</span>`);
 
     return `<li class="cp-lesson${l.published ? '' : ' is-draft'}">
-      <span class="cp-num" aria-hidden="true">${AR(pos + 1)}</span>
+      <span class="cp-num" aria-hidden="true">${n0(pos + 1)}</span>
       <div class="cp-lbody">
         <div class="cp-ltop">
           ${cur ? `<button type="button" class="cp-ltitle" dir="auto" data-l="${l.id}">${esc(l.title)}</button>`
                 : `<span class="cp-ltitle" dir="auto">${esc(l.title)}</span>`}
-          <span class="cp-status${l.published ? '' : ' draft'}">${l.published ? 'منشور' : 'مسودّة'}</span>
-          ${l.borrowed ? `<span class="cp-status draft" title="${HOME_ONLY}">مستعار</span>` : ''}
+          <span class="cp-status${l.published ? '' : ' draft'}">${l.published ? tr('منشور', 'Published') : tr('مسودّة', 'Draft')}</span>
+          ${l.borrowed ? `<span class="cp-status draft" title="${HOME_ONLY}">${tr('مستعار', 'Borrowed')}</span>` : ''}
         </div>
         <div class="cp-facts">${f.join('')}</div>
       </div>
-      ${cur ? `<button type="button" class="iconbtn cp-open" data-l="${l.id}" aria-label="فتح الدرس" title="فتح الدرس">${icon('back')}</button>` : ''}
+      ${cur ? `<button type="button" class="iconbtn cp-open" data-l="${l.id}" aria-label="${tr('فتح الدرس', 'Open lesson')}" title="${tr('فتح الدرس', 'Open lesson')}">${icon('back')}</button>` : ''}
     </li>`;
   };
 
   /* ── ④ الوحدة ── */
   const posOptions = u => {
     const i = units.indexOf(u), prev = i > 0 ? units[i - 1] : null;
-    return `<option value="" ${prev ? '' : 'selected'}>في البداية</option>` + units
+    return `<option value="" ${prev ? '' : 'selected'}>${tr('في البداية', 'At the start')}</option>` + units
       .filter(x => x !== u)
-      .map(x => `<option value="${x.id}" ${x === prev ? 'selected' : ''}>بعد: ${esc(x.title)}</option>`).join('');
+      .map(x => `<option value="${x.id}" ${x === prev ? 'selected' : ''}>${tr('بعد', 'After')}: ${esc(x.title)}</option>`).join('');
   };
   const unitBar = u => u.borrowed ? `<div class="cp-ubar">
-        <span>مستعارة من: <bdi>${esc(u.home?.title || '')}</bdi></span>
-        <button type="button" class="btn ghost" data-uhome="${u.home?.course_id ?? ''}">فتح في بيتها</button>
+        <span>${tr('مستعارة من', 'Borrowed from')}: <bdi>${esc(u.home?.title || '')}</bdi></span>
+        <button type="button" class="btn ghost" data-uhome="${u.home?.course_id ?? ''}">${tr('فتح في بيتها', 'Open in its home course')}</button>
         ${course.curate ? `
-        <select data-upos="${u.id}" aria-label="موضع الوحدة">${posOptions(u)}</select>
-        <button type="button" class="btn ghost" data-unlink="${u.id}">إزالة من هذا المقرَّر</button>` : ''}
+        <select data-upos="${u.id}" aria-label="${tr('موضع الوحدة', 'Unit position')}">${posOptions(u)}</select>
+        <button type="button" class="btn ghost" data-unlink="${u.id}">${tr('إزالة من هذا المقرَّر', 'Remove from this course')}</button>` : ''}
       </div>`
-    : (u.shared || []).length ? `<div class="cp-ubar"><span>تظهر أيضاً في: ${
-        u.shared.map(x => `<bdi>${esc(x.title)}</bdi>`).join('، ')}</span></div>` : '';
+    : (u.shared || []).length ? `<div class="cp-ubar"><span>${tr('تظهر أيضاً في', 'Also shown in')}: ${
+        u.shared.map(x => `<bdi>${esc(x.title)}</bdi>`).join(tr('، ', ', '))}</span></div>` : '';
 
   const ib = (attrs, ic, label) => `<button type="button" class="ed-ui" ${attrs}
       aria-label="${label}" title="${label}">${icon(ic)}</button>`;
@@ -711,37 +723,38 @@ export async function openCourse(course){
     const gaps = all.filter(l => !l.borrowed && !full(l)).length;
     const toPub = course.curate ? all.filter(l => !l.borrowed && !l.published && canPub(l)).length : 0;
     const tools = u && course.curate ? `
-        ${u.borrowed ? '' : ib(`data-uren="${u.id}"`, 'edit', 'تعديل اسم الوحدة')}
-        ${ui > 0 ? ib(`data-umv="${u.id}" data-d="up"`, 'up', 'نقل الوحدة لأعلى') : ''}
-        ${ui < units.length - 1 ? ib(`data-umv="${u.id}" data-d="down"`, 'down', 'نقل الوحدة لأسفل') : ''}` : '';
+        ${u.borrowed ? '' : ib(`data-uren="${u.id}"`, 'edit', tr('تعديل اسم الوحدة', 'Rename unit'))}
+        ${ui > 0 ? ib(`data-umv="${u.id}" data-d="up"`, 'up', tr('نقل الوحدة لأعلى', 'Move unit up')) : ''}
+        ${ui < units.length - 1 ? ib(`data-umv="${u.id}" data-d="down"`, 'down', tr('نقل الوحدة لأسفل', 'Move unit down')) : ''}` : '';
     const nextPos = Math.max(0, ...all.map(l => Number(l.position) || 0)) + 1;
     return `<section class="cp-unit${shut ? ' shut' : ''}" data-u="${u ? u.id : ''}" id="cpu-${key}">
       <header class="cp-uhead">
         <div class="cp-uhd">
-          <div class="cp-ukick">${u ? `الوحدة ${AR(ui + 1)}` : 'خارج الوحدات'}</div>
-          <h2 class="cp-utitle" dir="auto">${esc(u ? u.title : 'دروس بلا وحدة')}</h2>
-          <div class="cp-umeta">${meter(all)}<span>${lessonsWord(all.length) || 'لا دروس'}</span>${
-            all.length ? (gaps ? `<span class="warn">${AR(gaps)} للاستكمال</span>` : '<span>مكتملة</span>') : ''}</div>
+          <div class="cp-ukick">${u ? tr(`الوحدة ${AR(ui + 1)}`, `Unit ${ui + 1}`) : tr('خارج الوحدات', 'Outside units')}</div>
+          <h2 class="cp-utitle" dir="auto">${esc(u ? u.title : tr('دروس بلا وحدة', 'Lessons with no unit'))}</h2>
+          <div class="cp-umeta">${meter(all)}<span>${lessonsWord(all.length) || tr('لا دروس', 'No lessons')}</span>${
+            all.length ? (gaps ? `<span class="warn">${tr(`${AR(gaps)} للاستكمال`, `${gaps} need work`)}</span>`
+                               : `<span>${tr('مكتملة', 'Complete')}</span>`) : ''}</div>
         </div>
         <div class="cp-utools">
-          ${toPub ? `<button type="button" class="btn ghost cp-pubr" data-pubr="${key}">${icon('publish')}<span>نشر الجاهز (${AR(toPub)})</span></button>` : ''}
+          ${toPub ? `<button type="button" class="btn ghost cp-pubr" data-pubr="${key}">${icon('publish')}<span>${tr(`نشر الجاهز (${AR(toPub)})`, `Publish ready (${toPub})`)}</span></button>` : ''}
           ${tools}
-          ${all.length ? ib(`data-ufold="${key}" aria-expanded="${!shut}"`, 'chev', shut ? 'فتح الوحدة' : 'طيّ الوحدة') : ''}
+          ${all.length ? ib(`data-ufold="${key}" aria-expanded="${!shut}"`, 'chev', shut ? tr('فتح الوحدة', 'Expand unit') : tr('طيّ الوحدة', 'Collapse unit')) : ''}
         </div>
       </header>
       ${u ? unitBar(u) : ''}
       <ol class="cp-lessons">${vis.length ? vis.map(l => card(l, all.indexOf(l))).join('')
-        : '<li class="cp-empty">لا دروس في هذه الوحدة بعد</li>'}</ol>
+        : `<li class="cp-empty">${tr('لا دروس في هذه الوحدة بعد', 'No lessons in this unit yet')}</li>`}</ol>
       ${course.curate && !u?.borrowed && !filtering() ? `<button type="button" class="cp-add" data-newin="${u ? u.id : ''}" data-pos="${nextPos}">${
-        icon('plus')}<span>درس جديد في هذه الوحدة</span></button>` : ''}
+        icon('plus')}<span>${tr('درس جديد في هذه الوحدة', 'New lesson in this unit')}</span></button>` : ''}
     </section>`;
   };
   const showNone = group(null).length || !units.length;
   const unitsHtml = () => {
     const html = units.map((u, i) => block(u, i)).join('') + (showNone ? block(null, units.length) : '');
-    return (CP.filter !== 'all' ? `<div class="cp-note"><span>المعروض: ${FILTERS[CP.filter]}</span>
-        <button type="button" class="btn ghost" data-filter="all">عرض الكل</button></div>` : '')
-      + (html || '<div class="cp-empty">لا دروس تطابق البحث</div>');
+    return (CP.filter !== 'all' ? `<div class="cp-note"><span>${tr('المعروض', 'Showing')}: ${FILTERS[CP.filter]}</span>
+        <button type="button" class="btn ghost" data-filter="all">${tr('عرض الكل', 'Show all')}</button></div>` : '')
+      + (html || `<div class="cp-empty">${tr('لا دروس تطابق البحث', 'No lessons match your search')}</div>`);
   };
 
   /* ── ① ② ③ الرأسُ والانتباهُ والخريطة ── */
@@ -749,56 +762,59 @@ export async function openCourse(course){
   const donePct = total ? done / total * 100 : 0, gapPct = total ? 100 - donePct : 0;
   const att = GAPS.map(g => ({ g, n: own.filter(l => g.t(ready(l))).length })).filter(x => x.n);
   const nav1 = (k, label, c, w) => `<button type="button" class="cp-nav${CP.filter === k ? ' on' : ''}${w && c ? ' warn' : ''}"
-      data-filter="${k}" aria-pressed="${CP.filter === k}"><span>${label}</span><span class="cp-navn">${AR(c)}</span></button>`;
+      data-filter="${k}" aria-pressed="${CP.filter === k}"><span>${label}</span><span class="cp-navn">${n0(c)}</span></button>`;
 
   const paint = () => {
     app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للمقرّرات</div>
-    ${errBox(error, 'دروس المقرَّر')}
+    <div class="crumb" id="bk">${tr('→ عودة للمقرّرات', '← Back to courses')}</div>
+    ${errBox(error, tr('دروس المقرَّر', 'Course lessons'))}
     <div class="cp" id="cp">
-    <section class="cp-hero" aria-label="المقرَّر">
+    <section class="cp-hero" aria-label="${tr('المقرَّر', 'Course')}">
       <div class="cp-hmain">
         <div class="cp-kick">${[tags[1], p?.name].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<span>·</span>')}</div>
         <h1 class="cp-title" dir="auto">${esc(tags[0] || course.title)}</h1>
-        <p class="cp-lede">${lessonsWord(lessons.length) || 'لا دروس بعد'}${units.length ? ` في ${unitsGen(units.length)}` : ''}، ويدرسها ${
-          n === 1 ? 'طالب واحد' : n ? N(n, 'طالب', 'طالبان', 'طلاب', 'طالباً') : 'لا طلاب بعد'}.</p>
+        <p class="cp-lede">${EN
+          ? `${lessonsWord(lessons.length) || 'No lessons yet'}${units.length ? ` in ${cnt(units.length, [], ['unit', 'units'])}` : ''}, studied by ${
+              n ? studentsWord(n) : 'no students yet'}.`
+          : `${lessonsWord(lessons.length) || 'لا دروس بعد'}${units.length ? ` في ${unitsGen(units.length)}` : ''}، ويدرسها ${
+              n ? studentsWord(n) : 'لا طلاب بعد'}.`}</p>
         ${course.curate ? `<div class="cp-acts">
-          ${toolBtn('new', 'plus', 'درس جديد', ' pri')}
-          ${toolBtn('nu', 'plus', 'وحدة جديدة')}
+          ${toolBtn('new', 'plus', tr('درس جديد', 'New lesson'), ' pri')}
+          ${toolBtn('nu', 'plus', tr('وحدة جديدة', 'New unit'))}
           <details class="ed-tm">
-            <summary class="ed-tb">${icon('settings')}<span>أدوات المادة</span>${icon('chev')}</summary>
+            <summary class="ed-tb">${icon('settings')}<span>${tr('أدوات المادة', 'Subject tools')}</span>${icon('chev')}</summary>
             <div class="ed-tpop">
-              ${toolBtn('nbu', 'link', 'استعارة وحدة')}
-              ${toolBtn('cards', 'cards', 'البطاقات')}
-              ${s.id ? toolBtn('nst', 'strands', 'فروع المادة') + toolBtn('nob', 'target', 'أهداف المادة')
-                     + toolBtn('nbk', 'bank', 'بنوك المادة') : ''}
+              ${toolBtn('nbu', 'link', tr('استعارة وحدة', 'Borrow a unit'))}
+              ${toolBtn('cards', 'cards', tr('البطاقات', 'Cards'))}
+              ${s.id ? toolBtn('nst', 'strands', tr('فروع المادة', 'Subject strands')) + toolBtn('nob', 'target', tr('أهداف المادة', 'Subject objectives'))
+                     + toolBtn('nbk', 'bank', tr('بنوك المادة', 'Question banks')) : ''}
             </div>
           </details>
           <details class="ed-tm">
-            <summary class="ed-tb">${icon('import')}<span>استيراد</span>${icon('chev')}</summary>
+            <summary class="ed-tb">${icon('import')}<span>${tr('استيراد', 'Import')}</span>${icon('chev')}</summary>
             <div class="ed-tpop">
-              ${toolBtn('imq', 'quiz', 'اختبار')}
-              ${toolBtn('imc', 'cards', 'بطاقات')}
-              ${toolBtn('imm', 'mindmap', 'خريطة الدروس')}
-              ${toolBtn('imo', 'target', 'فهرس الأهداف')}
-              ${toolBtn('imt', 'text', 'نصوص القراءة')}
-              ${s.id ? toolBtn('imb', 'bank', 'بنك أسئلة') : ''}
+              ${toolBtn('imq', 'quiz', tr('اختبار', 'Quiz'))}
+              ${toolBtn('imc', 'cards', tr('بطاقات', 'Cards'))}
+              ${toolBtn('imm', 'mindmap', tr('خريطة الدروس', 'Lesson map'))}
+              ${toolBtn('imo', 'target', tr('فهرس الأهداف', 'Objectives index'))}
+              ${toolBtn('imt', 'text', tr('نصوص القراءة', 'Reading texts'))}
+              ${s.id ? toolBtn('imb', 'bank', tr('بنك أسئلة', 'Question bank')) : ''}
             </div>
           </details>
-        </div>` : `<div class="warnbox">يمكنك إضافة مصادر إلى الدروس القائمة.</div>`}
+        </div>` : `<div class="warnbox">${tr('يمكنك إضافة مصادر إلى الدروس القائمة.', 'You can add resources to the existing lessons.')}</div>`}
       </div>
-      ${total ? `<div class="cp-ring" role="img" aria-label="${AR(done)} مكتملة من ${AR(total)}">
+      ${total ? `<div class="cp-ring" role="img" aria-label="${tr(`${AR(done)} مكتملة من ${AR(total)}`, `${done} of ${total} complete`)}">
         <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="50" pathLength="100"/>
           ${gapPct ? `<circle class="gp" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${gapPct} 100" stroke-dashoffset="${-donePct}"/>` : ''}
           ${donePct ? `<circle class="dn" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${donePct} 100"/>` : ''}</svg>
-        <div class="cp-ringl"><b>${AR(done)}</b><span>من ${AR(total)}<br>مكتملة</span></div>
+        <div class="cp-ringl"><b>${n0(done)}</b><span>${tr(`من ${AR(total)}<br>مكتملة`, `of ${total}<br>complete`)}</span></div>
       </div>` : ''}
     </section>
 
     ${course.curate ? '<div id="edPromo"></div>' : ''}
 
-    ${att.length ? `<section class="cp-att" aria-label="ما ينتظر الاستكمال">
-      <div class="cp-atth">ما ينتظر الاستكمال <small>· ${lessonsWord(total - done)} من ${AR(total)}</small></div>
+    ${att.length ? `<section class="cp-att" aria-label="${tr('ما ينتظر الاستكمال', 'What still needs work')}">
+      <div class="cp-atth">${tr('ما ينتظر الاستكمال', 'What still needs work')} <small>· ${lessonsWord(total - done)} ${tr('من', 'of')} ${n0(total)}</small></div>
       <div class="cp-attl">${att.map(({ g, n: c }) => `<button type="button" class="cp-atti${CP.filter === g.k ? ' on' : ''}"
           data-filter="${g.k}" data-toggle aria-pressed="${CP.filter === g.k}">
           <span class="cp-attic">${icon(g.ic)}</span>
@@ -806,23 +822,23 @@ export async function openCourse(course){
     </section>` : ''}
 
     <div class="cp-layout">
-      <aside class="cp-side" aria-label="خريطة المقرَّر">
+      <aside class="cp-side" aria-label="${tr('خريطة المقرَّر', 'Course map')}">
         <label class="cp-search">${icon('search')}<input type="search" id="cpq" value="${escA(CP.q)}"
-          placeholder="بحث في دروس المقرَّر" aria-label="بحث في دروس المقرَّر"></label>
-        ${units.length ? `<div class="cp-sblock"><div class="cp-stitle">الوحدات</div><div class="cp-navs">
+          placeholder="${tr('بحث في دروس المقرَّر', 'Search course lessons')}" aria-label="${tr('بحث في دروس المقرَّر', 'Search course lessons')}"></label>
+        ${units.length ? `<div class="cp-sblock"><div class="cp-stitle">${tr('الوحدات', 'Units')}</div><div class="cp-navs">
           ${units.map((u, i) => `<button type="button" class="cp-nav cp-ulink" data-jump="${u.id}">
-            <span class="cp-ultop"><span class="cp-ulname" dir="auto">${esc(u.title)}</span><span class="cp-navn">${AR(i + 1)}</span></span>
+            <span class="cp-ultop"><span class="cp-ulname" dir="auto">${esc(u.title)}</span><span class="cp-navn">${n0(i + 1)}</span></span>
             ${meter(group(u.id))}</button>`).join('')}</div></div>` : ''}
-        ${total ? `<div class="cp-sblock"><div class="cp-stitle">عرض الدروس</div><div class="cp-navs">
-          ${nav1('all', 'الكل', lessons.length)}
-          ${nav1('gaps', 'يحتاج استكمالاً', total - done, true)}
-          ${nav1('draft', 'مسودّات', own.filter(l => !l.published).length)}
-          ${nav1('published', 'منشور', own.filter(l => l.published).length)}
+        ${total ? `<div class="cp-sblock"><div class="cp-stitle">${tr('عرض الدروس', 'Show lessons')}</div><div class="cp-navs">
+          ${nav1('all', tr('الكل', 'All'), lessons.length)}
+          ${nav1('gaps', tr('يحتاج استكمالاً', 'Needs work'), total - done, true)}
+          ${nav1('draft', tr('مسودّات', 'Drafts'), own.filter(l => !l.published).length)}
+          ${nav1('published', tr('منشور', 'Published'), own.filter(l => l.published).length)}
         </div></div>` : ''}
       </aside>
       <div class="cp-units" id="cpUnits">${unitsHtml()}</div>
     </div>
-    ${!lessons.length && course.curate ? `<p class="hint">البداية بوحدة ثمّ درس، أو بدرس مباشرة.</p>` : ''}
+    ${!lessons.length && course.curate ? `<p class="hint">${tr('البداية بوحدة ثمّ درس، أو بدرس مباشرة.', 'Start with a unit and then a lesson, or with a lesson right away.')}</p>` : ''}
     </div>`;
     bind();
   };
@@ -872,7 +888,7 @@ export async function openCourse(course){
         const sec = el.closest('.cp-unit'), shut = CP.closed.has(d.ufold);
         sec.classList.toggle('shut', shut);
         el.setAttribute('aria-expanded', String(!shut));
-        el.title = el.ariaLabel = shut ? 'فتح الوحدة' : 'طيّ الوحدة';
+        el.title = el.ariaLabel = shut ? tr('فتح الوحدة', 'Expand unit') : tr('طيّ الوحدة', 'Collapse unit');
         return;
       }
       if(d.newin !== undefined)
@@ -886,7 +902,7 @@ export async function openCourse(course){
       if(d.pubr) return publishReady(el, d.pubr);
       if(d.uhome){
         const h = byId(t.courses, d.uhome);
-        return h ? openCourse(h) : toast("بيت الوحدة غير متاح لك");
+        return h ? openCourse(h) : toast(tr("بيت الوحدة غير متاح لك", "You can’t open this unit’s home course"));
       }
       if(d.unlink) return unlink(el, d.unlink);
       if(d.uren) return rename(d.uren);
@@ -894,7 +910,7 @@ export async function openCourse(course){
     };
     app.querySelectorAll("[data-upos]").forEach(el => el.onchange = async () => {
       el.disabled = true;
-      if(await placeUnit(course, el.dataset.upos, el.value || null)) toast("نُقلت الوحدة");
+      if(await placeUnit(course, el.dataset.upos, el.value || null)) toast(tr("نُقلت الوحدة", "Unit moved"));
       reopenCourse(course.id);
     });
   };
@@ -915,26 +931,29 @@ export async function openCourse(course){
      الأخير (اختبارٌ غيرُ منشورٍ يُردّ بسببه)، فيُقال ما نُشر وما رُدّ لا «نُشر الكلّ». */
   const publishReady = async (btn, key) => {
     const list = group(key === 'none' ? null : key).filter(l => !l.borrowed && !l.published && canPub(l));
-    if(!list.length || !confirm(`أتُنشر ${lessonsWord(list.length)} من هذه الوحدة؟ ${
-         list.length === 1 ? 'يظهر' : 'تظهر'} لطلاب المقرَّر.`)) return;
+    if(!list.length || !confirm(EN ? `Publish ${lessonsWord(list.length)} from this unit? Students in the course will see ${list.length === 1 ? 'it' : 'them'}.`
+         : `أتُنشر ${lessonsWord(list.length)} من هذه الوحدة؟ ${list.length === 1 ? 'يظهر' : 'تظهر'} لطلاب المقرَّر.`)) return;
     btn.disabled = true;
     let ok = 0, why = '';
     for(const l of list){
       const { data, error } = await api.publishLesson(l.id, true);
       if(!error && data?.ok) ok++; else why = why || error?.message || data?.error || '';
     }
-    toast(ok === list.length ? `نُشر ${lessonsWord(ok)}`
+    toast(EN ? (ok === list.length ? `Published ${lessonsWord(ok)}`
+                 : `Published ${ok ? lessonsWord(ok) : 'nothing'}, and ${list.length - ok} came back: ${why}`)
+        : ok === list.length ? `نُشر ${lessonsWord(ok)}`
         : `نُشر ${ok ? lessonsWord(ok) : 'لا شيء'}، ورُدّ ${AR(list.length - ok)}: ${why}`);
     S.tree = null;
     reopenCourse(course.id);
   };
   const unlink = async (el, uid) => {
     const u = byId(units, uid);
-    if(!u || !confirm(`أتُزال «${u.title}» من هذا المقرَّر؟ تبقى في بيتها كما هي.`)) return;
+    if(!u || !confirm(tr(`أتُزال «${u.title}» من هذا المقرَّر؟ تبقى في بيتها كما هي.`,
+                         `Remove “${u.title}” from this course? It stays as it is in its home course.`))) return;
     el.disabled = true;
     const { data, error } = await api.unlinkUnit({ course: course.id, unit: u.id });
     if(error || !data?.ok){ el.disabled = false; toast(error?.message || data?.error); return; }
-    toast("أُزيلت الاستعارة");
+    toast(tr("أُزيلت الاستعارة", "Borrowed unit removed"));
     reopenCourse(course.id);
   };
   const rename = async uid => {
@@ -951,7 +970,7 @@ export async function openCourse(course){
     const ok = await placeUnit(course, uid, up ? (units[i - 2]?.id ?? null) : units[i + 1].id);
     await reopenCourse(course.id);
     if(!ok) return;
-    toast("نُقلت الوحدة");
+    toast(tr("نُقلت الوحدة", "Unit moved"));
     unitBack(uid, `[data-d="${dir}"]`);
   };
 
@@ -972,15 +991,20 @@ function unitBack(uid, sel){
 
 /* ═══════════ ③ وحدة جديدة ═══════════ */
 
+/* 🆕 b300 · صفحةُ المقرَّر في مادّةٍ إنجليزية من اليسار بالإنجليزية (`openCourse`)، فما يُفتح منها
+   فوقها مباشرةً — نافذةُ الاسم ورسالتها — بلغتها؛ والاتجاهُ على #app هو ما رُسم للتوّ */
+const enNow = () => app.dir === 'ltr';
+const trN = (ar, en) => enNow() ? en : ar;
+
 async function newUnit(course){
-  const title = prompt("عنوان الوحدة:");
+  const title = prompt(trN("عنوان الوحدة:", "Unit title:"));
   if(!title) return;
   /* 🆕 b195 · بعد آخر وحدةٍ لا بعددها: المستعارةُ (184) في القائمة بمواضعها، والعددُ قد يساوي موضعاً قائماً */
   const { data, error } = await api.saveUnit({ course: course.id, title,
                             position: Math.max(0, ...(course.units || []).map(u => Number(u.position) || 0)) + 1 });
   if(error){ toast(error.message); return; }
   if(!data.ok){ toast(data.error); return; }
-  toast("أُضيفت الوحدة");
+  toast(trN("أُضيفت الوحدة", "Unit added"));
   S.tree = null;                       // الشجرة تغيّرت
   const t = await tree();
   openCourse(byId(t.courses, course.id));
@@ -993,16 +1017,17 @@ async function newUnit(course){
       هنا قبل النداء، بمطابقة الحارس نفسِها (`normAr` مرآةُ `norm_ar`) وبرسالته نفسِها.
    📌 والوحدةُ التي يستعيرها غيرُ مقرَّرها يتبدّل اسمُها هناك أيضاً — فيُقال قبل الحفظ لا بعده. */
 async function renameUnit(course, u){
-  const title = (prompt("عنوان الوحدة:", u.title) || '').trim();
+  const title = (prompt(trN("عنوان الوحدة:", "Unit title:"), u.title) || '').trim();
   if(!title || title === u.title) return false;
   if((course.units || []).some(x => String(x.id) !== String(u.id) && normAr(x.title) === normAr(title))){
-    toast('توجد وحدة بهذا العنوان في المقرَّر'); return false;
+    toast(trN('توجد وحدة بهذا العنوان في المقرَّر', 'The course already has a unit with this title')); return false;
   }
-  if((u.shared || []).length && !confirm(`يتغيّر الاسم أيضاً حيث تظهر: ${
-       u.shared.map(x => x.title).join('، ')}. أيُحفَظ؟`)) return false;
+  if((u.shared || []).length && !confirm(enNow()
+       ? `The name also changes where this unit appears: ${u.shared.map(x => x.title).join(', ')}. Save it?`
+       : `يتغيّر الاسم أيضاً حيث تظهر: ${u.shared.map(x => x.title).join('، ')}. أيُحفَظ؟`)) return false;
   const { data, error } = await api.saveUnit({ id: u.id, course: course.id, title, position: u.position });
   if(error || !data?.ok){ toast(error?.message || data?.error); return false; }
-  toast("عُدِّل اسم الوحدة");
+  toast(trN("عُدِّل اسم الوحدة", "Unit renamed"));
   return true;
 }
 
