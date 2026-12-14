@@ -256,6 +256,8 @@ export function cardStage(host, { en, calm, onRate }){
     const audio = ok instanceof HTMLMediaElement ? ok : null, ss = window.speechSynthesis, key = code + '|' + text, t = performance.now();
     let t0 = 0;
     const off = () => box.querySelectorAll('.spk').forEach(x => x.classList.remove('spk'));
+    /* ⚠️ مؤقِّتٌ لا ‎requestAnimationFrame‎: هذا يتوقّف في نافذةٍ محجوبة، فيُقاس زمنُ النطق أطولَ ممّا كان ويفسد ما بعده (قِيس) */
+    const next = () => setTimeout(() => frame(performance.now()), 30);
     const frame = now => {
       if(my !== tick || !box.isConnected) return off();
       const us = units(), w = us.map(u => u.classList.contains('fc-w') ? (+u.dataset.n || 1) * 1.2 : u.classList.contains('fc-st') ? 1.6 : 1);
@@ -269,16 +271,16 @@ export function cardStage(host, { en, calm, onRate }){
         const on = !!ss?.speaking;
         if(!t0){ if(on) t0 = now; else if(now - t > 3000) return off(); }
         else if(!on){ took.set(key, now - t0); return off(); }
-        if(!t0) return requestAnimationFrame(frame);
-        ms = now - t0; len = took.get(key) || tot * 260 + 200;
+        if(!t0) return next();
+        ms = now - t0; len = took.get(key) || tot * 290 + 300;
       }
-      const pad = Math.min(180, len * 0.1), k = (len - pad * 1.5) / tot;
+      const pad = Math.min(250, len * 0.15), k = (len - pad * 1.5) / tot;
       let acc = pad, i = 0;
       while(i < us.length - 1 && ms > acc + w[i] * k){ acc += w[i] * k; i++; }
       us.forEach((u, j) => u.classList.toggle('spk', ms >= pad && j === i));
-      requestAnimationFrame(frame);
+      next();
     };
-    requestAnimationFrame(frame);
+    next();
   }
 
   function turn(){
