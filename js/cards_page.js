@@ -139,7 +139,7 @@ function stressed(text, gapHTML){
       const mk = SE ? marks(m[0], digits(SE(m[0]))) : null;
       out += br.some(([a, b]) => m.index >= a && m.index < b) ? esc(m[0])
         : mk && !(one && mk.length === 1)
-        ? mk.map(x => `<span class="fc-sl${x.on ? ' fc-st' : ''}">${esc(x.s)}</span>`).join(mk.length > 1 ? '<span class="fc-sy" aria-hidden="true">·</span>' : '')
+        ? mk.map(x => `<span class="fc-sl${x.on ? ' fc-st' : ''}">${esc(x.s)}</span>`).join('')
         : `<span class="fc-w" data-n="${syl(m[0], SE)}">${esc(m[0])}</span>`;
       i = m.index + m[0].length;
     }
@@ -150,6 +150,8 @@ function stressed(text, gapHTML){
    used on each syllable as it is pronounced?» ثمّ «اضف التلوين والاضاءة للمعاينة اولا».
    ① **لا لونَ للنبر**: ألوانُ بيان الخمسة لكلٍّ منها معنى، والنبرُ ليس أحدَها. جُرّب في المعاينة تخفيتُ غير المنبور بـ‎--text-muted‎،
       فاختار المالك غيره: «اعتقد فكرة وضع نقاط فوق المقطع المشدد افضل مع اضاءة المقطع اثناء النطق» ⇒ نقطةٌ فوق ‎.fc-st‎ (screens.css).
+      ثمّ طلب «تجارب المواقع العالمية … النقطة الحالية ليست جيدة» ⇒ **دوائرُ النبر** كما في British Council وكتب تعليم النطق: دائرةٌ فوق كلّ
+      مقطع، كبيرةٌ ممتلئة فوق المنبور وصغيرةٌ باهتة فوق غيره — فتُغني عن «·» بين المقاطع، والجاريةُ مع النطق تكبر (screens.css ‎.fc-sl::before‎).
    ② **والإضاءةُ تقديرٌ لا قياس**: أصواتُ المتصفّح لا تُخبر بزمن المقطع (وأصواتُ Google لا تُخبر حتّى بحدود الكلمات). فيُقسَم زمنُ النطق
       على المقاطع بأوزانٍ — المنبورُ أطولُ (١٫٦) — كما يقسم `word_track.estimate` الجملةَ على كلماتها. والزمنُ يُقاس في أوّل سماعٍ ويُحفظ
       للبطاقة، فيصدق التقسيمُ في الإعادة. والملفُّ المرفوع يُتبع بموضعه الحقيقيّ (`currentTime`).
