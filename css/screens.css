@@ -5936,10 +5936,11 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
    📌 كلُّه داخل `.eq-sc` فلا يمسّ معاينةَ الطالب ولا البنوك. */
 
 /* ── الورقة ── */
-.eq-sc .eq-sheet{padding:0;overflow:visible;border-radius:16px}
-.eq-sc .eq-sheet > :not(.eq-head):not(.eq-meas){margin-inline:22px}
+/* الحشوةُ على الورقة لا هوامشَ على أبنائها: الحقولُ عرضُها ‎100%‎، فالهامشُ يدفعها خارجها.
+   والرأسُ والذيلُ يعبران الحشوةَ بهامشٍ سالب ليبلغا الحافّة. */
+.eq-sc .eq-sheet{padding:0 22px 22px;overflow:visible;border-radius:16px}
+.eq-sc .eq-sheet > .eq-head{margin:0 -22px}
 .eq-sc .eq-sheet > .eq-head + :not(.eq-lead){margin-top:18px}
-.eq-sc .eq-sheet > :last-child:not(.eq-meas){margin-bottom:22px}
 
 /* ── الرأس: رقم · نمط · قفل ··· نقل · إصدار · i · ⋯ ── */
 .eq-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -5953,7 +5954,8 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .eq-head .eq-lockc{display:inline-flex;align-items:center;gap:5px;
   color:var(--text-muted);background:var(--surface);border-color:var(--line)}
 .eq-head .eq-lockc .ic{width:14px;height:14px}
-.eq-head .eq-sb .ic{width:15px;height:15px;vertical-align:-3px}
+.eq-head .eq-sb{display:inline-flex;align-items:center;gap:6px}
+.eq-head .eq-sb .ic{width:15px;height:15px}
 .eq-head .eq-more{margin:0}
 .eq-head .eq-more > summary{display:inline-flex;align-items:center;justify-content:center;
   width:34px;height:34px;padding:0;border-radius:10px;cursor:pointer}
@@ -5970,7 +5972,7 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .eq-head .qmv .ic{width:15px;height:15px}
 .eq-head .qmv:hover:not(:disabled){background:var(--accent-soft)}
 .eq-head .qmv-s{padding:0 6px;font-family:'Almarai';font-weight:700;white-space:nowrap}
-.eq-lead{margin:10px 22px 0;line-height:1.8}
+.eq-lead{margin:10px 0 0;line-height:1.8}
 
 /* ── شريطُ التنسيق ملتصقٌ بالنصّ: أداةٌ للسطر الذي تحته لا صفُّ أزرار ── */
 .eq-sc .eq-sheet .eq-tools{gap:2px;padding:4px;margin-bottom:0;
@@ -6020,7 +6022,7 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .eq-sc .eq-sheet #qe,.eq-sc .eq-sheet #qm{background:var(--fill-soft);min-height:96px;line-height:1.85}
 
 /* ── القياس والعلاج: ذيلُ الورقة ── */
-.eq-meas{margin-top:22px;padding:16px 22px 18px;border-top:1px solid var(--line);
+.eq-meas{margin:22px -22px -22px;padding:16px 22px 18px;border-top:1px solid var(--line);
   background:var(--fill-soft);border-radius:0 0 16px 16px}
 .eq-meas .eq-mrow{margin-bottom:0}
 .eq-meas > .eq-hint{margin:0}
@@ -6052,9 +6054,9 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* ── الهاتف ── */
 @media(max-width:700px){
-  .eq-sc .eq-sheet > :not(.eq-head):not(.eq-meas){margin-inline:12px}
-  .eq-meas{padding:14px 12px}
-  .eq-lead{margin-inline:12px}
+  .eq-sc .eq-sheet{padding:0 12px 14px}
+  .eq-sc .eq-sheet > .eq-head{margin:0 -12px}
+  .eq-meas{margin:18px -12px -14px;padding:14px 12px}
   .eq-head{padding:10px}
   .eq-sc .eq-opt{flex-wrap:wrap}
   .eq-sc .eq-ob{flex:1 1 calc(100% - 80px)}

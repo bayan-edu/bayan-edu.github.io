@@ -643,7 +643,7 @@ function qHead(q, locked){
     <span class="eq-qn" title="رقم السؤال في الاختبار">${AR(cur + 1)}</span>
     <span class="eq-kd">${KIND_LABEL[q.kind] || 'سؤال'}</span>
     ${locked ? `<span class="eq-lockc" title="${esc(T.lock)}">${icon('lock')}
-      ${N(q.answered,'إجابة','إجابتان','إجابات','إجابة')}</span>` : ''}
+      ${q.answered === 1 ? 'إجابة واحدة' : N(q.answered,'إجابة','إجابتان','إجابات','إجابة')}</span>` : ''}
     <span class="eq-strip-g"></span>
     ${mv.ctl}
     ${locked ? `<button class="eq-sb go" id="nv" title="${esc(T.nv)}">${icon('edit')} إصدار جديد</button>` : ''}
