@@ -5911,5 +5911,7 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .ld-path::before{inset-inline-start:13px}
   .ld-node{inset-inline-start:-42px;width:28px;height:28px;font-size:.85rem}
   .ld-dia{inset-inline-start:-39px;width:22px;height:22px;margin-top:-11px}
-  .ld-tile{flex-wrap:wrap;gap:10px 12px}
-  .ld-tile .ld-ta{width:100%;justify-content:flex-end;padding-top:4px;border-top:1px solid var(--line)} }
+  /* الأدوات تنزل سطراً في طرف البطاقة بلا خطٍّ فاصل ولا حشوة: سطرٌ زائدٌ واحد لا شريطٌ ثانٍ
+     (ملاحظة المالك على طول البطاقات) */
+  .ld-tile{flex-wrap:wrap;gap:0 12px;padding-bottom:4px}
+  .ld-tile .ld-ta{width:100%;justify-content:flex-end;margin-top:-2px} }
