@@ -47,7 +47,7 @@ import { app, head, toast, esc, fmt, AR, errBox, nav, setWide, scrollTop, L,
          authorLang } from './ui.js';
 import { attachUpload } from './upload.js';
 import { openCourse, openTools, toolBtn, cmdHead } from './editor.js';
-import { openItems } from './editor_items.js';
+import { openItems, backToLesson, backLabel } from './editor_items.js';
 import { questionText, KIND_LABEL, kindLabel, paperIsEnglish,
          gapCount, orderingUnit } from './render_q.js';
 import { wireMatching } from './match_dnd.js';
@@ -179,7 +179,7 @@ export async function openQuizPreview(course, lesson, from){
 /* درس بلا اختبار — لا يكتمل عند الطالب أبداً */
 function offerCreate(){
   app.innerHTML = `
-    <div class="crumb" id="bk">→ دروس المقرَّر</div>
+    <div class="crumb" id="bk">→ ${backLabel(ctx.course)}</div>
     <div class="card" style="text-align:center;padding:32px">
       <div style="font-size:2.2rem;margin-bottom:12px">📝</div>
       <div class="rev-q">هذا الدرس بلا اختبار</div>
@@ -192,7 +192,7 @@ function offerCreate(){
       </div>
       <p class="small" style="margin-top:12px">النموذج يُركَّب من خانات بنوك المادة، ولا أسئلة له من عنده.</p>
     </div>`;
-  document.getElementById("bk").onclick = () => openCourse(ctx.course);
+  document.getElementById("bk").onclick = () => backToLesson(ctx.course);
   document.getElementById("mk").onclick = createQuiz;
   document.getElementById("mkf").onclick = createForm;
 }
@@ -305,7 +305,7 @@ function leave(){
   // محطّةُ أداةٍ تعود إلى فهرس الأدوات · وبنكُ المادّة إلى بنوكها · واختبارُ درسٍ إلى مقرَّره
   if(ctx.course?.station === true) return openTools();
   if(ctx.bank) return openBanks(ctx.course, ctx.bank);
-  openCourse(ctx.course);
+  backToLesson(ctx.course);   // 🆕 b298 · إلى صفحة الدرس إن جاء منها، وإلا إلى مقرَّره
 }
 
 /* 🆕 b196 · والفتحُ من جديدٍ بابُ من جاء: البنكُ إلى نفسه، والدرسُ والمحطّةُ كما كانا —
@@ -3920,7 +3920,7 @@ function toolbar(){
      الكلمةُ التي تقول حالَه بجانب الزرّ الذي يبدّلها.
      📌 والمعرّفاتُ هي هي (rd*): ربطُها في `wireToolbar` لم يُمسّ.
      📌 واسمُ البنك يظهر تحت عنوانه — ولم يكن في الشاشة موضعٌ يقوله؛ والمحطّةُ اسمُها في العنوان (`openQuiz`). */
-  const backTo = bk ? 'عودة لبنوك المادة' : st ? 'عودة لأدوات القياس' : 'عودة لدروس المقرَّر';
+  const backTo = bk ? 'عودة لبنوك المادة' : st ? 'عودة لأدوات القياس' : backLabel(ctx.course);
 
   return `
     <div class="ed-tools eq-tb">

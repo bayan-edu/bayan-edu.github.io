@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════
-   بيان — editor_items.js  ②  مصادر الدرس
+   بيان — editor_items.js  ②  صفحة الدرس ومصادره
 
    قسمان لا يختلطان:
      📦 المصادر المعتمدة  — تُحسب في البوّابة وشرط الانتقال
@@ -10,15 +10,18 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, toast, esc, AR, N, errBox, nav, setWide, scrollTop, srcOf, SAFE_HOSTS,
-         videoOf, VIDEO_HOSTS, ICONS, authorLang } from './ui.js';
+import { app, head, toast, esc, escA, AR, N, errBox, nav, setWide, scrollTop, srcOf, SAFE_HOSTS,
+         videoOf, VIDEO_HOSTS, ICONS, KINDS, icon, authorLang } from './ui.js';
 import { attachUpload, insertLine } from './upload.js';
-import { openCourse, courseTags } from './editor.js';
+import { openCourse, courseTags, removeLesson } from './editor.js';
+import { openCards } from './editor_cards.js';
+import { strandsOf, strandSelect, clearStrands } from './editor_strands.js';
 import { bookLook, bookEnd } from './student.js';
 import { openQuiz, openQuizPreview } from './editor_quiz.js';
 
 let ctx = null;   // { course, lesson }
 let D   = null;   // { ok, curate, items }
+let ROW = null, OTHERS = [], UNITS = [], STRANDS = [];   // صفُّ الدرس من author_lessons · والدروسُ الأخرى · والوحدات · والفروع
 
 
 /* 🆕 b228 · و`open` يفتح نموذجَ مصدرٍ بعينه بعد التحميل — أيقونةُ المقطع الصوتيّ في «دروس المقرَّر» (`editor.js`).
@@ -26,18 +29,40 @@ let D   = null;   // { ok, curate, items }
    من قائمتها. ومصدرٌ لم يُوجد (حُذف من نافذةٍ أخرى) ⇒ القائمةُ نفسُها، لا نموذجٌ فارغ */
 export async function openItems(course, lesson, { open = null } = {}){
   ctx = { course, lesson };
+  ORIGIN = { course, lesson };
   nav('editor'); setWide(true);
-  head("مصادر الدرس", lesson.title);
+  head("صفحة الدرس", course.title);
   app.innerHTML = `<div class="status">جار التحميل…</div>`;
 
-  const { data, error } = await api.lessonItems(lesson.id);
-  if(error){ app.innerHTML = errBox(error, 'مصادر الدرس'); return; }
-  if(!data.ok){ app.innerHTML = errBox({ message: data.error }, 'مصادر الدرس'); return; }
+  /* 🆕 b298 · وصفُّ الدرس نفسُه يُقرأ من جديد مع مصادره — عددُ البطاقات وحالُ النشر والفرعُ تتغيّر من شاشاتٍ أخرى،
+     والدرسُ الممرَّر قد يكون نسخةَ «دروس المقرَّر» قبل دقائق. ومنه قائمةُ «يشترط إتمام» (الدروسُ الأخرى). */
+  const [it, ls, strands] = await Promise.all([
+    api.lessonItems(lesson.id), api.authorLessons(course.id), strandsOf(course.subject_id)]);
+  const { data, error } = it;
+  if(error){ app.innerHTML = errBox(error, 'صفحة الدرس'); return; }
+  if(!data.ok){ app.innerHTML = errBox({ message: data.error }, 'صفحة الدرس'); return; }
   D = data;
-  const it = open != null ? (D.items || []).find(x => String(x.id) === String(open)) : null;
-  if(it && it.kind !== 'quiz'){ form(it, undefined, !canEdit(it)); scrollTop(); return; }
+  ROW = (ls.data || []).find(l => String(l.id) === String(lesson.id)) || null;
+  if(ROW){ ctx.lesson = ROW; ORIGIN.lesson = ROW; }
+  OTHERS = (ls.data || []).filter(l => String(l.id) !== String(lesson.id));
+  /* والمستعارةُ ليست هنا: درسُها يُحرَّر في بيتها (b195 · كنموذج «تحرير الدرس») */
+  UNITS = (course.units || []).slice().sort((a, b) => a.position - b.position).filter(u => !u.borrowed);
+  STRANDS = strands || [];
+  const it1 = open != null ? (D.items || []).find(x => String(x.id) === String(open)) : null;
+  if(it1 && it1.kind !== 'quiz'){ form(it1, undefined, !canEdit(it1)); scrollTop(); return; }
   render();
 }
+
+/* 🆕 b298 · ومن خرج من صفحة الدرس إلى اختباره أو بطاقاته يرجع إليها لا إلى «دروس المقرَّر» — وإلا قطع الرجوعُ
+   ما بدأه. والأصلُ يُنسى عند فتح المقرَّر (`openCourse`): من جاء من هناك يرجع إلى هناك. */
+let ORIGIN = null;
+export const lessonOrigin = course => ORIGIN && course && String(ORIGIN.course.id) === String(course.id) ? ORIGIN : null;
+export const forgetLesson = () => { ORIGIN = null; };
+export function backToLesson(course){
+  const o = lessonOrigin(course);
+  return o ? openItems(o.course, o.lesson) : openCourse(course);
+}
+export const backLabel = course => lessonOrigin(course) ? 'عودة إلى الدرس' : 'عودة لدروس المقرَّر';
 
 const kinds = () => (S.tree?.kinds) || [];
 const kind  = c => kinds().find(k => k.code === c) || { icon:'•', label:c, needs:'url' };
@@ -73,95 +98,269 @@ const owner = i => i.official ? 'فريق الإشراف'
                  : (i.author ? 'أ. ' + esc(i.author).replace(/"/g, '&quot;') : 'مؤلّفه');
 
 
-/* ═══════════ القائمة ═══════════ */
+/* ═══════════ صفحةُ الدرس (b298) ═══════════
+
+   🆕 b298 · كانت هنا قائمةُ «مصادر الدرس» وحدها، وتفاصيلُ الدرس في شاشةٍ ثانية («تحرير الدرس»)، واختبارُه وبطاقاتُه
+   في ثالثةٍ ورابعة — فالمؤلّفُ يجمع الدرسَ في رأسه من أربع شاشات. **وطلبُ المالك (١٤ ديسمبر ٢٠٢٦): «ابنِ الصفحة بتصميمٍ
+   عصريٍّ فعّال ومنجَز»** بعد ثلاث جولاتٍ مع Gemini، آخرُها حُرّةُ الألوان بشرط التناسق.
+   ⇒ **صفحةٌ واحدة تقول الدرسَ كما يمشيه الطالب:** غلافٌ بهويّة بيان (العنوانُ والوحدةُ والفرعُ والحالُ ومن يبلغه)، ثمّ
+      **مسارٌ بثلاث محطّات** — مواد التعلّم ⇐ المراجعة والتثبيت ⇐ اختبار الإتمام، وبين الثانية والثالثة رايةُ العتبة —
+      وعمودٌ جانبيّ بجاهزيّته وتفاصيله. وما كان شاشةَ «تحرير الدرس» صار بطاقةً فيه.
+   🔑 **والمحطّاتُ بترتيب شاشة الطالب نفسِها** (`lesson_page.js`: المصادر ⇐ البطاقات ⇐ عتبةُ الاختبار) — فما يرتّبه
+      المؤلّفُ هنا هو ما يمشيه الطالبُ هناك، لا ترتيبٌ ثانٍ يُترجَم في الرأس.
+   🎨 **وألوانُ الهويّة (الكحليّ والفيروزيّ والذهبيّ) زينةٌ هنا لا معنى** — الغلافُ والمسارُ والعُقَد والراية. ولا تحمل حكماً:
+      الأزرقُ يبقى للتفاعل وحده، والمغرةُ للناقص وحده، ولا أخضرَ ولا أحمر. والتعليلُ كاملاً عند `.ld` في screens.css. */
+
+const ACT = { audio: 'استماع', recording: 'استماع', text: 'قراءة', video: 'مشاهدة', quiz: 'اختبار',
+              image: 'عرض', mindmap: 'عرض', infographic: 'عرض', slides: 'عرض', simulation: 'تجربة' };
+const actOf = k => ACT[k] || 'فتح';
+
+/* زرٌّ أيقونيٌّ في صفّ المصدر — والوصفُ يحمل اسمَ المصدر: قارئُ الشاشة يسمعه وحده بلا ما حوله */
+const ib = (attrs, ic, label, cls = '') =>
+  `<button type="button" class="ld-ib${cls}" ${attrs} aria-label="${escA(label)}" title="${escA(label)}">${icon(ic)}</button>`;
+
+function tile(i, idx, n, ordered){
+  const cur = D.curate, ro = i.kind === 'quiz' ? !canEditQ(i) : !canEdit(i);
+  const meta = [
+    `<span class="ld-act">${actOf(i.kind)}</span>`,
+    `<span>${esc(kLabel(i.label || KINDS[i.kind], i.needs, i.official) || i.kind)}</span>`,
+    i.duration ? `<span>${icon('clock')}${N(i.duration, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة')}</span>` : '',
+    i.required && !i.is_graded ? '<span>إلزامي</span>' : '',
+    !i.official && i.author ? `<span>أ. ${esc(i.author)}</span>` : '',
+    i.reviewed ? '<span>اعتمدته بيان</span>' : '',
+    i.touched ? `<span>تفاعل ${AR(i.touched)}</span>` : '',
+    i.quiz_published === false ? '<span class="ld-warn">لم يُنشر، فلا يراه الطالب</span>' : ''
+  ].filter(Boolean).join('');
+
+  const open = i.kind === 'quiz'
+    ? (ro ? ib(`data-pvq="${i.quiz_id}"`, 'lock', `معاينة الأسئلة: ${i.title} · يحرّرها ${owner(i)}`)
+          : `<button type="button" class="ld-go" data-quiz="${i.quiz_id}">${icon('edit')}<span>تحرير الأسئلة</span></button>`)
+    : (ro ? ib(`data-pv="${i.id}"`, 'lock', `معاينة: ${i.title} · يعدّله ${owner(i)}`)
+          : ib(`data-ed="${i.id}"`, 'edit', `تحرير: ${i.title}`));
+
+  return `<li class="ld-tile${i.kind === 'quiz' ? ' is-quiz' : ''}">
+    <span class="ld-kic" aria-hidden="true">${ICONS[i.kind] || icon(i.kind)}</span>
+    <div class="ld-tb">
+      <div class="ld-tt" dir="auto">${esc(i.title)}</div>
+      <div class="ld-tm">${meta}</div>
+    </div>
+    <div class="ld-ta">
+      ${ordered && cur ? ib(`data-up="${i.id}"${idx === 0 ? ' disabled' : ''}`, 'up', `تقديم: ${i.title}`)
+                       + ib(`data-dn="${i.id}"${idx === n - 1 ? ' disabled' : ''}`, 'down', `تأخير: ${i.title}`) : ''}
+      ${open}
+      ${(i.official ? cur : i.mine) && !i.touched ? ib(`data-rm="${i.id}"`, 'trash', `حذف: ${i.title}`, ' is-quiet') : ''}
+    </div>
+  </li>`;
+}
+
+/* الفراغُ بطاقةٌ تقول ما ينقص ولماذا، وفيها زرُّ سدّه — لا سطرٌ رماديّ يُتجاوَز */
+const empty = (ic, t, why, btn = '') => `<div class="ld-empty">
+    <span class="ld-eic" aria-hidden="true">${icon(ic)}</span>
+    <div><b>${t}</b><p>${why}</p></div>${btn}</div>`;
 
 function render(){
-  const off = (D.items || []).filter(i => i.official);
-  const ext = (D.items || []).filter(i => !i.official);
+  const L = ROW || ctx.lesson, cur = D.curate;
+  const all = D.items || [];
+  const off = all.filter(i => i.official && i.kind !== 'quiz');
+  const qz  = all.filter(i => i.official && i.kind === 'quiz');
+  const ext = all.filter(i => !i.official);
+  const cards = Number(L.cards || 0), pass = L.pass_mark ?? 65;
+  const unit = UNITS.find(u => String(u.id) === String(L.unit_id));
+  const req  = OTHERS.find(l => String(l.id) === String(L.requires_id));
 
-  const row = (i, idx, n) => `
-    <div class="it-row" data-i="${i.id}">
-      <div class="itm-ic">${esc(i.icon || '•')}</div>
-      <div style="flex:1;min-width:0">
-        ${/* 🆕 b172 · وعنوانُ المصدر كعنوان الدرس (`editor.js`). **وقِيس قبل أن
-              يُدَّعى: ٢٢٤ مصدراً، منها اثنان يبدآن بلاتينيّ** (٢٣ أكتوبر) —
-              فالمؤلّفون يُعنونون بالعربية وإن كان المصدرُ إنجليزيّاً.
-              ⇒ **حارسٌ قبل أن يكبر**، ومربّعُ نصِّه يحمل الاتجاه منذ `b170`. */''}
-        <div class="ed-t" dir="auto">${esc(i.title)}</div>
-        <div class="ed-m">
-          <span class="chip">${esc(kLabel(i.label, i.needs, i.official) || i.kind)}</span>
-          ${i.is_graded ? '<span class="chip g">⭐ يُحتسب في البوّابة</span>' : ''}
-          ${i.required && !i.is_graded ? '<span class="chip">إلزامي</span>' : ''}
-          ${i.duration ? `<span class="chip">${AR(i.duration)} د</span>` : ''}
-          ${i.author ? `<span class="chip">أ. ${esc(i.author)}</span>` : ''}
-          ${/* 🆕 b87 · reviewed كانت تصل من lesson_items ولا تُقرأ.
-                والشارة تُضاف ولا تُبدِّل — بجانب اسم المؤلّف لا مكانه.
-                وبعبارة شاشة الطالب نفسِها: لفظٌ واحد لمعنًى واحد. */''}
-          ${i.reviewed ? '<span class="chip">اعتمدته بيان</span>' : ''}
-          ${/* 🔴 ١٣٣ · اختبارٌ غير منشور لا يبلغ الطالبَ أبداً (can_access
-                تردّ كلَّ `published is not true`) — والمعلّم يضيف ويطمئنّ.
-                `quiz_published` يصل `null` لمن لا اختبار له، و`false` قبل
-                النشر ⇒ المقارنة صريحة لا منفيّة، فلا تُشعل الشارةَ غيابُ
-                الحقل قبل تطبيق الهجرة. */''}
-          ${i.quiz_published === false
-            ? '<span class="chip w">⚠️ لم يُنشر — لا يراه الطالب</span>' : ''}
-          ${i.touched ? `<span class="chip">تفاعل ${AR(i.touched)}</span>` : ''}
-        </div>
+  /* الجاهزيّةُ بحكم «دروس المقرَّر» نفسِه (`editor.js` · `ready`): ما تردّه القاعدةُ عند النشر أوّلاً، ثمّ ما يُكمل الدرس */
+  const R = [
+    { k: 'quiz',   ok: !!L.has_quiz,  t: 'اختبار الإتمام', note: 'شرط للنشر',     go: 'ld-s3' },
+    ...(STRANDS.length ? [{ k: 'st', ok: !!L.strand, t: 'فرع المادة', note: 'شرط للنشر', go: 'st' }] : []),
+    { k: 'res',    ok: off.length > 0, t: 'مواد التعلّم',  note: 'لاكتمال الدرس', go: 'ld-s1' },
+    { k: 'cards',  ok: cards > 0,      t: 'بطاقات المراجعة', note: 'لاكتمال الدرس', go: 'ld-s2' }];
+  const done = R.filter(r => r.ok).length, C = 2 * Math.PI * 26;
+
+  const cover = `
+    <header class="ld-cover">
+      <div class="ld-kick">
+        <span>${unit ? `<bdi>${esc(unit.title)}</bdi>` : 'بلا وحدة'}</span>
+        ${L.strand ? `<span class="ld-pill">${icon('strands')}<bdi>${esc(L.strand.name)}</bdi></span>`
+          : STRANDS.length ? (cur ? `<button type="button" class="ld-pill is-gap" data-go="st">بلا فرع · شرط للنشر</button>`
+                                  : '<span class="ld-pill is-gap">بلا فرع</span>') : ''}
       </div>
-      ${i.official && D.curate ? `<span class="it-ord">
-        <button class="it-b" data-up="${i.id}" ${idx===0?'disabled':''}>▲</button>
-        <button class="it-b" data-dn="${i.id}" ${idx===n-1?'disabled':''}>▼</button></span>` : ''}
-      ${i.kind === 'quiz'
-        ? (canEditQ(i)
-          ? `<button class="eq-go" data-quiz="${i.quiz_id}">📝 تحرير الأسئلة</button>`
-          : `<button class="eq-go lk" data-pvq="${i.quiz_id}"
-               title="الأسئلة يحرّرها ${owner(i)} — وهذه معاينة بعين الطالب"
-               >🔒 معاينة الأسئلة</button>`)
-        : (canEdit(i)
-          ? `<button class="it-b wide" data-ed="${i.id}">✏️ تحرير</button>`
-          : `<button class="it-b wide lk" data-pv="${i.id}"
-               title="هذا المصدر يعدّله ${owner(i)} — وهذه معاينة"
-               >🔒 معاينة</button>`)}
-      ${(i.official ? D.curate : i.mine) && !i.touched
-        ? `<button class="it-b" data-rm="${i.id}">🗑</button>` : ''}
+      <h1 class="ld-title" dir="auto">${esc(L.title)}</h1>
+      <div class="ld-facts">
+        <span>${icon('students')}${ctx.course.students ? `${N(ctx.course.students, 'طالب', 'طالبان', 'طلاب', 'طالباً')} في المقرَّر` : 'لا طلاب في المقرَّر بعد'}</span>
+        <span>${icon('flag')}الاجتياز ${AR(pass)}٪</span>
+        ${req ? `<span>${icon('lock')}بعد <bdi>${esc(req.title)}</bdi></span>` : ''}
+        <span>${icon('subjects')}${off.length ? N(off.length, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً') : 'بلا مصادر'}</span>
+      </div>
+      ${cur ? `<div class="ld-state" role="group" aria-label="حال الدرس">
+          <button type="button" data-pub="0" aria-pressed="${!L.published}">مسودّة</button>
+          <button type="button" data-pub="1" aria-pressed="${!!L.published}">منشور</button>
+        </div>` : `<span class="ld-badge">${L.published ? 'منشور' : 'مسودّة'}</span>`}
+    </header>`;
+
+  const s1 = `
+    <section class="ld-stage" id="ld-s1">
+      <span class="ld-node" aria-hidden="true">${AR(1)}</span>
+      <div class="ld-sh"><h2>مواد التعلّم</h2><p>ما يقرؤه الطالب ويشاهده ويسمعه قبل الاختبار، بهذا الترتيب.</p></div>
+      ${off.length ? `<ol class="ld-tiles">${off.map((i, x) => tile(i, x, off.length, true)).join('')}</ol>`
+        : empty('subjects', 'لا مصادر بعد', 'الدرس يبدأ عند الطالب بما يتعلّم منه، ثمّ يُختبر فيه.',
+                cur ? `<button type="button" class="btn ghost" data-add="1">${icon('plus')}إضافة مصدر</button>` : '')}
+      ${cur && off.length ? `<button type="button" class="ld-add" data-add="1">${icon('plus')}<span>إضافة مصدر</span></button>` : ''}
+      ${ext.length || !cur ? `<div class="ld-extra">
+          <div class="ld-xh"><b>إضافات المعلمين</b>
+            <span>إثراء لا يُحتسب في البوّابة ولا يحجب الانتقال، ونتائجه تُسجَّل في سجلّ الطالب.</span></div>
+          ${ext.length ? `<ol class="ld-tiles">${ext.map((i, x) => tile(i, x, ext.length, false)).join('')}</ol>` : ''}
+          ${!cur ? `<button type="button" class="ld-add" data-add="0">${icon('plus')}<span>إضافة مصدر باسمي</span></button>` : ''}
+        </div>` : ''}
+    </section>`;
+
+  const s2 = `
+    <section class="ld-stage" id="ld-s2">
+      <span class="ld-node" aria-hidden="true">${AR(2)}</span>
+      <div class="ld-sh"><h2>المراجعة والتثبيت</h2><p>بطاقاتٌ تعود إلى الطالب على فترات، فيثبت ما تعلّمه.</p></div>
+      ${cards ? `<button type="button" class="ld-deck" data-cards="1">
+            <span class="ld-kic" aria-hidden="true">${icon('cards')}</span>
+            <span class="ld-tb"><span class="ld-tt">${N(cards, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة')}</span>
+              <span class="ld-tm"><span class="ld-act">مراجعة</span><span>تُفتح في محرّر البطاقات</span></span></span>
+            <span class="ld-chev" aria-hidden="true">${icon('back')}</span></button>`
+        : empty('cards', 'لا بطاقات بعد', 'من دونها يتعلّم الطالب الدرس مرّة ثمّ ينساه.',
+                cur ? `<button type="button" class="btn ghost" data-cards="1">${icon('plus')}إضافة بطاقات</button>` : '')}
+    </section>`;
+
+  const mile = `<div class="ld-mile"><span class="ld-dia" aria-hidden="true">${icon('flag')}</span>
+      <span>يُتمّ الطالب الدرس إذا أحرز <b>${AR(pass)}٪</b> في اختباره</span></div>`;
+
+  const s3 = `
+    <section class="ld-stage" id="ld-s3">
+      <span class="ld-node" aria-hidden="true">${AR(3)}</span>
+      <div class="ld-sh"><h2>اختبار الإتمام</h2><p>يُحتسب في البوّابة، واجتيازه يفتح الدرس الذي بعده.</p></div>
+      ${qz.length ? `<ol class="ld-tiles">${qz.map((i, x) => tile(i, x, qz.length, false)).join('')}</ol>`
+        : empty('quiz', 'لا اختبار بعد', 'الدرس لا يكتمل عند الطالب إلا باختبار، وبدونه تتوقّف الدروس بعده.',
+                cur ? `<button type="button" class="btn ghost" data-mkq="1">${icon('plus')}إضافة اختبار</button>` : '')}
+    </section>`;
+
+  const ready = `
+    <div class="ld-card ld-ready">
+      <div class="ld-rh">
+        <span class="ld-ring" aria-hidden="true"><svg viewBox="0 0 64 64">
+          <circle class="trk" cx="32" cy="32" r="26"/>
+          <circle class="dn" cx="32" cy="32" r="26" stroke-dasharray="${C * done / R.length} ${C}"/></svg>
+          <b>${AR(done)}/${AR(R.length)}</b></span>
+        <div><b>${done === R.length ? 'الدرس مكتمل' : 'جاهزيّة الدرس'}</b>
+          <p>${L.has_quiz && (L.strand || !STRANDS.length) ? 'شروط النشر مستوفاة' : 'ينقصه ما يشترطه النشر'}</p></div>
+      </div>
+      <ul class="ld-checks">${R.map(r => `<li class="${r.ok ? 'is-ok' : 'is-gap'}">
+          <span class="ld-ck" aria-hidden="true">${r.ok ? '✔' : ''}</span>
+          <span class="ld-cl">${r.t}${r.ok ? '' : `<small>${r.note}</small>`}</span>
+          ${!r.ok && cur ? `<button type="button" class="ld-jump" data-go="${r.go}">إضافة</button>` : ''}</li>`).join('')}
+      </ul>
     </div>`;
 
-  app.innerHTML = `
+  const details = cur ? `
+    <div class="ld-card ld-form" id="ld-form">
+      <h3>تفاصيل الدرس</h3>
+      <label class="fl" for="ti">العنوان</label>
+      <input type="text" id="ti" dir="auto" value="${escA(L.title || '')}">
+      <label class="fl" for="un">الوحدة</label>
+      <select id="un"><option value="">بلا وحدة</option>${UNITS.map(u => `<option value="${u.id}"
+        ${String(L.unit_id) === String(u.id) ? 'selected' : ''}>${esc(u.title)}</option>`).join('')}</select>
+      ${STRANDS.length ? `<label class="fl" for="st">فرع المادة</label>${strandSelect(STRANDS, L.strand?.id)}` : ''}
+      <label class="fl" for="su">ملخّص <span class="ld-opt">للتأليف، ولا يراه الطالب</span></label>
+      <textarea id="su" dir="auto">${esc(L.summary || '')}</textarea>
+      <div class="ld-2">
+        <div><label class="fl" for="pm">عتبة الاجتياز ٪</label>
+          <input type="text" id="pm" inputmode="numeric" value="${AR(pass)}"></div>
+        <div><label class="fl" for="po">الترتيب</label>
+          <input type="text" id="po" inputmode="numeric" value="${AR(L.position ?? '')}"></div>
+      </div>
+      <label class="fl" for="rq">يشترط إتمام</label>
+      <select id="rq"><option value="">لا شيء</option>${OTHERS.map(l => `<option value="${l.id}"
+        ${String(L.requires_id) === String(l.id) ? 'selected' : ''}>${esc(l.title)}</option>`).join('')}</select>
+      <button type="button" class="btn primary" id="ld-sv">حفظ التفاصيل</button>
+    </div>
+    <button type="button" class="ld-remove" id="ld-rm">${icon('trash')}<span>إزالة الدرس</span></button>` : '';
+
+  app.innerHTML = `<div class="ld">
     <div class="crumb" id="bk">→ دروس المقرَّر</div>
-
-    <div class="grp">📦 المصادر المعتمدة <span class="chip">${AR(off.length)}</span></div>
-    ${off.length ? off.map((i,x) => row(i,x,off.length)).join("")
-                 : '<div class="ed-empty">لا مصادر معتمدة بعد</div>'}
-    ${D.curate ? `<div class="nav" style="margin-top:12px">
-        <button class="btn primary" id="add">＋ إضافة مصدر</button>
-      </div>` : ''}
-
-    ${ext.length ? `<div class="grp" style="margin-top:26px">➕ إضافات المعلمين
-        <span class="chip">${AR(ext.length)}</span></div>
-      ${ext.map((i,x) => row(i,x,ext.length)).join("")}
-      <p class="hint" style="text-align:right">لا تُحتسب في البوّابة ولا تحجب الانتقال —
-        ونتائجها تُسجَّل في سجلّ الطالب.</p>` : ''}
-
-    ${!D.curate ? `<div class="nav" style="margin-top:16px">
-        <button class="btn primary" id="addx">＋ إضافة مصدر باسمي</button>
-      </div>` : ''}`;
-
-  document.getElementById("bk").onclick = () => openCourse(ctx.course);
-  const a1 = document.getElementById("add");  if(a1) a1.onclick = () => form(null, true);
-  const a2 = document.getElementById("addx"); if(a2) a2.onclick = () => form(null, false);
-
-  app.querySelectorAll("[data-ed]").forEach(el => el.onclick = () =>
-    form(D.items.find(x => String(x.id) === el.dataset.ed)));
-  app.querySelectorAll("[data-pv]").forEach(el => el.onclick = () =>
-    form(D.items.find(x => String(x.id) === el.dataset.pv), undefined, true));
-  app.querySelectorAll("[data-quiz]").forEach(el => el.onclick = () =>
-    openQuiz(ctx.course, { ...ctx.lesson, quiz_id: +el.dataset.quiz, has_quiz:true }));
-  app.querySelectorAll("[data-pvq]").forEach(el => el.onclick = () =>
-    openQuizPreview(ctx.course, { ...ctx.lesson, quiz_id: +el.dataset.pvq, has_quiz:true }));
-  app.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => remove(+el.dataset.rm));
-  app.querySelectorAll("[data-up]").forEach(el => el.onclick = () => move(+el.dataset.up, -1));
-  app.querySelectorAll("[data-dn]").forEach(el => el.onclick = () => move(+el.dataset.dn, +1));
+    ${cover}
+    <div class="ld-grid">
+      <div class="ld-path">${s1}${s2}${mile}${s3}</div>
+      <aside class="ld-side">${cur ? ready : ''}${details}</aside>
+    </div></div>`;
+  bind();
   scrollTop();
+}
+
+/* الأرقامُ تُكتب هنديّةً في الحقل (`AR`) وقد يكتبها المؤلّفُ لاتينيّة — فتُقرأ بالاثنين */
+const num = s => Number(String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim());
+
+function bind(){
+  const L = ROW || ctx.lesson, root = app.querySelector('.ld');
+  document.getElementById("bk").onclick = () => openCourse(ctx.course);
+  const find = id => D.items.find(x => String(x.id) === String(id));
+
+  root.onclick = e => {
+    const el = e.target.closest('button');
+    if(!el || el.disabled) return;
+    const d = el.dataset;
+    if(d.add)  return form(null, d.add === '1');
+    if(d.ed)   return form(find(d.ed));
+    if(d.pv)   return form(find(d.pv), undefined, true);
+    if(d.quiz) return openQuiz(ctx.course, { ...L, quiz_id: +d.quiz, has_quiz: true });
+    if(d.pvq)  return openQuizPreview(ctx.course, { ...L, quiz_id: +d.pvq, has_quiz: true });
+    if(d.mkq)  return openQuiz(ctx.course, L);
+    if(d.cards) return openCards(ctx.course, L.id);
+    if(d.rm)   return remove(+d.rm);
+    if(d.up)   return move(+d.up, -1);
+    if(d.dn)   return move(+d.dn, +1);
+    if(d.pub)  return publish(d.pub === '1');
+    if(d.go){
+      const t = document.getElementById(d.go);
+      if(!t) return;
+      t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if(t.matches('select, input')) t.focus({ preventScroll: true });
+    }
+  };
+  const sv = document.getElementById("ld-sv");
+  if(sv) sv.onclick = () => saveDetails(sv);
+  const rm = document.getElementById("ld-rm");
+  if(rm) rm.onclick = () => removeLesson(ctx.course, L);
+}
+
+/* الحفظُ يُرسل الدرسَ كاملاً: `save_lesson` تكتب كلَّ حقلٍ يصلها، فحقلٌ يُترك فارغاً يُمحى (الوحدةُ والشرط) —
+   إلا الملخّصَ والفرع: `null` فيهما «اترك المحفوظ» (`b124` · `strandSelect`). */
+async function saveLesson(patch){
+  const L = ROW || ctx.lesson;
+  const { data, error } = await api.saveLesson({
+    id: L.id, course: ctx.course.id, title: L.title, unitId: L.unit_id ?? null, summary: null,
+    position: L.position ?? 0, requires: L.requires_id ?? null, passMark: L.pass_mark ?? 65,
+    published: !!L.published, strand: null, ...patch });
+  if(error){ toast(error.message); return false; }
+  if(!data.ok){ toast(data.error); return false; }
+  S.tree = null;                        // عدّادُ الدروس ونشرُها تغيّرا
+  clearStrands(ctx.course.subject_id);  // 🌿 وعدّادُ دروس الفرع
+  return true;
+}
+
+async function publish(on){
+  const L = ROW || ctx.lesson;
+  if(!!L.published === on) return;
+  if(await saveLesson({ published: on })){
+    toast(on ? "نُشر الدرس، ويراه الطلاب الآن" : "صار الدرس مسودّة، ولا يراه الطلاب");
+    openItems(ctx.course, L);
+  }
+}
+
+async function saveDetails(btn){
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const ti = v("ti");
+  if(!ti){ toast("عنوان الدرس مطلوب"); document.getElementById("ti").focus(); return; }
+  btn.disabled = true;
+  const ok = await saveLesson({
+    title: ti, unitId: v("un") ? Number(v("un")) : null, summary: v("su"),
+    position: num(v("po")) || 0, requires: v("rq") ? Number(v("rq")) : null,
+    passMark: num(v("pm")) || 65, strand: v("st") ? Number(v("st")) : null });
+  btn.disabled = false;
+  if(ok){ toast("حُفظت التفاصيل"); openItems(ctx.course, { ...(ROW || ctx.lesson), title: ti }); }
 }
 
 
@@ -345,7 +544,7 @@ function form(item, official, ro){
     const lang = val('ln', (item ? item.lang : authorLang(ctx.course?.subject_id)) === 'en' ? 'en' : 'ar');
     const req  = val('rq', item?.required ? '1' : '0');
     app.innerHTML = `
-      <div class="crumb" id="bk">→ مصادر الدرس</div>
+      <div class="crumb" id="bk">→ عودة إلى الدرس</div>
       ${isNew ? `<section class="rk-pick" aria-labelledby="rkPickH">
         <div class="rk-pick-top">
           <h2 class="rk-pick-h" id="rkPickH">نوع المصدر</h2>
@@ -915,13 +1114,15 @@ async function remove(id){
   openItems(ctx.course, ctx.lesson);
 }
 
-/* الترتيب بسهمين — أبسط من السحب والإفلات وبلا مكتبة */
+/* الترتيب بسهمين — أبسط من السحب والإفلات وبلا مكتبة.
+   🆕 b298 · والاختبارُ في محطّته لا بين المواد، فالسهمان يبدّلان مصدرين متجاورين **في المواد وحدها** ويُبقيان
+   الاختبارَ في موضعه من الترتيب المحفوظ — لا يُدفَع إلى آخره صامتاً. */
 async function move(id, dir){
   const off = D.items.filter(i => i.official);
-  const at  = off.findIndex(i => i.id === id);
-  const to  = at + dir;
-  if(at < 0 || to < 0 || to >= off.length) return;
-  [off[at], off[to]] = [off[to], off[at]];
+  const slots = off.map((i, x) => i.kind === 'quiz' ? -1 : x).filter(x => x >= 0);
+  const at = slots.findIndex(x => off[x].id === id), to = at + dir;
+  if(at < 0 || to < 0 || to >= slots.length) return;
+  [off[slots[at]], off[slots[to]]] = [off[slots[to]], off[slots[at]]];
 
   const { data, error } = await api.reorderItems(ctx.lesson.id, off.map(i => i.id));
   if(error){ toast(error.message); return; }

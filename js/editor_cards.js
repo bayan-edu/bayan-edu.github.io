@@ -27,6 +27,7 @@ import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf
 import { runHTML, cardStage, calmNow } from './cards_page.js';
 
 import { openCourse, courseTags, toolBtn } from './editor.js';
+import { backToLesson, backLabel } from './editor_items.js';
 import { practiceLinkBox } from './practice_links.js';
 import { attachUpload } from './upload.js';
 import { cardVoice } from './card_voice.js';
@@ -191,7 +192,7 @@ export async function openCards(course, lessonId){
 
 function renderNoDeck(){
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة لدروس المقرَّر</div>
+    <div class="crumb" id="bk">→ ${backLabel(ctx.course)}</div>
     <div class="ed-sec">
       <div class="grp">بطاقات المادة</div>
       <div class="ed-empty">لا مجموعة بعد. وهي حاويةٌ واحدةٌ لبطاقات المادة
@@ -200,7 +201,7 @@ function renderNoDeck(){
         <button class="btn primary" id="new">＋ إنشاء مجموعة المادة</button>
       </div>
     </div>`;
-  document.getElementById('bk').onclick  = () => openCourse(ctx.course);
+  document.getElementById('bk').onclick  = () => backToLesson(ctx.course);
   document.getElementById('new').onclick = () => deckForm(null);
   scrollTop();
 }
@@ -596,7 +597,7 @@ function renderCards(){
   const rows = pageRows();
 
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة لدروس المقرَّر</div>
+    <div class="crumb" id="bk">→ ${backLabel(ctx.course)}</div>
 
     ${/* 🆕 b187 · شريطُ الأدوات بأسلوب دروس المقرَّر (`.ed-tools` · `b186`) — كانت خمسةَ
           أزرارٍ متساويةِ العرض. ⇒ الإنشاءُ (لصقُ قائمة · بطاقةٌ واحدة) | الوسمُ | وفي
@@ -664,7 +665,7 @@ function renderCards(){
       <div class="ed-empty">تُعرض عدداً ولا تُفتح — محتواها ملك صاحبه.</div>
     </div>` : ''}`;
 
-  document.getElementById('bk').onclick = () => openCourse(ctx.course);
+  document.getElementById('bk').onclick = () => backToLesson(ctx.course);
   document.getElementById('paste').onclick = pasteBox;
   document.getElementById('one').onclick   = () => cardForm(null);
   const pv = document.getElementById('pv'); if(pv) pv.onclick = preview;

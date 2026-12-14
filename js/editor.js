@@ -13,7 +13,7 @@ import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N,
          ICONS, KINDS, icon, gradesText, yearsText } from './ui.js';
 import { openQuiz } from './editor_quiz.js';
-import { openItems } from './editor_items.js';
+import { openItems, forgetLesson } from './editor_items.js';
 import { mediaUrl } from './media.js';
 import { openCards } from './editor_cards.js';
 import { openStrands, strandsOf, strandSelect, clearStrands } from './editor_strands.js';
@@ -580,6 +580,7 @@ const lessonsWord = n => !n ? '' : n === 1 ? 'درس واحد' : N(n, 'درس', 
 const unitsGen    = n => n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : N(n, 'وحدة', 'وحدتان', 'وحدات', 'وحدة');
 
 export async function openCourse(course){
+  forgetLesson();   // 🆕 b298 · من فتح المقرَّر يرجع إليه من الاختبار والبطاقات، لا إلى صفحة درسٍ قديمة
   nav('editor'); setWide(true);
   const t = await tree();
   const s = byId(t.subjects, course.subject_id) || {};
@@ -679,7 +680,7 @@ export async function openCourse(course){
         </div>
         <div class="cp-facts">${f.join('')}</div>
       </div>
-      ${cur ? `<button type="button" class="iconbtn cp-open" data-l="${l.id}" aria-label="تحرير الدرس" title="تحرير الدرس">${icon('back')}</button>` : ''}
+      ${cur ? `<button type="button" class="iconbtn cp-open" data-l="${l.id}" aria-label="فتح الدرس" title="فتح الدرس">${icon('back')}</button>` : ''}
     </li>`;
   };
 
@@ -879,7 +880,8 @@ export async function openCourse(course){
       if(d.q) return openQuiz(course, find(d.q));
       if(d.it) return openItems(course, find(d.it));
       if(d.edDeck) return openCards(course, d.edDeck);
-      if(d.l && course.curate){ const l = find(d.l); if(l && !l.borrowed) return editLesson(course, l); }
+      /* 🆕 b298 · والدرسُ يُفتح على صفحته (`editor_items.js`) — وفيها تفاصيلُه التي كانت شاشةَ «تحرير الدرس» */
+      if(d.l && course.curate){ const l = find(d.l); if(l && !l.borrowed) return openItems(course, l); }
       if(d.edIt) return openItem(d.edIt);
       if(d.pubr) return publishReady(el, d.pubr);
       if(d.uhome){
@@ -1229,7 +1231,9 @@ export async function editLesson(course, lesson, preset = {}){
     S.tree = null;                      // عدّاد الدروس تغيّر
     clearStrands(course.subject_id);    // 🌿 عدّاد دروس الفرع تغيّر
     const t2 = await tree();
-    openCourse(byId(t2.courses, course.id));
+    const c2 = byId(t2.courses, course.id) || course;
+    /* 🆕 b298 · والدرسُ الجديد يُفتح على صفحته: الخطوةُ التالية مصادرُه واختبارُه، لا قائمةُ المقرَّر */
+    data.id ? openItems(c2, { id: data.id, title: ti }) : openCourse(c2);
   };
   scrollTop();
 }
@@ -1276,7 +1280,7 @@ function removalText(d){
   return L.join('\n');
 }
 
-async function removeLesson(course, lesson){
+export async function removeLesson(course, lesson){
   const { data: d, error } = await api.removeLesson(lesson.id);
   if(error){ toast(error.message); return; }
   if(!d?.confirm){ toast(d?.error || "تعذّرت الإزالة"); return; }
