@@ -6006,7 +6006,7 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .eq-sc .eq-opt.ok .eq-c{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
 .eq-sc .eq-opt.ok .eq-c input{accent-color:var(--on-ok)}
 /* التشخيص: بنفسجيُّ عائلته حين يُختار، وخافتٌ حين يخلو — والخلوُّ حالٌ مقصودة (164) */
-.eq-sc .eq-dx{flex:0 1 210px;min-width:150px;border-radius:999px;padding:7px 12px;
+.eq-sc .eq-dx{flex:0 1 210px;min-width:150px;height:34px;border-radius:999px;padding:0 12px;
   background:var(--dx-soft);border-color:var(--dx-line);color:var(--dx-text);
   font-family:'Almarai';font-weight:700}
 .eq-sc .eq-dx:has(option[value=""]:checked){background:var(--fill-soft);

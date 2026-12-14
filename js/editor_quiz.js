@@ -585,13 +585,12 @@ function qCard(q){
          كان «حفظ السؤال» آخرَ البطاقة، فلا يُرى في سؤالٍ طويل إلا بتمريرٍ،
          ولا شيءَ يقول إنّ في الحقول ما لم يُحفظ. والحالُ هنا تُكتب من `dirty`
          عند الرسم، ثمّ يقلبها مستمعُ الإدخال في `wire` لحظةَ الكتابة. */''}
-    <div class="nav eq-foot${locked ? ' lock' : (dirty || !q.id) ? ' dirty' : ''}">
+    ${/* والمقفلُ بلا ذيل: لا حفظَ فيه، وحالُه في رأسه (القفلُ و«إصدار جديد»). */''}
+    ${locked ? '' : `<div class="nav eq-foot${(dirty || !q.id) ? ' dirty' : ''}">
       <span class="eq-st" id="qst" aria-live="polite">${
-        locked ? 'مقفل · التعديل بإصدار جديد'
-        : !q.id ? 'سؤال جديد لم يُحفظ بعد'
-        : dirty ? 'تغييرات لم تُحفظ' : 'محفوظ'}</span>
-      ${locked ? '' : `<button class="btn primary" id="sq" title="حفظ السؤال · Ctrl+S">حفظ السؤال</button>`}
-    </div>`;
+        !q.id ? 'سؤال جديد لم يُحفظ بعد' : dirty ? 'تغييرات لم تُحفظ' : 'محفوظ'}</span>
+      <button class="btn primary" id="sq" title="حفظ السؤال · Ctrl+S">حفظ السؤال</button>
+    </div>`}`;
 }
 
 
@@ -2078,7 +2077,7 @@ function wire(q){
     const touch = e => {
       if(e.target.closest('.eq-foot, .eq-more, #qcdwrap, #qcdbox')) return;
       const f = main.querySelector('.eq-foot');
-      if(!f || f.classList.contains('lock') || f.classList.contains('dirty')) return;
+      if(!f || f.classList.contains('dirty')) return;
       f.classList.add('dirty');
       const st = main.querySelector('#qst'); if(st) st.textContent = 'تغييرات لم تُحفظ';
     };
