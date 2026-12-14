@@ -3953,7 +3953,7 @@ body:has(.fc-run){padding-bottom:0}
 .fc-st{font-weight:800;position:relative}
 /* 🆕 b304 · **نقطةٌ فوق المقطع المنبور** بدل الخطّ تحته والرماديّ — اختيارُ المالك: «اعتقد فكرة وضع نقاط فوق المقطع المشدد افضل مع اضاءة
    المقطع اثناء النطق». وهي علامةُ النبر في كتب تعليم الإنجليزيّة نفسِها. بـem فتكبر مع الكلمة، وبـcurrentColor فتتبع السِمة والإضاءة */
-.fc-st::before{content:"";position:absolute;left:50%;top:-.1em;width:.2em;height:.2em;border-radius:50%;background:currentColor;transform:translateX(-50%);pointer-events:none}
+.fc-st::before{content:"";position:absolute;left:50%;top:-.12em;width:.2em;height:.2em;border-radius:50%;background:currentColor;transform:translateX(-50%);pointer-events:none}
 .fc-sy{color:var(--text-muted);opacity:.6;margin:0 .06em;font-weight:400}
 /* 🆕 b304 · والمنطوقُ الآن بـ‎--accent-fill‎ كما في «التدرّب بصوتك» (‎.al-w.spk‎) — موضعُ التشغيل لا حكم (التعليلُ في cards_page.js عند `qText`) */
 .fc-sl,.fc-w{border-radius:4px;transition:background-color .12s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
