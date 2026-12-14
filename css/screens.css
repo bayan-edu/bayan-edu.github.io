@@ -4655,6 +4655,15 @@ body:has(.pm){--page:#F6F7F9}
 @keyframes pm-write{from{clip-path:inset(-30px -30px -30px 100%)}to{clip-path:inset(-30px)}}
 .pm-ink.write .pm-pen{animation:pm-write .75s cubic-bezier(.3,.1,.2,1) backwards}
 .pm-none{flex:1;display:grid;place-content:center;justify-items:center;gap:10px;padding:20px;text-align:center;font-size:1rem;line-height:1.7;color:var(--text-muted)}
+/* 🆕 b294 · الأسبوعُ الأوّل: جملةٌ ونقطةٌ لكلّ إجابة */
+.pm-first{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:14px 6px 22px}
+.pm .pm-say{font-size:1.5rem;font-weight:600;line-height:1.5;color:var(--text)}
+.pm-say b{font-size:1.9rem;font-weight:700;color:var(--ink-mid)}
+.pm-dots{display:block;width:100%;height:auto}
+.pm-dots polygon{fill:none;stroke:var(--mut);stroke-width:1.5}
+.pm-dots .on{fill:var(--ink-mid);stroke:none}
+.pm-first .pm-ink{height:40px}
+.pm .pm-next{font-size:.94rem;line-height:1.7;color:var(--text-muted)}
 .pm-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
 .pm .pm-seg button{min-height:32px;padding:2px 16px;border:0;border-radius:8px;background:none;font-size:.9rem;font-weight:500;color:var(--text-muted)}
 .pm .pm-seg button[aria-pressed="true"]{background:var(--surface);color:var(--act);font-weight:600;box-shadow:0 1px 3px rgba(13,25,48,.14)}
@@ -4694,12 +4703,13 @@ body:has(.pm){--page:#F6F7F9}
 /* ── الموادّ ── */
 .pm-subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .pm .pm-sub{display:flex;align-items:center;gap:11px;min-width:0;min-height:72px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--cast);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
-.pm .pm-sub:hover{border-color:var(--hover);box-shadow:var(--lift)}
+.pm button.pm-sub:hover{border-color:var(--hover);box-shadow:var(--lift)}
 .pm .pm-sub.thin{border-style:dashed;border-color:var(--tag);box-shadow:none}
 .pm .pm-sub[aria-pressed="true"]{border:1px solid var(--act);background:var(--on);box-shadow:inset 0 0 0 1px var(--act)}
 .pm-pic{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:12px;background:var(--stage);overflow:hidden}
 .pm-pic img{display:block;width:46px;height:46px;object-fit:contain}
 .pm-pic b{font-size:1.3rem;color:var(--act)}
+.pm-pic .pm-ic{width:20px;height:20px;color:var(--mut)}
 .pm-stx{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
 .pm-sn{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pm-sn>span{flex:1;min-width:0;text-align:right;font-weight:600;font-size:.98rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4739,7 +4749,7 @@ body:has(.pm){--page:#F6F7F9}
 .pm-qs{display:grid}
 .pm .pm-q{display:grid;gap:3px;width:calc(100% + 20px);margin:0 -10px;padding:12px 10px;border:0;border-top:1px solid var(--line);background:none}
 .pm .pm-q:first-child{border-top:0;padding-top:2px}
-.pm .pm-q:hover{background:var(--tint)}
+.pm button.pm-q:hover{background:var(--tint)}
 .pm-qh{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
 .pm-qt{min-width:0;font-weight:600;font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
 .pm-qh>b{flex:none;font-size:.97rem;color:var(--ink-deep)}
@@ -4767,6 +4777,9 @@ body:has(.pm){--page:#F6F7F9}
   .pm-read>b{flex-basis:100%}                     /* سطران ثابتان: كان طولُ الأسبوع المقروء يزيد سطراً فيقفز الرسمُ تحت الإصبع */
   .pm-read>b+.pm-sep{display:none}
   .pm-ink.wk{height:232px}
+  .pm .pm-say{font-size:1.28rem}
+  .pm-say b{font-size:1.6rem}
+  .pm-first{gap:14px;padding:10px 2px 14px}
   .pm .pm-seg button{min-height:44px}
   .pm .pm-br{grid-template-columns:minmax(0,1fr) 52px;gap:0 12px;padding-block:6px}
   .pm-br .pm-ink{grid-area:2/1/3/3;height:26px}

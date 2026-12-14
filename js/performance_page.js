@@ -11,6 +11,8 @@
    ③ **واللونُ ثلاثة:** حبرٌ كحليٌّ لما كُتب · كهرمانيٌّ لما يستحقّ عودة · وأزرقُ المنصّة لما يُضغط. ولا أخضرَ ولا أحمر: ذانك للإجابة وحدها.
    ④ **ولا شيءَ يُقال مرّتين**، والفاصلُ «،» أو خطٌّ لا «·» (تُقرأ صفراً بجوار رقمٍ عربيّ).
    ⑤ **والرسمُ SVG من هنا لا مكتبة:** Chart.js كانت تأتي من cdn.jsdelivr.net وشبكةُ المالك لا تبلغه — فكان الرسمُ رسالةَ عطل.
+   ⑥ 🆕 b294 · **والأسبوعُ الأوّل جملةٌ لا خطّ** (المالك بعد رؤيته حيّاً: «ماذا يعني هذا الخط في هذه الصورة بالنسبة لهذا الطالب؟»): نقطةٌ واحدة لا تقول
+      صعوداً ولا نزولاً، والمنقّطُ أمامها كان يُقرأ توقّعاً. فيُقال «٨ إجابات صحيحة من ٣١» وتحتها نقطةٌ لكلّ إجابة، والخطُّ من الأسبوع الثاني.
 
    ⚠️ **وهذا الملفُّ يرسم ولا يفعل:** لا نداءَ قاعدةٍ ولا فتحَ درسٍ هنا — الجلبُ والربطُ في analytics.js (`drawPerformance`). والعقدُ بينهما:
       `data-s` مادّة (`''` كلُّ الموادّ) · `data-br` فرع (`''` كلُّ الفروع) · `data-view` الأسابيع أو الفروع · `data-q` تفاصيلُ اختبار ·
@@ -33,7 +35,9 @@ const answers = n => N(n, 'إجابة واحدة', 'إجابتان', 'إجابا
 const ansOf   = n => N(n, 'إجابة واحدة', 'إجابتين', 'إجابات', 'إجابة');
 const nth = n => +n === 1 ? 'الأولى' : AR(n);
 const bdi = s => `<bdi>${esc(s)}</bdi>`;
-const nameOf = x => plainTitle(x.lesson || x.title || 'اختبار');
+/* 🆕 b294 · اختبارٌ أُرشف درسُه أو سُحب بعد أن حُلّ: نتيجتُه باقية، واسمُه ومادّتُه محجوبان عن الطالب — فترسل القاعدةُ «اختبار ‹رقمه›» ومادّةً «—» */
+const gone = x => !x.lesson && x.title === `اختبار ${x.quiz_id}`;
+const nameOf = x => gone(x) ? 'اختبار لم يعد متاحاً' : plainTitle(x.lesson || x.title || 'اختبار');
 const low = x => x.mastery != null && x.mastery < x.pass;
 const WEAK = 60;                                     // دونها فرعٌ أو مادّةٌ يستحقّ عودة — حدُّ `band` في analytics.js
 
@@ -82,13 +86,13 @@ const grads = id => `<defs><linearGradient id="${id}" x1="1" y1=".2" x2="0" y2="
   <stop offset=".76" stop-color="var(--ink-deep)"/><stop offset="1" stop-color="var(--ink-bright)"/></linearGradient>
   <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ink-bright)" stop-opacity=".22"/><stop offset="1" stop-color="var(--ink-deep)" stop-opacity=".26"/></linearGradient></defs>`;
 
-/* s: [{ v القيمة أو null, w عددُ الإجابات, label تحت المحور, tip فوق النقطة أو '' }] · o: { pass حدٌّ يُرسم أو null, quiet عبارةُ البداية }
-   ⇒ { svg, at(x) أقربُ نقطة, mark(i) علامتُها } */
+/* s: [{ v القيمة أو null, w عددُ الإجابات, label تحت المحور, tip فوق النقطة أو '' }] · o: { pass حدٌّ يُرسم أو null }
+   ⇒ { svg, at(x) أقربُ نقطة, mark(i) علامتُها } · ⚠️ ونقطتان فأكثر: الواحدةُ لا خطَّ لها (`firstWeek`) */
 function strokeOf(s, W, H, o = {}){
   const phone = W < 520, n = s.length, r = phone ? 46 : 58, l = phone ? 18 : 30, t = o.tips ? 40 : 28, b = 38, pw = W - r - l, ph = H - t - b;
   const on = s.filter(q => q.v != null).map(q => q.v);
   const lo = Math.min(46, Math.floor((Math.min(...on) - 10) / 5) * 5), hi = Math.max(86, Math.ceil((Math.max(...on) + 8) / 5) * 5);
-  const Y = v => t + (hi - v) / (hi - lo) * ph, X = i => n === 1 ? W - r - pw * .08 : W - r - i / (n - 1) * pw, step = n > 1 ? pw / (n - 1) : pw;
+  const Y = v => t + (hi - v) / (hi - lo) * ph, X = i => W - r - i / (n - 1) * pw, step = pw / (n - 1);
   /* السُّمكُ من عدد الإجابات، وسقفُه يضيق حين تتقارب الأسابيع لئلّا تنسدّ الضربة */
   const top = Math.min(phone ? 11.5 : 15, 2.5 + step * .36), most = Math.max(35, ...s.map(q => q.w || 0));
   const half = w => 3 + Math.pow(Math.max(0, Math.min(1, ((w || 0) - 10) / (most - 10))), 1.32) * top;
@@ -110,13 +114,7 @@ function strokeOf(s, W, H, o = {}){
     const words = k.length === 1 ? 'بلا نشاط' : `${N(k.length, 'أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعاً')} بلا نشاط`, room = Math.abs(xz - xa) - (z < n ? 34 : 14);
     if(!o.tips && room > words.length * 6.4) g.push(text((xa + xz) / 2, Math.min(...k.map(i => ys[i])) - 14, words, 'text-anchor="middle"')); });
 
-  if(n === 1){                                       // أوّلُ أسبوع: ضربةُ بدايةٍ وسطرٌ خفيفٌ يمتدّ أمامها
-    const y = Y(s[0].v), x0 = X(0), x1 = x0 - (phone ? 54 : 92), h = phone ? 10 : 12.5;
-    g.push(`<path class="pm-gap" d="M${f1(x1 - 18)} ${f1(y)}Q${f1((x1 + l) / 2)} ${f1(y - 18)} ${l + 10} ${f1(y - 22)}"/>`);
-    const d = dash(x0, x1, y, phone ? 5 : 6.5, h); ink.push(`<path fill="url(#${id})" d="${d}"/><path fill="url(#${id}s)" d="${d}"/>`);
-    if(o.quiet) g.push(text(phone ? l : l + 12, y - 36, o.quiet, 'text-anchor="start"'));
-    s = [{ ...s[0], cx: (x0 + x1) / 2 }];
-  } else runs.forEach(k => { const p = k.map(spot);
+  runs.forEach(k => { const p = k.map(spot);
     if(p.length === 1) return ink.push(`<polygon fill="url(#${id})" points="${dia(p[0].x, p[0].y, Math.max(6.5, p[0].h * 1.15))}"/>`);
     const d = stroke(p); ink.push(`<path fill="url(#${id})" d="${d}"/><path fill="url(#${id}s)" d="${d}"/>`); });
 
@@ -125,15 +123,15 @@ function strokeOf(s, W, H, o = {}){
   for(let i = n - 1; i >= 0; i -= every) dates.push(i);
   if(dates[dates.length - 1] !== 0 && (dates[dates.length - 1] * step) >= (o.min || 84)) dates.push(0);
   s.forEach((q, i) => {
-    const x = q.cx ?? X(i);
-    if(!o.tips && n > 1) g.push(`<polygon class="pm-tick" points="${dia(x, H - b + 4, 2.4)}"/>`);
+    const x = X(i);
+    if(!o.tips) g.push(`<polygon class="pm-tick" points="${dia(x, H - b + 4, 2.4)}"/>`);
     if(dates.includes(i)) g.push(text(Math.max(phone ? 28 : 24, x), H - 10, q.label, `text-anchor="middle" data-d="${i}"`));
     if(o.tips && q.v != null) g.push(text(x, Y(q.v) - Math.max(6.5, half(q.w)) * DY - 12, P(q.v), 'class="pm-tip" text-anchor="middle"'));
   });
   return {
     svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${grads(id)}${g.join('')}<g class="pm-pen">${ink.join('')}</g><g class="pm-at"></g></svg>`,
     at: x => Math.max(0, Math.min(n - 1, Math.round((W - r - x) / step))),
-    mark(i){ if(n === 1) return ''; const q = s[i], x = X(i), y = ys[i], h = q.v == null ? 5 : Math.max(3, half(q.w)) * DY, from = y + h + 7, to = H - b - 4;
+    mark(i){ const q = s[i], x = X(i), y = ys[i], h = q.v == null ? 5 : Math.max(3, half(q.w)) * DY, from = y + h + 7, to = H - b - 4;
       return (from < to ? `<path class="pm-drop" d="M${f1(x)} ${f1(from)}V${f1(to)}"/>` : '') + (q.v == null ? '' : `<polygon class="pm-dot" points="${dia(x, y - h - 10, 4.6)}"/>`); }
   };
 }
@@ -160,7 +158,7 @@ function headLine(tr, me, scope){
   if(scope?.thin) return `عيّنة صغيرة من ${ansOf(scope.answered)}، لا تكفي لصورة ثابتة بعد.`;
   if(end.mastery == null){ let gap = 0; for(let i = tr.length - 1; tr[i].mastery == null; i--) gap++;
     return `لا إجابات هذا الأسبوع، وآخر نشاط${me ? 'ك' : ''} قبل ${N(gap, 'أسبوع', 'أسبوعين', 'أسابيع', 'أسبوعاً')}.`; }
-  if(act.length === 1) return `أوّل أسبوع: ${b(end.mastery)} من ${ansOf(end.answered)}.`;
+  if(act.length === 1) return '';                                      // ويقولها المسرحُ أيضاً: أوّلُ أسبوعٍ جملةٌ لا خطّ
   const a = act[0], when = tr.length >= 26 ? `أسبوع ${dayMon(a.from)}` : 'أوّل أسبوع';
   return R(a.mastery) === R(end.mastery) ? `هذا الأسبوع ${b(end.mastery)}، كما كان في ${when}.` : `هذا الأسبوع ${b(end.mastery)}، وكان ${b(a.mastery)} في ${when}.`;
 }
@@ -203,18 +201,32 @@ function stepCard(d, p){
 
 /* ═══════════ المسرح: أسابيعُ أو فروع ═══════════ */
 
+/* 🆕 b294 · الأسبوعُ الوحيد الذي فيه إجابات: ما وقع عدداً يُفهم بلا مفتاح، ونقطةٌ لكلّ إجابة والممتلئةُ صحيحة. وما فوق المئة شريطٌ بالقلم.
+   📌 و`correct` لا ترسلها القاعدة، وتُردّ من النسبة: خانتُها العشريّةُ تكفي لألف إجابةٍ في الأسبوع. */
+const dots = (c, a) => { const k = a <= 10 ? a : a <= 32 ? 16 : a <= 60 ? 20 : 25, rows = Math.ceil(a / k), q = 30;
+  return `<svg class="pm-dots" viewBox="0 0 ${k * q} ${rows * q}" style="max-width:${k * (k <= 16 ? 30 : k === 20 ? 26 : 22)}px" aria-hidden="true">${Array.from({ length: a }, (_, i) =>
+    `<polygon${i < c ? ' class="on"' : ''} points="${dia((k - i % k - .5) * q, (Math.floor(i / k) + .5) * q, i < c ? 10.5 : 9.6)}"/>`).join('')}</svg>`; };
+function firstWeek(w, now){
+  const a = w.answered, c = Math.min(a, Math.round(w.mastery * a / 100)), B = n => `<b>${n}</b>`;
+  const say = a === 1 ? `إجابة واحدة، ${c ? 'وهي صحيحة' : 'ولم تصحّ بعد'}`
+    : c === a ? (a === 2 ? 'إجابتان، وكلتاهما صحيحة' : `${B(AR(a))} ${NW(a, '', '', 'إجابات', 'إجابة')}، كلّها صحيحة`)
+    : `${!c ? 'لا إجابات صحيحة بعد' : c === 1 ? 'إجابة واحدة صحيحة' : c === 2 ? 'إجابتان صحيحتان' : `${B(AR(c))} ${NW(c, '', '', 'إجابات صحيحة', 'إجابة صحيحة')}`} من ${a === 2 ? 'اثنتين' : B(AR(a))}`;
+  return `<div class="pm-first"><p class="pm-say">${say}</p>${a <= 100 ? dots(c, a) : `<div class="pm-ink" data-ink="row" data-v="${w.mastery}" data-t=""></div>`}
+    <p class="pm-next">${now ? 'رسم التقدّم يبدأ من الأسبوع الثاني.' : 'رسم التقدّم يبدأ مع أوّل إجابات جديدة.'}</p></div>`;
+}
+
 const seg = v => `<div class="pm-seg" role="group" aria-label="طريقة العرض">${[['strands', 'الفروع'], ['weeks', 'الأسابيع']].map(([k, t]) =>
   `<button type="button" data-view="${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>`;
 
 function stage(d, p, strands){
-  const tr = d.trend || [], any = tr.some(q => q.mastery != null), both = strands.length > 1 && !p.sel.strand, view = both ? p.sel.view : 'weeks';
+  const tr = d.trend || [], act = tr.filter(q => q.mastery != null), any = act.length > 1, one = act.length === 1 ? act[0] : null, both = strands.length > 1 && !p.sel.strand, view = both ? p.sel.view : 'weeks';
   if(view === 'strands') return `<section class="pm-stage" aria-label="إتقان الفروع"><div class="pm-meta">${seg(view)}</div><div class="pm-brs">${strands.map(b => {
       const tone = b.thin ? 'faint' : b.mastery < WEAK ? 'warm' : '', tag = b.strand_id == null ? 'div' : 'button';
       return `<${tag}${tag === 'button' ? ` type="button" data-br="${escA(b.strand_id)}"` : ''} class="pm-br ${tone}"><span class="pm-bn">${bdi(b.name)}${b.thin ? '<small>عيّنة صغيرة</small>' : ''}</span>
         <span class="pm-ink" data-ink="row" data-v="${b.mastery}" data-t="${tone}"></span><b>${pct(b.mastery)}</b></${tag}>`; }).join('')}</div></section>`;
   return `<section class="pm-stage" aria-label="الأداء عبر الأسابيع"><div class="pm-meta">${both ? seg(view) : ''}${any ? `<p class="pm-read" id="pmRead"></p>
-        <p class="pm-key"><i></i>الارتفاع: الإتقان، والسُّمك: عدد الإجابات</p>` : ''}</div>
-      ${any ? `<div class="pm-ink wk" data-ink="weeks"></div>`
+        <p class="pm-key"><i></i>الارتفاع: الإتقان، والسُّمك: عدد الإجابات</p>` : one ? `<p class="pm-read"><b>${tr.length < 26 ? 'أوّل أسبوع، من ' : 'أسبوع '}${dayMon(one.from)}</b></p>` : ''}</div>
+      ${any ? `<div class="pm-ink wk" data-ink="weeks"></div>` : one ? firstWeek(one, one === tr[tr.length - 1])
             : `<div class="pm-none"><svg width="220" height="60" viewBox="0 0 220 60" aria-hidden="true"><path class="pm-gap" d="M196 42Q120 30 12 14"/><polygon class="pm-hole" points="${dia(204, 43, 6)}"/></svg>
                 <p>${p.me ? 'أوّل اختبار يرسم بداية الخطّ هنا.' : 'يظهر الخطّ هنا مع أوّل اختبار.'}</p></div>`}</section>`;
 }
@@ -229,6 +241,9 @@ function strip(p){
   const all = p.opts; if(!all.length) return '';
   const show = p.more.subs || all.length <= 8 ? all : all.slice(0, 8);
   return `<div class="pm-subs" role="group" aria-label="المواد، الأضعف أوّلاً">${show.map(s => { const art = p.art(s);
+    /* 🆕 b294 · وما لا مادّةَ له (`gone`) يُسمّى ولا يُضغط: لا شيءَ يُصفّى به */
+    if(s.subject_id == null) return `<div class="pm-sub thin"><span class="pm-pic" aria-hidden="true">${MARK.untested}</span><span class="pm-stx"><span class="pm-sn"><span>دروس غير متاحة</span><b>${pct(s.mastery)}</b></span>
+        <span class="pm-sm">${N(s.quizzes, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختباراً')}، ${answers(s.answered)}</span></span></div>`;
     return `<button type="button" class="pm-sub${s.thin ? ' thin' : ''}" data-s="${escA(s.subject_id)}" aria-pressed="${String(p.sel.subject) === String(s.subject_id)}">
       <span class="pm-pic" aria-hidden="true">${art ? `<img src="${escA(art)}" alt="" width="50" height="50" decoding="async">` : `<b>${esc(letter(s.name))}</b>`}</span>
       <span class="pm-stx"><span class="pm-sn"><span dir="auto" title="${escA(s.name)}">${esc(s.name)}</span><b class="${!p.me && s.mastery < WEAK ? 'warm' : ''}">${pct(s.mastery)}</b></span>
@@ -283,13 +298,14 @@ function tries(d, p){
   const brief = full.length <= KEEP ? full : [...A.slice(0, Math.max(3, KEEP - B.length)), ...B.slice(0, 2), ...rest].slice(0, KEEP), show = p.more.quiz ? full : brief;
   const twice = full.map(nameOf).filter((n, i, l) => l.indexOf(n) !== i);
   const row = x => { const g = gain(x), n = nameOf(x), tone = low(x) ? 'warm' : '', s = p.opts.find(o => String(o.subject_id) === String(x.subject_id));
-    const bits = [p.sel.subject || !s ? '' : bdi(s.name), twice.includes(n) && x.lesson && x.title !== x.lesson ? bdi(x.title) : '',
+    const bits = [p.sel.subject || !s || s.subject_id == null ? '' : bdi(s.name), twice.includes(n) && x.lesson && x.title !== x.lesson ? bdi(x.title) : '',
       x.attempts > 1 ? N(x.attempts, '', 'محاولتان', 'محاولات', 'محاولة') : `محاولة واحدة من ${ansOf(x.answered)}`,
       g == null ? '' : g > 0 ? `أعلى بـ ${points(g)}` : g < 0 ? `أقلّ بـ ${points(-g)}` : 'بلا تغيّر', low(x) ? `والنجاح من ${pct(x.pass)}` : ''].filter(Boolean);
-    return `<button type="button" class="pm-q" data-q="${escA(x.quiz_id)}"><span class="pm-qh"><span class="pm-qt"><bdi>${esc(n)}</bdi></span><b class="${tone}">${g ? `${pct(x.first)} ← ${pctOf(x)}` : pctOf(x)}</b></span>
+    const tag = gone(x) ? 'div' : 'button';                             // ولا تفاصيلَ تُفتح لما حُجبت أسئلتُه
+    return `<${tag}${gone(x) ? '' : ` type="button" data-q="${escA(x.quiz_id)}"`} class="pm-q"><span class="pm-qh"><span class="pm-qt"><bdi>${esc(n)}</bdi></span><b class="${tone}">${g ? `${pct(x.first)} ← ${pctOf(x)}` : pctOf(x)}</b></span>
       <span class="pm-ink" data-ink="sweep" data-a="${g ? x.first : x.mastery}" data-z="${x.mastery}" data-p="${x.pass ?? ''}" data-t="${tone}"></span>
       <span class="pm-qm"><span>${bits.join('، ')}</span><span>${dayMon(x.at)}</span></span>${x.since_best != null && x.since_best < -2 && R(x.best) > R(x.first)
-        ? `<span class="pm-qp">أعلى نتيجة كانت ${pct(x.best)} في المحاولة ${nth(x.best_no)}</span>` : ''}</button>`; };
+        ? `<span class="pm-qp">أعلى نتيجة كانت ${pct(x.best)} في المحاولة ${nth(x.best_no)}</span>` : ''}</${tag}>`; };
   return `<section class="pm-sec" aria-labelledby="pmTr"><header class="pm-sh"><h2 id="pmTr">أثر المحاولة</h2><p>من أوّل محاولة إلى آخرها، والخطّ المنقّط حدّ النجاح</p></header>
     ${show.length ? `<div class="pm-qs">${show.map(row).join('')}</div>` : '<p class="pm-empty">لا محاولات هنا بعد.</p>'}
     ${full.length > show.length ? `<button type="button" class="pm-more" data-more="quiz">عرض الكلّ (${AR(full.length)})</button>` : ''}</section>`;
@@ -300,7 +316,9 @@ function tries(d, p){
         sel: { subject, strand, view }, more: { next, subs, dx, quiz }, art(s) صورةُ المادّة } */
 export function pageHTML(p){
   const { me, d, sel, opts } = p, o = d.overall || {}, tr = d.trend || [];
-  const sub = opts.find(s => String(s.subject_id) === String(sel.subject)), strands = sub?.strands || [], br = strands.find(b => String(b.strand_id) === String(sel.strand));
+  /* 🔴 b294 · و`null` هنا «لا اختيار»: كان يطابق مادّةً أو فرعاً بلا معرّف، فيصير عنوانُ الصفحة «—، غير مصنَّف» */
+  const pick = (l, k, v) => v == null ? undefined : l.find(x => String(x[k]) === String(v));
+  const sub = pick(opts, 'subject_id', sel.subject), strands = sub?.strands || [], br = pick(strands, 'strand_id', sel.strand);
   const names = [me ? (sub ? '' : 'أدائي') : d.student?.name || 'طالب', sub?.name, br?.name].filter(Boolean);
   return `<div class="lp pm"><div class="pm-in">
     <header class="pm-head"><div class="pm-ttl">${me ? '' : `<button type="button" class="pm-pill" id="bk">${BACK}تحليل الأداء</button>`}<h1>${names.map(bdi).join('، ')}</h1>
@@ -333,17 +351,17 @@ export function ink(root, trend){
     wk.querySelector('.pm-at').innerHTML = pen.mark(i);
     wk.querySelectorAll('[data-d]').forEach(e => e.classList.toggle('on', +e.dataset.d === i));
     read.innerHTML = week(trend[i], i === n - 1);
-    if(n > 1){ wk.setAttribute('aria-valuenow', i + 1); wk.setAttribute('aria-valuetext', read.textContent.replace(/\s+/g, ' ').trim()); } };
+    wk.setAttribute('aria-valuenow', i + 1); wk.setAttribute('aria-valuetext', read.textContent.replace(/\s+/g, ' ').trim()); };
   const draw = first => { wide = root.clientWidth;
     boxes.forEach(el => { const W = Math.floor(el.clientWidth), H = el.clientHeight, v = el.dataset; if(!W || !H) return;
-      if(v.ink === 'weeks'){ pen = strokeOf(trend.map(q => ({ v: q.mastery, w: q.answered, label: dayMon(q.from) })), W, H, { quiet: W < 520 ? 'يكتمل مع الأسابيع القادمة' : 'البداية هنا، ويكتمل الخطّ مع الأسابيع القادمة' }); el.innerHTML = pen.svg; }
+      if(v.ink === 'weeks'){ pen = strokeOf(trend.map(q => ({ v: q.mastery, w: q.answered, label: dayMon(q.from) })), W, H); el.innerHTML = pen.svg; }
       else el.innerHTML = v.ink === 'row' ? rowInk(+v.v, W, H, v.t) : sweepInk(+v.a, +v.z, v.p === '' ? null : +v.p, W, H, v.t);
       el.classList.toggle('write', !!first); });
     if(wk) tell(cur); };
   draw(true);
   const ro = new ResizeObserver(() => { if(!root.isConnected) return ro.disconnect(); if(root.clientWidth !== wide) draw(false); });
   ro.observe(root);
-  if(!wk || n < 2) return;
+  if(!wk) return;
   const a = { tabindex: 0, role: 'slider', 'aria-label': 'الأسابيع', 'aria-valuemin': 1, 'aria-valuemax': n };
   Object.keys(a).forEach(k => wk.setAttribute(k, a[k]));
   const at = e => pen.at(e.clientX - wk.getBoundingClientRect().left);
