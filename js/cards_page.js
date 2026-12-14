@@ -128,14 +128,17 @@ const isEn = c => /^en/.test(langOf(c, c.front || ''));
 const wantStress = () => sxAsk ??= import('./pron_engine.js').then(m => m.loadDict().then(ok => { if(ok) SE = m.stressEntry; else sxAsk = null; return ok; }))
   .catch(e => { sxAsk = null; console.warn('[stress]', e); return false; });
 function stressed(text, gapHTML){
-  const parts = String(text || '').split(GAP), one = !/\s/.test(String(text || '').trim()) && parts.length === 1;
+  /* ما بين قوسين — «(adj)» — لا يُنطق (`sayable` تحذفه)، فلا يُعلَّم ولا يُضاء، ولا يجعل الكلمةَ الواحدة جملة */
+  const BR = /[([][^)\]]*[)\]]/g;
+  const parts = String(text || '').split(GAP), one = !/\s/.test(String(text || '').replace(BR, ' ').trim()) && parts.length === 1;
   return parts.map(part => {
-    const re = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+    const re = /[A-Za-z]+(?:['’][A-Za-z]+)*/g, br = [...part.matchAll(BR)].map(x => [x.index, x.index + x[0].length]);
     let out = '', i = 0, m;
     while((m = re.exec(part))){
       out += esc(part.slice(i, m.index));
       const mk = SE ? marks(m[0], digits(SE(m[0]))) : null;
-      out += mk && !(one && mk.length === 1)
+      out += br.some(([a, b]) => m.index >= a && m.index < b) ? esc(m[0])
+        : mk && !(one && mk.length === 1)
         ? mk.map(x => `<span class="fc-sl${x.on ? ' fc-st' : ''}">${esc(x.s)}</span>`).join(mk.length > 1 ? '<span class="fc-sy" aria-hidden="true">·</span>' : '')
         : `<span class="fc-w" data-n="${syl(m[0], SE)}">${esc(m[0])}</span>`;
       i = m.index + m[0].length;
