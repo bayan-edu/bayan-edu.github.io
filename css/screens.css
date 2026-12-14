@@ -3917,6 +3917,7 @@ body:has(.fc-run){padding-bottom:0}
 
 /* ── وجهُ السؤال ── */
 .fc-mid{flex:1;min-height:0;overflow-y:auto;cursor:pointer}
+.fc-back .fc-h,.fc-back .fc-body{cursor:pointer}                 /* 🆕 b303 · ولمسُ وجه الإجابة يعيدها إلى السؤال (cards_page.js) */
 .fc-mid-in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-block:4px}
 .fc-say{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;max-width:100%}
 .fc-front .fc-say{justify-content:center}

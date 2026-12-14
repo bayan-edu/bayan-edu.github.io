@@ -185,6 +185,13 @@ export function cardStage(host, { en, calm, onRate }){
     voices(back); shape(back);
     back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => onRate(Number(b.dataset.g), b));
     back.querySelector('.fc-turn').onclick = turn;
+    /* 🆕 b303 · واللمسُ على وجه الإجابة يعيدها إلى السؤال، كما يكشفها اللمسُ على وجه السؤال — سأل المالك «وكان الضغط على البطاقة نفسها
+       يقلبها بدون حاجة لزر، هل يوجد ما يمنع هذا الاعداد؟». وكانت كذلك قبل b287 (`toggle` في flashcards.js). ⚠️ إلّا ما فيه زرٌّ أو كتابة،
+       ونصٌّ يُظلَّل ليُنسخ، ومتى غاب زرُّ العودة (`hold` · `miss`): الحفظُ قائمٌ فلا رجوعَ في وسطه. والزرُّ باقٍ لمن يقلبها بلوحة المفاتيح. */
+    back.onclick = e => {
+      if(e.target.closest('button, a, textarea, input, form') || String(getSelection?.() || '').trim()) return;
+      if(!back.querySelector('.fc-turn')?.hidden) turn();
+    };
     watch(back.querySelector('.fc-body'));
     back.inert = false; front.inert = true;
     card.classList.add('flipped');
