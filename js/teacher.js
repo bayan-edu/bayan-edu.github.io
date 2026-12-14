@@ -4,18 +4,46 @@
 
    ⚠️ عزل بيانات المعلمين مضمون في RLS عبر teaches()،
       لا في هذه الواجهة. لا تعتمد على تصفية الواجهة أماناً.
+
+   🎨 الهيئةُ `.tx` (آخرُ screens.css): أرضٌ هادئة وبطاقاتٌ بيضاء كصفحتَي الطالب `.hm` و`.pm`.
+      الأزرقُ لما يُضغط وحده · الكهرمانيُّ لما يستعجل (صوتٌ يُحذف خلال يوم · طالبٌ موقوف) · والباقي محايد.
+      ولا أخضرَ ولا أحمرَ هنا: ليس في عمل المعلّم حكمٌ على إجابة.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, toast, esc, fmt, AR, bubble, errBox, nav, BUILD,
+import { app, head, toast, esc, escA, fmt, AR, mmss, bubble, errBox, nav, BUILD,
          refreshCounts, scrollTop, scrollBottom, N } from './ui.js';
 import { paragraphs, issueRows, noteDraft, mergeNote } from './reading_ai.js';
 
+/* ═══════════ أدواتُ الهيئة ═══════════ */
+
+/* سهمُ «افتح» — يشير يساراً: وجهةُ القراءة في صفحةٍ عربية */
+const CHEV = `<svg class="tx-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const loading = (t = 'جار التحميل…') => `<div class="tx"><p class="tx-wait" role="status">${t}</p></div>`;
+const back  = t => `<button class="tx-back" type="button" id="bk">→ ${t}</button>`;
+const day   = d => new Date(d).toLocaleDateString('ar-EG');
+/* رقمٌ عشريٌّ للعين: أرقامٌ هنديّة وفاصلةٌ عربيّة (٤٫٥) */
+const arNum = v => AR(String(v)).replace('.', '٫');
+/* وما يكتبه المعلّم يُقرأ بأيّ أرقامٍ كتبها: «٤٫٥» و«4.5» و«4,5» سواء — وإلّا صار Number('٤٫٥') ‎NaN‎ فحُفظ فراغاً بصمت */
+const toNum = s => {
+  const t = String(s ?? '').trim()
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0)
+    .replace(/[٫,،]/g, '.');
+  return t === '' ? null : Number(t);
+};
+/* سطرُ الإفادة تحت الزرّ: حاضرٌ دائماً فارغاً، فيُعلن قارئُ الشاشة ما يُكتب فيه (`aria-live` لا يسمع عنصراً وُلد للتوّ) */
+const SAY = id => `<p class="tx-say" id="${id}" role="status" aria-live="polite"></p>`;
+const say = (id, msg, tone = '') => { const el = document.getElementById(id);
+  if(el){ el.className = 'tx-say' + (tone ? ' ' + tone : ''); el.textContent = msg || ''; } };
+
 /* ═══════════ ① التصحيح ═══════════ */
 
+/* 🔁 الوصفُ يقول ما تعرضه الشاشةُ كلُّه: كان «الإجابات المقالية…» وحدها، والشاشةُ فيها اختبارُ المستوى والقراءاتُ الجهريّة معها */
+const DESK_SUB = 'ما ينتظرك من الطلاب: اختبار المستوى، والإجابات المقالية، والقراءات الجهرية';
+
 export async function loadTeacher(){
-  nav('grade'); head("لوحة المعلم — "+S.prof.full_name, "الإجابات المقالية بانتظار تصحيحك");
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  nav('grade'); head("لوحة المعلم — "+S.prof.full_name, DESK_SUB);
+  app.innerHTML = loading();
   /* 🆕 b169 · والقراءاتُ الجهريّة معها بنداءٍ موازٍ — وفشلُها لا يحجب التصحيح
      🆕 b246 · واختبارُ المستوى كذلك (213): جلساتٌ تنتظر المعلّم، وفشلُها لا يحجب شيئاً */
   const [{ data, error }, rd, pl] = await Promise.all([
@@ -26,23 +54,47 @@ export async function loadTeacher(){
 
   const all  = data || [];
   const wait = all.filter(a=>!a.teacher_comment), done = all.filter(a=>a.teacher_comment);
-  const card = (a,d)=>`<div class="pend ${d?'done':''}" data-a="${a.id}">
-      <div class="qz-t">${esc(a.profiles?.full_name||'')}</div>
-      <div class="qz-m">${esc(a.quizzes?.title||'')} · ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪) · ${new Date(a.submitted_at).toLocaleDateString('ar-EG')}</div>
-    </div>`;
+  /* الصفُّ زرٌّ لا ‎div‎ يُنقر: كان المقاليُّ لا يُفتح بلوحة المفاتيح */
+  const card = (a,d)=>`<button type="button" class="tx-row tx-go${d?' is-done':''}" data-a="${a.id}">
+      <span class="tx-rb"><span class="tx-nm">${esc(a.profiles?.full_name||'')}</span>
+        <span class="tx-meta"><bdi>${esc(a.quizzes?.title||'')}</bdi> · ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪) · ${day(a.submitted_at)}</span></span>
+      ${CHEV}</button>`;
 
-  app.innerHTML = `
+  const plList = Array.isArray(pl?.data) ? pl.data : [];
+  const rdList = Array.isArray(rd?.data) ? rd.data : [];
+  const rdWait = rdList.filter(r => !r.noted && !r.deleted).length;
+  /* شريطُ العدّ: ثلاثةُ أرقامٍ في النظرة الأولى، والرقمُ زرٌّ إلى قسمه حين يكون له قسم.
+     وما تعذّر جلبُه لا رقمَ له — «٠» هناك خبرٌ كاذب. */
+  const stat = (label, n, to) => n == null ? ''
+    : n > 0 && to ? `<button type="button" class="tx-stat tx-go" data-to="${to}"><span class="tx-sl">${label}</span><span class="tx-sn">${AR(n)}</span></button>`
+    : `<div class="tx-stat"><span class="tx-sl">${label}</span><span class="tx-sn">${AR(n)}</span></div>`;
+
+  app.innerHTML = `<div class="tx tx-desk">
     ${errBox(error,'قائمة التصحيح')}
+    <div class="tx-stats">
+      ${stat('اختبار المستوى', pl?.error ? null : plList.length, 'txPl')}
+      ${stat('مقالي بانتظار التصحيح', error ? null : wait.length, 'txEs')}
+      ${stat('قراءات تنتظر الاستماع', rd?.error ? null : rdWait, 'txRd')}
+    </div>
     ${placementHtml(pl)}
-    <h2 class="sec">بانتظار التصحيح (${AR(wait.length)})</h2>
-    ${wait.length?wait.map(a=>card(a,false)).join(""):'<div class="status">لا توجد محاولات معلّقة 🎉</div>'}
-    ${done.length?`<h2 class="sec">مُصحَّحة</h2>${done.slice(0,20).map(a=>card(a,true)).join("")}`:''}
+    <section class="tx-sec" id="txEs" aria-labelledby="txEsH">
+      <h2 class="tx-h" id="txEsH">بانتظار التصحيح (${AR(wait.length)})</h2>
+      ${wait.length?`<div class="tx-list">${wait.map(a=>card(a,false)).join("")}</div>`:'<p class="tx-empty">لا توجد محاولات معلّقة 🎉</p>'}
+      ${done.length?`<h3 class="tx-h3">مُصحَّحة</h3><div class="tx-list">${done.slice(0,20).map(a=>card(a,true)).join("")}</div>`:''}
+    </section>
     ${readingsHtml(rd)}
-    <p class="hint">استُلم ${N(all.length,'صف','صفان','صفوف','صفاً')} من قاعدة البيانات · نسخة الواجهة ${BUILD}</p>`;
+    <p class="tx-foot">استُلم ${N(all.length,'صف','صفان','صفوف','صفاً')} من قاعدة البيانات · نسخة الواجهة <bdi>${BUILD}</bdi></p></div>`;
 
-  app.querySelectorAll(".pend[data-a]").forEach(el=>el.onclick=()=>openGrade(+el.dataset.a));
-  app.querySelectorAll(".pend[data-r]").forEach(el=>el.onclick=()=>openReading(+el.dataset.r));
+  app.querySelectorAll("[data-a]").forEach(el=>el.onclick=()=>openGrade(+el.dataset.a));
+  app.querySelectorAll("[data-r]").forEach(el=>el.onclick=()=>openReading(+el.dataset.r));
   app.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => placementAct(b));
+  /* والقفزةُ إلى القسم تحمل التركيزَ معها: من يتنقّل بلوحة المفاتيح يبدأ من عنوانه */
+  app.querySelectorAll("[data-to]").forEach(b => b.onclick = () => {
+    const h = document.getElementById(b.dataset.to)?.querySelector('h2');
+    if(!h) return;
+    h.tabIndex = -1; h.scrollIntoView({ block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    h.focus({ preventScroll:true });
+  });
 }
 
 /* ═══════════ ①أ اختبارُ المستوى — جلساتٌ تنتظر المعلّم (b246 · sql/213) ═══════════
@@ -50,26 +102,28 @@ export async function loadTeacher(){
       والجرسُ يدلّ عليها (`placement` في `my_counts` · سطرُه في `BELL`)، **وأوّلَ الشاشة**: الموقوفُ طالبٌ لا يتقدّم حتى يُستأنف.
    🔑 **يسكت البندُ بفعل المعلّم وحده** — الاستئنافُ للموقوفة (التمهيدُ من جديد)، و«إخفاء التنبيه» لمن انتهى عند R1 دون نجاحٍ
       في نصّ. لا علامةَ «قُرئت» تُطفئه بالمرور (قرارُ المالك: الجرس لا الرسائل).
-   📌 والنصُّ محايد: لا جنسَ الطالب في البند — الفعلُ للاختبار (`توقّف`) أو مصدرٌ (`دون نجاح`). */
+   📌 والنصُّ محايد: لا جنسَ الطالب في البند — الفعلُ للاختبار (`توقّف`) أو مصدرٌ (`دون نجاح`).
+   🎨 والموقوفُ بحدٍّ كهرمانيّ في طرفه: طالبٌ لا يتقدّم حتى يُستأنف — «انتبه» لا حكم. */
 function placementHtml(pl){
   if(pl?.error) return errBox(pl.error, 'اختبار المستوى');
   const list = Array.isArray(pl?.data) ? pl.data : [];
   if(!list.length) return '';
   const row = a => {
     const paused = a.stage === 'paused';
-    return `<div class="pend plc">
-      <div class="plc-i">
-        <div class="qz-t">${esc(a.name || '')}</div>
-        <div class="qz-m">${paused ? 'توقّف عند التمهيد بعد محاولتين' : 'المستوى المبدئي <bdi>R1</bdi>، دون نجاح في أيّ نص'}
-          · ${new Date(a.at).toLocaleDateString('ar-EG')}</div>
+    return `<div class="tx-row${paused ? ' is-och' : ''}">
+      <div class="tx-rb">
+        <div class="tx-nm">${esc(a.name || '')}</div>
+        <div class="tx-meta">${paused ? 'توقّف عند التمهيد بعد محاولتين' : 'المستوى المبدئي <bdi>R1</bdi>، دون نجاح في أيّ نص'}
+          · ${day(a.at)}</div>
       </div>
-      <button class="btn ${paused ? 'primary' : 'ghost'}" data-pl="${a.session}" data-act="${paused ? 'resume' : 'seen'}">${
+      <button type="button" class="tx-btn ${paused ? 'primary' : 'quiet'}" data-pl="${a.session}" data-act="${paused ? 'resume' : 'seen'}">${
         paused ? 'استئناف' : 'إخفاء التنبيه'}</button>
     </div>`;
   };
-  return `<h2 class="sec">اختبار المستوى — بانتظارك (${AR(list.length)})</h2>
-    ${list.some(a => a.stage === 'paused') ? '<p class="hint plc-hint">الاستئناف يفتح التمهيد من جديد.</p>' : ''}
-    ${list.map(row).join('')}`;
+  return `<section class="tx-sec" id="txPl" aria-labelledby="txPlH">
+    <h2 class="tx-h" id="txPlH">اختبار المستوى — بانتظارك (${AR(list.length)})</h2>
+    ${list.some(a => a.stage === 'paused') ? '<p class="tx-hint">الاستئناف يفتح التمهيد من جديد.</p>' : ''}
+    <div class="tx-list">${list.map(row).join('')}</div></section>`;
 }
 
 async function placementAct(b){
@@ -96,29 +150,86 @@ function readingsHtml(rd){
   const list = Array.isArray(rd?.data) ? rd.data : [];
   if(!list.length) return '';
   const wait = list.filter(r => !r.noted && !r.deleted);
-  /* <bdi>: عنوانُ نصٍّ إنجليزيّ في سطرٍ عربيّ يقلب ترتيبَ الفواصل حوله (قِيس) — فيُعزل */
-  const card = r => `<div class="pend ${(r.noted || r.deleted) ? 'done' : ''}" data-r="${r.id}">
-      <div class="qz-t">${esc(r.student || '')}</div>
-      <div class="qz-m"><bdi>${esc(r.text || '')}</bdi> · <bdi>${esc(r.subject || '')}</bdi> · ${new Date(r.at).toLocaleDateString('ar-EG')}
-        · ${r.noted ? 'كُتبت ملاحظتك' : r.deleted ? 'حُذف الصوت' : leftLabel(r.at)}</div>
-    </div>`;
-  return `<h2 class="sec">القراءات الجهرية — ${wait.length ? 'تنتظر الاستماع (' + AR(wait.length) + ')' : 'لا شيء ينتظر'}</h2>
-    ${list.map(card).join('')}`;
+  /* <bdi>: عنوانُ نصٍّ إنجليزيّ في سطرٍ عربيّ يقلب ترتيبَ الفواصل حوله (قِيس) — فيُعزل
+     🎨 وسطرُ الوقت وسمٌ في طرف الصفّ: كهرمانيٌّ لما يُحذف صوتُه خلال يوم، ومحايدٌ لما سواه. وما انتهى أهدأ */
+  const card = r => {
+    const quiet = r.noted || r.deleted, hot = !quiet && leftUrgent(r.at);
+    return `<button type="button" class="tx-row tx-go${quiet ? ' is-done' : ''}${hot ? ' is-och' : ''}" data-r="${r.id}">
+      <span class="tx-rb"><span class="tx-nm">${esc(r.student || '')}</span>
+        <span class="tx-meta"><bdi>${esc(r.text || '')}</bdi> · <bdi>${esc(r.subject || '')}</bdi> · ${day(r.at)}</span></span>
+      <span class="tx-end"><span class="tx-tag${hot ? ' och' : ''}">${r.noted ? 'كُتبت ملاحظتك' : r.deleted ? 'حُذف الصوت' : leftLabel(r.at)}</span>${CHEV}</span>
+    </button>`;
+  };
+  return `<section class="tx-sec" id="txRd" aria-labelledby="txRdH">
+    <h2 class="tx-h" id="txRdH">القراءات الجهرية — ${wait.length ? 'تنتظر الاستماع (' + AR(wait.length) + ')' : 'لا شيء ينتظر'}</h2>
+    <div class="tx-list">${list.map(card).join('')}</div></section>`;
 }
 
 /* كم يوماً بقي قبل حذف الصوت — بالساعات لا بالتقويم: الكنّاسُ يقيس العمرَ هكذا */
+const leftDays   = at => READ_KEEP_DAYS - (Date.now() - new Date(at).getTime()) / 864e5;
+const leftUrgent = at => leftDays(at) <= 1;
 function leftLabel(at){
-  const left = READ_KEEP_DAYS - (Date.now() - new Date(at).getTime()) / 864e5;
+  const left = leftDays(at);
   if(left <= 1) return 'يُحذف الصوت خلال يوم';
   return 'يُحذف الصوت بعد ' + N(Math.floor(left), 'يوم', 'يومين', 'أيام', 'يوماً');
 }
 
+/* ── مشغّلُ الصوت ──
+   🔑 **عنصرُ ‎<audio>‎ الحقيقيّ هو المحرّك**، والأزرارُ فوقه: التشغيلُ والموضعُ والسرعة.
+   ⚠️ وتسجيلُ ‎webm‎ (‎MediaRecorder‎ · recorder.js) يصل بلا مدّة: ‎duration‎ لانهائيّةٌ حتى يُسمع إلى آخره.
+      فالمؤشّرُ معطّلٌ حتى تُعرف المدّة، والزمنُ المنقضي يُكتب في الحالين — وهو ما كان يفعله المشغّلُ الأصليّ في Chrome. */
+const PLAY  = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+const RATES = [1, 1.25, 1.5];
+
+const playerHtml = src => `<div class="tx-player" id="txP">
+    <audio id="txA" preload="metadata" src="${escA(src)}"></audio>
+    <button class="tx-play" type="button" id="txPlay" aria-label="تشغيل التسجيل">${PLAY}</button>
+    <div class="tx-pt">
+      <input class="tx-seek" type="range" id="txSeek" min="0" max="0" step="0.1" value="0" aria-label="موضع الصوت" disabled>
+      <div class="tx-times"><span id="txNow">${AR('0:00')}</span><span id="txDur">—</span></div>
+    </div>
+    <button class="tx-rate" type="button" id="txRate" aria-label="سرعة التشغيل ١×">١×</button>
+  </div>`;
+
+function bindPlayer(){
+  const au = document.getElementById('txA');
+  if(!au) return;
+  const box = document.getElementById('txP'), btn = document.getElementById('txPlay'), seek = document.getElementById('txSeek'),
+        now = document.getElementById('txNow'), dur = document.getElementById('txDur'), rate = document.getElementById('txRate');
+  let ri = 0, held = false;
+  const setDur = () => {
+    if(!Number.isFinite(au.duration) || au.duration <= 0) return;
+    seek.max = au.duration; seek.disabled = false; dur.textContent = AR(mmss(Math.round(au.duration)));
+  };
+  au.addEventListener('loadedmetadata', setDur);
+  au.addEventListener('durationchange', setDur);
+  au.addEventListener('timeupdate', () => {
+    now.textContent = AR(mmss(Math.floor(au.currentTime)));
+    if(!held) seek.value = au.currentTime;
+  });
+  au.addEventListener('play',  () => { btn.innerHTML = PAUSE; btn.setAttribute('aria-label', 'إيقاف مؤقت'); box.classList.add('is-on'); });
+  au.addEventListener('pause', () => { btn.innerHTML = PLAY;  btn.setAttribute('aria-label', 'تشغيل التسجيل'); box.classList.remove('is-on'); });
+  au.addEventListener('ended', setDur);
+  au.addEventListener('error', () => { box.outerHTML = '<p class="tx-gone" role="status">تعذّر تحميل الصوت</p>'; });
+  btn.onclick = () => { if(au.paused) au.play().catch(() => {}); else au.pause(); };
+  /* السحبُ لا يقفز بالمؤشّر تحت الإصبع: الموضعُ يُكتب من المؤشّر، والمؤشّرُ لا يُكتب من الموضع حتى يُرفع */
+  seek.addEventListener('pointerdown', () => { held = true; });
+  seek.addEventListener('pointerup',   () => { held = false; });
+  seek.oninput = () => { au.currentTime = Number(seek.value); };
+  rate.onclick = () => {
+    ri = (ri + 1) % RATES.length; au.playbackRate = RATES[ri];
+    const t = arNum(RATES[ri]) + '×';
+    rate.textContent = t; rate.setAttribute('aria-label', 'سرعة التشغيل ' + t);
+  };
+}
+
 export async function openReading(id){
-  app.innerHTML = `<div class="status">جار الفتح…</div>`;
+  app.innerHTML = loading('جار الفتح…');
   const { data: r, error } = await api.teacherReading(id);
   if(error || !r){
-    app.innerHTML = `<div class="crumb" id="bk">→ قائمة التصحيح</div>`
-      + errBox(error || { message: 'لم تُوجد القراءة' }, 'فتح القراءة');
+    app.innerHTML = `<div class="tx">${back('قائمة التصحيح')}`
+      + errBox(error || { message: 'لم تُوجد القراءة' }, 'فتح القراءة') + '</div>';
     document.getElementById("bk").onclick = loadTeacher; return;
   }
   /* الرابطُ الموقَّع بعد التحقّق — ولا يُطلب لصوتٍ حُذف */
@@ -131,34 +242,55 @@ export async function openReading(id){
   head("القراءة الجهرية", r.student);
   /* 🔴 b174 · كان التقسيمُ خاماً فظهر سطرُ `[image: …]` حرفيّاً فوق النصّ — `paragraphs` تنزعه */
   const paras = paragraphs(r.body);
-  app.innerHTML = `
-    <div class="crumb" id="bk">→ قائمة التصحيح</div>
-    <div class="card">
-      <div class="qnum"><bdi>${esc(r.text || '')}</bdi> · <bdi>${esc(r.subject || '')}</bdi> · ${new Date(r.at).toLocaleString('ar-EG')}</div>
-      ${src ? `<audio controls preload="metadata" src="${src}" style="width:100%;margin:12px 0 4px"></audio>
-               <div class="line">${leftLabel(r.at)}</div>`
-            : `<div class="line">${r.deleted ? 'حُذف الصوت بعد خمسة أيام، وتبقى ملاحظتك عند الطالب.'
-                                             : 'تعذّر تحميل الصوت' + (urlErr ? ' — ' + esc(urlErr.message) : '')}</div>`}
-      <label class="fl" style="margin-top:16px">النص الذي قرأه</label>
-      <div class="essaybox" dir="auto" style="max-height:340px;overflow:auto">${
-        paras.map(p => `<p style="margin:0 0 .8em">${esc(p)}</p>`).join('')}</div>
-      <div id="rai"></div>
-      <label class="fl" style="margin-top:16px">ملاحظتك للطالب</label>
-      <textarea id="fb" maxlength="1000" placeholder="ما أحسنه في القراءة، وما يحتاج تدريباً…">${esc(r.note || '')}</textarea>
-      ${r.noted_at ? `<div class="hint">آخر حفظ: ${new Date(r.noted_at).toLocaleString('ar-EG')}</div>` : ''}
-    </div>
-    <div class="nav"><button class="btn primary" id="sv">حفظ وإرسال</button></div>`;
+  const hot = src && leftUrgent(r.at);
+  /* 📐 منضدةٌ بعمودين على الشاشة العريضة: ما يُسمع ويُقرأ يميناً، وما يُكتب يساراً ثابتاً معه — فالمعلّمُ يسمع ويكتب بلا تمرير.
+        وتحت ٩٠٠ عمودٌ واحد بالترتيب نفسِه (`@container tx`) */
+  app.innerHTML = `<div class="tx tx-wide">
+    ${back('قائمة التصحيح')}
+    <p class="tx-ctx"><bdi>${esc(r.text || '')}</bdi> · <bdi>${esc(r.subject || '')}</bdi> · ${new Date(r.at).toLocaleString('ar-EG')}</p>
+    <div class="tx-bench">
+      <div class="tx-main">
+        <div class="tx-card tx-pad">
+          ${src ? `${playerHtml(src)}<p class="tx-left${hot ? ' och' : ''}">${leftLabel(r.at)}</p>`
+                : `<p class="tx-gone">${r.deleted ? 'حُذف الصوت بعد خمسة أيام، وتبقى ملاحظتك عند الطالب.'
+                                                  : 'تعذّر تحميل الصوت' + (urlErr ? ' — ' + esc(urlErr.message) : '')}</p>`}
+        </div>
+        <section class="tx-card tx-pad" aria-labelledby="txTxtH">
+          <h2 class="tx-h3" id="txTxtH">النص الذي قرأه</h2>
+          <div class="tx-read" dir="auto" tabindex="0" aria-labelledby="txTxtH">${
+            paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        </section>
+      </div>
+      <aside class="tx-side">
+        <div id="rai"></div>
+        <form class="tx-card tx-pad tx-form" id="txNote" novalidate>
+          <label class="tx-lb" for="fb">ملاحظتك للطالب</label>
+          <textarea class="tx-in" id="fb" rows="6" maxlength="1000" placeholder="ما أحسنه في القراءة، وما يحتاج تدريباً…">${esc(r.note || '')}</textarea>
+          <div class="tx-under">
+            <span>${r.noted_at ? `آخر حفظ: ${new Date(r.noted_at).toLocaleString('ar-EG')}` : ''}</span>
+            <span id="txCnt" aria-hidden="true"></span>
+          </div>
+          <button class="tx-btn primary tx-full" type="submit" id="sv">حفظ وإرسال</button>
+          ${SAY('txSay')}
+        </form>
+      </aside>
+    </div></div>`;
 
   document.getElementById("bk").onclick = loadTeacher;
-  document.getElementById("sv").onclick = async e => {
-    const fb = (document.getElementById("fb").value || "").trim();
-    if(!fb){ toast("ملاحظتك أولاً"); return; }
-    const b = e.currentTarget; b.disabled = true;
+  const fbEl = document.getElementById("fb"), cnt = document.getElementById("txCnt");
+  const count = () => { cnt.textContent = AR(fbEl.value.length) + ' / ' + AR(1000); };
+  fbEl.addEventListener('input', count); count();
+  document.getElementById("txNote").onsubmit = async e => {
+    e.preventDefault();
+    const fb = (fbEl.value || "").trim();
+    if(!fb){ say('txSay', "ملاحظتك أولاً", 'och'); fbEl.focus(); return; }
+    const b = document.getElementById("sv"); b.disabled = true; say('txSay', '');
     const { data, error: e3 } = await api.reviewReading(id, fb);
-    if(e3 || !data?.ok){ b.disabled = false; toast(e3?.message || data?.error || "تعذّر الحفظ"); return; }
+    if(e3 || !data?.ok){ b.disabled = false; say('txSay', e3?.message || data?.error || "تعذّر الحفظ", 'och'); return; }
     toast("أُرسلت الملاحظة");
     loadTeacher();
   };
+  bindPlayer();
   scrollTop();
   mountAnalysis(id);
 }
@@ -171,7 +303,9 @@ export async function openReading(id){
    🔑 **والمفتاحُ للمادّة** (`subjects.reading_ai`) مطفأٌ حتى تُسمّي الخصوصيةُ Cloudflare وتُحسم
       موافقةُ وليّ الأمر — ومطفأً لا لوحةَ ولا طلب. وما حُلّل قبلُ يُعرض (المفتاحُ يحكم الطلبَ لا العرض).
    📐 **واللوحةُ إضافةٌ لا شرط:** خطؤها صمت، والملاحظةُ تُكتب وتُرسَل بدونها كما كانت.
-   ⏱️ والنتيجةُ تُقرأ كلَّ ٣ ثوانٍ حتى ٩٠ ثانية — ويقف الانتظارُ إن غادر المعلّمُ الشاشة. */
+   ⏱️ والنتيجةُ تُقرأ كلَّ ٣ ثوانٍ حتى ٩٠ ثانية — ويقف الانتظارُ إن غادر المعلّمُ الشاشة.
+   🎨 **واللوحةُ محايدة:** مُعينٌ لا حكم. فلا أخضرَ ولا أحمرَ ولا برقوقيّ — وكانت بلون التشخيص، وليست تشخيصاً.
+      وأنواعُ المواضع بخطّها لا بلونها: الإبدالُ تسطيرٌ كهرمانيٌّ متقطّع · الحذفُ شطب · الزيادةُ تسطير. */
 const KIND = { sub: 'إبدال', del: 'حذف', ins: 'زيادة' };
 const POLL_MS = 3000, POLL_MAX = 30;
 
@@ -199,14 +333,17 @@ function mountAnalysis(id){
     if(st === 'pending' || st === 'none'){
       if(++tries > POLL_MAX){
         box.innerHTML = raiNote('لم يكتمل التحليل بعد، ويظهر حين تُفتح القراءة مرة أخرى.');
+        box.dataset.st = '';
         return;
       }
-      box.innerHTML = raiNote('جار التحليل الآلي…');
+      /* اللوحةُ لا تُعاد كلَّ ثلاث ثوانٍ: إعادتُها تُعيد إعلانها لقارئ الشاشة في كلّ دورة */
+      if(box.dataset.st !== 'wait'){ box.innerHTML = raiNote('جار التحليل الآلي…', '', true); box.dataset.st = 'wait'; }
       setTimeout(step, POLL_MS);
       return;
     }
+    box.dataset.st = '';
     if(st === 'failed' && a.retry){
-      box.innerHTML = raiNote('تعذّر التحليل الآلي.', '<button class="btn ghost" type="button" id="rai-retry">إعادة المحاولة</button>');
+      box.innerHTML = raiNote('تعذّر التحليل الآلي.', '<button class="tx-btn quiet" type="button" id="rai-retry">إعادة المحاولة</button>');
       box.querySelector('#rai-retry').onclick = e => { e.currentTarget.disabled = true; asked = false; ask(); };
       return;
     }
@@ -215,15 +352,18 @@ function mountAnalysis(id){
   step();
 }
 
-const raiNote = (msg, extra = '') => `<section class="rai" aria-label="التحليل الآلي">
-    <div class="rai-h"><b>التحليل الآلي</b></div>
-    <div class="rai-hint" style="margin-top:6px">${msg}</div>${extra ? `<div class="rai-foot">${extra}</div>` : ''}
+const raiHead = `<div class="tx-ai-h"><h2 class="tx-h3">التحليل الآلي</h2><span class="tx-tag">مسودة لا يراها الطالب</span></div>`;
+const raiNote = (msg, extra = '', busy = false) => `<section class="tx-ai" aria-label="التحليل الآلي"${busy ? ' aria-busy="true"' : ''}>
+    ${raiHead}
+    ${busy ? '<div class="tx-sk" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}
+    <p class="tx-ai-note" role="status">${msg}</p>${extra ? `<div class="tx-ai-foot">${extra}</div>` : ''}
   </section>`;
 
 /* الأرقامُ هنديّةٌ والفاصلةُ العشريّةُ عربيّة (٩٤٫٢٪) */
-const pct = v => AR(String(v)).replace('.', '٫') + '٪';
+const pct = v => arNum(v) + '٪';
 
 function paintAnalysis(box, a){
+  box.dataset.st = '';
   const rows = issueRows(a.issues);
   const sum = [
     a.accuracy != null ? 'الدقة ' + pct(a.accuracy) : '',
@@ -232,20 +372,21 @@ function paintAnalysis(box, a){
       ? N(a.long_pauses, 'وقفة طويلة', 'وقفتان طويلتان', 'وقفات طويلة', 'وقفة طويلة') : 'بلا وقفات طويلة'
   ].filter(Boolean);
   const at = r => r.next ? ` قبل <bdi>${esc(r.next)}</bdi>` : '';
-  const li = r => `<li><span class="rai-k">${KIND[r.kind]}</span><span>${
-      r.kind === 'sub' ? `<bdi>${esc(r.heard)}</bdi> بدل <bdi>${esc(r.expected)}</bdi>`
-    : r.kind === 'del' ? `<bdi>${esc(r.expected)}</bdi>${at(r)}`
-    :                    `<bdi>${esc(r.heard)}</bdi>${at(r)}`}</span></li>`;
+  /* ‎mark/del/ins‎ لا ‎span‎: قارئُ الشاشة يقول «محذوف» و«مُدرَج» كما تقوله العينُ من الخطّ */
+  const li = r => `<li><span class="tx-fk">${KIND[r.kind]}</span><span class="tx-fx">${
+      r.kind === 'sub' ? `<mark class="tx-sub"><bdi>${esc(r.heard)}</bdi></mark> بدل <bdi>${esc(r.expected)}</bdi>`
+    : r.kind === 'del' ? `<del><bdi>${esc(r.expected)}</bdi></del>${at(r)}`
+    :                    `<ins><bdi>${esc(r.heard)}</bdi></ins>${at(r)}`}</span></li>`;
 
-  box.innerHTML = `<section class="rai" aria-label="التحليل الآلي">
-      <div class="rai-h"><b>التحليل الآلي</b><span class="rai-tag">مسودة لا يراها الطالب</span></div>
-      ${sum.length ? `<div class="rai-sum">${sum.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+  box.innerHTML = `<section class="tx-ai" aria-label="التحليل الآلي">
+      ${raiHead}
+      ${sum.length ? `<p class="tx-ai-sum">${sum.join(' · ')}</p>` : ''}
       ${rows.length
-        ? `<ul class="rai-list">${rows.map(li).join('')}</ul>${a.more ? `<div class="rai-hint">ومواضع أخرى عددها ${AR(a.more)}</div>` : ''}`
-        : '<div class="rai-hint">لم تسقط كلمة ولم تتبدل.</div>'}
-      <div class="rai-foot">
-        <button class="btn ghost" type="button" id="rai-use">إدراج في الملاحظة</button>
-        <span class="rai-hint">يلتقط الكلمات لا الأصوات، والحكم الأخير لأذنك.${a.lang === 'ar' ? ' والإعراب لا يقيسه.' : ''}</span>
+        ? `<ul class="tx-ai-list">${rows.map(li).join('')}</ul>${a.more ? `<p class="tx-ai-note">ومواضع أخرى عددها ${AR(a.more)}</p>` : ''}`
+        : '<p class="tx-ai-note">لم تسقط كلمة ولم تتبدل.</p>'}
+      <div class="tx-ai-foot">
+        <button class="tx-btn soft" type="button" id="rai-use">إدراج في الملاحظة</button>
+        <p class="tx-ai-note">يلتقط الكلمات لا الأصوات، والحكم الأخير لأذنك.${a.lang === 'ar' ? ' والإعراب لا يقيسه.' : ''}</p>
       </div>
     </section>`;
 
@@ -253,6 +394,7 @@ function paintAnalysis(box, a){
     const fb = document.getElementById('fb');
     if(!fb) return;
     fb.value = mergeNote(fb.value, noteDraft(a));
+    fb.dispatchEvent(new Event('input'));       // عدّادُ الأحرف يتبع ما أُدرج
     fb.focus();
     fb.setSelectionRange?.(fb.value.length, fb.value.length);
     e.currentTarget.disabled = true;            // نقرةٌ ثانيةٌ تُكرّر المسودةَ في الملاحظة
@@ -260,44 +402,65 @@ function paintAnalysis(box, a){
   };
 }
 
+/* إجابةُ الطالب فقراتٍ كما كتبها — والفارغةُ تقول ذلك بدل صندوقٍ خالٍ */
+const answerHtml = t => {
+  const ps = String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  return ps.length ? ps.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="tx-none">— لم تُكتب —</p>';
+};
+
 export async function openGrade(id){
-  app.innerHTML = `<div class="status">جار الفتح…</div>`;
+  app.innerHTML = loading('جار الفتح…');
   const { data:a,   error:e1 } = await api.attempt(id);
   const { data:ans, error:e2 } = await api.attemptAnswers(id);
-  if(e1 || !a){ app.innerHTML = `<div class="crumb" id="bk">→ قائمة التصحيح</div>`
-    + errBox(e1 || {message:'لم تُوجد المحاولة'}, 'فتح المحاولة');
+  if(e1 || !a){ app.innerHTML = `<div class="tx">${back('قائمة التصحيح')}`
+    + errBox(e1 || {message:'لم تُوجد المحاولة'}, 'فتح المحاولة') + '</div>';
     document.getElementById("bk").onclick = loadTeacher; return; }
 
   const essays = (ans||[]).filter(x=>x.questions?.kind==='essay')
     .sort((x,y)=>x.questions.position-y.questions.position);
 
   head("تصحيح مقالي", a.profiles?.full_name);
-  app.innerHTML = `
-    <div class="crumb" id="bk">→ قائمة التصحيح</div>
+  /* 📐 المنضدةُ نفسُها: الإجاباتُ تُقرأ يميناً، والدرجةُ والملاحظةُ يساراً ثابتتين معها */
+  app.innerHTML = `<div class="tx tx-wide">
+    ${back('قائمة التصحيح')}
+    <p class="tx-ctx"><bdi>${esc(a.quizzes?.title||'')}</bdi> · ${new Date(a.submitted_at).toLocaleString('ar-EG')}
+      <span class="tx-tag">اختيار من متعدد: ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪)</span></p>
     ${errBox(e2,'الإجابات المقالية')}
-    <div class="card">
-      <div class="qnum">${esc(a.quizzes?.title||'')} · ${new Date(a.submitted_at).toLocaleString('ar-EG')}</div>
-      <div class="line">اختيار من متعدد: ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪)</div>
-      ${essays.map(e=>`
-        <div style="margin-top:14px">
-          <div class="rev-q">${fmt(e.questions.body)}</div>
-          <div class="essaybox">${esc(e.essay_text||'— لم تُكتب —')}</div>
-        </div>`).join("")}
-      <label class="fl">درجة الأسئلة المقالية</label>
-      <input type="text" id="es" inputmode="decimal" value="${a.essay_score??''}" placeholder="مثال: 4.5">
-      <label class="fl" style="margin-top:16px">ملاحظاتك للطالب</label>
-      <textarea id="fb" placeholder="التشخيص والخطة العلاجية…">${esc(a.teacher_comment||'')}</textarea>
-    </div>
-    <div class="nav"><button class="btn primary" id="sv">حفظ وإرسال</button></div>`;
+    <div class="tx-bench">
+      <div class="tx-main">
+        ${essays.map(e=>`
+          <article class="tx-card tx-pad tx-q">
+            <div class="tx-qb">${fmt(e.questions.body)}</div>
+            <div class="tx-ans" dir="auto">${answerHtml(e.essay_text)}</div>
+          </article>`).join("")}
+      </div>
+      <aside class="tx-side tx-stick">
+        <form class="tx-card tx-pad tx-form" id="txGrade" novalidate>
+          <label class="tx-lb" for="es">درجة الأسئلة المقالية</label>
+          <input class="tx-in tx-score" type="text" id="es" inputmode="decimal" autocomplete="off"
+                 value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">
+          <label class="tx-lb" for="fb">ملاحظاتك للطالب</label>
+          <textarea class="tx-in" id="fb" rows="8" placeholder="التشخيص والخطة العلاجية…">${esc(a.teacher_comment||'')}</textarea>
+          <button class="tx-btn primary tx-full" type="submit" id="sv">حفظ وإرسال</button>
+          ${SAY('txSay')}
+        </form>
+      </aside>
+    </div></div>`;
 
   document.getElementById("bk").onclick = loadTeacher;
-  document.getElementById("sv").onclick = async ()=>{
-    const es = (document.getElementById("es").value||"").trim();
-    const fb = (document.getElementById("fb").value||"").trim();
-    if(!fb){ toast("ملاحظاتك أولاً"); return; }
-    const { error } = await api.saveGrade(id, es===''?null:Number(es), fb, S.user.id);
-    toast(error?"تعذّر الحفظ":"أُرسلت الملاحظات");
-    if(!error) refreshCounts();    // نقص المنتظِر ⇒ ينقص الجرس
+  document.getElementById("txGrade").onsubmit = async ev=>{
+    ev.preventDefault();
+    const esEl = document.getElementById("es"), fbEl = document.getElementById("fb");
+    const es = toNum(esEl.value);
+    const fb = (fbEl.value||"").trim();
+    if(es != null && !Number.isFinite(es)){ say('txSay', 'الدرجة رقم، مثل ٤٫٥', 'och'); esEl.focus(); return; }
+    if(!fb){ say('txSay', "ملاحظاتك أولاً", 'och'); fbEl.focus(); return; }
+    const b = document.getElementById("sv"); b.disabled = true; say('txSay', '');
+    const { error } = await api.saveGrade(id, es, fb, S.user.id);
+    /* 🔁 والفشلُ يبقى في الشاشة: كان يعود إلى القائمة فيضيع ما كُتب */
+    if(error){ b.disabled = false; say('txSay', "تعذّر الحفظ", 'och'); return; }
+    toast("أُرسلت الملاحظات");
+    refreshCounts();               // نقص المنتظِر ⇒ ينقص الجرس
     loadTeacher();
   };
   scrollTop();
@@ -307,7 +470,7 @@ export async function openGrade(id){
 
 export async function loadInbox(){
   nav('inbox'); head("رسائل الطلاب", S.prof.full_name);
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  app.innerHTML = loading();
   const { data, error } = await api.teacherInbox();
 
   const map = {};
@@ -318,37 +481,48 @@ export async function loadInbox(){
   });
   const thr = Object.values(map).sort((a,b)=>b.unread-a.unread);
 
-  app.innerHTML = `
+  /* 🎨 «جديد» كهرمانيّ: ما ينتظر ردّاً «انتبه» — لا أزرقَ (ليس اختياراً) ولا أخضر */
+  app.innerHTML = `<div class="tx tx-narrow">
     ${errBox(error,'رسائل الطلاب')}
-    ${thr.length?thr.map(t=>`
-      <div class="thr" data-i="${t.id}">
-        <div><div class="qz-t">${esc(t.name)}</div>
-          <div class="qz-m">${esc(t.last)}… · ${new Date(t.at).toLocaleDateString('ar-EG')}</div></div>
-        ${t.unread?`<span class="dot">${AR(t.unread)} جديد</span>`:''}
-      </div>`).join(""):'<div class="status">لا توجد رسائل جديدة</div>'}`;
+    ${thr.length?`<div class="tx-list">${thr.map(t=>`
+      <button type="button" class="tx-row tx-go${t.unread?' is-new':''}" data-i="${escA(t.id)}">
+        <span class="tx-rb"><span class="tx-nm">${esc(t.name)}</span>
+          <span class="tx-meta tx-clip"><span dir="auto">${esc(t.last)}…</span><span>· ${day(t.at)}</span></span></span>
+        <span class="tx-end">${t.unread?`<span class="tx-tag och">${AR(t.unread)} جديد</span>`:''}${CHEV}</span>
+      </button>`).join("")}</div>`:'<p class="tx-empty">لا توجد رسائل جديدة</p>'}</div>`;
 
-  app.querySelectorAll(".thr").forEach(el=>el.onclick=()=>openThread(el.dataset.i));
+  app.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>openThread(el.dataset.i));
 }
 
 export async function openThread(sid){
-  app.innerHTML = `<div class="status">جار الفتح…</div>`;
+  app.innerHTML = loading('جار الفتح…');
   const { data, error } = await api.studentThread(sid);
 
   head("محادثة", data?.[0]?.profiles?.full_name || '');
-  app.innerHTML = `
-    <div class="crumb" id="bk">→ رسائل الطلاب</div>
+  /* 🎨 فقاعةُ المعلّم محايدةٌ أغمقُ درجة، وفقاعةُ الطالب بيضاء — والأزرقُ للزرّ وحده (`.tx .msg` في screens.css) */
+  app.innerHTML = `<div class="tx tx-narrow">
+    ${back('رسائل الطلاب')}
     ${errBox(error,'المحادثة')}
-    <div class="chat">${(data||[]).map(m=>bubble(m,m.sender_role==='teacher')).join("")}</div>
-    <div class="card"><label class="fl">ردّك</label>
-      <textarea id="rt" placeholder="ردُّك العلميّ…"></textarea></div>
-    <div class="nav"><button class="btn primary" id="sr">إرسال الرد</button></div>`;
+    <div class="tx-card tx-talk">
+      <div class="tx-msgs">${(data||[]).map(m=>bubble(m,m.sender_role==='teacher')).join("")}</div>
+      <form class="tx-compose" id="txReply" novalidate>
+        <label class="tx-lb" for="rt">ردّك</label>
+        <textarea class="tx-in" id="rt" rows="3" placeholder="ردُّك العلميّ…"></textarea>
+        ${SAY('txSay')}
+        <div class="tx-acts"><button class="tx-btn primary" type="submit" id="sr">إرسال الرد</button></div>
+      </form>
+    </div></div>`;
   document.getElementById("bk").onclick = loadInbox;
-  document.getElementById("sr").onclick = async ()=>{
-    const t = (document.getElementById("rt").value||"").trim();
-    if(!t){ toast("ردُّك أولاً"); return; }
+  document.getElementById("txReply").onsubmit = async ev=>{
+    ev.preventDefault();
+    const rt = document.getElementById("rt");
+    const t = (rt.value||"").trim();
+    if(!t){ say('txSay', "ردُّك أولاً", 'och'); rt.focus(); return; }
+    const b = document.getElementById("sr"); b.disabled = true;
     const { error } = await api.sendMessage({
       studentId:sid, senderId:S.user.id, senderRole:'teacher', body:t });
-    toast(error?"تعذّر الإرسال":"أُرسل الرد"); openThread(sid);
+    if(error){ b.disabled = false; say('txSay', "تعذّر الإرسال", 'och'); return; }   // ويبقى ما كُتب في الحقل
+    toast("أُرسل الرد"); openThread(sid);
   };
   await api.teacherReadsThread(sid);
   refreshCounts();          // قُرئت رسائلُ هذا الطالب ⇒ ينقص الجرس
@@ -363,12 +537,19 @@ export async function openThread(sid){
       نُقرت الآن لا صفَّ لها، ولا يُعرض حقلٌ لا يحفظ ما يُكتب فيه.
    🔒 و«أستقبل طلاباً» (`accepting`) خارجها عمداً: `list_mentors` تكتبه
       للطالب «اكتمل النصاب» — وهو خبرٌ كاذب لمعلّمٍ أغلق بابه وعنده
-      متّسع. القرارُ مؤجَّلٌ في STATE ⑨، ولا يُفتح مفتاحٌ يُنتج كذبة. */
+      متّسع. القرارُ مؤجَّلٌ في STATE ⑨، ولا يُفتح مفتاحٌ يُنتج كذبة.
+   🎨 والحقلُ نصٌّ بأرقامٍ هنديّة لا ‎type=number‎ (ذاك يكتب ٢٠ بأرقامٍ لاتينيّة)، والحدّان في ‎min/max‎ كما كانا. */
 const capBox = x => !x.chosen ? '' : `
-      <div class="m-cap-set">
-        <label class="fl">السعة — كم طالباً في هذه المادة</label>
-        <input type="number" min="1" max="500" value="${x.capacity}" data-cap="${x.id}">
+      <div class="tx-cap">
+        <label class="tx-lb" for="cap${x.id}">السعة — كم طالباً في هذه المادة</label>
+        <div class="tx-caprow">
+          <input class="tx-in tx-capin" type="text" inputmode="numeric" autocomplete="off" id="cap${x.id}"
+                 min="1" max="500" value="${AR(x.capacity ?? '')}" data-cap="${x.id}">
+          <span class="tx-capst" role="status" aria-live="polite"></span>
+        </div>
       </div>`;
+
+const MAX_SUBJECTS = 3;              // نصُّ الحدّ في التنبيه أعلاه، والحارسُ الحقّ في `set_my_subjects`
 
 export async function loadMySubjects(){
   nav('mySubjects');
@@ -381,72 +562,81 @@ export async function loadMySubjects(){
         متتابعان يسمّيهما §٣ ركاكة. والمعلّمُ يعرف ما موادُّه.
      ⚠️ والفارغُ يُخفى ولا يُفرَّغ: `head()` تُسقط `.sub` حين تغيب. */
   head("موادّي", "");
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  app.innerHTML = loading();
 
   const { data, error } = await api.listTeachableSubjects();
-  if(error){ app.innerHTML = `<div class="err"><b>تعذّر التحميل</b>${esc(error.message)}</div>`; return; }
+  if(error){ app.innerHTML = `<div class="tx">${errBox(error, 'التحميل')}</div>`; return; }
   const subs = data || [];
   const picked = new Set(subs.filter(x=>x.chosen).map(x=>x.id));
+  const countText = () => `المختارة: ${AR(picked.size)} من ${AR(MAX_SUBJECTS)}`;
 
-  app.innerHTML = `
-    <div class="warnbox">
-      حتى ٣ مواد تُختار. والمادة الواحدة عبر صفوف مختلفة تُحسب مادة واحدة.
-      ستظهر للطلاب في قائمة معلمي المواد المختارة.
+  /* 🎨 القاعدةُ في صدر الصفحة سطرٌ هادئ لا صندوقُ تحذير: معلومةٌ تُقرأ مرّة، لا خطرٌ ينتظر.
+     والعدّادُ بجوارها كهرمانيٌّ حين يتجاوز الحدّ — «انتبه» قبل أن يردّ الحارسُ الحفظ */
+  app.innerHTML = `<div class="tx">
+    <div class="tx-top">
+      <p class="tx-lead">حتى ٣ مواد تُختار. والمادة الواحدة عبر صفوف مختلفة تُحسب مادة واحدة.
+        ستظهر للطلاب في قائمة معلمي المواد المختارة.</p>
+      <span class="tx-tag" id="txCount" aria-live="polite">${countText()}</span>
     </div>
+    <div class="tx-subs">
     ${subs.map(x=>`
-      <div class="mentor ${picked.has(x.id)?'cur':''}" data-i="${x.id}">
-        <div class="m-n">${esc(x.name)} ${picked.has(x.id)?'<span class="badge on">مختارة</span>':''}</div>
-        ${/* 🆕 b88 · «السعة ٤٠» خرجت من هذا السطر: لمادّةٍ غير مختارة
-              لا صفَّ لها أصلاً، فالأربعون افتراضٌ في الدالّة لا رقمٌ
-              محفوظ — ورقمان لشيءٍ واحد يتفارقان. والسعةُ الآن في
-              حقلها، وهو موضعها الوحيد. */''}
-        <div class="m-m">${x.family?esc(x.family)+' · ':''}${
-          N(x.students,'طالب','طالبان','طلاب','طالباً')}</div>
+      <div class="tx-subj${picked.has(x.id)?' is-on':''}">
+        <button type="button" class="tx-pick" data-i="${x.id}" aria-pressed="${picked.has(x.id)}">
+          <span class="tx-rb"><span class="tx-nm" dir="auto">${esc(x.name)}</span>
+            ${/* 🆕 b88 · «السعة ٤٠» خرجت من هذا السطر: لمادّةٍ غير مختارة
+                  لا صفَّ لها أصلاً، فالأربعون افتراضٌ في الدالّة لا رقمٌ
+                  محفوظ — ورقمان لشيءٍ واحد يتفارقان. والسعةُ الآن في
+                  حقلها، وهو موضعها الوحيد. */''}
+            <span class="tx-meta">${x.family?esc(x.family)+' · ':''}${
+              N(x.students,'طالب','طالبان','طلاب','طالباً')}</span></span>
+          <span class="tx-tag on">مختارة</span>
+        </button>
         ${capBox(x)}
       </div>`).join("")}
-    ${!subs.length?'<div class="status">لا توجد مواد بعد</div>':''}
-    <div class="nav" style="margin-top:16px">
-      <button class="btn primary" id="save">حفظ</button>
-    </div>`;
+    </div>
+    ${!subs.length?'<p class="tx-empty">لا توجد مواد بعد</p>':''}
+    <div class="tx-acts">
+      <button class="tx-btn primary" type="button" id="save">حفظ</button>
+      ${SAY('txSay')}
+    </div></div>`;
 
-  app.querySelectorAll(".mentor").forEach(el=>el.onclick=()=>{
+  const cnt = document.getElementById('txCount');
+  app.querySelectorAll(".tx-pick").forEach(el=>el.onclick=()=>{
     const id = Number(el.dataset.i);
     if(picked.has(id)) picked.delete(id); else picked.add(id);
-    el.classList.toggle('cur');
-    const b = el.querySelector('.badge');
-    if(picked.has(id) && !b) el.querySelector('.m-n').insertAdjacentHTML('beforeend',' <span class="badge on">مختارة</span>');
-    if(!picked.has(id) && b) b.remove();
+    const on = picked.has(id), card = el.closest('.tx-subj');
+    card.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', String(on));
+    cnt.textContent = countText();
+    cnt.classList.toggle('och', picked.size > MAX_SUBJECTS);
     /* 🆕 b88 · مادّةٌ رُفع اختيارُها سيحذف «حفظ» صفَّها — فضبطُ سعتها
        بعد ذلك كتابةٌ على ما سيُمحى. يُعطَّل الحقل ولا يُخفى: الاختفاء
        يُقرأ عطلاً، والتعطيلُ يُقرأ نتيجةً لما فعله المعلّم للتوّ. */
-    el.querySelectorAll('input[data-cap]').forEach(i=>{ i.disabled = !picked.has(id); });
+    card.querySelectorAll('input[data-cap]').forEach(i=>{ i.disabled = !on; });
   });
-
-  /* النقر داخل صندوق السعة ضبطٌ لا اختيار — ولولا هذا لألغت البطاقةُ
-     اختيارَها تحت إصبع المعلّم وهو يكتب رقماً فيها. */
-  app.querySelectorAll(".m-cap-set").forEach(box=>{
-    box.addEventListener('click', e => e.stopPropagation());
-  });
+  /* الحقلُ خارج زرّ الاختيار — فالكتابةُ فيه لا تُلغي اختيارَ المادّة تحت إصبع المعلّم (كان يُمنع بإيقاف النقرة) */
 
   app.querySelectorAll("input[data-cap]").forEach(inp=>{
     inp.onchange = async ()=>{
       /* الحدّان يُقرآن من الحقل نفسه لا من رقمين مكتوبين هنا.
          والقاعدة تقصّ ثانيةً على كلّ حال (116) — فهذه راحةٌ لا حراسة. */
       const lo = Number(inp.min), hi = Number(inp.max);
-      const v  = Math.min(hi, Math.max(lo, Math.round(Number(inp.value) || lo)));
-      inp.value = v;
+      const v  = Math.min(hi, Math.max(lo, Math.round(toNum(inp.value) || lo)));
+      inp.value = AR(v);
+      const st = inp.parentElement.querySelector('.tx-capst');
       const { data, error } = await api.setSubjectCapacity(Number(inp.dataset.cap), v, null);
-      if(error){ toast(error.message); return; }
+      if(error){ st.textContent = error.message; return; }
       /* 🔑 و116 تُرجع «هل مسّ التحديثُ صفّاً» — فالصمت لا يُصدَّق */
-      if(!data){ toast("لم تُحفظ — ويُحفظ اختيار موادّك أولاً"); return; }
-      toast(`السعة الآن ${AR(v)}`);
+      if(!data){ st.textContent = "لم تُحفظ — ويُحفظ اختيار موادّك أولاً"; return; }
+      st.textContent = `السعة الآن ${AR(v)}`;
     };
   });
 
-  document.getElementById("save").onclick = async ()=>{
+  document.getElementById("save").onclick = async e=>{
+    const b = e.currentTarget; b.disabled = true;
     const { data:r, error } = await api.setMySubjects([...picked]);
-    if(error){ toast(error.message); return; }
-    if(!r.ok){ toast(r.error); return; }
+    if(error){ b.disabled = false; say('txSay', error.message, 'och'); return; }
+    if(!r.ok){ b.disabled = false; say('txSay', r.error, 'och'); return; }
     toast("حُفظت موادّك"); loadMySubjects();
   };
   scrollTop();

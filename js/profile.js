@@ -28,7 +28,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, toast, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, todayIso, birthProblem } from './ui.js';
+import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, todayIso, birthProblem, skeleton } from './ui.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -50,7 +50,8 @@ export async function loadProfile(){
   /* 🔓 b107 · بلا وصفٍ تحت العنوان: كان الاسمَ، **والاسمُ حقلٌ في هذه
      الشاشة لا ترويسةٌ لها.** وشاشةُ تعديلٍ تعرض القيمةَ في خانتها. */
   head('ملفّي');
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  /* 🔁 b295 · والانتظارُ بهيئة الشاشة وعنوانِها (‎.sx‎): رأسُ المنصّة مخفيٌّ تحتها، فلا يقفز العنوانُ حين تصل البيانات */
+  app.innerHTML = `<div class="sx sx-read sx-pf"><div class="sx-top"><h1 class="sx-h1">ملفّي</h1></div>${skeleton('rows', 3)}</div>`;
 
   /* 🔑 كلُّ دورٍ يجلب ما يعرضه وحدَه — ولا يُجلب للطالب جدولُ موادّ
      التدريس ولا للمعلّم سلالمُ الصفوف. نداءٌ لا يُعرض ناتجُه ثمنٌ بلا
@@ -79,20 +80,29 @@ export async function loadProfile(){
 
    🔓 **و«تغيير صورتي» صار قلماً على العلامة** — نظيرُ ما في قائمة
       الحساب، **والفعلُ يسكن الشيءَ الذي يغيّره**. والصنفان `.av-edit`
-      و`.av-pen` في `base.css` يخدمان الموضعين، فلا يفترق قلمان. */
+      و`.av-pen` في `base.css` يخدمان الموضعين، فلا يفترق قلمان.
+
+   🔁 b295 · **والشاشةُ بهيئة «الناس» الهادئة (‎.sx‎ · screens.css):** ثلاثُ بطاقاتٍ بيضاءَ بعناوينها، والحقولُ في شبكةٍ
+      بعمودين حيث يتّسع المكان (الصفُّ والمسارُ جنباً إلى جنب)، وما يُقال بعد الحفظ سطرٌ بجوار الزرّ (`aria-live`). */
 function idHead(p){
   const sub = isTeacher()
     ? [G(p.gram_gender,'معلّم','معلّمة',''), p.school].filter(Boolean).join('، ')   // 🆕 b179 · «،» — joinList في ui.js
     : [G(p.gram_gender,'طالب','طالبة',''), p.klass].filter(Boolean).join('، ');
   return `
-    <div class="pf-id">
-      <button class="av-edit pf-mark" id="pfAv" aria-label="تغيير صورتي">
+    <div class="sx-pf-id">
+      <button type="button" class="av-edit sx-pf-mark" id="pfAv" aria-label="تغيير صورتي">
         ${renderMark(p, 64)}
         <span class="av-pen">${icon('pen')}</span>
       </button>
-      ${sub ? `<div class="pf-id-t"><span class="line">${esc(sub)}</span></div>` : ''}
+      ${sub ? `<p class="sx-pf-role" dir="auto">${esc(sub)}</p>` : ''}
     </div>`;
 }
+
+/* حقلٌ بعنوانه وملاحظته — `wide` يملأ السطر في الشبكة */
+const fld = (lab, ctl, { note = '', wide = false, id = '', cls = '' } = {}) => `
+    <div class="sx-fg${wide ? ' is-wide' : ''}${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}>
+      ${lab}${ctl}${note ? `<p class="sx-note">${note}</p>` : ''}
+    </div>`;
 
 /* ═══ حقولُ البيانات — لكلّ دورٍ ما يخصّه ═══ */
 function studentFields(p){
@@ -106,30 +116,31 @@ function studentFields(p){
             ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
     </optgroup>`).join('');
   return `
-    <label class="fl" style="margin-top:18px">اسمك كما يظهر في التقارير</label>
-    <input type="text" id="pfName" dir="auto" value="${esc(p.full_name || '')}">
+    ${fld('<label class="sx-lab" for="pfName">اسمك كما يظهر في التقارير</label>',
+          `<input type="text" id="pfName" class="sx-field" dir="auto" value="${esc(p.full_name || '')}">`, { wide: true })}
 
     ${/* 🆕 b240 · تاريخُ الميلاد (207 · ق٦ ④) — ومن أخطأه يصحّحه هنا، فتُعاد طبقتُه في المكتبة على مستواه نفسِه.
           ولا يُمحى من هنا: المكتبةُ تحتاجه، ومن أراد محوَه فبابُه حذفُ الحساب (§٩). */''}
-    <label class="fl" style="margin-top:16px" for="pfBirth">تاريخ ميلادك</label>
-    <input type="date" id="pfBirth" value="${esc(Z.birth || '')}" min="1930-01-01" max="${todayIso()}">
-    <p class="small">تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.</p>
+    ${fld('<label class="sx-lab" for="pfBirth">تاريخ ميلادك</label>',
+          `<input type="date" id="pfBirth" class="sx-field" value="${esc(Z.birth || '')}" min="1930-01-01" max="${todayIso()}">`,
+          { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}
 
-    <label class="fl" style="margin-top:16px">صفّك الدراسيّ</label>
-    <select id="pfGrade"><option value="">— الصفّ —</option>${opts}</select>
+    ${fld('<label class="sx-lab" for="pfGrade">صفّك الدراسيّ</label>',
+          `<select id="pfGrade" class="sx-field"><option value="">— الصفّ —</option>${opts}</select>`, { cls: 'sx-grade' })}
 
     ${/* 🆕 b173 · والمسارُ تحت الصفّ — ويظهر حين يكون لصفٍّ مختارٍ مسارات.
           🔴 كان هنا سطرٌ في «تعلّمي» يقول «الشعبة: محفوظة» بلا اسم، **ولا
              حقلَ يُختار فيه** — فطالبُ الثاني بلا مسارٍ لا يرى إلا الموادَّ
              المشتركة، ولا بابَ له إلى غيرها. وخياراتُه تُبنى من الصفّ
-             المختار في القائمة فوقه لا المحفوظ (`fillPaths`). */''}
-    <div id="pfPathWrap" hidden>
-      <label class="fl" style="margin-top:16px">مسارك</label>
-      <select id="pfPath"></select>
+             المختار في القائمة فوقه لا المحفوظ (`fillPaths`).
+          🔁 b295 · وبجوار الصفّ في الشاشة الواسعة، والصفُّ يملأ السطرَ حين يغيب (‎.sx-form:has(#pfPathWrap[hidden])‎). */''}
+    <div class="sx-fg" id="pfPathWrap" hidden>
+      <label class="sx-lab" for="pfPath">مسارك</label>
+      <select id="pfPath" class="sx-field"></select>
     </div>
     ${/* 🔑 والتنبيهُ يُقال قبل الحفظ لا بعده: تغييرُ الصفّ يُبدّل
           الموادَّ المعروضة، وهو أثرٌ يُفاجئ من ظنّه تصحيحَ بيان. */''}
-    <p class="small">تغيير الصفّ أو المسار يُبدّل الموادّ التي تظهر لك.</p>`;
+    <p class="sx-note is-wide">تغيير الصفّ أو المسار يُبدّل الموادّ التي تظهر لك.</p>`;
 }
 
 /* 🆕 b173 · مساراتُ الصفّ المختار — بحكم `set_my_grade` بحرفه: مسارٌ نشطٌ في
@@ -169,46 +180,46 @@ function teacherFields(p){
   /* ⚠️ وهذه الحقولُ **يراها الطلاب** في بطاقة «اختيار معلمك» — فيُقال
      ذلك هنا، وإلا ظنّها صاحبُها بياناتٍ إدارية لا يقرؤها أحد. */
   return `
-    <label class="fl" style="margin-top:18px">اسمك كما يظهر لطلابك</label>
-    <input type="text" id="pfName" dir="auto" value="${esc(p.full_name || '')}">
-
-    <label class="fl" style="margin-top:16px">المدرسة أو الجهة</label>
-    <input type="text" id="pfSchool" dir="auto" value="${esc(p.school || '')}">
-
-    <label class="fl" style="margin-top:16px">سنوات الخبرة</label>
-    <input type="text" id="pfYears" inputmode="numeric" value="${esc(p.years_exp ?? '')}">
-
-    <label class="fl" style="margin-top:16px">تعريف موجز بك</label>
-    <textarea id="pfBio" dir="auto">${esc(p.bio || '')}</textarea>
-    <p class="small">الاسم والمدرسة والخبرة والتعريف تظهر لطلابك في شاشة «اختيار معلمك».</p>`;
+    ${fld('<label class="sx-lab" for="pfName">اسمك كما يظهر لطلابك</label>',
+          `<input type="text" id="pfName" class="sx-field" dir="auto" value="${esc(p.full_name || '')}">`, { wide: true })}
+    ${fld('<label class="sx-lab" for="pfSchool">المدرسة أو الجهة</label>',
+          `<input type="text" id="pfSchool" class="sx-field" dir="auto" value="${esc(p.school || '')}">`)}
+    ${fld('<label class="sx-lab" for="pfYears">سنوات الخبرة</label>',
+          `<input type="text" id="pfYears" class="sx-field" inputmode="numeric" value="${esc(p.years_exp ?? '')}">`)}
+    ${fld('<label class="sx-lab" for="pfBio">تعريف موجز بك</label>',
+          `<textarea id="pfBio" class="sx-field" rows="3" dir="auto">${esc(p.bio || '')}</textarea>`,
+          { wide: true, note: 'الاسم والمدرسة والخبرة والتعريف تظهر لطلابك في شاشة «اختيار معلمك».' })}`;
 }
+
+/* صفُّ مفتاحٍ وقيمة — والقيمةُ `dir="auto"` لأنّ اسمَ مادّةٍ أو معلّمٍ قد يكون لاتينيّاً */
+const kv = (k, v, cls = '') => `<div class="sx-kv${cls ? ' ' + cls : ''}"><span dir="auto">${k}</span><b dir="auto">${v}</b></div>`;
 
 /* ═══ القسمُ الخاصُّ بالدور ═══ */
 function learnCard(p){
   const subs    = Z.subjects.filter(x => x.group_key === '1_grade');
   const mentors = Z.subjects.filter(x => x.mentor_name);
   return `
-    <h2 class="sec">تعلّمي</h2>
-    <div class="card">
-      <div class="pf-row"><span>الصفّ الحاليّ</span>
-        <b>${esc(subs[0]?.my_level || p.klass || '—')}</b></div>
-      ${/* 🆕 b173 · المسارُ باسمه — وكان «الشعبة: محفوظة»: خبرٌ لا يقول شيئاً.
-            وصفٌّ له مساراتٌ ولم يُختر فيه ⇒ يُقال ذلك، فالحقلُ فوقه ينتظر. */''}
-      ${p.path_id ? `<div class="pf-row"><span>المسار</span><b>${esc(pathName(p) || '—')}</b></div>`
-        : pathsFor(p.scale_id + '|' + p.level_id).length
-          ? `<div class="pf-row"><span>المسار</span><b>لم يُختر بعد</b></div>` : ''}
-      <div class="pf-row"><span>موادّ صفّك</span><b>${AR(subs.length)}</b></div>
-
-      <div class="grp" style="margin-top:18px">من يتابعني</div>
-      ${mentors.length ? mentors.map(m => `
-        <div class="pf-row"><span>${esc(m.name)}</span>
-          <b>${G(m.mentor_g, 'أ. ', 'أ. ', 'مع ')}${esc(m.mentor_name)}</b></div>`).join('')
-        : `<div class="pf-row"><span class="line">لم تنضمّ إلى معلّم بعد — يُختار من شاشة المادة.</span></div>`}
-
-      <div class="nav" style="margin-top:16px">
-        <button class="btn ghost" id="pfPerf">تقدّمي بالتفصيل ←</button>
+    <section class="sx-card sx-sec" aria-labelledby="pfH2">
+      <h2 class="sx-sh" id="pfH2">تعلّمي</h2>
+      <div class="sx-kvs">
+        ${kv('الصفّ الحاليّ', esc(subs[0]?.my_level || p.klass || '—'))}
+        ${/* 🆕 b173 · المسارُ باسمه — وكان «الشعبة: محفوظة»: خبرٌ لا يقول شيئاً.
+              وصفٌّ له مساراتٌ ولم يُختر فيه ⇒ يُقال ذلك، فالحقلُ فوقه ينتظر. */''}
+        ${p.path_id ? kv('المسار', esc(pathName(p) || '—'))
+          : pathsFor(p.scale_id + '|' + p.level_id).length ? kv('المسار', 'لم يُختر بعد') : ''}
+        ${kv('موادّ صفّك', AR(subs.length))}
       </div>
-    </div>`;
+
+      <h3 class="sx-sub-h">من يتابعني</h3>
+      ${/* 🔁 b295 · والمعلّمُ «أ. فلان» في الصيغ الثلاث — وكان محايدُه «مع فلان» فيقع بين «أ. سامي» و«أ. هدى» ناقصاً.
+            «أ.» لقبٌ يصحّ للمعلّم والمعلّمة، فلا `G()` هنا أصلاً. والاسمُ معزولٌ (`bdi`): بعضُه لاتينيّ. */''}
+      <div class="sx-kvs">
+      ${mentors.length ? mentors.map(m => kv(esc(m.name), `أ. <bdi>${esc(m.mentor_name)}</bdi>`)).join('')
+        : `<p class="sx-note">لم تنضمّ إلى معلّم بعد — يُختار من شاشة المادة.</p>`}
+      </div>
+
+      <div><button type="button" class="sx-btn" id="pfPerf">تقدّمي بالتفصيل ←</button></div>
+    </section>`;
 }
 
 function teachCard(){
@@ -216,76 +227,96 @@ function teachCard(){
   const load = mine.reduce((s,x) => s + (x.students || 0), 0);
   const cap  = mine.reduce((s,x) => s + (x.capacity || 0), 0);
   return `
-    <h2 class="sec">تدريسي</h2>
-    <div class="card">
-      <div class="pf-row"><span>الموادّ المختارة</span><b>${AR(mine.length)}</b></div>
-      <div class="pf-row"><span>الطلاب الآن</span>
-        <b>${AR(load)}${cap ? ' من ' + AR(cap) : ''}</b></div>
+    <section class="sx-card sx-sec" aria-labelledby="pfH2">
+      <h2 class="sx-sh" id="pfH2">تدريسي</h2>
+      <div class="sx-kvs">
+        ${kv('الموادّ المختارة', AR(mine.length))}
+        ${kv('الطلاب الآن', AR(load) + (cap ? ' من ' + AR(cap) : ''))}
+      </div>
 
-      <div class="grp" style="margin-top:18px">موادّي وسعتُها</div>
-      ${mine.length ? mine.map(x => `
-        <div class="pf-row"><span>${esc(x.name)}</span>
-          <b>${AR(x.students || 0)} / ${AR(x.capacity || 0)}</b></div>`).join('')
-        : `<div class="pf-row"><span class="line">لم تُختَر موادّ بعد — تُختار من شاشة «موادّي».</span></div>`}
+      <h3 class="sx-sub-h">موادّي وسعتُها</h3>
+      <div class="sx-kvs">
+      ${mine.length ? mine.map(x => kv(esc(x.name), `<bdi>${AR(x.students || 0)} / ${AR(x.capacity || 0)}</bdi>`)).join('')
+        : `<p class="sx-note">لم تُختَر موادّ بعد — تُختار من شاشة «موادّي».</p>`}
+      </div>
 
       ${/* 🔑 والسعةُ تُعرَض هنا ولا تُحرَّر: موضعُها الوحيد شاشةُ «موادّي»
             (b88 · «ورقمان لشيءٍ واحد يتفارقان»). وحقلان لقيمةٍ واحدة في
             شاشتين يُنتجان حفظَين يتسابقان. */''}
-      <div class="nav" style="margin-top:16px">
-        <button class="btn ghost" data-go="mySubjects">موادّي وسعتُها ←</button>
-        <button class="btn ghost" data-go="students">لوحة التحليلات ←</button>
+      <div class="sx-acts">
+        <button type="button" class="sx-btn" data-go="mySubjects">موادّي وسعتُها ←</button>
+        <button type="button" class="sx-btn" data-go="students">لوحة التحليلات ←</button>
       </div>
-    </div>`;
+    </section>`;
 }
+
+/* 🆕 b295 · ما يُقال بعد الحفظ يعيش رسمةً واحدة: الحفظُ الناجح يعيد بناء الشاشة (`loadProfile`)، فيُحمل القولُ إليها هنا */
+let FLASH = '';
 
 function render(){
   const p = S.prof || {};
+  const said = FLASH; FLASH = '';
 
-  app.innerHTML = `
+  app.innerHTML = `<div class="sx sx-read sx-pf">
+    <div class="sx-top"><h1 class="sx-h1">ملفّي</h1></div>
     ${Z.err ? errBox(Z.err, 'ملفّك') : ''}
-    <h2 class="sec">البيانات الشخصية</h2>
-    <div class="card">
+    <section class="sx-card sx-sec" aria-labelledby="pfH1">
+      <h2 class="sx-sh" id="pfH1">البيانات الشخصية</h2>
       ${idHead(p)}
-      ${isTeacher() ? teacherFields(p) : studentFields(p)}
-      <div class="nav" style="margin-top:14px">
-        <button class="btn primary" id="pfSave">حفظ</button>
+      <div class="sx-form">
+        ${isTeacher() ? teacherFields(p) : studentFields(p)}
       </div>
-    </div>
+      <div class="sx-acts">
+        <button type="button" class="sx-btn is-main" id="pfSave">حفظ</button>
+        <p class="sx-say" id="pfSay" role="status" aria-live="polite"></p>
+      </div>
+    </section>
     ${isTeacher() ? teachCard() : learnCard(p)}
 
-    <h2 class="sec">الحساب</h2>
-    <div class="card">
-      <div class="pf-row"><span>البريد</span><b dir="ltr">${esc(S.user?.email || '—')}</b></div>
-      <p class="small">البريد لا يُغيَّر من هنا — راسلنا إن لزم.</p>
-
-      <label class="fl" style="margin-top:16px">كلمة مرور جديدة</label>
-      <input type="password" id="pfPw" placeholder="٦ أحرف على الأقل" autocomplete="new-password">
-      <div class="nav" style="margin-top:12px">
-        <button class="btn ghost" id="pfPwGo">تغيير كلمة المرور</button>
+    <section class="sx-card sx-sec" aria-labelledby="pfH3">
+      <h2 class="sx-sh" id="pfH3">الحساب</h2>
+      <div class="sx-blk">
+        <div class="sx-kv"><span>البريد</span><b class="sx-ltr" dir="ltr">${esc(S.user?.email || '—')}</b></div>
+        <p class="sx-note">البريد لا يُغيَّر من هنا — راسلنا إن لزم.</p>
       </div>
 
-      <div class="pf-row" style="margin-top:18px"><span>سياسة الخصوصية</span>
-        ${/* ⚠️ «وافقت» بلا شكلة — صالحةٌ للصيغتين (المهمّة ١). وكانت
-              مشكولةً في أوّل كتابةٍ لهذا الملفّ فأُصلحت: **القاعدةُ تُخرق
-              في النصّ الجديد أسرعَ ممّا تُخرق في القديم.** */''}
-        <b>${p.policy_accepted_at
-              ? 'وافقت في ' + esc(fmtDate(p.policy_accepted_at))
-              : 'لم تُسجَّل موافقة'}</b></div>
-      ${p.policy_version ? `<div class="pf-row"><span>النسخة</span>
-        <b dir="ltr">${esc(p.policy_version)}</b></div>` : ''}
-      <p class="small"><a href="${POLICY_URL}" target="_blank" rel="noopener">قراءة السياسة</a></p>
+      <div class="sx-blk">
+        <label class="sx-lab" for="pfPw">كلمة مرور جديدة</label>
+        <div class="sx-crow">
+          <input type="password" id="pfPw" class="sx-field" placeholder="٦ أحرف على الأقل" autocomplete="new-password">
+          <button type="button" class="sx-btn" id="pfPwGo">تغيير كلمة المرور</button>
+        </div>
+        <p class="sx-say" id="pfPwSay" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="sx-blk">
+        <div class="sx-kv"><span>سياسة الخصوصية</span>
+          ${/* ⚠️ «وافقت» بلا شكلة — صالحةٌ للصيغتين (المهمّة ١). وكانت
+                مشكولةً في أوّل كتابةٍ لهذا الملفّ فأُصلحت: **القاعدةُ تُخرق
+                في النصّ الجديد أسرعَ ممّا تُخرق في القديم.** */''}
+          <b>${p.policy_accepted_at
+                ? 'وافقت في ' + esc(fmtDate(p.policy_accepted_at))
+                : 'لم تُسجَّل موافقة'}</b></div>
+        ${p.policy_version ? `<div class="sx-kv"><span>النسخة</span>
+          <b class="sx-ltr" dir="ltr">${esc(p.policy_version)}</b></div>` : ''}
+        <a class="sx-link" href="${POLICY_URL}" target="_blank" rel="noopener">قراءة السياسة</a>
+      </div>
 
       ${/* 🔑 الحذفُ كما وعدت به السياسة — نصّاً ومدّةً، لا زرّاً يوهم */''}
-      <div class="grp" style="margin-top:20px">حذف الحساب</div>
-      <p class="small">
-        لك أن تطلب حذف حسابك وبياناتك الشخصية. يُطلب بالمراسلة على
-        <a href="mailto:${MAIL}" dir="ltr">${MAIL}</a>،
-        والاستجابة خلال ثلاثين يوماً على الأكثر — كما في
-        <a href="${POLICY_URL}" target="_blank" rel="noopener">§٩ من السياسة</a>.
-      </p>
-    </div>`;
+      <div class="sx-blk">
+        <h3 class="sx-sub-h">حذف الحساب</h3>
+        <p class="sx-txt">
+          لك أن تطلب حذف حسابك وبياناتك الشخصية. يُطلب بالمراسلة على
+          <a class="sx-ltr" href="mailto:${MAIL}" dir="ltr">${MAIL}</a>،
+          والاستجابة خلال ثلاثين يوماً على الأكثر — كما في
+          <a href="${POLICY_URL}" target="_blank" rel="noopener">§٩ من السياسة</a>.
+        </p>
+      </div>
+    </section></div>`;
 
   wire();
+  /* والقولُ يُكتب بعد الرسم لا معه: منطقةٌ حيّةٌ وُلدت بنصّها لا يُعلنها قارئُ الشاشة */
+  if(said) setTimeout(() => { const el = document.getElementById('pfSay'); if(el) el.textContent = said; }, 60);
 }
 
 function wire(){
@@ -303,8 +334,11 @@ function wire(){
 
   document.getElementById('pfSave').onclick = async e => {
     const b = e.currentTarget;
+    /* 🔁 b295 · والقولُ سطرٌ بجوار الزرّ (`aria-live`) لا نافذةٌ عابرة — والخطأُ فيه كهرمانيّ (انتبه) */
+    const say = (t, warn) => { const el = document.getElementById('pfSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+    say('');
     const name = document.getElementById('pfName').value.trim();
-    if(!name){ toast('الاسم الكامل مطلوب'); return; }
+    if(!name){ say('الاسم الكامل مطلوب', true); return; }
 
     b.disabled = true; b.textContent = '…';
     let changed = 0;
@@ -314,7 +348,7 @@ function wire(){
       const { data, error } = await api.setMyName(S.user.id, name);
       if(error || !data?.length){
         b.disabled = false; b.textContent = 'حفظ';
-        toast('تعذّر حفظ الاسم — ' + (error?.message || 'لم يمسّ صفَّك شيء')); return;
+        say('تعذّر حفظ الاسم — ' + (error?.message || 'لم يمسّ صفَّك شيء'), true); return;
       }
       S.prof.full_name = name; changed++;
     }
@@ -334,7 +368,7 @@ function wire(){
         const { data, error } = await api.setMyTeacherInfo(S.user.id, { school, bio, years });
         if(error || !data?.length){
           b.disabled = false; b.textContent = 'حفظ';
-          toast('تعذّر الحفظ — ' + (error?.message || 'لم يمسّ صفَّك شيء')); return;
+          say('تعذّر الحفظ — ' + (error?.message || 'لم يمسّ صفَّك شيء'), true); return;
         }
         S.prof.school = school; S.prof.bio = bio; S.prof.years_exp = years; changed++;
       }
@@ -344,11 +378,11 @@ function wire(){
     const bd = document.getElementById('pfBirth')?.value || '';
     if(bd && bd !== (Z.birth || '')){
       const bad = birthProblem(bd);
-      if(bad){ b.disabled = false; b.textContent = 'حفظ'; toast(bad); return; }
+      if(bad){ b.disabled = false; b.textContent = 'حفظ'; say(bad, true); return; }
       const { data: r, error } = await api.setMyBirthdate(bd);
       if(error || !r?.ok){
         b.disabled = false; b.textContent = 'حفظ';
-        toast('تعذّر حفظ تاريخ الميلاد — ' + (error?.message || r?.error || '')); return;
+        say('تعذّر حفظ تاريخ الميلاد — ' + (error?.message || r?.error || ''), true); return;
       }
       Z.birth = bd; changed++;
     }
@@ -369,15 +403,15 @@ function wire(){
         const { data:r, error } = await api.setMyGrade(Number(sc), Number(lv), pth);
         if(error || !r?.ok){
           b.disabled = false; b.textContent = 'حفظ';
-          toast('تعذّر حفظ الصفّ — ' + (error?.message || r?.error || '')); return;
+          say('تعذّر حفظ الصفّ — ' + (error?.message || r?.error || ''), true); return;
         }
         S.prof.scale_id = Number(sc); S.prof.level_id = Number(lv); S.prof.path_id = pth; changed++;
       }
     }
 
     b.disabled = false; b.textContent = 'حفظ';
-    if(!changed){ toast('لا جديد يُحفظ'); return; }
-    toast('حُفظت بياناتك');
+    if(!changed){ say('لا جديد يُحفظ'); return; }
+    FLASH = 'حُفظت بياناتك';
     /* 🔑 والشاشةُ تُعاد بناءً على الجديد: الصفُّ يُبدّل الموادَّ والمستوى،
        فعرضٌ قديمٌ بعد حفظٍ ناجح يُقرأ فشلاً. */
     loadProfile();
@@ -385,13 +419,14 @@ function wire(){
 
   document.getElementById('pfPwGo').onclick = async e => {
     const inp = document.getElementById('pfPw');
+    const say = (t, warn) => { const el = document.getElementById('pfPwSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
     const pw = inp.value.trim();
-    if(pw.length < 6){ toast('كلمة المرور ٦ أحرف على الأقل'); return; }
+    if(pw.length < 6){ say('كلمة المرور ٦ أحرف على الأقل', true); return; }
     const b = e.currentTarget; b.disabled = true; b.textContent = '…';
     const { error } = await api.updatePassword(pw);
     b.disabled = false; b.textContent = 'تغيير كلمة المرور';
-    if(error){ toast('تعذّر التغيير — ' + error.message); return; }
+    if(error){ say('تعذّر التغيير — ' + error.message, true); return; }
     inp.value = '';
-    toast('تغيّرت كلمة المرور');
+    say('تغيّرت كلمة المرور');
   };
 }

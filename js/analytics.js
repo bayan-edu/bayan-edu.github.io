@@ -41,7 +41,7 @@
    ⚠️ الفاصل «،» لا «·»: الصفر العربيّ «٠» نقطةٌ مرفوعة كالفاصل.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, head, toast, esc, fmt, AR, errBox, nav, BUILD, scrollTop,
+import { app, head, toast, esc, escA, fmt, AR, errBox, nav, BUILD, scrollTop,
          skeleton, waiting, N } from './ui.js';
 import * as PF from './performance_page.js';                     // 🆕 b292 · رسمُ صفحة الأداء
 import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 · صورُ الموادّ، وفتحُ درسٍ من الأداء بحارسه
@@ -51,7 +51,7 @@ import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 ·
    شخّصنا في هذه الجلسة ثلاثَ مرّات منطقاً سليماً وسببُ العطل ملفٌّ
    لم يصل. ⇒ حين يختلف الختمان يُعلَن الاختلاف في الشاشة.
    ⚠️ ويُرفع مع BUILD في كلّ نسخة — وإلّا صار إنذاراً كاذباً يُتجاهل. */
-const MOD = "b294";
+const MOD = "b295";
 
 const F = { level:null, subject:null, view:'list', search:'', opts:null };
 /* 🔁 b292 · `d` و`dx` ما يُعرض الآن (لإعادة الرسم بلا جلب) · `more` ما فُتح باقيه · `view` فروعُ المادّة أم أسابيعُها · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
@@ -68,17 +68,26 @@ const empty = t => `<div class="status">${esc(t)}</div>`;
 const stamp = () => MOD === BUILD ? ''
   : ` <b style="color:var(--danger)">⚠ التحليلات ${MOD}</b>`;
 
-/* حدود اللون في موضعٍ واحد. وفي وضع الطالب لا نطاقَ للإتقان. */
+/* حدود اللون في موضعٍ واحد. وفي وضع الطالب لا نطاقَ للإتقان.
+   🎨 ألوانُ النطاقات في شاشات المعلّم (`.tx` · screens.css) — **لا أخضرَ ولا أحمر:** الإتقانُ فرزٌ لا حكمٌ على إجابة.
+      المنخفضُ كهرمانيّ («انتبه») · الأوسطُ نصٌّ عاديّ وشريطٌ نيليٌّ فاتح · العالي نيليُّ حبر صفحة الأداء (`.pm`).
+      والحدودُ هنا لم تتغيّر: دون ٦٠ · دون ٨٠ · فما فوق.
+   ⚠️ والحلقةُ (`gauge`) وسطرُ الاندفاع (`rushLine`) باقيان بهيئتهما القديمة: لا تستعملهما اليوم إلّا تفاصيلُ الاختبار (`openQuiz`). */
 function band(m, judge){ return !judge ? 'flat'
   : m==null ? 'na' : m<60 ? 'low' : m<80 ? 'mid' : 'high'; }
 
-const thinTag = t => t ? `<span class="an-thin">عيّنة صغيرة</span>` : '';
+/* العيّنةُ الصغيرة وسمٌ محايدٌ بحدٍّ متقطّع، وشريطُها يبهت: «لا تحكم بعد» ليست «انتبه» — والكهرمانيُّ هنا للمنخفض */
+const thinTag = t => t ? `<span class="tx-tag tx-thin">عيّنة صغيرة</span>` : '';
 
+/* ‎span‎ لا ‎div‎: الشريطُ يسكن صفّاً هو زرّ */
 function bar(m, thin, judge){
   const w = Math.max(0, Math.min(100, Number(m)||0));
-  return `<div class="an-track"><div class="an-fill ${band(m,judge)}${thin?' thin':''}"
-            style="width:${w}%"></div></div>`;
+  return `<span class="tx-trk" aria-hidden="true"><span class="tx-fill ${band(m,judge)}${thin?' thin':''}"
+            style="width:${w}%"></span></span>`;
 }
+
+/* النسبةُ للعين بفاصلةٍ عربيّة (٦٧٫٥٪) — و`pct` أعلاه باقيةٌ لتفاصيل الاختبار كما هي */
+const pctA = v => v==null ? '—' : AR(String(v)).replace('.', '٫')+'٪';
 
 /* ── الحلقة ──
    النصُّ خارج الـSVG: الحلقة تُعكس أفقياً لتسير من الأعلى يساراً —
@@ -180,17 +189,22 @@ function paint(focus){
       لو رأى الطالبُ الصوابَ متى شاء ثمّ أعاد، لقاست الإعادةُ
       الذاكرةَ لا التعلّم، وفرغ أثمنُ رقمٍ في المنصة. */
 async function openQuiz(quizId){
-  /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js. */
+  /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js.
+     🔁 b295 · والشاشةُ بهيئة «الناس» الهادئة (‎.sx‎ · screens.css): المخرجُ والعنوانُ في الصفحة، ورأسُ المنصّة مخفيٌّ تحتها.
+        والانتظارُ داخلها بمخرجه، فلا يقفز شيءٌ حين يصل الردّ. */
   const y = scrollY, tok = ++M.tok;
-  waiting('screen');
+  /* أيقوناتُ هذه الشاشة بمسارات `ICO` في ui.js (السهمُ والعين) والساعة — هنا لا في سطر الاستيراد: الوحدةُ يحرّرها غيرُها */
+  const ic = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const crumb = `<button type="button" class="sx-back" id="bq">${ic('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>')}<span>${M.forMe ? 'أدائي' : 'بطاقة الطالب'}</span></button>`;
+  head('', '');
+  app.innerHTML = `<div class="sx sx-read sx-qd"><div class="sx-top">${crumb}</div>${skeleton('screen')}</div>`;
   const { data, error } = await api.quizDetail(quizId, M.uid);
   if(tok !== M.tok) return;
-  const crumb = `<div class="crumb" id="bq">→ ${M.forMe ? 'أدائي' : 'بطاقة الطالب'}</div>`;
   /* 🔁 b292 · والعودةُ إلى موضع الصفّ الذي ضُغط، ممّا وصل بلا جلبٍ ثانٍ */
   const back  = () => { head(M.forMe ? pageTitle() : M.d.student?.name || pageTitle()); paint(`.pm-q[data-q="${quizId}"]`);
     scrollTo({ top: y, behavior: 'instant' }); };
 
-  if(error){ app.innerHTML = crumb + errBox(error,'تفاصيل الاختبار');
+  if(error){ app.innerHTML = `<div class="sx sx-read sx-qd"><div class="sx-top">${crumb}</div>${errBox(error,'تفاصيل الاختبار')}</div>`;
              document.getElementById('bq').onclick = back; return; }
 
   const d = data || {}, qz = d.quiz || {}, atts = d.attempts || [];
@@ -198,46 +212,70 @@ async function openQuiz(quizId){
   const judge = !M.forMe;
   const scored = atts.filter(a => a.mastery != null), last = scored[scored.length-1];      // 🆕 b292 · ومحاولةٌ تنتظر التصحيح لا نقطةَ لها
 
-  const ansRow = a => `
-    <div class="an-q ${a.is_correct===true?'ok':a.is_correct===false?'no':'na'}">
-      <div class="an-qh">
-        <span class="an-qn">${AR(a.position)}</span>
-        <span class="an-qb">${fmt(a.body || '')}</span>
+  /* 🔑 قانونُ الألوان هنا بحرفه (رأس base.css): الأخضرُ والأحمرُ حكمٌ على **إجابة** — خطُّ الصفّ ووسمُه، والوسمُ نصٌّ
+        (✔ صحيحة · ✗ خاطئة) فلا يُحمل الحكمُ على اللون وحده. والبرقوقيُّ صوتُ التشخيص وحده، ومتنُه بحبر `--dx-text`.
+        والكهرمانيُّ لما يستحقّ انتباهاً: سطرُ الاندفاع وصندوقُه. وما بقي محايد.
+     ⚠️ والتشخيصُ للطالب `note` وحدها (`dx_notes` بلا شكلٍ ولا صيغة: «خلطت» تصحّ للطالب والطالبة)، و`name`·`code`·`remedy`
+        للمعلّم وحده — القاعدةُ تحجبها عن غيره (`quiz_detail` · `is_teacher()`). */
+  const ansRow = a => {
+    const k = a.is_correct===true ? 'ok' : a.is_correct===false ? 'no' : 'na';
+    const dx = !a.rushed && (a.note || a.name || a.remedy);
+    return `
+    <article class="sx-card sx-ans is-${k}">
+      <div class="sx-ans-h">
+        <span class="sx-ans-n">${AR(a.position)}</span>
+        <div class="sx-ans-q">${fmt(a.body || '')}</div>
+        ${k === 'ok' ? '<span class="sx-judge is-ok">✔ صحيحة</span>' : k === 'no' ? '<span class="sx-judge is-no">✗ خاطئة</span>' : ''}
       </div>
-      ${a.chosen  ? `<div class="an-qc">اخترت: ${fmt(a.chosen)}</div>` : ''}
-      ${a.written ? `<div class="an-qc">كتبت: ${esc(a.written)}</div>` : ''}
+      ${a.chosen  ? `<p class="sx-ans-c">اخترت: <b>${fmt(a.chosen)}</b></p>` : ''}
+      ${a.written ? `<p class="sx-ans-c">كتبت: <b dir="auto">${esc(a.written)}</b></p>` : ''}
       ${a.rushed
-        ? `<div class="an-qr">أُجيب في ${N(a.seconds,'ثانية','ثانيتين','ثوان','ثانية')} — أسرع من قراءة السؤال،
-             فلا تشخيص له.</div>`
-        : (a.note ? `<div class="an-qd">${fmt(a.note)}</div>` : '')}
-      ${a.name ? `<div class="qz-m">${esc(a.name)}${a.code?' · '+esc(a.code):''}</div>` : ''}
-      ${a.remedy ? `<div class="an-dx">${fmt(a.remedy)}</div>` : ''}
-    </div>`;
+        ? `<p class="sx-rush">أُجيب في ${N(a.seconds,'ثانية','ثانيتين','ثوان','ثانية')} — أسرع من قراءة السؤال، فلا تشخيص له.</p>`
+        : dx ? `<div class="sx-dx">
+            <span class="sx-dx-k">التشخيص</span>
+            ${a.note ? `<p class="sx-dx-t">${fmt(a.note)}</p>` : ''}
+            ${a.name ? `<p class="sx-dx-c">${esc(a.name)}${a.code ? ` · <bdi dir="ltr">${esc(a.code)}</bdi>` : ''}</p>` : ''}
+            ${a.remedy ? `<p class="sx-dx-r">${fmt(a.remedy)}</p>` : ''}
+          </div>` : ''}
+    </article>`;
+  };
 
-  app.innerHTML = `
-    ${crumb}
+  /* الرقمُ الكبير بحبر «أثر القلم» للطالب. وللمعلّم نطاقُه (`band`): الأدنى كهرمانيّ، والأوسطُ حبرُ النصّ، والأعلى نيليّ — بلا أخضرَ ولا أحمر */
+  const big = m => `<p class="sx-big is-${band(m, judge)}"><b>${pct(m)}</b> إتقان</p>`;
+
+  /* 🆕 b295 · سطرُ الاندفاع للمعلّم بلا ضمير: `student_performance` لا تحمل صيغةَ الطالب، و«إجاباته» تُخاطئ الطالبة */
+  const rush = r => !r || !r.gradable || !r.rushed ? '' : `<p class="sx-warn sx-rushline">
+      ${ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<span><b>${AR(r.rushed)} من ${AR(r.gradable)}</b> ${M.forMe
+      ? `من إجاباتك هنا كانت في أقلّ من ${N(r.threshold,'ثانية','ثانيتين','ثوان','ثانية')}.`
+      : `من الإجابات هنا دون ${N(r.threshold,'ثانية','ثانيتين','ثوان','ثانية')} وخاطئة.`}</span></p>`;
+
+  app.innerHTML = `<div class="sx sx-read sx-qd">
+    <div class="sx-top">${crumb}
+      <h1 class="sx-h1" dir="auto">${esc(qz.title || 'اختبار')}</h1>
+      ${qz.lesson ? `<p class="sx-sub" dir="auto">${esc(qz.lesson)}</p>` : ''}
+    </div>
     ${scored.length > 1 ? `
-      <div class="card">
-        <div class="an-clab">الإتقان في كلّ محاولة، والخطّ المنقّط حدّ النجاح</div>
+      <section class="sx-card sx-sum">
+        <p class="sx-cap">الإتقان في كلّ محاولة، والخطّ المنقّط حدّ النجاح</p>
         <div class="pm-tok pm-ink pm-atts" id="anQChart"></div>
-      </div>` : last ? `
-      <div class="card an-sum">
-        ${gauge(last.mastery, false, 'إتقان', false, judge)}
-        <div class="qz-m an-cen">${atts.length > 1 ? '' : 'محاولة واحدة، '}${N(last.answered,'إجابة','إجابتان','إجابات','إجابة')}،
-          عتبة النجاح ${pct(qz.pass)}</div>
-      </div>` : ''}
+      </section>` : last ? `
+      <section class="sx-card sx-sum">
+        ${big(last.mastery)}
+        <p class="sx-cap">${atts.length > 1 ? '' : 'محاولة واحدة، '}${N(last.answered,'إجابة','إجابتان','إجابات','إجابة')}،
+          عتبة النجاح ${pct(qz.pass)}</p>
+      </section>` : ''}
 
-    ${d.rush ? rushLine(d.rush, M.forMe) : ''}
+    ${rush(d.rush)}
 
     ${!d.revealed
-      ? `<div class="warnbox">هذا الاختبار لا تُعرض مراجعتُه — قرار اتّخذه
-           مؤلّفه، ومحطّات تحديد المستوى كلُّها كذلك.</div>`
-      : `<h2 class="sec">تفاصيل آخر محاولة</h2>
-         <div class="an-foot">الصواب من الخطأ والتشخيص — <b>بلا الإجابة الصحيحة</b>،
-           لتبقى الإعادة قياساً لفهمك لا لذاكرتك.</div>
-         ${(d.answers||[]).map(ansRow).join("") || empty("لا إجابات")}`}
+      ? `<div class="sx-card sx-empty">${ic('<path d="M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.9"/><path d="M4 4l16 16"/>')}<p>هذا الاختبار لا تُعرض مراجعتُه — قرار اتّخذه
+           مؤلّفه، ومحطّات تحديد المستوى كلُّها كذلك.</p></div>`
+      : `<div class="sx-rh"><h2 class="sx-sh">تفاصيل آخر محاولة</h2>
+         <p class="sx-note">الصواب من الخطأ والتشخيص — <b>بلا الإجابة الصحيحة</b>،
+           لتبقى الإعادة قياساً لفهمك لا لذاكرتك.</p></div>
+         ${(d.answers||[]).length ? `<div class="sx-list">${d.answers.map(ansRow).join("")}</div>` : empty("لا إجابات")}`}
 
-    <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p>`;
+    <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p></div>`;
 
   document.getElementById('bq').onclick = back;
   if(scored.length > 1) PF.attemptsInk(document.getElementById('anQChart'), scored, qz.pass || 65);
@@ -253,17 +291,19 @@ function rushLine(r, forMe){
 }
 
 
-/* ═══════════ ③ قائمة الطلاب واللوحة — للمعلّم والمدير ═══════════ */
+/* ═══════════ ③ قائمة الطلاب واللوحة — للمعلّم والمدير ═══════════
+   🎨 الهيئةُ `.tx` (آخرُ screens.css) كشاشات المعلّم الأخرى: الفلاترُ في صفٍّ واحد، والعرضان زرّان متجاوران،
+      ودليلُ النطاقات تحتهما يقول ما يعنيه كلُّ لون قبل أن يُرى في صفّ. */
 
 export async function loadStudents(){
   nav('students');
   head("تحليل الأداء", "الأضعف أوّلاً — الترتيب توجيه");
-  app.innerHTML = skeleton('rows');
+  app.innerHTML = `<div class="tx">${skeleton('rows')}</div>`;
 
   /* القوائم من النداء غير المُصفّى — نفس درس b47 */
   if(!F.opts){
     const { data, error } = await api.cohortPerformance(null, null);
-    if(error){ app.innerHTML = errBox(error,'لوحة الأداء'); return; }
+    if(error){ app.innerHTML = `<div class="tx">${errBox(error,'لوحة الأداء')}</div>`; return; }
     F.opts = {
       subjects: (data?.by_subject||[]).map(x => [x.subject_id, x.name]),
       levels:   (data?.by_level  ||[]).map(x => [x.level_id,   x.name])
@@ -271,31 +311,33 @@ export async function loadStudents(){
   }
 
   const sel = (id, cur, list, all) => `
-    <select id="${id}" class="an-sel">
+    <select id="${id}" class="tx-in tx-fl" aria-label="${escA(all)}">
       <option value="">${esc(all)}</option>
       ${list.map(([v,n]) => `<option value="${v}" ${String(cur)===String(v)?'selected':''}>${esc(n)}</option>`).join("")}
     </select>`;
+  const seg = (v, t) => `<button type="button" class="tx-segb" data-v="${v}" aria-pressed="${F.view===v}">${t}</button>`;
 
-  app.innerHTML = `
-    <div class="an-bar">
+  app.innerHTML = `<div class="tx">
+    <div class="tx-filters">
       ${sel('flLevel',   F.level,   F.opts.levels,   'كل الصفوف')}
       ${sel('flSubject', F.subject, F.opts.subjects, 'كل المواد')}
-      <input id="flSearch" class="an-sel" type="search" placeholder="بحث بالاسم"
-             value="${esc(F.search)}">
+      <input id="flSearch" class="tx-in tx-fl" type="search" placeholder="بحث بالاسم" aria-label="بحث بالاسم"
+             value="${escA(F.search)}">
+      <div class="tx-seg" role="group" aria-label="طريقة العرض">${seg('list','القائمة')}${seg('board','اللوحة')}</div>
     </div>
-    <div class="an-tabs">
-      <button class="an-tab ${F.view==='list' ?'on':''}" data-v="list">القائمة</button>
-      <button class="an-tab ${F.view==='board'?'on':''}" data-v="board">اللوحة</button>
-    </div>
+    <p class="tx-legend"><span class="tx-lgd">نطاقات الإتقان:</span>
+      <span><i class="tx-sw low" aria-hidden="true"></i>أقل من ${AR(60)}٪</span>
+      <span><i class="tx-sw mid" aria-hidden="true"></i>${AR(60)}–${AR(80)}٪</span>
+      <span><i class="tx-sw high" aria-hidden="true"></i>${AR(80)}٪ فأكثر</span></p>
     <div id="anBody">${skeleton('rows')}</div>
-    <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p>`;
+    <p class="tx-foot">نسخة الواجهة <bdi>${BUILD}</bdi>${stamp()}</p></div>`;
 
   document.getElementById('flLevel').onchange   = e => { F.level = num(e.target.value); render(); };
   document.getElementById('flSubject').onchange = e => { F.subject = num(e.target.value); render(); };
   document.getElementById('flSearch').oninput   = e => { F.search = e.target.value; if(F.view==='list') render(); };
-  app.querySelectorAll('.an-tab').forEach(b => b.onclick = () => {
+  app.querySelectorAll('.tx-segb').forEach(b => b.onclick = () => {
     F.view = b.dataset.v;
-    app.querySelectorAll('.an-tab').forEach(x => x.classList.toggle('on', x===b));
+    app.querySelectorAll('.tx-segb').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
     render();
   });
 
@@ -307,8 +349,10 @@ async function render(){
   const box = document.getElementById('anBody');
   if(!box) return;
   box.innerHTML = skeleton('rows');
+  box.setAttribute('aria-busy', 'true');
   if(F.view === 'list') await renderList(box);
   else                  await renderBoard(box);
+  box.removeAttribute('aria-busy');
 }
 
 async function renderList(box){
@@ -318,30 +362,29 @@ async function renderList(box){
 
   if(!rows.length){
     /* قد يكون الحاجز صلاحيةً أو فلتراً أو غيابَ محاولات — ثلاثةٌ لا تُخلط */
-    box.innerHTML = empty(F.search ? "لا اسم يطابق البحث"
-                                   : "لا محاولات بعد ضمن هذا الفلتر");
+    box.innerHTML = `<p class="tx-empty" role="status">${esc(F.search ? "لا اسم يطابق البحث"
+                                                              : "لا محاولات بعد ضمن هذا الفلتر")}</p>`;
     return;
   }
 
-  box.innerHTML = rows.map(r => `
-    <div class="an-row" data-u="${esc(r.user_id)}">
-      <div class="an-h">
-        <span class="qz-t">${esc(r.name||'طالب')}</span>
-        <span class="an-n ${band(r.mastery,true)}">${pct(r.mastery)}</span>
-      </div>
-      ${bar(r.mastery, r.thin, true)}
-      <div class="qz-m">
-        ${r.level?esc(r.level)+'، ':''}${N(r.subjects,'مادة','مادتان','مواد','مادة')}، ${
+  /* 🎨 الصفُّ زرٌّ إلى بطاقة الطالب: الاسمُ ثمّ النسبةُ بلون نطاقها وشريطُها، ثمّ ما يُعرف عنه سطراً واحداً.
+     و«أكثر أخطائه» بالبرقوقيّ: صوتُ التشخيص وحده — يقول **لماذا** لا **كم** */
+  box.innerHTML = `<div class="tx-list">${rows.map(r => `
+    <button type="button" class="tx-row tx-go tx-stu" data-u="${escA(r.user_id)}">
+      <span class="tx-rb">
+        <span class="tx-sh"><span class="tx-nm">${esc(r.name||'طالب')}</span>${thinTag(r.thin)}</span>
+        <span class="tx-mrow"><span class="tx-pct ${band(r.mastery,true)}">${pctA(r.mastery)}</span>${bar(r.mastery, r.thin, true)}</span>
+        <span class="tx-meta">${r.level?esc(r.level)+'، ':''}${N(r.subjects,'مادة','مادتان','مواد','مادة')}، ${
           N(r.attempts,'محاولة','محاولتان','محاولات','محاولة')}${
           r.days_silent!=null && r.days_silent>0
-            ? `، بلا نشاط ${N(r.days_silent,'يوم','يومين','أيام','يوماً')}` : ''}
-      </div>
-      ${r.dx_top ? `<div class="an-dx">أكثر أخطائه: ${esc(r.dx_top.name||r.dx_top.code)}
-                     <span class="an-c">${AR(r.dx_top.n)}</span></div>` : ''}
-      ${thinTag(r.thin)}
-    </div>`).join("");
+            ? `، بلا نشاط ${N(r.days_silent,'يوم','يومين','أيام','يوماً')}` : ''}</span>
+        ${r.dx_top ? `<span class="tx-dx">أكثر أخطائه: <bdi>${esc(r.dx_top.name||r.dx_top.code)}</bdi>
+                       <span class="tx-dxn">${AR(r.dx_top.n)}</span></span>` : ''}
+      </span>
+      <svg class="tx-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>`).join("")}</div>`;
 
-  box.querySelectorAll('.an-row').forEach(el =>
+  box.querySelectorAll('[data-u]').forEach(el =>
     el.onclick = () => openStudentCard(el.dataset.u));
 }
 
@@ -349,33 +392,37 @@ async function renderBoard(box){
   const { data, error } = await api.cohortPerformance(F.level, F.subject);
   if(error){ box.innerHTML = errBox(error,'لوحة الأداء'); return; }
   const d = data || {}, o = d.overall || {};
-  if(!o.students){ box.innerHTML = empty("لا محاولات بعد ضمن هذا الفلتر"); return; }
+  if(!o.students){ box.innerHTML = `<p class="tx-empty" role="status">لا محاولات بعد ضمن هذا الفلتر</p>`; return; }
 
   const subjName = {};
   (d.by_subject||[]).forEach(x => subjName[x.subject_id] = x.name);
 
   const line = (name, x) => `
-    <div class="an-row static">
-      <div class="an-h"><span class="qz-t">${esc(name)}</span>
-        <span class="an-n ${band(x.mastery,true)}">${pct(x.mastery)}</span></div>
+    <div class="tx-gr">
+      <div class="tx-sh"><span class="tx-gn" dir="auto">${esc(name)}</span>
+        <span class="tx-pct ${band(x.mastery,true)}">${pctA(x.mastery)}</span></div>
       ${bar(x.mastery, x.thin, true)}
-      <div class="qz-m">${N(x.students,'طالب','طالبان','طلاب','طالباً')}، ${
-        N(x.attempts,'محاولة','محاولتان','محاولات','محاولة')}</div>
-      ${thinTag(x.thin)}
+      <div class="tx-meta">${N(x.students,'طالب','طالبان','طلاب','طالباً')}، ${
+        N(x.attempts,'محاولة','محاولتان','محاولات','محاولة')} ${thinTag(x.thin)}</div>
     </div>`;
 
   const group = (title, arr, nameOf) => !arr?.length ? '' : `
-    <h2 class="sec">${esc(title)}</h2>${arr.map(x => line(nameOf(x), x)).join("")}`;
+    <section class="tx-card tx-grp"><h2 class="tx-h3">${esc(title)}</h2>
+      <div class="tx-grows">${arr.map(x => line(nameOf(x), x)).join("")}</div></section>`;
 
   box.innerHTML = `
-    <div class="card an-sum">
-      ${gauge(o.mastery, o.thin, 'إتقان', false, true)}
-      <div class="qz-m an-cen">${N(o.students,'طالب','طالبان','طلاب','طالباً')}، ${
-        N(o.attempts,'محاولة','محاولتان','محاولات','محاولة')}</div>
-      ${o.thin ? `<div class="warnbox">العيّنة أصغر من أن يُبنى عليها حكم.
-         الرقم صحيح الحساب، والخريطة هنا تكشف <b>أين ينقصنا المحتوى</b>
-         أكثر مما تقيس أداء.</div>` : ''}
+    <div class="tx-card tx-kpi">
+      <div class="tx-kt">
+        <p class="tx-big"><span class="tx-pct ${band(o.mastery,true)}">${pctA(o.mastery)}</span> إتقان</p>
+        <p class="tx-meta">${N(o.students,'طالب','طالبان','طلاب','طالباً')}، ${
+          N(o.attempts,'محاولة','محاولتان','محاولات','محاولة')}</p>
+      </div>
+      <div class="tx-kbar">${bar(o.mastery, o.thin, true)}</div>
     </div>
+    ${o.thin ? `<p class="tx-note och" role="note">العيّنة أصغر من أن يُبنى عليها حكم.
+       الرقم صحيح الحساب، والخريطة هنا تكشف <b>أين ينقصنا المحتوى</b>
+       أكثر مما تقيس أداء.</p>` : ''}
+    <div class="tx-board">
     ${group('المواد',  d.by_subject, x => x.name)}
     ${group('الصفوف',  d.by_level,   x => x.name)}
     ${(() => {
@@ -383,7 +430,8 @@ async function renderBoard(box){
       const tagged = (d.by_strand||[]).filter(x => x.strand_id != null);
       if(tagged.length) return group('الفروع', tagged, x =>
         (subjName[x.subject_id] ? subjName[x.subject_id]+' — ' : '') + x.name);
-      return `<h2 class="sec">الفروع</h2>
-        <div class="status">لم تُصنَّف الدروس بفروع بعد — التصنيف يفتح هذا التقسيم.</div>`;
-    })()}`;
+      return `<section class="tx-card tx-grp"><h2 class="tx-h3">الفروع</h2>
+        <p class="tx-ai-note">لم تُصنَّف الدروس بفروع بعد — التصنيف يفتح هذا التقسيم.</p></section>`;
+    })()}
+    </div>`;
 }
