@@ -3955,7 +3955,7 @@ body:has(.fc-run){padding-bottom:0}
    ليست جيدة قد تحتاج ان تكون اعلى واكبر قليلا» ثمّ «جرّبها». فهي طريقةُ British Council (TeachingEnglish · «stress pattern») وكتب تعليم النطق:
    دائرةٌ فوق **كلّ** مقطع، كبيرةٌ ممتلئة فوق المنبور وصغيرةٌ باهتة فوق غيره — فيُرى نبضُ الكلمة كلُّه، ولا حاجةَ لـ«·» بين المقاطع.
    📐 المراكزُ على خطٍّ واحد (`top` واحدة و`translate(-50%,-50%)`)، وبـem فتكبر مع الكلمة، وبـcurrentColor فتتبع السِمة.
-   والجاريةُ مع النطق (‎.spk‎) تمتلئ، والمقطعُ تحتها بـ‎--accent-fill‎ كما في «التدرّب بصوتك» (‎.al-w.spk‎) — موضعُ التشغيل لا حكم */
+   والجاريةُ مع النطق (‎.spk‎) تمتلئ، والمقطعُ تحتها بأصفر القلم (‎--say-hi‎ أسفل) */
 .fc-sl{position:relative;border-radius:4px;transition:background-color .12s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .fc-sl::before{content:"";position:absolute;left:50%;top:-.3em;width:.16em;height:.16em;border-radius:50%;background:currentColor;opacity:.4;
   transform:translate(-50%,-50%);transition:transform .14s,opacity .14s;pointer-events:none}
@@ -3965,7 +3965,12 @@ body:has(.fc-run){padding-bottom:0}
 .fc-st.spk::before{transform:translate(-50%,-50%) scale(1.18)}
 .fc-sy{color:var(--text-muted);opacity:.6;margin:0 .06em;font-weight:400}
 .fc-w{border-radius:4px;transition:background-color .12s}
-.fc-sl.spk,.fc-w.spk{background:var(--accent-fill);box-shadow:0 0 0 2px var(--accent-fill)}
+/* 🆕 b305 · **أصفرُ القلم** — خارجَ عائلات المعنى الخمس بقرار المالك: «اجعل الاضاءة بلون مميز واضح وجذاب بغض النظر عن الوان المنصة».
+   لونٌ واحدٌ في السِمتين وحبرُه داكنٌ ثابت (تباينُه ١٢٫٤) — كقلم التظليل على الورق. والدائرةُ فوقه بحبر السِمة (‎--text‎) لا بحبره:
+   حبرُه الداكن على ورق الداكنة يُخفيها. ولا يقول «أصبتَ» ولا «انتبه»: موضعُ الصوت وحده، ولا يظهر إلّا والصوتُ يُسمع */
+.fc-q,.fc-term{--say-hi:#FFD60A}
+.fc-sl.spk,.fc-w.spk{background:var(--say-hi);color:#1C1917;box-shadow:0 0 0 .1em var(--say-hi),0 0 .55em rgba(255,214,10,.55)}
+.fc-sl.spk::before{background:var(--text)}
 @media (prefers-reduced-motion:reduce){.fc-sl,.fc-w,.fc-sl::before{transition:none}}
 .fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
 .fc-term[data-z="2"]{font-size:1.14rem}

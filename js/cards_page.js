@@ -21,6 +21,7 @@ import { esc, escA, AR, N, dirOf, backText, backMeta, pickExample, sayable, sayG
 import { BACK } from './lesson_page.js';
 import { marks, digits } from './stress.js';
 import { syl } from './word_track.js';
+import { mediaUrl } from './media.js';
 
 const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
@@ -152,10 +153,12 @@ function stressed(text, gapHTML){
       فاختار المالك غيره: «اعتقد فكرة وضع نقاط فوق المقطع المشدد افضل مع اضاءة المقطع اثناء النطق» ⇒ نقطةٌ فوق ‎.fc-st‎ (screens.css).
       ثمّ طلب «تجارب المواقع العالمية … النقطة الحالية ليست جيدة» ⇒ **دوائرُ النبر** كما في British Council وكتب تعليم النطق: دائرةٌ فوق كلّ
       مقطع، كبيرةٌ ممتلئة فوق المنبور وصغيرةٌ باهتة فوق غيره — فتُغني عن «·» بين المقاطع، والجاريةُ مع النطق تمتلئ (screens.css ‎.fc-sl::before‎).
-   ② **والإضاءةُ تقديرٌ لا قياس**: أصواتُ المتصفّح لا تُخبر بزمن المقطع (وأصواتُ Google لا تُخبر حتّى بحدود الكلمات). فيُقسَم زمنُ النطق
-      على المقاطع بأوزانٍ — المنبورُ أطولُ (١٫٦) — كما يقسم `word_track.estimate` الجملةَ على كلماتها. والزمنُ يُقاس في أوّل سماعٍ ويُحفظ
-      للبطاقة، فيصدق التقسيمُ في الإعادة. والملفُّ المرفوع يُتبع بموضعه الحقيقيّ (`currentTime`).
-   📌 ولونُ المنطوق الآن ‎--accent-fill‎ بعينه كما في «التدرّب بصوتك» (‎.al-w.spk‎): موضعُ التشغيل لا حكم.
+   ② **والإضاءةُ مع الملفّ الصوتيّ وحده** (🆕 b305) — المالك بعد نشر b304: «الاضاءة غير متسقة مع النطق الغيها مع النطق الالى واضبطها فقط
+      مع الكلمات التي لها ملف صوتي بحيث يتماشى النطق مع الاضاءة». كانت في b304 تقسم زمنَ النطق على المقاطع بأوزانٍ، وأصواتُ المتصفّح لا تُخبر
+      بزمن المقطع ولا تثبت عليه من سماعٍ لسماع — فسقطت معها. والملفُّ يُقرأ صوتُه نفسُه (`beats` · `cuts`): علوُّه كلَّ ١٠ م.ث، وحدودُ المقاطع
+      قيعانُه بين قممها، ويُتبع بموضعه الحقيقيّ (`currentTime`). ملفٌّ لا يُقرأ (CORS · فكٌّ يفشل) أو لا يُقسم ⇒ لا إضاءة، لا تقدير.
+   📌 ولونُ المنطوق الآن **أصفرُ القلم** خارجَ عائلات المعنى بقرار المالك: «اجعل الاضاءة بلون مميز واضح وجذاب بغض النظر عن الوان المنصة»
+      (screens.css ‎--say-hi‎).
    ⚠️ ولا يمسّ الصوتَ شيءٌ هنا — بقرار المالك «لا تغير شىء في اعدادات الصوت»: الزرُّ يُطلق حدثاً (`said` في `bindSay`) والإضاءةُ تتبعه. */
 const qText = c => isEn(c) ? stressed(c.front, '<span class="fc-gap">______</span>') : esc(c.front).replace(GAP, '<span class="fc-gap">______</span>');
 const termText = c => isEn(c) ? stressed(c.front, '______') : esc(c.front).replace(GAP, '______');
@@ -222,7 +225,8 @@ export function cardStage(host, { en, calm, onRate }){
     f.querySelector('textarea').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); f.requestSubmit(); } }; };
   /* أسماءُ أزرار النطق تصل عربيّةً من `sayGroup` — وفي الواجهة الإنجليزيّة بلسانها */
   const voices = root => { const s = sayable(c); if(s) bindSay(root, c, s);
-    if(s?.side === 'front') root.querySelectorAll('[data-say]').forEach(b => b.addEventListener('said', e => glow(root, b.dataset.say, s.text, e.detail)));
+    if(s?.side === 'front' && c.audio){ beats(mediaUrl(c.audio));                          // يُقرأ الملفُّ قبل أن يُضغط زرُّه
+      root.querySelectorAll('[data-say]').forEach(b => b.addEventListener('said', e => glow(root, e.detail))); }
     if(en) root.querySelectorAll('[data-say]').forEach(b => { b.title = { 'en-gb': 'British accent', 'en-us': 'American accent' }[b.dataset.say] || 'Listen'; b.setAttribute('aria-label', b.title); }); };
 
   function reveal(draft){
@@ -248,38 +252,32 @@ export function cardStage(host, { en, calm, onRate }){
      القديمة («العودة للسؤال») وسقطت مع b287 حين بقيت الكلمةُ في رأس الإجابة. فتعود زرّاً في ذلك الرأس، وما كتبه في الحقل باقٍ فيه،
      وقلبُها ثانيةً يُعيد بناء الإجابة بما كتب. 📌 ويغيب الزرُّ متى بدأ التقدير (`hold` · `miss`): الحفظُ قائمٌ أو حقلُ «طريقتك» ينتظر جوابه،
      ورجوعٌ في وسطهما يترك الجلسةَ معلّقة. */
-  /* 🆕 b304 · إضاءةُ المقاطع مع النطق (التعليلُ عند `qText`). نداءٌ جديدٌ يُطفئ ما قبله، ووجهٌ يُعاد رسمُه يُنهيه */
+  /* 🆕 b304 · إضاءةُ المقاطع مع النطق (التعليلُ عند `qText`). نداءٌ جديدٌ يُطفئ ما قبله، ووجهٌ يُعاد رسمُه يُنهيه.
+     🆕 b305 · مع الملفّ الصوتيّ وحده، ومواضعُ المقاطع من صوته (`beats` · `cuts` أسفل الملفّ) */
   let tick = 0;
-  const took = new Map();                                                                 // لهجةُ النطق|نصُّه ⇒ زمنُه المقيس (م.ث)
-  function glow(root, code, text, ok){
+  function glow(root, audio){
     const my = ++tick, box = root.querySelector('.fc-q, .fc-term');
-    const units = () => box?.isConnected ? [...box.querySelectorAll('.fc-sl, .fc-w')] : [];
-    if(!units().length) return;
-    const audio = ok instanceof HTMLMediaElement ? ok : null, ss = window.speechSynthesis, key = code + '|' + text, t = performance.now();
-    let t0 = 0;
+    if(!(audio instanceof HTMLMediaElement) || !box) return;                               // النطقُ الآليّ بلا إضاءة — بقرار المالك
+    const us = [...box.querySelectorAll('.fc-sl, .fc-w')];
+    if(!us.length) return;
+    /* كلُّ مقطعٍ خانة، والكلمةُ خارج المعجم (‎.fc-w‎) خاناتُ مقاطعها كلّها */
+    const slot = us.flatMap((u, k) => Array(u.classList.contains('fc-w') ? Math.max(1, +u.dataset.n || 1) : 1).fill(k));
+    const t = performance.now(), url = audio.src;
+    let b;
+    beats(url).then(db => { b = db && cuts(db, slot.length); if(!b && my === tick) tick++; });
     const off = () => box.querySelectorAll('.spk').forEach(x => x.classList.remove('spk'));
-    /* ⚠️ مؤقِّتٌ لا ‎requestAnimationFrame‎: هذا يتوقّف في نافذةٍ محجوبة، فيُقاس زمنُ النطق أطولَ ممّا كان ويفسد ما بعده (قِيس) */
-    const next = () => setTimeout(() => frame(performance.now()), 30);
-    const frame = now => {
+    /* ⚠️ مؤقِّتٌ لا ‎requestAnimationFrame‎: هذا يتوقّف في نافذةٍ محجوبة (قِيس في b304) */
+    const next = () => setTimeout(frame, 30);
+    const frame = () => {
       if(my !== tick || !box.isConnected) return off();
-      const us = units(), w = us.map(u => u.classList.contains('fc-w') ? (+u.dataset.n || 1) * 1.2 : u.classList.contains('fc-st') ? 1.6 : 1);
-      const tot = w.reduce((a, b) => a + b, 0);
-      let ms, len;
-      if(audio){
-        if(audio.ended || audio.dataset.gone || (audio.paused && audio.currentTime > 0)) return off();
-        if(audio.error || now - t > 15000) return off();
-        ms = audio.currentTime * 1000; len = isFinite(audio.duration) ? audio.duration * 1000 : tot * 280;
-      } else {
-        const on = !!ss?.speaking;
-        if(!t0){ if(on) t0 = now; else if(now - t > 3000) return off(); }
-        else if(!on){ took.set(key, now - t0); return off(); }
-        if(!t0) return next();
-        ms = now - t0; len = took.get(key) || tot * 290 + 300;
+      if(audio.ended || audio.dataset.gone || audio.error || (audio.paused && audio.currentTime > 0)) return off();
+      if(performance.now() - t > 15000) return off();
+      if(b){
+        const s = audio.currentTime;
+        let j = -1; for(let k = 0; k < slot.length; k++) if(s >= b[k] && s < b[k + 1]) j = k;
+        const on = j < 0 ? -1 : slot[j];
+        us.forEach((u, k) => u.classList.toggle('spk', k === on));
       }
-      const pad = Math.min(250, len * 0.15), k = (len - pad * 1.5) / tot;
-      let acc = pad, i = 0;
-      while(i < us.length - 1 && ms > acc + w[i] * k){ acc += w[i] * k; i++; }
-      us.forEach((u, j) => u.classList.toggle('spk', ms >= pad && j === i));
       next();
     };
     next();
@@ -371,3 +369,59 @@ export const browseHTML = (deck, cards) => subHTML(deck.title, '', `
       <span class="pick-txt"><span class="pick-f" dir="${dirOf(c.front)}">${esc(c.front)}</span><span class="pick-b" dir="${dirOf(c.back)}">${esc(backText(c.back))}</span></span>
       ${c.mine ? '<span class="fc-n">عندك</span>' : ''}</label>`).join('')}</div>
   <div class="fc-stick"><button type="button" class="fc-btn" id="sub">إضافة المختار</button></div>`);
+
+/* 🆕 b305 · **أين يقع كلُّ مقطعٍ في الملفّ الصوتيّ** — ليتماشى الضوءُ مع الصوت (طلبُ المالك، التعليلُ عند `qText`).
+   `beats`: يُجلب الملفُّ ويُفكّ (‎OfflineAudioContext‎ · لا يُسمع ولا يحتاج إيماءة) ⇒ علوُّه بالديسيبل كلَّ ١٠ م.ث، مرّةً لكلّ ملفّ.
+   📏 ‎media.bayanclass.com‎ يسمح بقراءته (CORS) — قِيس على Pigeon · nocturnal · appalling. وما فشل يعود null فلا إضاءة. */
+const BEAT = new Map();
+function beats(url){
+  if(!url) return Promise.resolve(null);
+  if(!BEAT.has(url)) BEAT.set(url, (async () => {
+    try{
+      const buf = await (await fetch(url)).arrayBuffer();
+      const ab = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf);
+      const d = ab.getChannelData(0), hop = Math.round(ab.sampleRate / 100), db = [];
+      for(let i = 0; i + hop <= d.length; i += hop){ let e = 0; for(let k = i; k < i + hop; k++) e += d[k] * d[k]; db.push(10 * Math.log10(e / hop + 1e-12)); }
+      return db;
+    }catch(err){ return null; }
+  })());
+  return BEAT.get(url);
+}
+/* `cuts`: علوُّ الملفّ وعددُ المقاطع ⇒ [بدءُ الكلام، حدُّ ١، …، نهايتُه] بالثواني، أو null.
+   ① الكلامُ ما علا عن (أعلى قمّةٍ − ٣٥ dB) — فيسقط الصمتُ قبله وبعده.
+   ② الحدودُ قيعانٌ بين قمّتين يعلوهما القاعُ ٦ dB على الأقلّ.
+   ③ وما بين قاعين ولم يعلُ ٥٠ م.ث ليس مقطعاً: انفجارُ ‎k‎ قبل إغلاق ‎t‎ في noc‑tur‑nal (قِيس) — يسقط أضعفُ قاعيه.
+   ④ قيعانٌ أكثر من الحاجة ⇒ تسقط أضعفُها. وأقلّ ⇒ تُقسم أطولُ قطعةٍ عند أخفض نقطةٍ في ثلثها الأوسط (‎l‎ و‎n‎ بين حرفي علّة لا قاعَ لهما).
+   📏 Pigeon ‎.07|.21|.51‎ · nocturnal ‎.07|.40|.77|.96‎ · appalling ‎.06|.18|.52|.85‎ — وتُسمع كذلك. */
+function cuts(db, n){
+  const F = db.length; if(!F || n < 1) return null;
+  const s = db.map((_, i) => (db[Math.max(0, i - 1)] + db[i] + db[Math.min(F - 1, i + 1)]) / 3);
+  const peak = Math.max(...s); if(peak < -60) return null;
+  const a = s.findIndex(x => x > peak - 35); let z = F - 1; while(z > a && s[z] <= peak - 35) z--;
+  if(a < 0 || z - a < 6) return null;
+  const loud = (i, j) => { let k = 0; for(let t = i; t < j; t++) if(s[t] > peak - 20) k++; return k; };
+  let v = [];
+  for(let i = a + 3; i < z - 2; i++){
+    if(!(s[i] < s[i - 1] && s[i] <= s[i + 1])) continue;
+    const L = Math.max(...s.slice(Math.max(a, i - 15), i + 1)), R = Math.max(...s.slice(i, Math.min(z + 1, i + 16)));
+    const p = Math.min(L, R) - s[i]; if(p >= 6) v.push({ i, p });
+  }
+  for(let again = true; again && v.length;){
+    again = false;
+    const e = [a, ...v.map(x => x.i), z + 1];
+    for(let k = 0; k < e.length - 1; k++) if(loud(e[k], e[k + 1]) < 5){
+      const L = v[k - 1], R = v[k], drop = !L ? R : !R ? L : (L.p < R.p ? L : R);
+      if(drop){ v = v.filter(x => x !== drop); again = true; break; }
+    }
+  }
+  while(v.length > n - 1){ const w = v.reduce((m, x) => x.p < m.p ? x : m); v = v.filter(x => x !== w); }
+  const b = [a, ...v.map(x => x.i), z + 1];
+  while(b.length - 1 < n){
+    let k = 0; for(let j = 1; j < b.length - 1; j++) if(b[j + 1] - b[j] > b[k + 1] - b[k]) k = j;
+    const lo = b[k] + Math.round((b[k + 1] - b[k]) * .3), hi = b[k] + Math.round((b[k + 1] - b[k]) * .7);
+    let m = lo; for(let t = lo; t <= hi; t++) if(s[t] < s[m]) m = t;
+    if(m <= b[k] || m >= b[k + 1]) return null;
+    b.splice(k + 1, 0, m);
+  }
+  return b.map(x => x / 100);
+}
