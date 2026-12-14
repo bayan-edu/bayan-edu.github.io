@@ -180,7 +180,7 @@ export function cardStage(host, { en, calm, onRate }){
   function reveal(draft){
     if(card.classList.contains('flipped')) return;
     back.innerHTML = backHTML(c, draft, T);
-    voices(back);
+    voices(back); shape(back);
     back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => onRate(Number(b.dataset.g), b));
     watch(back.querySelector('.fc-body'));
     back.inert = false; front.inert = true;
@@ -196,12 +196,26 @@ export function cardStage(host, { en, calm, onRate }){
     front.innerHTML = frontHTML(c, T); back.innerHTML = ''; front.inert = false; back.inert = true;
     void pile.offsetWidth; pile.classList.remove('still');
     if(!calm) fly.classList.add('in');
-    voices(front); watch(front.querySelector('.fc-mid'));
+    voices(front); shape(front); watch(front.querySelector('.fc-mid'));
     const f = front.querySelector('.fc-dock');
     form(f, reveal);
     /* واللمسُ على البطاقة يكشفها كما اعتادوه، إلّا ما فيه زرٌّ أو كتابة */
     front.onclick = e => { if(!e.target.closest('button, .fc-dock')) reveal(f.querySelector('textarea').value.trim()); };
     if(mouse) f.querySelector('textarea').focus({ preventScroll: true });
+  }
+
+  /* 🆕 b302 · الصورةُ العرضيّة تُعرف من مقاسها بعد وصولها، فتأخذ في ‎.fc-duo‎ عرضاً أكبر (CSS) */
+  const shape = root => root.querySelectorAll('.fc-duo .bf-img').forEach(img => {
+    const set = () => img.naturalWidth && img.closest('.fc-duo').classList.toggle('wide', img.naturalWidth >= img.naturalHeight * 1.3);
+    img.complete ? set() : img.addEventListener('load', set, { once: true });
+  });
+  /* 🆕 b302 · ميلٌ خفيفٌ مع المؤشّر — ثلاثُ درجاتٍ على الأكثر، للفأرة وحدها وخارج «حركة أقل» */
+  if(mouse && !calm){
+    const M = 3;
+    pile.addEventListener('pointermove', e => { const r = pile.getBoundingClientRect();
+      fly.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width) - .5) * 2 * M}deg`);
+      fly.style.setProperty('--rx', `${(.5 - ((e.clientY - r.top) / r.height)) * 2 * M}deg`); });
+    pile.addEventListener('pointerleave', () => { fly.style.removeProperty('--rx'); fly.style.removeProperty('--ry'); });
   }
 
   /* ما بقي تحت الحافّة يُذيب آخرَ سطرٍ ظاهر (‎.more‎): فلا يُظنّ الجوابُ منتهياً حيث انقطع — والصورةُ تصل بعد الرسم فيُعاد السؤال */
