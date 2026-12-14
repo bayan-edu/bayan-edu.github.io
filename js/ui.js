@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b298";
+export const BUILD = "b300";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -535,6 +535,62 @@ function ytStart(t){
 export const siteUrl = u =>
   !u || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(u) ? u : '/' + u.replace(/^\.\//, '');
 
+/* ═══════════ 🆕 b300 · تكبيرُ صورة السؤال ═══════════
+   صورةُ السؤال تُقصّ إلى ٣٦٠px في الاختبار (.qz .media)، وفيها أحياناً جدولٌ أو خريطةٌ
+   لا تُقرأ بذلك الحجم. ⇒ لمسةٌ عليها تفتحها فوق الصفحة بملء الشاشة، ولمسةٌ ثانية على
+   الصورة المكبَّرة تعرضها بحجمها الأصليّ لمن أراد التفاصيل، فتُمرَّر.
+   🔑 والمستمعُ واحدٌ على المستند كلّه، يُركَّب مرّةً في عمر الوحدة: الصورُ تُرسم مع كلّ سؤال،
+      ولو رُبط كلٌّ بها لتكرّر الربطُ مع كلّ رسم (درسُ shutMenuOnce في editor_quiz.js).
+   ♿ الصورةُ زرٌّ لقارئ الشاشة وللوحة المفاتيح، والنافذةُ dialog يأخذ زرُّ إغلاقها التركيز،
+      وEscape يغلقها ويعيد التركيز إلى الصورة. */
+const ZOOM_A = ' data-zoom tabindex="0" role="button" aria-label="تكبير الصورة"';
+let zoomBox = null;
+function openZoom(img){
+  if(zoomBox) return;
+  const el = document.createElement('div');
+  el.className = 'zoom-ov';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', 'الصورة مكبَّرة');
+  el.innerHTML = `<img src="${escA(img.currentSrc || img.src)}" alt="${escA(img.alt || '')}">
+    <button type="button" class="zoom-x" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="22" height="22"
+      fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  document.body.append(el);
+  document.documentElement.classList.add('zoom-lock');
+  zoomBox = { el, back: img };
+  el.querySelector('.zoom-x').focus();
+}
+function closeZoom(){
+  if(!zoomBox) return;
+  const { el, back } = zoomBox; zoomBox = null;
+  el.remove();
+  document.documentElement.classList.remove('zoom-lock');
+  if(back.isConnected) back.focus({ preventScroll: true });
+}
+if(typeof document !== 'undefined'){
+  document.addEventListener('click', e => {
+    if(zoomBox){
+      const t = e.target;
+      if(t.closest('.zoom-x') || t === zoomBox.el) return closeZoom();
+      if(t.matches('.zoom-ov img')) zoomBox.el.classList.toggle('full');
+      return;
+    }
+    const img = e.target.closest?.('img.media[data-zoom]');
+    if(img){ e.preventDefault(); openZoom(img); }
+  });
+  document.addEventListener('keydown', e => {
+    if(zoomBox){
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeZoom(); }
+      else if(e.key === 'Tab'){ e.preventDefault(); zoomBox.el.querySelector('.zoom-x').focus(); }
+      return;
+    }
+    if((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('img.media[data-zoom]')){
+      e.preventDefault(); openZoom(e.target);
+    }
+  }, true);
+}
+
 /* وسيط الفقرة: واحد ونوعه في kind */
 export function pgMedia(p){
   if(!p?.media) return '';
@@ -544,7 +600,7 @@ export function pgMedia(p){
   if(p.kind === 'video')
     return `<iframe class="media-v" src="${esc(u)}" allowfullscreen></iframe>`;
   if(p.kind === 'image')
-    return `<img class="media" src="${esc(u)}" alt="" loading="lazy">`;
+    return `<img class="media" src="${esc(u)}" alt="" loading="lazy"${ZOOM_A}>`;
   /* preload=metadata: تُعرف المدّة ولا يُنزَّل الملف حتى يُطلب.
      الطالب على شبكةٍ ضعيفة لا يدفع ثمن مقطعٍ قد لا يشغّله. */
   return `<audio controls preload="metadata" src="${esc(u)}"
@@ -554,7 +610,7 @@ export function pgMedia(p){
 export function media(q){
   let h = "";
   const i = srcOf(q.image), v = srcOf(q.video);
-  if(i) h += `<img class="media" src="${esc(i)}" alt="" loading="lazy">`;
+  if(i) h += `<img class="media" src="${esc(i)}" alt="" loading="lazy"${ZOOM_A}>`;
   if(v) h += `<iframe class="media-v" src="${esc(v)}" allowfullscreen></iframe>`;
   return h;
 }

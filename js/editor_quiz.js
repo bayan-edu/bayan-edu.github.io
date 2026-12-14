@@ -4329,9 +4329,13 @@ function listBody(){
 
   const searching = !!LS.q.trim() || LS.f !== 'all';
 
+  /* 🆕 b300 · السحبُ للترتيب — ولا سحبَ والبحثُ قائم (القائمةُ مصفّاةٌ فالجارُ الظاهرُ ليس الجار)،
+     ولا وسؤالٌ جديدٌ لم يُحفظ (reorder_questions تأخذ معرّفاتٍ كاملة). */
+  const canDrag = !searching && qs.every(x => x.id);
   const qRow = i => {
     const x = qs[i];
-    return `<div class="eq-item ${i===cur?'on':''}" data-i="${i}">
+    return `<div class="eq-item ${i===cur?'on':''}" data-i="${i}"${canDrag
+        ? ' draggable="true" title="السحب ينقله إلى موضع آخر"' : ''}>
       <span class="eq-n">${AR(i+1)}</span>
       <span class="eq-b" dir="auto">${rowText(x)}</span>
       <span class="eq-k">${x.passage_id?'📖':''}${kIcon(x.kind)}</span></div>`;
@@ -4621,6 +4625,74 @@ function wireBody(body){
     const i = (Z.questions||[]).findIndex(x => String(x.passage_id) === el.dataset.pg);
     if(i >= 0) go(i);
   });
+  wireDrag(body);
+}
+
+/* ═══════════ 🆕 b300 · الترتيب بالسحب في الشريط ═══════════
+   كان الترتيبُ سهمين يُبدِّل كلٌّ منهما السؤالَ بجاره، فنقلُ سؤالٍ خمسة مواضع خمسُ نقرات
+   وخمسُ رحلاتٍ إلى القاعدة. ⇒ يُسحب الصفُّ ويُفلَت فوق صفٍّ آخر أو تحته، والإرسالُ مرّة.
+   🔑 والقيدُ قيدُ السهمين نفسُه (scopeIdx): لا يُفلَت سؤالٌ إلا بين أسئلة نصّه المشترك وقسمه،
+      وإلا شقّ كتلةَ النصّ نصفين. فالصفُّ الممنوعُ لا يُظهر خطَّ الإفلات ويُظهر المؤشّرُ المنع.
+   ⚠️ والسحبُ سحبُ المتصفّح (HTML5) ⇒ لا يعمل باللمس؛ والسهمان باقيان في الهاتف وللوحة المفاتيح.
+   ⚠️ وصفوفُ الخانات (⇄) لا تُسحب: نسخُها قد تسكن نصوصاً مختلفة، فنقلُها كتلةً قرارٌ لم يُتّخذ. */
+let dragI = null;
+const sameScope = (a, b) => {
+  const qs = Z.questions || [];
+  return (qs[a]?.passage_id ?? null) === (qs[b]?.passage_id ?? null)
+      && (qs[a]?.section || NOSEC) === (qs[b]?.section || NOSEC);
+};
+function wireDrag(body){
+  const clear = () => body.querySelectorAll('.drop-b, .drop-a, .drag-src')
+    .forEach(x => x.classList.remove('drop-b', 'drop-a', 'drag-src'));
+  body.querySelectorAll('.eq-item[draggable]').forEach(el => {
+    el.ondragstart = e => {
+      dragI = +el.dataset.i;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(dragI));
+      requestAnimationFrame(() => el.classList.add('drag-src'));
+    };
+    el.ondragend = () => { dragI = null; clear(); };
+    el.ondragover = e => {
+      const to = +el.dataset.i;
+      if(dragI === null || to === dragI || !sameScope(dragI, to)){
+        if(dragI !== null) e.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const R = el.getBoundingClientRect(), after = e.clientY > R.top + R.height / 2;
+      if(!el.classList.contains(after ? 'drop-a' : 'drop-b')){
+        clear(); body.querySelector(`.eq-item[data-i="${dragI}"]`)?.classList.add('drag-src');
+        el.classList.add(after ? 'drop-a' : 'drop-b');
+      }
+    };
+    el.ondragleave = e => {
+      if(!el.contains(e.relatedTarget)) el.classList.remove('drop-a', 'drop-b');
+    };
+    el.ondrop = e => {
+      e.preventDefault();
+      const from = dragI, to = +el.dataset.i, after = el.classList.contains('drop-a');
+      dragI = null; clear();
+      if(from === null || from === to || !sameScope(from, to)) return;
+      dropQ(from, to, after);
+    };
+  });
+}
+async function dropQ(from, to, after){
+  const qs = Z.questions || [];
+  if(dirty && !confirm("تغييرات غير محفوظة — أتتركها؟")) return;
+  const me = qs[from].id, target = qs[to].id;
+  const ids = qs.map(x => x.id).filter(id => id !== me);
+  const at = ids.indexOf(target) + (after ? 1 : 0);
+  ids.splice(at, 0, me);
+  if(ids.every((id, k) => id === qs[k].id)) return;            // أُفلت حيث كان
+
+  const { data, error } = await api.reorderQuestions(Z.id, ids);
+  if(error){ toast(error.message); return; }
+  if(!data.ok){ toast(data.error); return; }
+  dirty = false;
+  toast(`نُقل السؤال إلى الموضع ${AR(ids.indexOf(me) + 1)}`);
+  reload(me);
 }
 
 /* 🔴 عطلٌ صامت: كانت مستمعات scroll/resize/click تُركَّب داخل
