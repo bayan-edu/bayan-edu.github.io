@@ -82,7 +82,10 @@ export function backToLesson(course){
   const o = lessonOrigin(course);
   return o ? openItems(o.course, o.lesson) : openCourse(course);
 }
-export const backLabel = course => lessonOrigin(course) ? 'عودة إلى الدرس' : 'عودة لدروس المقرَّر';   // يقرؤه محرّرا الأسئلة والبطاقات — عربيّان بعد
+export const backLabel = (course, en = false) => en   // يقرؤه محرّرا الأسئلة والبطاقات
+  /* 🆕 b302 · `en` لمحرّر البطاقات في مادّةٍ إنجليزيّة؛ وبلا العَلَم فالعربيُّ بحرفه */
+  ? (lessonOrigin(course) ? 'Back to the lesson' : 'Back to the course lessons')
+  : (lessonOrigin(course) ? 'عودة إلى الدرس' : 'عودة لدروس المقرَّر');
 
 const kinds = () => (S.tree?.kinds) || [];
 const kind  = c => kinds().find(k => k.code === c) || { icon:'•', label:c, needs:'url' };

@@ -23,7 +23,8 @@
    🆕 b216 · وصوتُ الوجه العربيّ يُولَّد من النموذج نفسِه (`card_voice.js`): مفتاحُه يملأ حقلَ النطق، وحفظُ البطاقة هو الاعتماد.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, examples, sayable, sayGroup, bindSay, N, authorLang } from './ui.js';
+import { S } from './state.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, examples, sayable, sayGroup, bindSay, N, authorLang, enAuthor, contentDir } from './ui.js';
 import { runHTML, cardStage, calmNow } from './cards_page.js';
 
 import { openCourse, courseTags, toolBtn } from './editor.js';
@@ -36,6 +37,20 @@ import { needVoice, deckVoices } from './voice_rows.js';
 let ctx = null;   // { course, lessons }
 /* 🆕 b271 · لغةُ مادّة المقرَّر (409 · `authorLang`): بها تبدأ البطاقةُ الجديدة والدفعةُ — وكانتا تبدآن بالعربيّة في كلّ مادّة */
 const subjLang = () => authorLang(ctx?.course?.subject_id) || 'ar';
+
+/* 🆕 b302 · **ومحرّرُ البطاقات بالإنجليزيّة يساراً في موادّ الإنجليزيّة** — طلبُ المالك (١٤ ديسمبر): «أيضا طالما المادة تنتمي لعائلة
+   english اجعل لغة العرض فيه باللغة الانجليزية». حدُّ `b300` بعينه (صفحتا المقرَّر والدرس · editor_items.js): `enAuthor` على مادّة
+   المقرَّر، و`contentDir(true)` بعد `nav()`، ولفظان في سطرٍ واحد (`tr`)، والعددُ لاتينيٌّ بجمعه الإنجليزيّ (`cnt`) لا `N` الهنديّة.
+   ⚠️ **ولا تمسّ ما يُحفظ:** «اللغة» في النموذج والدفعة تبقى وسمَ المحتوى (`subjLang`)، وهذا لسانُ الواجهة وحدها. والمادّةُ العربيّة
+      تُرسم بألفاظها بحرفها كما كانت.
+   📌 وما بقي عربيّاً عمداً: لوحةُ «صوت الوجه» (`card_voice.js` — لا تظهر إلّا لبطاقةٍ عربيّة، وأصواتُها وتشكيلُها للعربيّة) ورسالةُ
+      الخطأ المشتركة (`errBox`). */
+let EN = false;
+const tr   = (ar, en) => EN ? en : ar;
+const num0 = v => EN ? String(v) : AR(v);
+const cnt  = (v, ar, en) => EN ? `${v} ${Number(v) === 1 ? en[0] : en[1]}` : N(v, ...ar);
+const cardsN = v => cnt(v, ['بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة'], ['card', 'cards']);
+const subjOf = course => (S.tree?.subjects || []).find(s => String(s.id) === String(course?.subject_id));
 let D   = [];     // المجموعات
 let cur = null;   // المجموعة المفتوحة
 let C   = [];     // بطاقاتها
@@ -102,16 +117,17 @@ try{ const v = +localStorage.getItem(SIZE_KEY); if(SIZES.includes(v)) PG.size = 
          مراجعةٍ لا حكمَ نقص**، ولهذا تبقى محايدةً ولا تلبس الكهرمان. */
 
 const FLAGS = {
-  few: { label: 'أمثلتها أقلُّ من ثلاثة', warn: true,
+  few: { label: 'أمثلتها أقلُّ من ثلاثة', en: 'Fewer than three examples', warn: true,
          hit: c => examples(c.note).length < 3 },
-  nol: { label: 'بلا درس', warn: true,
+  nol: { label: 'بلا درس', en: 'No lesson', warn: true,
          hit: c => !(c.lessons || []).length },
-  dup: { label: 'بندان متطابقان', warn: true,
+  dup: { label: 'بندان متطابقان', en: 'Repeated example', warn: true,
          hit: c => { const x = examples(c.note);
                      return x.length > 1 && new Set(x).size !== x.length; } },
-  nim: { label: 'بلا صورة', warn: false,
+  nim: { label: 'بلا صورة', en: 'No picture', warn: false,
          hit: c => !c.image && !c.front_image },
 };
+const flagLabel = k => EN ? FLAGS[k].en : FLAGS[k].label;
 
 
 /* الظاهرُ الآن — دالّةٌ نقيّة: لا حالةَ فيها ولا أثرَ لها خارجها.
@@ -127,7 +143,7 @@ function visible(){
     if(q && !`${c.front} ${c.back} ${c.note || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  if(F.sort === 'abc') out.sort((a, b) => String(a.front).localeCompare(String(b.front), 'ar'));
+  if(F.sort === 'abc') out.sort((a, b) => String(a.front).localeCompare(String(b.front), EN ? 'en' : 'ar'));
   if(F.sort === 'new') out.sort((a, b) => b.id - a.id);
   return out;                 /* 'pos' — ترتيبُ المؤلّف كما ردّته القاعدة */
 }
@@ -159,9 +175,11 @@ export async function openCards(course, lessonId){
      (`b186`)، وطلبُ المالك: «بنفس الأسلوب». وهما مفتاحُ المجموعة بعينه (رأسُ الملفّ)،
      ويُحسبان مرّةً هنا فيرثهما كلُّ ما يُفتح من المجموعة: الشاشاتُ الفرعيّة لا تنادي
      `head()`، فالرأسُ يبقى رأسَ المجموعة وهي مفتوحة. */
-  ctx.tags = await courseTags(course);
-  head("البطاقات", "", false, ctx.tags);
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  ctx.tags = await courseTags(course);     // تملأ `S.tree` إن خلا، فالمادّةُ تُقرأ بعدها
+  EN = enAuthor(subjOf(course));            // 🆕 b302 · لسانُ الواجهة — التعليلُ عند تعريفه أعلى الملفّ
+  if(EN) contentDir(true);                  // بعد `nav()` لأنّها تردّ الاتجاه
+  head(tr("البطاقات", "Cards"), "", false, ctx.tags);
+  app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
 
   const [decks, lessons, strands] = await Promise.all([
     api.subjectDecks(course.subject_id),
@@ -192,13 +210,14 @@ export async function openCards(course, lessonId){
 
 function renderNoDeck(){
   app.innerHTML = `
-    <div class="crumb" id="bk">→ ${backLabel(ctx.course)}</div>
+    <div class="crumb" id="bk">${tr('→', '←')} ${backLabel(ctx.course, EN)}</div>
     <div class="ed-sec">
-      <div class="grp">بطاقات المادة</div>
-      <div class="ed-empty">لا مجموعة بعد. وهي حاويةٌ واحدةٌ لبطاقات المادة
-        كلِّها — والتصنيفُ بالدرس والفرع على البطاقة نفسِها.</div>
+      <div class="grp">${tr('بطاقات المادة', 'Subject cards')}</div>
+      <div class="ed-empty">${tr(`لا مجموعة بعد. وهي حاويةٌ واحدةٌ لبطاقات المادة
+        كلِّها — والتصنيفُ بالدرس والفرع على البطاقة نفسِها.`,
+        `No deck yet. A deck holds all the subject's cards; each card is sorted by lesson and strand on the card itself.`)}</div>
       <div class="nav" style="margin-top:14px">
-        <button class="btn primary" id="new">＋ إنشاء مجموعة المادة</button>
+        <button class="btn primary" id="new">＋ ${tr('إنشاء مجموعة المادة', 'Create the subject deck')}</button>
       </div>
     </div>`;
   document.getElementById('bk').onclick  = () => backToLesson(ctx.course);
@@ -211,24 +230,27 @@ function renderNoDeck(){
 
 function deckForm(d){
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للبطاقات</div>
+    <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
     <div class="ed-form">
       <div class="ed-side">
-        <div class="ed-hint">💡 <b>المجموعة حاوية</b> واحدةٌ للمادة
+        <div class="ed-hint">💡 ${tr(`<b>المجموعة حاوية</b> واحدةٌ للمادة
           والصفّ، وليست تصنيفاً. وبها تُدخَل البطاقة مرّةً ولا تتكرّر
-          في المادة.</div>
-        <div class="ed-hint" style="opacity:.75">والتصنيفُ على البطاقة
+          في المادة.`, `<b>The deck is one container</b> for the subject and grade, not a category.
+          Each card is entered once and never repeats in the subject.`)}</div>
+        <div class="ed-hint" style="opacity:.75">${tr(`والتصنيفُ على البطاقة
           نفسِها ببُعدين: <b>الدرس</b> يقول أين تظهر، و<b>الفرع</b>
-          يقول ما نوعُها. وبطاقةٌ واحدةٌ تظهر في عدّة دروس.</div>
+          يقول ما نوعُها. وبطاقةٌ واحدةٌ تظهر في عدّة دروس.`, `Cards are sorted on the card itself in two ways:
+          the <b>lesson</b> says where it appears, and the <b>strand</b> says what kind it is.
+          One card can appear in several lessons.`)}</div>
       </div>
 
       <div class="card" style="flex:1">
-        <label class="fl">عنوان المجموعة *</label>
+        <label class="fl">${tr('عنوان المجموعة *', 'Deck title *')}</label>
         <input type="text" id="ti" value="${esc(d?.title || '')}"
-               placeholder="مثال: بطاقات اللغة العربية">
+               placeholder="${tr('مثال: بطاقات اللغة العربية', 'e.g. English cards')}">
 
         <div class="nav" style="margin-top:20px">
-          <button class="btn primary" id="sv">حفظ</button>
+          <button class="btn primary" id="sv">${tr('حفظ', 'Save')}</button>
         </div>
       </div>
     </div>`;
@@ -236,14 +258,14 @@ function deckForm(d){
   document.getElementById('bk').onclick = () => openCards(ctx.course);
   document.getElementById('sv').onclick = async () => {
     const title = document.getElementById('ti').value.trim();
-    if(!title) return toast('العنوان مطلوب', false);
+    if(!title) return toast(tr('العنوان مطلوب', 'The title is required'), false);
 
     /* ولا lesson يُرسَل (sql/157): save_deck تصيح إن أُرسل */
     const { error } = await api.saveDeck({
       id: d?.id ?? null, title,
       subject: ctx.course.subject_id, level: ctx.course.level_id ?? null });
     if(error) return toast(error.message, false);
-    toast('حُفظت'); openCards(ctx.course);
+    toast(tr('حُفظت', 'Saved')); openCards(ctx.course);
   };
   scrollTop();
 }
@@ -257,8 +279,8 @@ async function openDeck(d, lessonId){
      `String(id) === F.lesson` — فرقمٌ هنا يُسقط المصفاة صامتاً. */
   F = { q: '', lesson: lessonId ? String(lessonId) : '',
         strand: '', flag: '', sort: 'pos' };
-  head("البطاقات", "", false, ctx.tags);
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  head(tr("البطاقات", "Cards"), "", false, ctx.tags);
+  app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
   const { data, error } = await api.deckCards(d.id);
   if(error){ app.innerHTML = errBox(error, 'بطاقات المجموعة'); return; }
   C = data || [];
@@ -289,7 +311,7 @@ async function backToList(made){
   const s = SPOT; SPOT = null;
   const id = s?.id ?? made ?? null;
   if(id != null) LAST = id;
-  app.innerHTML = `<div class="status">جار التحميل…</div>`;
+  app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
   const { data, error } = await api.deckCards(cur.id);
   if(error){ app.innerHTML = errBox(error, 'بطاقات المجموعة'); return; }
   C = data || [];
@@ -336,27 +358,27 @@ function filterBar(){
     const m = C.filter(FLAGS[k].hit).length;
     return `<button class="eq-kb${F.flag === k ? ' on' : ''}${
       m && FLAGS[k].warn ? ' lack' : ''}"
-      data-fl="${k}" title="${esc(FLAGS[k].label)} — عرضُها وحدها"
-      ><b>${AR(m)}</b><span>${esc(FLAGS[k].label)}</span></button>`;
+      data-fl="${k}" title="${esc(flagLabel(k))}${tr(' — عرضُها وحدها', ' — show only these')}"
+      ><b>${num0(m)}</b><span>${esc(flagLabel(k))}</span></button>`;
   };
 
   return `<div class="ed-filter">
     <div class="eq-brow">
       <input type="search" id="f_q" class="eq-obj" style="max-width:280px;margin:0"
-             placeholder="بحثٌ في الوجه والمعنى والأمثلة" value="${esc(F.q)}">
-      ${sel('lesson', ctx.lessons || [], 'title', 'كلُّ الدروس')}
-      ${sel('strand', ctx.strands || [], 'name',  'كلُّ الفروع')}
+             placeholder="${tr('بحثٌ في الوجه والمعنى والأمثلة', 'Search front, meaning and examples')}" value="${esc(F.q)}">
+      ${sel('lesson', ctx.lessons || [], 'title', tr('كلُّ الدروس', 'All lessons'))}
+      ${sel('strand', ctx.strands || [], 'name',  tr('كلُّ الفروع', 'All strands'))}
       <span class="eq-strip-g"></span>
       <select id="f_sort" class="eq-obj" style="max-width:180px;margin:0">
-        <option value="pos"${F.sort === 'pos' ? ' selected' : ''}>ترتيبُ المؤلّف</option>
-        <option value="abc"${F.sort === 'abc' ? ' selected' : ''}>أبجديٌّ بالوجه</option>
-        <option value="new"${F.sort === 'new' ? ' selected' : ''}>الأحدثُ إدخالاً</option>
+        <option value="pos"${F.sort === 'pos' ? ' selected' : ''}>${tr('ترتيبُ المؤلّف', "Author's order")}</option>
+        <option value="abc"${F.sort === 'abc' ? ' selected' : ''}>${tr('أبجديٌّ بالوجه', 'A–Z by front')}</option>
+        <option value="new"${F.sort === 'new' ? ' selected' : ''}>${tr('الأحدثُ إدخالاً', 'Newest first')}</option>
       </select>
       ${/* 🆕 b225 · عددُ الصفحة بجوار الترتيب: كلاهما يقول كيف تُعرض القائمة لا ما فيها. ولا يظهر لمجموعةٍ
             لا تملأ أصغرَ صفحة — منتقٍ لا يغيّر شيئاً أثاثٌ لا أداة (حكمُ الشريط نفسِه على المجموعة الفارغة). */''}
       ${C.length > SIZES[0] ? `<select id="f_size" class="eq-obj" style="max-width:150px;margin:0"
-              aria-label="عدد البطاقات في الصفحة">
-        ${SIZES.map(n => `<option value="${n}"${n === PG.size ? ' selected' : ''}>${AR(n)} في الصفحة</option>`).join('')}
+              aria-label="${tr('عدد البطاقات في الصفحة', 'Cards per page')}">
+        ${SIZES.map(n => `<option value="${n}"${n === PG.size ? ' selected' : ''}>${tr(`${AR(n)} في الصفحة`, `${n} per page`)}</option>`).join('')}
       </select>` : ''}
     </div>
     <div class="eq-brow" style="margin-top:10px">
@@ -366,7 +388,7 @@ function filterBar(){
       ${/* 🔑 ومعطَّلٌ في الرسم لا في الربط وحده: بين أوّل طلاءٍ وعملِ
             JS لحظةٌ يبدو فيها الزرُّ فاعلاً وهو لا يفعل — وزرٌّ يكذب
             لحظةً يُعلّم أنّ الأزرار تكذب. قِيس في المتصفّح. */''}
-      <button class="it-b" id="f_clr"${sifted() ? '' : ' disabled'}>رفعُ المِصفاة</button>
+      <button class="it-b" id="f_clr"${sifted() ? '' : ' disabled'}>${tr('رفعُ المِصفاة', 'Clear filters')}</button>
     </div>
   </div>`;
 }
@@ -374,8 +396,8 @@ function filterBar(){
 const sifted = () => !!(F.q || F.lesson || F.strand || F.flag);
 
 const statText = n => sifted()
-  ? `يُعرض ${AR(n)} من ${AR(C.length)}`
-  : N(C.length, 'بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة');
+  ? tr(`يُعرض ${AR(n)} من ${AR(C.length)}`, `Showing ${n} of ${C.length}`)
+  : cardsN(C.length);
 
 
 /* 🔴 **ولا يُعاد رسمُ الشريط عند كلّ حرف:** حقلُ البحث يفقد التركيز،
@@ -423,23 +445,23 @@ function pager(label){
   clampPg();
   const p = PG.page, from = (p - 1) * PG.size + 1, to = Math.min(n, p * PG.size);
   const num = k => k === '…' ? '<span class="cd-gap" aria-hidden="true">…</span>'
-    : `<button type="button" class="it-b" data-pg="${k}" aria-label="الصفحة ${AR(k)}"${
-        k === p ? ' aria-current="page"' : ''}>${AR(k)}</button>`;
+    : `<button type="button" class="it-b" data-pg="${k}" aria-label="${tr(`الصفحة ${AR(k)}`, `Page ${k}`)}"${
+        k === p ? ' aria-current="page"' : ''}>${num0(k)}</button>`;
   return `<nav class="cd-pg" aria-label="${label}">
-    <button type="button" class="it-b" data-pg="${p - 1}" aria-label="الصفحة السابقة"${p > 1 ? '' : ' disabled'}>السابقة</button>
+    <button type="button" class="it-b" data-pg="${p - 1}" aria-label="${tr('الصفحة السابقة', 'Previous page')}"${p > 1 ? '' : ' disabled'}>${tr('السابقة', 'Previous')}</button>
     ${pageList(p, last).map(num).join('')}
-    <button type="button" class="it-b" data-pg="${p + 1}" aria-label="الصفحة التالية"${p < last ? '' : ' disabled'}>التالية</button>
-    <span class="cd-rng">${from === to ? AR(from) : `${AR(from)}–${AR(to)}`} من ${AR(n)}</span>
+    <button type="button" class="it-b" data-pg="${p + 1}" aria-label="${tr('الصفحة التالية', 'Next page')}"${p < last ? '' : ' disabled'}>${tr('التالية', 'Next')}</button>
+    <span class="cd-rng">${from === to ? num0(from) : `${num0(from)}–${num0(to)}`} ${tr('من', 'of')} ${num0(n)}</span>
   </nav>`;
 }
 
-const PG_TOP = 'صفحات البطاقات', PG_BOT = 'صفحات البطاقات، أسفل القائمة';
+const PG_TOP = () => tr('صفحات البطاقات', 'Card pages'), PG_BOT = () => tr('صفحات البطاقات، أسفل القائمة', 'Card pages, bottom of the list');
 const wirePager = () => app.querySelectorAll('[data-pg]').forEach(x => x.onclick = () => goPage(+x.dataset.pg));
 
 function drawPagers(){
   const t = document.getElementById('pgTop'), b = document.getElementById('pgBot');
-  if(t) t.innerHTML = pager(PG_TOP);
-  if(b) b.innerHTML = pager(PG_BOT);
+  if(t) t.innerHTML = pager(PG_TOP());
+  if(b) b.innerHTML = pager(PG_BOT());
   wirePager();
 }
 
@@ -497,12 +519,12 @@ function wireFilterBar(){
 
 function emptyNote(){
   return sifted()
-    ? `<div class="ed-empty">ولا بطاقةَ تُطابق المِصفاة — ورفعُها بالزرّ أعلاه.</div>`
+    ? `<div class="ed-empty">${tr('ولا بطاقةَ تُطابق المِصفاة — ورفعُها بالزرّ أعلاه.', 'No card matches the filters. Clear them with the button above.')}</div>`
     /* 🆕 b134 · و«الصق» صارت مصدراً: أمرٌ مذكَّرٌ في نصّ المؤلّف، وهو
        أحدُ المواضع التي تنتظر في مهارة اللغة (§١٣) — وأُصلح لأنّ
        السطرَ نُقل في هذه الدفعة، لا توسيعاً لها. */
-    : `<div class="ed-empty">لا بطاقة بعد.
-       ولصقُ عمودين يكفي: الوجه ثمّ المعنى، والفاصل بينهما Tab.</div>`;
+    : `<div class="ed-empty">${tr(`لا بطاقة بعد.
+       ولصقُ عمودين يكفي: الوجه ثمّ المعنى، والفاصل بينهما Tab.`, 'No cards yet. Pasting two columns is enough: the front, then the meaning, separated by a Tab.')}</div>`;
 }
 
 
@@ -512,7 +534,7 @@ function emptyNote(){
 function tags(c){
   const ls = c.lessons || [], ss = c.strands || [];
   if(!ls.length && !ss.length)
-    return '<span class="chip warn">بلا درس ولا فرع</span>';
+    return `<span class="chip warn">${tr('بلا درس ولا فرع', 'No lesson or strand')}</span>`;
   /* 🆕 b172 · `dir="auto"` على الشارة نفسِها: متنُها نصُّ مؤلّفٍ خالصٌ
      (عنوانُ درس · اسمُ فرع) لا وسمَ معه — فلا حاجةَ إلى `bdi` كشارةِ 🌿
      في `editor.js`. وعنوانٌ ينتهي بعلامةٍ محايدة كان يُقرأ
@@ -523,7 +545,7 @@ function tags(c){
 
 /* 🆕 b224 · آخرُ بطاقةٍ فُتح نموذجُها (`LAST`) — والتعليلُ عند تعريفه أعلى الملفّ */
 const isLast = c => LAST != null && String(c.id) === String(LAST);
-const LAST_CHIP = '<span class="chip cd-last">هنا توقّفت</span>';
+const LAST_CHIP = () => `<span class="chip cd-last">${tr('هنا توقّفت', 'You stopped here')}</span>`;
 
 /* 🆕 b227 · الأمثلةُ في الصفّ — طلبُ المالك (٧ نوفمبر): «عرض الأمثلة أيضاً على البطاقة من الخارج لسهولة المراجعة، بحيث
    يتمّ الضغط على تحرير للتعديل عند ملاحظة خطأ».
@@ -533,7 +555,7 @@ const LAST_CHIP = '<span class="chip cd-last">هنا توقّفت</span>';
    📌 ومعاينةُ اللصق تناديها أيضاً: «معاينةٌ تخالف ما سيُرسم بعد الحفظ تكذب على صاحبها» (`pasteBox`). */
 const exHtml = note => {
   const xs = examples(note);
-  return xs.length ? `<ul class="cd-ex" aria-label="الأمثلة">${
+  return xs.length ? `<ul class="cd-ex" aria-label="${tr('الأمثلة', 'Examples')}">${
     xs.map(x => `<li dir="${dirOf(x)}">${esc(x)}</li>`).join('')}</ul>` : '';
 };
 
@@ -545,7 +567,7 @@ function markLast(id){
   const r = app.querySelector(`#cdList .ed-row[data-c="${id}"]`);
   if(!r) return;
   r.classList.add('last');
-  r.querySelector('.ed-m')?.insertAdjacentHTML('afterbegin', LAST_CHIP);
+  r.querySelector('.ed-m')?.insertAdjacentHTML('afterbegin', LAST_CHIP());
 }
 
 /* 🆕 b134 · والصفُّ خرج من جوف الرسم لأنّ `redrawList` تُنادِيه وحدَها
@@ -562,20 +584,20 @@ const cardRow = c => {
   const sayAt = side => say && say.side === side ? sayGroup(c, say.text) : '';
   return `
     <div class="ed-row${SEL.has(c.id) ? ' on' : ''}${isLast(c) ? ' last' : ''}" data-c="${c.id}">
-      ${TAG ? `<label class="pick-c" title="حدّد">
+      ${TAG ? `<label class="pick-c" title="${tr('حدّد', 'Select')}">
         <input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''}>
       </label>` : ''}
       <div style="flex:0 0 34%;min-width:0">
         <div class="cd-fr" dir="${dirOf(c.front)}"><div class="ed-t">${esc(c.front)}</div>${sayAt('front')}</div>
         <div class="ed-m">
-          ${isLast(c) ? LAST_CHIP : ''}
+          ${isLast(c) ? LAST_CHIP() : ''}
           ${(c.lang || 'ar') !== 'ar'
             ? `<span class="chip g">${esc(String(c.lang).toUpperCase())}</span>` : ''}
-          ${c.audio && !say ? '<span class="chip">🔊 نُطق</span>' : ''}
+          ${c.audio && !say ? `<span class="chip">🔊 ${tr('نُطق', 'Audio')}</span>` : ''}
           ${/* 🆕 b135 · وشارةٌ تقول أيَّ صورةٍ تحمل، لا أنّها تحمل صورة:
                 «وجه» و«معنى» موضعان مختلفان في عين الطالب. */''}
-          ${c.front_image ? '<span class="chip">🖼 وجه</span>' : ''}
-          ${c.image ? '<span class="chip">🖼 معنى</span>' : ''}
+          ${c.front_image ? `<span class="chip">🖼 ${tr('وجه', 'Front')}</span>` : ''}
+          ${c.image ? `<span class="chip">🖼 ${tr('معنى', 'Meaning')}</span>` : ''}
           ${/* 🔓 b227 · وسقطت شارةُ «٣ أمثلة»: الأمثلةُ نفسُها تحت المعنى (`exHtml`)، وعدُّها يُرى بلمحة —
                 وكانت تقول «٢ أمثلة» حيث الصوابُ «مثالان» (الهويّة اللغويّة §١١). ورقيقةُ «أمثلتها أقلُّ من ثلاثة» باقية. */''}
         </div>
@@ -587,8 +609,8 @@ const cardRow = c => {
       </div>
       ${/* 🆕 b227 · وللزرّين اسمان: «تحرير» اسمُ المالك له، وقارئُ الشاشة يسمع الوصفَ وحده — فوجهُ البطاقة فيه
             (حكمُ «إزالة مقابل البند ٣»). وكانا رسمين بلا اسم: «قلم» و«سلّة». */''}
-      <button class="it-b wide" data-ed="${c.id}" title="تحرير" aria-label="${escA(`تحرير: ${c.front}`)}">✏️</button>
-      <button class="it-b" data-rm="${c.id}" title="حذف" aria-label="${escA(`حذف: ${c.front}`)}">🗑</button>
+      <button class="it-b wide" data-ed="${c.id}" title="${tr('تحرير', 'Edit')}" aria-label="${escA(`${tr('تحرير', 'Edit')}: ${c.front}`)}">✏️</button>
+      <button class="it-b" data-rm="${c.id}" title="${tr('حذف', 'Delete')}" aria-label="${escA(`${tr('حذف', 'Delete')}: ${c.front}`)}">🗑</button>
     </div>`;
 };
 
@@ -597,7 +619,7 @@ function renderCards(){
   const rows = pageRows();
 
   app.innerHTML = `
-    <div class="crumb" id="bk">→ ${backLabel(ctx.course)}</div>
+    <div class="crumb" id="bk">${tr('→', '←')} ${backLabel(ctx.course, EN)}</div>
 
     ${/* 🆕 b187 · شريطُ الأدوات بأسلوب دروس المقرَّر (`.ed-tools` · `b186`) — كانت خمسةَ
           أزرارٍ متساويةِ العرض. ⇒ الإنشاءُ (لصقُ قائمة · بطاقةٌ واحدة) | الوسمُ | وفي
@@ -609,8 +631,8 @@ function renderCards(){
           والزرُّ مصدر (الهويّة اللغويّة §٦). */''}
     <div class="ed-tools">
       <div class="ed-tg">
-        ${toolBtn('paste', 'paste', 'لصق قائمة', ' pri')}
-        ${toolBtn('one', 'plus', 'بطاقة واحدة')}
+        ${toolBtn('paste', 'paste', tr('لصق قائمة', 'Paste a list'), ' pri')}
+        ${toolBtn('one', 'plus', tr('بطاقة واحدة', 'One card'))}
       </div>
       ${/* 🔴 b131 · ورُفع «⚙️ اسم المجموعة». المجموعةُ بعد `157` حاويةٌ
             واحدةٌ لكلّ (مادة · صفّ)، واسمُها مشتقٌّ من اسم المادة —
@@ -621,20 +643,20 @@ function renderCards(){
             («لا بطاقة في هذه الرزمة»)، وزرٌّ لا يُنتج إلا رسالةَ رفضٍ
             يُعلّم أنّ الأزرار تكذب. — والحكمُ نفسُه على المعاينة والوسم. */''}
       ${C.length ? `<div class="ed-tg">
-        ${toolBtn('tag', 'tag', TAG ? 'إنهاء الوسم' : 'إضافة بطاقات إلى درس', '',
+        ${toolBtn('tag', 'tag', TAG ? tr('إنهاء الوسم', 'Done tagging') : tr('إضافة بطاقات إلى درس', 'Add cards to a lesson'), '',
                   `aria-pressed="${TAG}"`)}
       </div>
       ${/* 🆕 b217 · ولا يظهر إلا لمجموعةٍ فيها ما لا صوت له — حكمُ `b89` على زرٍّ لا يُنتج إلا رفضاً */''}
       ${needVoice(C).length || VR?.state.running ? `<div class="ed-tg">
-        ${toolBtn('vall', 'speak', 'توليد الأصوات', '', VR?.state.running ? 'disabled' : '')}
+        ${toolBtn('vall', 'speak', tr('توليد الأصوات', 'Generate audio'), '', VR?.state.running ? 'disabled' : '')}
       </div>` : ''}
       <div class="ed-tg ed-tend">
-        ${toolBtn('pv', 'eye', 'معاينة بعين الطالب')}
-        ${toolBtn('plink', 'link', 'رابط تدرّب')}
+        ${toolBtn('pv', 'eye', tr('معاينة بعين الطالب', 'Student preview'))}
+        ${toolBtn('plink', 'link', tr('رابط تدرّب', 'Practice link'))}
       </div>` : ''}
     </div>
 
-    ${VR?.state.deck === cur.id ? `<section class="vp" id="vrun" style="margin:0 0 14px" aria-label="أصوات المجموعة">${runHtml(VR.state)}</section>` : ''}
+    ${VR?.state.deck === cur.id ? `<section class="vp" id="vrun" style="margin:0 0 14px" aria-label="${tr('أصوات المجموعة', 'Deck audio')}">${runHtml(VR.state)}</section>` : ''}
 
     ${TAG ? tagBar() : ''}
 
@@ -647,22 +669,22 @@ function renderCards(){
             هنديّةٌ لا تَحكم الاتجاه. */''}
       ${/* 🆕 b225 · والترويسةُ صفٌّ يحمل شريطَ الصفحات في طرفه (`.cd-head`) — والتعليلُ عند `pager()` */''}
       <div class="cd-head" id="cdHead">
-        <div class="grp" dir="auto">${esc(cur.title)} <span class="chip">${AR(C.length)}</span></div>
-        <div id="pgTop">${pager(PG_TOP)}</div>
+        <div class="grp" dir="auto">${esc(cur.title)} <span class="chip">${num0(C.length)}</span></div>
+        <div id="pgTop">${pager(PG_TOP())}</div>
       </div>
       <div id="cdList">${rows.length ? rows.map(cardRow).join("") : emptyNote()}</div>
-      <div id="pgBot">${pager(PG_BOT)}</div>
+      <div id="pgBot">${pager(PG_BOT())}</div>
     </div>
 
     ${/* 🆕 b134 · وظيفتان نزلتا من الشاشة الوسطى إلى حيث يُرى سببُهما */''}
     ${C.length === 0 ? `<div class="nav" style="margin-bottom:18px">
-      <button class="btn" id="delDeck">🗑 حذف المجموعة الفارغة</button>
+      <button class="btn" id="delDeck">🗑 ${tr('حذف المجموعة الفارغة', 'Delete the empty deck')}</button>
     </div>` : ''}
 
     ${D.some(d => d.mine) ? `<div class="ed-sec">
-      <div class="grp">مجموعات الطلاب
-        <span class="chip">${AR(D.filter(d => d.mine).length)}</span></div>
-      <div class="ed-empty">تُعرض عدداً ولا تُفتح — محتواها ملك صاحبه.</div>
+      <div class="grp">${tr('مجموعات الطلاب', "Students' decks")}
+        <span class="chip">${num0(D.filter(d => d.mine).length)}</span></div>
+      <div class="ed-empty">${tr('تُعرض عدداً ولا تُفتح — محتواها ملك صاحبه.', 'Shown as a count only. Their content belongs to their owners.')}</div>
     </div>` : ''}`;
 
   document.getElementById('bk').onclick = () => backToLesson(ctx.course);
@@ -682,10 +704,10 @@ function renderCards(){
 
   const dd = document.getElementById('delDeck');
   if(dd) dd.onclick = async () => {
-    if(!confirm('حذف المجموعة الفارغة؟')) return;
+    if(!confirm(tr('حذف المجموعة الفارغة؟', 'Delete the empty deck?'))) return;
     const { error } = await api.deleteDeck(cur.id);
     if(error) return toast(error.message, false);
-    toast('حُذفت'); openCards(ctx.course);
+    toast(tr('حُذفت', 'Deleted')); openCards(ctx.course);
   };
 
   wireFilterBar();
@@ -703,8 +725,9 @@ function renderCards(){
    `card_voice_problem`)، وإغلاقُ الصفحة يوقفه فيكمل الزرُّ ما بقي: ما كُتب لا يُعاد. */
 function voiceAll(){
   const n = needVoice(C).length;
-  if(!n) return toast('لكل بطاقة صوتها');
-  if(!confirm(`عدد البطاقات بلا صوت: ${AR(n)}. يُولَّد صوتها بصوت الراوي Iapetus، ويُكتب في كل بطاقة فيسمعه الطالب فوراً. المتابعة؟`)) return;
+  if(!n) return toast(tr('لكل بطاقة صوتها', 'Every card has its audio'));
+  if(!confirm(tr(`عدد البطاقات بلا صوت: ${AR(n)}. يُولَّد صوتها بصوت الراوي Iapetus، ويُكتب في كل بطاقة فيسمعه الطالب فوراً. المتابعة؟`,
+    `Cards without audio: ${n}. Their audio will be made with the narrator voice Iapetus and saved on each card, so students hear it at once. Continue?`))) return;
   const deck = cur.id;
   VR = deckVoices({ deck, cards: C, api, onChange: s => {
     const box = document.getElementById('vrun');
@@ -720,17 +743,20 @@ function voiceAll(){
 }
 
 function runHtml(s){
-  const head = s.running ? `يُولَّد ${AR(s.done)} من ${AR(s.total)}…` : s.stopped ? 'أُوقف التوليد' : 'انتهى التوليد';
+  const head = s.running ? tr(`يُولَّد ${AR(s.done)} من ${AR(s.total)}…`, `Making ${s.done} of ${s.total}…`)
+    : s.stopped ? tr('أُوقف التوليد', 'Stopped') : tr('انتهى التوليد', 'Finished');
   /* والفاصلُ بعد العدد فاصلةٌ لا «·»: النقطةُ بعد رقمٍ هنديٍّ تُقرأ صفراً («١ ·» ⇐ «١٠») — قِيس في اللقطة */
-  const tally = `الأصوات المكتوبة: ${AR(s.saved)}${s.failed.length ? `، وما تعذّر: ${AR(s.failed.length)}` : ''}`;
-  const after = s.running ? 'وإغلاق الصفحة يوقفه، فيكمل الزر ما بقي.'
-    : s.failed.length || s.stopped ? 'وما بقي بلا صوت يعيده الزر نفسه.' : 'ويُراجَع صوت كل بطاقة من نموذجها.';
+  const tally = EN ? `Audio saved: ${s.saved}${s.failed.length ? `, failed: ${s.failed.length}` : ''}`
+    : `الأصوات المكتوبة: ${AR(s.saved)}${s.failed.length ? `، وما تعذّر: ${AR(s.failed.length)}` : ''}`;
+  const after = s.running ? tr('وإغلاق الصفحة يوقفه، فيكمل الزر ما بقي.', 'Closing the page stops it; the button finishes the rest.')
+    : s.failed.length || s.stopped ? tr('وما بقي بلا صوت يعيده الزر نفسه.', 'The same button redoes the cards still without audio.')
+    : tr('ويُراجَع صوت كل بطاقة من نموذجها.', "Check each card's audio from its form.");
   const shown = s.running ? [] : s.failed.slice(0, 40);
-  return `<div class="vp-top"><b class="vp-h">أصوات المجموعة</b><span class="vp-sum">${head}</span></div>
+  return `<div class="vp-top"><b class="vp-h">${tr('أصوات المجموعة', 'Deck audio')}</b><span class="vp-sum">${head}</span></div>
     <p class="vp-say">${tally}. ${after}</p>
-    ${s.running ? `<div class="vp-acts"><button type="button" class="mf-up" id="vstop"${s.stopped ? ' disabled' : ''}>إيقاف</button></div>` : ''}
+    ${s.running ? `<div class="vp-acts"><button type="button" class="mf-up" id="vstop"${s.stopped ? ' disabled' : ''}>${tr('إيقاف', 'Stop')}</button></div>` : ''}
     ${shown.map(f => `<p class="vp-rn bad"><bdi>${esc(f.front)}</bdi> — ${esc(f.error)}</p>`).join('')}
-    ${s.failed.length > shown.length && !s.running ? `<p class="vp-rn">وغيرها ${AR(s.failed.length - shown.length)}.</p>` : ''}`;
+    ${s.failed.length > shown.length && !s.running ? `<p class="vp-rn">${tr(`وغيرها ${AR(s.failed.length - shown.length)}.`, `And ${s.failed.length - shown.length} more.`)}</p>` : ''}`;
 }
 
 function wireRun(){
@@ -748,14 +774,14 @@ function wireRows(){
   });
   app.querySelectorAll('[data-rm]').forEach(b => b.onclick = async e => {
     e.stopPropagation();
-    if(!confirm('حذف البطاقة؟')) return;
+    if(!confirm(tr('حذف البطاقة؟', 'Delete this card?'))) return;
     const id = +b.dataset.rm;
     const { error } = await api.deleteCard(id);
     if(error) return toast(error.message, false);   // 🔒 تُرفض إن كان يراجعها طلاب
     /* 🆕 b224 · والحذفُ في موضعه لا فتحٌ جديد: `openDeck` كانت تُفرغ المِصفاةَ وتصعد إلى أوّل القائمة.
        وما يتعلّق بالبطاقة الغائبة يغيب معها — تحديدُها في الوسم، وعلامةُ «هنا توقّفت». */
     SEL.delete(id); if(String(LAST) === String(id)) LAST = null;
-    toast('حُذفت'); reload();
+    toast(tr('حُذفت', 'Deleted')); reload();
   });
 
   /* 🆕 b226 · زرُّ النطق في الصفّ — `bindSay` نفسُها (توقفُ النقرة عند الزرّ فلا تُحدّد الصفَّ في الوسم).
@@ -766,6 +792,10 @@ function wireRows(){
     if(!say) return;
     bindSay(r, c, say);
     r.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => markLast(c.id)));
+    /* 🆕 b302 · وأسماءُ أزرار النطق تصل عربيّةً من `sayGroup` — وفي الواجهة الإنجليزيّة بلسانها، كما تفعل جلسةُ الطالب (`cardStage`) */
+    if(EN) r.querySelectorAll('[data-say]').forEach(b => {
+      const t = { 'en-gb': 'British accent', 'en-us': 'American accent', audio: 'Listen' }[b.dataset.say] || 'Listen';
+      b.title = say.text ? `${t}: ${say.text}` : t; b.setAttribute('aria-label', b.title); });
   });
   if(!TAG) return;
 
@@ -815,33 +845,35 @@ function tagBar(){
 
   return `<div class="ed-tagbar">
     <div class="eq-brow">
-      <span class="eq-bt">🏷 وسمُ ما تُحدّده</span>
-      <span class="chip${n ? ' g' : ''}">${n ? N(n,'بطاقة','بطاقتان','بطاقات','بطاقة')
-                                             : 'لم تُحدّد بعد'}</span>
+      <span class="eq-bt">🏷 ${tr('وسمُ ما تُحدّده', 'Tag the selected cards')}</span>
+      <span class="chip${n ? ' g' : ''}">${n ? cardsN(n)
+                                             : tr('لم تُحدّد بعد', 'None selected yet')}</span>
       <span class="eq-strip-g"></span>
       ${here < all
-        ? `<button class="it-b" id="selpage">تحديد هذه الصفحة (${AR(here)})</button>
-           <button class="it-b" id="selall">تحديد الصفحات كلّها (${AR(all)})</button>`
-        : `<button class="it-b" id="selall">تحديدُ الظاهر (${AR(all)})</button>`}
-      <button class="it-b" id="selnone">إلغاء التحديد</button>
+        ? `<button class="it-b" id="selpage">${tr('تحديد هذه الصفحة', 'Select this page')} (${num0(here)})</button>
+           <button class="it-b" id="selall">${tr('تحديد الصفحات كلّها', 'Select all pages')} (${num0(all)})</button>`
+        : `<button class="it-b" id="selall">${tr('تحديدُ الظاهر', 'Select all shown')} (${num0(all)})</button>`}
+      <button class="it-b" id="selnone">${tr('إلغاء التحديد', 'Clear selection')}</button>
     </div>
 
     <div class="eq-brow" style="margin-top:10px">
-      ${sel('lesson', ctx.lessons || [], 'title', 'اختر درساً')}
-      <button class="it-b" data-tg="lesson" data-on="1" ${n?'':'disabled'}>أضفها إليه</button>
-      <button class="it-b lk" data-tg="lesson" data-on="0" ${n?'':'disabled'}>أزلها منه</button>
+      ${sel('lesson', ctx.lessons || [], 'title', tr('اختر درساً', 'Choose a lesson'))}
+      <button class="it-b" data-tg="lesson" data-on="1" ${n?'':'disabled'}>${tr('أضفها إليه', 'Add them to it')}</button>
+      <button class="it-b lk" data-tg="lesson" data-on="0" ${n?'':'disabled'}>${tr('أزلها منه', 'Remove them from it')}</button>
     </div>
 
     <div class="eq-brow" style="margin-top:8px">
-      ${sel('strand', ctx.strands || [], 'name', 'اختر فرعاً')}
-      <button class="it-b" data-tg="strand" data-on="1" ${n?'':'disabled'}>أضفها إليه</button>
-      <button class="it-b lk" data-tg="strand" data-on="0" ${n?'':'disabled'}>أزلها منه</button>
+      ${sel('strand', ctx.strands || [], 'name', tr('اختر فرعاً', 'Choose a strand'))}
+      <button class="it-b" data-tg="strand" data-on="1" ${n?'':'disabled'}>${tr('أضفها إليه', 'Add them to it')}</button>
+      <button class="it-b lk" data-tg="strand" data-on="0" ${n?'':'disabled'}>${tr('أزلها منه', 'Remove them from it')}</button>
     </div>
 
-    <div class="ed-hint" style="margin-top:10px">💡 <b>الدرسُ يقول أين
+    <div class="ed-hint" style="margin-top:10px">💡 ${tr(`<b>الدرسُ يقول أين
       تظهر البطاقة</b> — وبه تدخل قائمةَ بطاقات أسئلة ذلك الدرس،
       وطابورَ طالبٍ فُتح له. <b>والفرعُ يقول ما نوعُها.</b>
-      وبطاقةٌ واحدةٌ تُضاف إلى عدّة دروس.</div>
+      وبطاقةٌ واحدةٌ تُضاف إلى عدّة دروس.`, `<b>The lesson says where the card appears</b>: it joins that lesson's question
+      card list and the review queue of students who have the lesson open. <b>The strand says what kind it is.</b>
+      One card can be added to several lessons.`)}</div>
   </div>`;
 }
 
@@ -865,8 +897,8 @@ function wireTagBar(){
     const kind = b.dataset.tg, on = b.dataset.on === '1';
     const pick = $('tg_' + kind);
     const id   = +pick.value;
-    if(!id) return toast(kind === 'lesson' ? 'اختر درساً أوّلاً' : 'اختر فرعاً أوّلاً', false);
-    if(!SEL.size) return toast('حدّد بطاقةً واحدةً على الأقل', false);
+    if(!id) return toast(kind === 'lesson' ? tr('اختر درساً أوّلاً', 'Choose a lesson first') : tr('اختر فرعاً أوّلاً', 'Choose a strand first'), false);
+    if(!SEL.size) return toast(tr('حدّد بطاقةً واحدةً على الأقل', 'Select at least one card'), false);
 
     const ids   = [...SEL];
     const label = pick.options[pick.selectedIndex].text;
@@ -877,7 +909,8 @@ function wireTagBar(){
     b.disabled = false;
     if(error) return toast(error.message, false);
 
-    toast(`${on ? 'أُضيفت' : 'أُزيلت'} ${N(ids.length,'بطاقة','بطاقتان','بطاقات','بطاقة')} ${
+    toast(EN ? `${on ? 'Added' : 'Removed'} ${cardsN(ids.length)} ${on ? 'to' : 'from'} “${label}”`
+      : `${on ? 'أُضيفت' : 'أُزيلت'} ${N(ids.length,'بطاقة','بطاقتان','بطاقات','بطاقة')} ${
       on ? 'إلى' : 'من'} «${label}»`);
 
     /* ⚠️ والقراءةُ من القاعدة لا من الذاكرة: الوسمُ يُغيّر رقائقَ الصفوف،
@@ -919,34 +952,35 @@ function linkPicker(){
     .filter(r => map.get(r.id))
     .map(r => `<button class="it-b wide" dir="auto" data-k="${kind}" data-s="${r.id}"
                  data-t="${esc(r[label])}">${esc(r[label])}
-               <span class="chip">${AR(map.get(r.id))}</span></button>`).join('');
+               <span class="chip">${num0(map.get(r.id))}</span></button>`).join('');
 
   const ls = opt(ctx.lessons, byLesson, 'title', 'lesson_cards');
   const st = opt(ctx.strands, byStrand, 'name',  'strand_cards');
 
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للبطاقات</div>
+    <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
     <div class="ed-sec">
-      <div class="grp">على أيّ شيءٍ يتدرّب الطالب؟</div>
+      <div class="grp">${tr('على أيّ شيءٍ يتدرّب الطالب؟', 'What will students practise?')}</div>
 
-      <div class="ed-hint">🔑 <b>وبطاقاتُ الدرس هي الغالب.</b> واللقطة
-        تُجمَّد عند الإنشاء — فما تضيفه بعد الرابط لا يدخله.</div>
+      <div class="ed-hint">🔑 ${tr(`<b>وبطاقاتُ الدرس هي الغالب.</b> واللقطة
+        تُجمَّد عند الإنشاء — فما تضيفه بعد الرابط لا يدخله.`, `<b>A lesson's cards are the usual choice.</b> The set is
+        fixed when the link is made, so cards you add later are not in it.`)}</div>
 
-      <div class="grp" style="margin-top:14px">درسٌ بعينه</div>
-      ${ls || '<div class="ed-empty">لا درسَ له بطاقاتٌ بعد.</div>'}
+      <div class="grp" style="margin-top:14px">${tr('درسٌ بعينه', 'One lesson')}</div>
+      ${ls || `<div class="ed-empty">${tr('لا درسَ له بطاقاتٌ بعد.', 'No lesson has cards yet.')}</div>`}
 
-      <div class="grp" style="margin-top:14px">فرعٌ من المادة</div>
-      ${st || '<div class="ed-empty">لا فرعَ له بطاقاتٌ بعد.</div>'}
+      <div class="grp" style="margin-top:14px">${tr('فرعٌ من المادة', 'One strand of the subject')}</div>
+      ${st || `<div class="ed-empty">${tr('لا فرعَ له بطاقاتٌ بعد.', 'No strand has cards yet.')}</div>`}
 
-      <div class="grp" style="margin-top:14px">أو المادة كلُّها</div>
+      <div class="grp" style="margin-top:14px">${tr('أو المادة كلُّها', 'Or the whole subject')}</div>
       <button class="it-b wide" dir="auto" data-k="cards" data-s="${cur.id}"
         data-t="${esc(cur.title)}">${esc(cur.title)}
-        <span class="chip">${AR(C.length)}</span></button>
+        <span class="chip">${num0(C.length)}</span></button>
     </div>`;
 
   document.getElementById('bk').onclick = () => backToList();
   app.querySelectorAll('[data-k]').forEach(b => b.onclick = () =>
-    practiceLinkBox({ kind: b.dataset.k, source: +b.dataset.s, title: b.dataset.t }));
+    practiceLinkBox({ kind: b.dataset.k, source: +b.dataset.s, title: b.dataset.t, en: EN }));
   toTop();
 }
 
@@ -966,12 +1000,28 @@ function parse(text){
   });
 }
 
+/* 🆕 b302 · إرشادُ اللصق بالإنجليزيّة لموادّها — المعنى نفسُه سطراً بسطر، والعربيُّ باقٍ في موضعه أدناه بحرفه */
+const PASTE_HINTS_EN = `
+        <div class="ed-hint">📋 <b>One line per card.</b> The front, then the meaning,
+          separated by a <b>Tab</b>, which is what copying from a Word or Excel table gives you.
+          <code>|</code> and <code>—</code> work too.</div>
+        <div class="ed-hint" style="opacity:.75"><b>A third column holds the example.</b>
+          Separate several examples with <code>؛</code> and the card shows one each time.
+          <b>A single fixed example</b> teaches the sentence, not the idea.</div>
+        <div class="ed-hint" style="opacity:.75">🔑 <b>The strongest front is a sentence with a gap:</b>
+          write <code>{{ }}</code> where the word goes, so the term is recalled in context.</div>
+        <div class="ed-hint" style="opacity:.75">♻️ Pasting again <b>corrects, it does not duplicate</b>:
+          a front that already exists gets its meaning updated.</div>
+        <div class="ed-hint" style="opacity:.75">🔊 <b>The language turns on pronunciation:</b>
+          the student's device reads English aloud when the card has no audio file.
+          <b>Arabic needs an audio file</b>, made or uploaded from the card form.</div>`;
+
 function pasteBox(){
   keepSpot();
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للبطاقات</div>
+    <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
     <div class="ed-form">
-      <div class="ed-side">
+      <div class="ed-side">${EN ? PASTE_HINTS_EN : `
         <div class="ed-hint">📋 <b>سطر لكلّ بطاقة.</b> الوجه ثمّ المعنى،
           والفاصل <b>Tab</b> — وهو ما ينتجه النسخ من جدول Word أو Excel.
           ويقبل <code>|</code> و<code>—</code> أيضاً.</div>
@@ -987,41 +1037,41 @@ function pasteBox(){
         <div class="ed-hint" style="opacity:.75">🔊 <b>واللغة تفتح النُّطق:</b>
           الإنجليزية يقرؤها جهاز الطالب آلياً حين لا يكون للبطاقة ملفّ
           صوت. <b>والعربية صوتها ملفّ</b> يُولَّد أو يُرفع من نموذج البطاقة —
-          فقارئ الجهاز يُسقط الإعراب، ونطقٌ خاطئ يُحفظ أسوأ من لا نطق.</div>
+          فقارئ الجهاز يُسقط الإعراب، ونطقٌ خاطئ يُحفظ أسوأ من لا نطق.</div>`}
       </div>
 
       <div class="card" style="flex:1">
         <div class="ed-3">
           <div>
-            <label class="fl">لغة هذه الدفعة</label>
+            <label class="fl">${tr('لغة هذه الدفعة', 'Language of this batch')}</label>
             <select id="lg">
-              <option value="ar">عربية</option>
-              <option value="en" ${subjLang() === 'en' ? 'selected' : ''}>إنجليزية</option>
+              <option value="ar">${tr('عربية', 'Arabic')}</option>
+              <option value="en" ${subjLang() === 'en' ? 'selected' : ''}>${tr('إنجليزية', 'English')}</option>
             </select>
           </div>
           <div>
-            <label class="fl">درسُها <span style="opacity:.6">(اختياري)</span></label>
+            <label class="fl">${tr('درسُها', 'Lesson')} <span style="opacity:.6">(${tr('اختياري', 'optional')})</span></label>
             <select id="ls1">
-              <option value="">— بلا درس —</option>
+              <option value="">— ${tr('بلا درس', 'No lesson')} —</option>
               ${ctx.lessons.map(l => `<option value="${l.id}">${esc(l.title)}</option>`).join("")}
             </select>
           </div>
           <div>
-            <label class="fl">فرعُها <span style="opacity:.6">(اختياري)</span></label>
+            <label class="fl">${tr('فرعُها', 'Strand')} <span style="opacity:.6">(${tr('اختياري', 'optional')})</span></label>
             <select id="st1" ${ctx.strands.length ? '' : 'disabled'}>
-              <option value="">${ctx.strands.length ? '— بلا فرع —' : 'لا فروعَ للمادة'}</option>
+              <option value="">${ctx.strands.length ? tr('— بلا فرع —', '— No strand —') : tr('لا فروعَ للمادة', 'The subject has no strands')}</option>
               ${ctx.strands.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}
             </select>
           </div>
         </div>
 
-        <label class="fl" style="margin-top:16px">القائمة</label>
+        <label class="fl" style="margin-top:16px">${tr('القائمة', 'The list')}</label>
         <textarea id="tx" dir="auto" style="min-height:220px;font-family:var(--font-mono,monospace)"
-          placeholder="الاستعارة المكنية&#9;تشبيه حُذف فيه المشبَّه به وبقيت قرينة من لوازمه"></textarea>
+          placeholder="${tr('الاستعارة المكنية&#9;تشبيه حُذف فيه المشبَّه به وبقيت قرينة من لوازمه', 'pigeon&#9;a bird with short legs that lives in towns')}"></textarea>
 
         <div class="nav" style="margin-top:14px">
-          <button class="btn" id="chk">فحص ما سيُحفظ</button>
-          <button class="btn primary" id="sv" disabled>حفظ</button>
+          <button class="btn" id="chk">${tr('فحص ما سيُحفظ', 'Check what will be saved')}</button>
+          <button class="btn primary" id="sv" disabled>${tr('حفظ', 'Save')}</button>
         </div>
 
         <div id="out" style="margin-top:14px"></div>
@@ -1039,11 +1089,11 @@ function pasteBox(){
 
     /* ⚠️ يُعرض ما سيُحفظ قبل أن يُحفظ — فالتحليل يُرى ولا يُفترض */
     document.getElementById('out').innerHTML = `
-      ${bad.length ? `<div class="warnbox">${AR(bad.length)} سطراً بلا معنى
-        — يُتجاهَل. تأكّد أن الفاصل Tab لا مسافات.</div>` : ''}
+      ${bad.length ? `<div class="warnbox">${tr(`${AR(bad.length)} سطراً بلا معنى
+        — يُتجاهَل. تأكّد أن الفاصل Tab لا مسافات.`, `${cnt(bad.length, [], ['line has', 'lines have'])} no meaning and will be skipped. Make sure the separator is a Tab, not spaces.`)}</div>` : ''}
       ${ready.length ? `
-        <div class="grp" style="margin-top:12px">سيُحفظ
-          <span class="chip g">${AR(ready.length)}</span></div>
+        <div class="grp" style="margin-top:12px">${tr('سيُحفظ', 'To be saved')}
+          <span class="chip g">${num0(ready.length)}</span></div>
         ${/* 🆕 b172 · ومعاينةُ اللصق تُوزَن بميزان `cardRow` نفسِه
               (`dirOf` على الوجه والظهر كلٍّ على حدة) — **ومعاينةٌ تخالف
               ما سيُرسم بعد الحفظ تكذب على صاحبها.** */''}
@@ -1052,8 +1102,8 @@ function pasteBox(){
               dir="${dirOf(r.front)}">${esc(r.front)}</div></div>
             <div style="flex:1;min-width:0"><div class="ed-bk" style="color:var(--text-muted);font-size:var(--fs-meta)"
               dir="${dirOf(r.back)}">${esc(backText(r.back))}</div>${exHtml(r.note)}</div></div>`).join("")}
-        ${ready.length > 6 ? `<div class="ed-empty">…و${AR(ready.length-6)} غيرها</div>` : ''}`
-      : '<div class="warnbox">لا سطر صالح.</div>'}`;
+        ${ready.length > 6 ? `<div class="ed-empty">${tr(`…و${AR(ready.length-6)} غيرها`, `…and ${ready.length-6} more`)}</div>` : ''}`
+      : `<div class="warnbox">${tr('لا سطر صالح.', 'No valid line.')}</div>`}`;
 
     document.getElementById('sv').disabled = ready.length === 0;
   };
@@ -1078,10 +1128,10 @@ function pasteBox(){
       const r1 = lesson ? await api.linkCardsLesson(ids, lesson) : {};
       const r2 = strand ? await api.linkCardsStrand(ids, strand) : {};
       if(r1.error || r2.error)
-        note = ' · وتعذّر الوسم: ' + (r1.error || r2.error).message;
+        note = tr(' · وتعذّر الوسم: ', ' · Tagging failed: ') + (r1.error || r2.error).message;
     }
 
-    toast(`أُضيفت ${AR(data.added)} · صُحّحت ${AR(data.updated)}${note}`,
+    toast(tr(`أُضيفت ${AR(data.added)} · صُحّحت ${AR(data.updated)}`, `Added ${data.added} · Updated ${data.updated}`) + note,
           !note);
     /* 🔑 b224 · وحفظُ الدفعة فتحٌ جديد لا عودة (`backToList`): دفعةٌ تُضاف قد تخفيها المِصفاةُ القائمة،
        فيَعِد العددُ في الرسالة بما لا يُرى. */
@@ -1098,7 +1148,7 @@ function pasteBox(){
    بنقرةٍ واحدةٍ خاطئة. والمربّعاتُ تُقرأ بلمحة وتُلمَس بإصبع. */
 function picker(id, rows, label, on){
   const set = new Set((on || []).map(String));
-  if(!rows.length) return '<div class="ed-empty">لا شيءَ للاختيار.</div>';
+  if(!rows.length) return `<div class="ed-empty">${tr('لا شيءَ للاختيار.', 'Nothing to choose.')}</div>`;
   return `<div class="pick" id="${id}">${rows.map(r => `
     <label class="pick-i">
       <input type="checkbox" value="${r.id}" ${set.has(String(r.id)) ? 'checked' : ''}>
@@ -1109,12 +1159,27 @@ function picker(id, rows, label, on){
 const picked = id => [...document.querySelectorAll(`#${id} input:checked`)]
                        .map(x => +x.value);
 
+/* 🆕 b302 · إرشادُ نموذج البطاقة بالإنجليزيّة لموادّها — المعنى نفسُه، والعربيُّ باقٍ في موضعه أدناه بحرفه */
+const CARD_HINTS_EN = `
+        <div class="ed-hint">🔑 <b>The front is what students are asked.</b> Choose it by what the exam
+          will ask for, not by what is easiest to write.</div>
+        <div class="ed-hint" style="opacity:.75"><b>Audio:</b> the upload button fills the field with its key,
+          and an outside link works too. <b>Its button sits next to the word:</b> on the front if the word is
+          there, on the back if the word is the answer. For Arabic, a file is the only way, made or uploaded.</div>
+        <div class="ed-hint" style="opacity:.75"><b>The two pictures:</b> the <b>front</b> picture shows with
+          the question, and the <b>meaning</b> picture after the card is turned. Before adding either, ask:
+          could it <b>stand in for the meaning</b>? If it is only decoration, leave it out.</div>
+        <div class="ed-hint" style="opacity:.75"><b>Lesson and strand:</b> the lesson says where the card
+          appears, and it enters a student's review box when the lesson opens. The strand says what kind it is,
+          and a practice link can cover a whole strand. <b>A card with no lesson</b> reaches no one unless they
+          choose it or a diagnosed mistake brings it.</div>`;
+
 function cardForm(c){
   keepSpot(c?.id ?? null);
   app.innerHTML = `
-    <div class="crumb" id="bk">→ عودة للبطاقات</div>
+    <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
     <div class="ed-form">
-      <div class="ed-side">
+      <div class="ed-side">${EN ? CARD_HINTS_EN : `
         <div class="ed-hint">🔑 <b>الوجه هو ما يُسأل عنه.</b> ويُختار بما
           سيُطلب من الطالب في الامتحان لا بما هو أسهل كتابة.</div>
         <div class="ed-hint" style="opacity:.75"><b>النُّطق:</b> زرُّ الرفع
@@ -1130,32 +1195,32 @@ function cardForm(c){
         <div class="ed-hint" style="opacity:.75"><b>الدرس والفرع:</b> الدرسُ
           يقول أين تظهر — وبه تدخل صندوق الطالب حين يفتحه. والفرعُ يقول
           ما نوعُها، وبه يُبنى رابطُ تدرّبٍ على الفرع كلِّه.
-          <b>وبطاقةٌ بلا درس</b> لا تصل أحداً إلا باختياره أو بخطأ مشخَّص.</div>
+          <b>وبطاقةٌ بلا درس</b> لا تصل أحداً إلا باختياره أو بخطأ مشخَّص.</div>`}
       </div>
 
       <div class="card" style="flex:1">
-        <label class="fl">الوجه *</label>
+        <label class="fl">${tr('الوجه *', 'Front *')}</label>
         <input type="text" id="fr" value="${esc(c?.front || '')}"
-               placeholder="المصطلح · أو جملة فيها {{ }}">
+               placeholder="${tr('المصطلح · أو جملة فيها {{ }}', 'The term · or a sentence with {{ }}')}">
 
-        <label class="fl" style="margin-top:16px">المعنى *</label>
+        <label class="fl" style="margin-top:16px">${tr('المعنى *', 'Meaning *')}</label>
         <textarea id="bk2" style="min-height:90px">${esc(c?.back || '')}</textarea>
 
-        <label class="fl" style="margin-top:16px">أمثلة
-          <span style="opacity:.6">(سطر لكلّ مثال)</span></label>
+        <label class="fl" style="margin-top:16px">${tr('أمثلة', 'Examples')}
+          <span style="opacity:.6">(${tr('سطر لكلّ مثال', 'one per line')})</span></label>
         <textarea id="nt" dir="auto" style="min-height:80px"
-          placeholder="مثال في سطر&#10;وآخر في سطر تال">${esc(c?.note || '')}</textarea>
+          placeholder="${tr('مثال في سطر&#10;وآخر في سطر تال', 'One example per line&#10;Another on the next line')}">${esc(c?.note || '')}</textarea>
 
         <div class="ed-3">
           <div>
-            <label class="fl">اللغة</label>
+            <label class="fl">${tr('اللغة', 'Language')}</label>
             <select id="lg">
-              <option value="ar" ${(c?.lang || subjLang()) !== 'en' ? 'selected' : ''}>عربية</option>
-              <option value="en" ${(c?.lang || subjLang()) === 'en' ? 'selected' : ''}>إنجليزية</option>
+              <option value="ar" ${(c?.lang || subjLang()) !== 'en' ? 'selected' : ''}>${tr('عربية', 'Arabic')}</option>
+              <option value="en" ${(c?.lang || subjLang()) === 'en' ? 'selected' : ''}>${tr('إنجليزية', 'English')}</option>
             </select>
           </div>
           <div>
-            <label class="fl">مفتاح النُّطق</label>
+            <label class="fl">${tr('مفتاح النُّطق', 'Audio key')}</label>
             <input type="text" id="au" dir="ltr" value="${esc(c?.audio || '')}"
                    placeholder="audio/x.mp3">
           </div>
@@ -1166,27 +1231,27 @@ function cardForm(c){
               فثلاثةُ حقولٍ بأزرارها في صفٍّ واحد تتزاحم. */''}
         <div class="ed-two" style="margin-top:14px">
           <div>
-            <label class="fl">صورةُ الوجه</label>
+            <label class="fl">${tr('صورةُ الوجه', 'Front picture')}</label>
             <input type="text" id="imf" dir="ltr" value="${esc(c?.front_image || '')}"
-                   placeholder="img/… أو https://…">
+                   placeholder="${tr('img/… أو https://…', 'img/… or https://…')}">
           </div>
           <div>
-            <label class="fl">صورةُ المعنى</label>
+            <label class="fl">${tr('صورةُ المعنى', 'Meaning picture')}</label>
             <input type="text" id="im" dir="ltr" value="${esc(c?.image || '')}"
-                   placeholder="img/… أو https://…">
+                   placeholder="${tr('img/… أو https://…', 'img/… or https://…')}">
           </div>
         </div>
 
-        <label class="fl" style="margin-top:16px">الدروس التي تظهر فيها</label>
+        <label class="fl" style="margin-top:16px">${tr('الدروس التي تظهر فيها', 'Lessons it appears in')}</label>
         ${picker('ls', ctx.lessons, 'title', (c?.lessons || []).map(x => x.id))}
 
-        <label class="fl" style="margin-top:14px">الفرع</label>
+        <label class="fl" style="margin-top:14px">${tr('الفرع', 'Strand')}</label>
         ${ctx.strands.length
           ? picker('st', ctx.strands, 'name', (c?.strands || []).map(x => x.id))
-          : '<div class="ed-empty">لا فروعَ لهذه المادة بعد.</div>'}
+          : `<div class="ed-empty">${tr('لا فروعَ لهذه المادة بعد.', 'This subject has no strands yet.')}</div>`}
 
         <div class="nav" style="margin-top:20px">
-          <button class="btn primary" id="sv">حفظ</button>
+          <button class="btn primary" id="sv">${tr('حفظ', 'Save')}</button>
         </div>
       </div>
     </div>`;
@@ -1196,9 +1261,9 @@ function cardForm(c){
   /* 🆕 b135 · أزرارُ الرفع تلتصق بالحقول القائمة ولا تستبدلها — عقدُ
      `upload.js` منذ كُتب. والنطاقُ `c<المجموعة>`: وسمٌ للقراءة البشرية
      لا رابط، فلا يضرُّ أن تُنقل البطاقةُ بعده. */
-  attachUpload('au',  'c' + cur.id, 'audio');
-  attachUpload('imf', 'c' + cur.id, 'image');
-  attachUpload('im',  'c' + cur.id, 'image');
+  attachUpload('au',  'c' + cur.id, 'audio', { en: EN });   // 🆕 b302 · `en`: الزرُّ ورسائلُه بالإنجليزيّة (upload.js)
+  attachUpload('imf', 'c' + cur.id, 'image', { en: EN });
+  attachUpload('im',  'c' + cur.id, 'image', { en: EN });
 
   /* 🆕 b216 · صوتُ الوجه بعد زرّ الرفع: يملأ الحقلَ نفسَه، وما يُسمع قبل الحفظ لا يبلغ الطالب */
   const voice = cardVoice({ fr: document.getElementById('fr'), back: document.getElementById('bk2'), lang: document.getElementById('lg'),
@@ -1208,7 +1273,7 @@ function cardForm(c){
   document.getElementById('sv').onclick = async () => {
     const front = document.getElementById('fr').value.trim();
     const back  = document.getElementById('bk2').value.trim();
-    if(!front || !back) return toast('الوجه والمعنى لازمان', false);
+    if(!front || !back) return toast(tr('الوجه والمعنى لازمان', 'The front and the meaning are required'), false);
     /* صوتٌ وُلّد لوجهٍ تغيّر بعده لا يُحفظ معه — ويُقال، فلا يُظنّ أنّ البطاقة نطقت */
     const stale = voice.stale();
 
@@ -1232,13 +1297,14 @@ function cardForm(c){
     const r1 = await api.setCardLessons(id, ls);
     const r2 = ctx.strands.length ? await api.setCardStrands(id, st) : {};
     if(r1.error || r2.error)
-      return toast('حُفظت البطاقة، وتعذّر الوسم: '
+      return toast(tr('حُفظت البطاقة، وتعذّر الوسم: ', 'The card was saved, but tagging failed: ')
         + (r1.error || r2.error).message, false);
 
     await backToList(id);
     /* 🆕 b224 · وبطاقةٌ لا تطابق المِصفاةَ بعد حفظها يُقال ذلك فيها — وإلّا ظُنّت ضاعت، والمِصفاةُ هي التي تخفيها */
     const hid = !visible().some(x => String(x.id) === String(id));
-    toast('حُفظت' + (stale ? '، وسقط صوتها لأن الوجه تغيّر' : '') + (hid ? '، والمِصفاة تخفيها' : ''));
+    toast(tr('حُفظت', 'Saved') + (stale ? tr('، وسقط صوتها لأن الوجه تغيّر', '; its audio was dropped because the front changed') : '')
+      + (hid ? tr('، والمِصفاة تخفيها', '; the filters hide it') : ''));
   };
   toTop();
 }
@@ -1251,7 +1317,8 @@ function preview(){
   keepSpot();
   const en = subjLang() === 'en', calm = calmNow();
   let i = 0;
-  app.innerHTML = runHTML({ calm, back: 'عودة للبطاقات', title: 'معاينة بعين الطالب', left: 'لا يُحفظ منها شيء' });
+  app.innerHTML = runHTML({ en: EN, calm, back: tr('عودة للبطاقات', 'Back to cards'), title: tr('معاينة بعين الطالب', 'Student preview'),
+                            left: tr('لا يُحفظ منها شيء', 'Nothing here is saved') });
   /* والبطاقةُ وحدها بلسان المادّة: ما حولها شاشةُ المؤلّف */
   const host = document.getElementById('fcStage');
   if(en){ host.dir = 'ltr'; host.lang = 'en'; }

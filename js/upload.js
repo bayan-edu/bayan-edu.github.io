@@ -24,8 +24,8 @@ import { audioKey, imageKey, AUDIO_MAX_MB, IMG_MAX_MB } from './media.js';
    وهي سابقةُ `b133` و`b134` نفسُها: ما افترق بيانٌ، وما اشترك منطقٌ.
    ⇒ وزيادةُ نوعٍ ثالثٍ يوماً (وثيقة · فيديو) سطرٌ هنا لا أكثر. */
 const KIND = {
-  audio: { label: '⬆ رفع ملفّ صوتيّ', accept: 'audio/*', key: audioKey, max: AUDIO_MAX_MB },
-  image: { label: '⬆ رفع صورة',       accept: 'image/*', key: imageKey, max: IMG_MAX_MB   },
+  audio: { label: '⬆ رفع ملفّ صوتيّ', en: '⬆ Upload audio file', accept: 'audio/*', key: audioKey, max: AUDIO_MAX_MB },
+  image: { label: '⬆ رفع صورة',       en: '⬆ Upload picture',    accept: 'image/*', key: imageKey, max: IMG_MAX_MB   },
 };
 
 
@@ -116,6 +116,9 @@ export function insertLine(inp, line){
  *        لصورةٍ داخل نصّ (`[صورة: المفتاح | ]`). والمؤشّرُ يقف قبل «]»
  *        فيُكتب التعليقُ في الحال.
  * @param {string} [o.label] اسمُ الزرّ إن خالف اسمَ النوع
+ * @param {boolean} [o.en]   🆕 b302 · الزرُّ ورسائلُ التقدّم بالإنجليزيّة لمحرّرٍ إنجليزيّ الواجهة
+ *                           («طالما المادة تنتمي لعائلة english اجعل لغة العرض فيه باللغة الانجليزية»)؛
+ *                           وأخطاءُ المفتاح والرفع (K.key · upMsg) عربيّةٌ بعد. وبلا العَلَم فالعربيُّ بحرفه.
  *
  * تُنادى بعد كل رسم. آمنةٌ عند التكرار: حقلٌ رُكّب عليه يُتجاهل،
  * وحقلٌ غير موجود (لم يُفتح بعد) يُتجاهل بلا خطأ — فلا يلزم
@@ -134,7 +137,7 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
   const wrap = document.createElement("div");
   wrap.className = "mf";
   wrap.innerHTML =
-    `<button type="button" class="mf-up">${o.label || K.label}</button>
+    `<button type="button" class="mf-up">${o.label || (o.en ? K.en : K.label)}</button>
      <span class="mf-note"></span>
      <input type="file" accept="${K.accept}" hidden>`;
   inp.insertAdjacentElement("afterend", wrap);
@@ -156,7 +159,7 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
     let file = f;
     if(kind === 'image' && f.size > K.max * 1048576){
       btn.disabled = true;
-      say(note, "جار تصغير الصورة…");
+      say(note, o.en ? "Shrinking the picture…" : "جار تصغير الصورة…");
       file = await shrinkImage(f, K.max);
       btn.disabled = false;
     }
@@ -165,7 +168,7 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
     if(error) return say(note, error, true);
 
     btn.disabled = true;
-    say(note, `جار رفع ${f.name}…`);
+    say(note, o.en ? `Uploading ${f.name}…` : `جار رفع ${f.name}…`);
 
     const { error: up } = await api.uploadMedia(key, file);
     btn.disabled = false;
@@ -183,7 +186,8 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
     inp.dispatchEvent(new Event("input",  { bubbles: true }));
     inp.dispatchEvent(new Event("change", { bubbles: true }));
 
-    say(note, o.insert ? "أُدرجت الصورة ✔ — ويُكتب تعليقُها قبل «]»، ثمّ الحفظ"
+    say(note, o.en && !o.insert ? "Uploaded ✔ Save to keep it"
+            : o.insert ? "أُدرجت الصورة ✔ — ويُكتب تعليقُها قبل «]»، ثمّ الحفظ"
                        : "تمّ الرفع ✔ — ويبقى الحفظ لتثبيته");
   };
 }
