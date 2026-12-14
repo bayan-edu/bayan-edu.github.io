@@ -24,14 +24,14 @@ const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
         count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'حركة أقل',
         left: n => n === 1 ? 'البطاقة الأخيرة' : n === 2 ? 'بقيت بطاقتان' : `بقيت ${AR(n)}`,
-        faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
+        faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', toQ: 'العودة للسؤال', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
         mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
         g1: 'لم أتذكّرها', g2: 'بصعوبة', g3: 'بسهولة', next: 'التالية', quit: 'إنهاء الجلسة الآن؟', nothing: 'لا بطاقات', unsaved: 'تعذّر حفظ المراجعة',
         end: { miss: 'ما نسيته اليوم يعود غداً ليثبت', first: 'بداية جيدة. والعودة غداً تُري الفرق', hard: 'أصعب ما راجعته سيكون الأكثر ثباتاً', easy: 'حفظتها كلها. لن تعود قريباً' },
         did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}` },
   en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
         left: n => n === 1 ? 'Last card' : `${n} left`,
-        faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', dx: 'From an earlier answer', why: 'Why this card is here',
+        faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
         mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
         g1: 'I forgot', g2: 'It was hard', g3: 'It was easy', next: 'Next', quit: 'End this session now?', nothing: 'No cards', unsaved: 'Your review was not saved',
         end: { miss: 'What you forgot today comes back tomorrow', first: 'A good start. Come back tomorrow and see the difference', hard: 'The hardest cards will stay with you the longest', easy: 'You know them all. They won’t be back soon' },
@@ -56,6 +56,7 @@ const line = (d, w = 2.2) => `<svg class="fc-ic" viewBox="0 0 24 24" fill="none"
 const IC = {
   plus: line('<path d="M12 5v14M5 12h14"/>'),
   go:   line('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('fc-ic', 'fc-ic lp-flip'),          // إلى الأمام: يساراً في العربيّة ويميناً في الإنجليزيّة
+  turn: line('<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
   undo: line('<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>'),
   half: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/>'),
   star: '<svg class="fc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6-2.6 6.9-2.6-6.9L2.5 12l6.9-2.6z"/></svg>'
@@ -143,7 +144,8 @@ function answerHTML(c){
 function backHTML(c, draft, T){
   const say = sayable(c), long = String(c.back || '').length > 200 || draft.length > 160;          // متجاوران ما اتّسع لهما العرض، وإلّا فواحدٌ تحت الآخر
   const part = (label, body, cls = '') => `<div class="fc-part ${cls}"><b>${label}</b>${body}</div>`;
-  return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${esc(c.front).replace(GAP, '______')}</p>${say?.side === 'front' ? sayGroup(c) : ''}</header>
+  return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${esc(c.front).replace(GAP, '______')}</p>${say?.side === 'front' ? sayGroup(c) : ''}
+      <button type="button" class="fc-quiet fc-turn" title="${escA(T.toQ)}" aria-label="${escA(T.toQ)}">${IC.turn}<span>${T.toQ}</span></button></header>
     <div class="fc-body" tabindex="-1"><div class="fc-body-in">
       ${duo(`${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
       ${draft ? `<div class="fc-cmp${long ? ' long' : ''}">${part(T.mine, `<p dir="auto">${esc(draft)}</p>`)}${part(T.right, answerHTML(c), 'ok')}</div>` : `<div class="fc-ans${sizeOf(c.back, [28]).z === 1 ? ' one' : ''}">${answerHTML(c)}</div>`}
@@ -182,10 +184,22 @@ export function cardStage(host, { en, calm, onRate }){
     back.innerHTML = backHTML(c, draft, T);
     voices(back); shape(back);
     back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => onRate(Number(b.dataset.g), b));
+    back.querySelector('.fc-turn').onclick = turn;
     watch(back.querySelector('.fc-body'));
     back.inert = false; front.inert = true;
     card.classList.add('flipped');
     back.querySelector('.fc-body').focus({ preventScroll: true });
+  }
+
+  /* 🆕 b302 · والعودةُ إلى وجه السؤال بعد قلبه — سأل المالك «لماذا لا يمكن الان العودة الى وجه البطاقة بعد قلبها؟». وكانت في البطاقة
+     القديمة («العودة للسؤال») وسقطت مع b287 حين بقيت الكلمةُ في رأس الإجابة. فتعود زرّاً في ذلك الرأس، وما كتبه في الحقل باقٍ فيه،
+     وقلبُها ثانيةً يُعيد بناء الإجابة بما كتب. 📌 ويغيب الزرُّ متى بدأ التقدير (`hold` · `miss`): الحفظُ قائمٌ أو حقلُ «طريقتك» ينتظر جوابه،
+     ورجوعٌ في وسطهما يترك الجلسةَ معلّقة. */
+  function turn(){
+    if(!card.classList.contains('flipped')) return;
+    card.classList.remove('flipped'); back.inert = true; front.inert = false;
+    const t = front.querySelector('.fc-dock textarea');
+    (mouse ? t : front.querySelector('.fc-dock button')).focus({ preventScroll: true });
   }
 
   async function show(next, left, how){
@@ -222,10 +236,10 @@ export function cardStage(host, { en, calm, onRate }){
   const more = e => e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6);
   const watch = e => { e.onscroll = () => more(e); new ResizeObserver(() => more(e)).observe(e.firstElementChild); more(e); };
 
-  const hold = b => { const j = back.querySelector('.fc-judge'); if(!j) return; j.inert = !!b; j.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); };
+  const hold = b => { const j = back.querySelector('.fc-judge'); if(!j) return; j.inert = !!b; back.querySelector('.fc-turn').hidden = !!b; j.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); };
   const miss = note => new Promise(done => {
     const f = back.querySelector('.fc-miss'), t = f.querySelector('textarea');
-    back.querySelector('.fc-judge').hidden = true; f.hidden = false; t.value = note || '';
+    back.querySelector('.fc-judge').hidden = true; back.querySelector('.fc-turn').hidden = true; f.hidden = false; t.value = note || '';
     back.querySelector('.fc-part.way')?.remove();                                          // صار في الحقل — فلا يُقال مرّتين
     form(f, done);
     if(mouse) t.focus({ preventScroll: true }); else f.querySelector('button').focus({ preventScroll: true });

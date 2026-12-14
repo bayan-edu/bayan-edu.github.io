@@ -3949,6 +3949,8 @@ body:has(.fc-run){padding-bottom:0}
 .fc-term{margin:0;flex:1;min-width:0;font-weight:600;font-size:1.02rem;line-height:1.6;text-align:start;overflow-wrap:anywhere}
 .fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
 .fc-term[data-z="2"]{font-size:1.14rem}
+/* 🆕 b302 · «العودة للسؤال» في رأس الإجابة: زرٌّ هادئٌ صغير، وعلى الهاتف أيقونتُه وحدها والاسمُ لقارئ الشاشة */
+.fc-run .fc-turn{flex:none;min-height:40px;padding:5px 12px 6px;border-radius:13px;font-size:.82rem;background:var(--well);border-color:var(--amb-bd)}
 .fc-body{flex:1;min-height:0;overflow-y:auto;outline:0;scrollbar-width:thin}
 :is(.fc-body,.fc-mid).more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
 .fc-body-in{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px;padding-block:2px}
@@ -4044,6 +4046,8 @@ body:has(.fc-run){padding-bottom:0}
 }
 @container fcst (max-width:560px){
   .fc-face{padding:15px 15px 13px;gap:11px;border-radius:20px}
+  .fc-run .fc-turn{width:44px;min-height:44px;padding:6px}
+  .fc-run .fc-turn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .fc-duo{gap:12px}
   .fc-duo>.bf-imgbox{max-width:36%}
   .fc-duo .bf-img{max-height:140px}
