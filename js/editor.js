@@ -560,344 +560,400 @@ export const cmdHead = (id, backTo, sub) => {
     </div>`;
 };
 
+/* 🆕 b296 · صفحةُ المقرَّر بترتيبٍ جديد — طلبُ المالك (١٤ ديسمبر ٢٠٢٦): «أصبح جدولاً وليس صفحة ويب»، فقُرئت منصّاتُ
+   تأليفٍ معروفة وأُخذ منها ما يناسب، واعتمد المالكُ النموذجَ المنشور («بناء»).
+   🔑 **خمسةُ أجزاء، ولكلٍّ سؤالٌ واحد يجيب عنه:**
+      ① الرأس: ما هذا المقرَّر، وكم اكتمل منه؟ — حلقةُ الاكتمال بالحبر، والناقصُ منها بالمغْرة (`warn`).
+      ② «ما ينتظر الاستكمال»: أين النقص؟ — كلُّ بندٍ يُرشِّح الدروسَ به (Udemy: قائمةُ ما قبل النشر).
+      ③ الخريطةُ الجانبيّة: أين أنا؟ — الوحداتُ بمقياسها، والعرضُ، والبحث (Google Classroom).
+      ④ الوحدة: رأسٌ بعدّاده ومقياسه وأدواته، و«نشر الجاهز» (Teachable).
+      ⑤ الدرس: بطاقةٌ بحالته ووقائعه، والناقصُ زرٌّ يُكمله من مكانه (Kajabi · Canvas).
+   🎨 **ولا معنى لونٍ جديد:** الاكتمالُ حبرٌ محايد، والنقصُ مغْرةُ «انتبه»، والتفاعلُ أزرق. ولا أخضرَ في الصفحة:
+      «منشور» حالٌ لا حكمٌ على إجابة. **و«منشور» نزل من صبغة التفاعل (`chip g`) إلى المحايد** — كان يلبس لونَ
+      «اضغط هنا» وهو لا يُضغط.
+   📌 **والشرطان من القاعدة لا من الظنّ** (`publish_lesson` · قُرئت حيّةً ١٤ ديسمبر): اختبارٌ مُدرَجٌ، وفرعٌ إن
+      كان للمادّة فروع. والمصدرُ والبطاقاتُ «لاكتمال الدرس» لا شرطٌ — فلا يُقال للمؤلّف ما لا تقوله القاعدة.
+   ⚠️ **والمستعارُ خارج الحساب:** درسُه يُحرَّر في بيت وحدته (184)، فنقصُه لا يُكمَل من هنا ولا يُعدّ عليه. */
+const CP = { course: null, filter: 'all', q: '', closed: new Set() };
+
+const lessonsWord = n => !n ? '' : n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً');
+const unitsGen    = n => n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : N(n, 'وحدة', 'وحدتان', 'وحدات', 'وحدة');
+
 export async function openCourse(course){
   nav('editor'); setWide(true);
   const t = await tree();
   const s = byId(t.subjects, course.subject_id) || {};
   const p = byId(t.paths, course.path_id);
 
-  /* 🔓 b172 · وسقطت `esc` من النداء: `head()` تكتب بـ`textContent` لا
-     بـ`innerHTML` (مصرَّحٌ به عندها: «الأسماءُ تأتي من القاعدة»)، فالتهريبُ
-     هنا **يُظهر `&amp;` حرفاً** في اسم مادّةٍ فيها «&».
-     ⚠️ وهذا بابُها الوحيد (قِيس على `js/` كلِّه: نداءٌ واحد)، **وصفرُ مادّةٍ
-        اليوم فيها محرفُ تهريب** — فالعطلُ نائمٌ لا قائم، ويُسدّ قبل أن يستيقظ.
-     🆕 b186 · **والمادّةُ وعددُ الطلاب نزلا إلى البرواز** كشاشة دروس الطالب
-        (`loadLessons` · `b139`) — طلبُ المالك (٢٤ أكتوبر). كان اسمُ المادّة عنواناً
-        وتحته سطرٌ فيه «طالب» وحدها: صيغةُ الواحد بلا رقم (`N`) صحيحةٌ في جملة، **وفي
-        سطرٍ منفردٍ تُقرأ اسمَ دورٍ لا عدداً.** ⇒ «طالب واحد»، وما سواه بـ`N` كما كان.
-     📌 والعنوانُ «دروس المقرَّر» اسمُ الشاشة القائم (فتاتُ نموذج الدرس يعود إليها
-        به)، والبروازُ بترتيب الطالب: المادّةُ ثمّ الصفّ — الأعمُّ قبل الأخصّ — ثمّ
-        المسارُ إن كان، والعددُ آخراً. **والصفُّ جديدٌ هنا:** لم تكن الشاشةُ تقوله،
-        فمقرَّرا الإنجليزيّة لصفّين كانا يحملان «English» عنواناً واحداً.
-     ⚠️ و`head()` تُسقط الفارغ — فمقرَّرٌ بلا صفٍّ ولا مسارٍ يحمل بروازين.
-     🆕 b187 · والمادّةُ والصفّ من `courseTags` — وبها يبدأ بروازُ البطاقات أيضاً. */
+  /* 🔓 b172 · و`head()` تكتب بـ`textContent`، فلا تهريبَ هنا (التعليلُ القديم في سجلّ b186). */
   const n = Number(course.students) || 0;
-  head("دروس المقرَّر", "", false, [...await courseTags(course), p?.name,
+  const tags = await courseTags(course);
+  head("دروس المقرَّر", "", false, [...tags, p?.name,
        n === 1 ? 'طالب واحد' : N(n, 'طالب', 'طالبان', 'طلاب', 'طالباً')]);
   app.innerHTML = `<div class="status">جار تحميل الدروس…</div>`;
 
   const { data, error } = await api.authorLessons(course.id);
   const lessons = data || [];
   const strands = await strandsOf(course.subject_id);
-
-  /* التجميع بالوحدة — والوحدات من الشجرة لا من الدروس،
-     فتظهر الوحدة الفارغة أيضاً */
   const units = sortUnits(course.units);
-  const group = uid => lessons.filter(l =>
-    String(l.unit_id ?? '') === String(uid ?? ''));
+  const group = uid => lessons.filter(l => String(l.unit_id ?? '') === String(uid ?? ''));
 
-  /* 🌿 والشارة آخر الشارات عمداً: الثلاث قبلها تقول «أيصلح للنشر؟»
-     والفرع رابعُ شروطه — فمن يمسح الصفّ يقرأ نواقصه دفعةً واحدة.
-     ولا تظهر «بلا فرع» في مادةٍ بلا فروع: إنذارٌ لا فعلَ بعده ضجيج. */
-  /* ⛔ ومن لا يملك الهيكل (`curate`) يرى البابين مغلقَين لا مفتوحَين ثمّ
-     يُردّ خلفهما: زرٌّ يُفتح ثمّ يقول «لا صلاحية لك» يُعلِّم أنّ الشاشة
-     تكذب. والتعطيل يُرى — فالفجوة تُرى والصمت لا يُرى — والمصادر وحدها
-     حيّة، وعليها تنويهٌ يقول ما تفعل. */
-  /* 🆕 b195 · ودرسُ الوحدة المستعارة يُقرأ هنا ويُحرَّر في بيتها (184): أبوابُه مغلقةٌ تُرى
-     كأبواب «مصادر فقط»، وصفُّه بلا `data-l` فلا يُفتح — والمشغّلُ يردّ حفظَه من هنا لو فُتح. */
+  /* المرشِّحُ والبحثُ والطيُّ للمقرَّر الواحد: فتحُ مقرَّرٍ آخر يبدأ من الكلّ */
+  if(CP.course !== course.id){ CP.course = course.id; CP.filter = 'all'; CP.q = ''; CP.closed = new Set(); }
+
+  const res   = l => (l.items || []).filter(i => i.kind !== 'quiz');
+  const ready = l => ({
+    res:    res(l).length > 0,
+    quiz:   !!l.has_quiz,
+    strand: !strands.length || !!l.strand,
+    cards:  Number(l.cards || 0) > 0 });
+  const full    = l => { const r = ready(l); return r.res && r.quiz && r.strand && r.cards; };
+  const canPub  = l => { const r = ready(l); return r.quiz && r.strand; };
+  const own     = lessons.filter(l => !l.borrowed);
+
+  /* البنودُ بترتيب شرطيّتها: ما تردّه القاعدة أوّلاً، ثمّ ما يُكمل الدرس */
+  const GAPS = [
+    { k: 'no-quiz',   ic: 'quiz',     label: 'بلا اختبار',      note: 'شرط للنشر',      t: r => !r.quiz },
+    ...(strands.length ? [
+    { k: 'no-strand', ic: 'strands',  label: 'بلا فرع',         note: 'شرط للنشر',      t: r => !r.strand }] : []),
+    { k: 'no-res',    ic: 'subjects', label: 'بلا مصدر',        note: 'لاكتمال الدرس',  t: r => !r.res },
+    { k: 'no-cards',  ic: 'cards',    label: 'بلا بطاقات',      note: 'لاكتمال الدرس',  t: r => !r.cards }];
+  const FILTERS = { gaps: 'دروس تحتاج استكمالاً', draft: 'المسودّات', published: 'الدروس المنشورة' };
+  GAPS.forEach(g => { FILTERS[g.k] = 'دروس ' + g.label; });
+
+  const matches = l => {
+    const f = CP.filter, g = GAPS.find(x => x.k === f);
+    if(f !== 'all' && l.borrowed) return false;
+    if(f === 'gaps' && full(l)) return false;
+    if(f === 'draft' && l.published) return false;
+    if(f === 'published' && !l.published) return false;
+    if(g && !g.t(ready(l))) return false;
+    const q = normAr(CP.q).toLowerCase();
+    return !q || normAr(l.title).toLowerCase().includes(q)
+              || normAr(l.strand?.name).toLowerCase().includes(q);
+  };
+  const filtering = () => CP.filter !== 'all' || CP.q.trim();
+
+  const meter = ls => ls.length ? `<span class="cp-meter" aria-hidden="true">${
+    ls.map(l => `<i${l.borrowed || full(l) ? '' : ' class="gap"'}></i>`).join('')}</span>` : '';
+
+  /* ── ⑤ بطاقةُ الدرس ── */
   const HOME_ONLY = 'يُحرَّر في بيت الوحدة';
-  const acts = l => l.borrowed ? `
-      <button class="it-b wide" disabled title="${HOME_ONLY}">📦 المصادر (${AR(l.official_items)})</button>
-      <button class="eq-go" disabled title="${HOME_ONLY}">📝 الاختبار</button>
-      <div class="qz-go off" title="${HOME_ONLY}">تحرير ←</div>` : `
-      <button class="it-b wide" data-it="${l.id}"${course.curate ? ''
-        : ' title="اضغط هنا لإضافة مصدر جديد"'}>📦 المصادر (${AR(l.official_items)})</button>
-      ${course.curate ? `
-      <button class="eq-go ${l.has_quiz?'':'warn'}" data-q="${l.id}">
-        ${l.has_quiz ? '📝 الاختبار' : '⚠️ إضافة اختبار'}</button>
-      <div class="qz-go">تحرير ←</div>` : `
-      <button class="eq-go" disabled title="الاختبار لفريق الإشراف">📝 الاختبار</button>
-      <div class="qz-go off" title="تحرير الدرس لفريق الإشراف">تحرير ←</div>`}`;
-  /* 🆕 b200 · `ed-lsn` و`ed-main` صنفان لا نمطٌ مضمَّن — بهما يلتفّ الصفُّ في الجوّال (screens.css). */
-  const row = l => `<div class="ed-row ed-lsn${course.curate && !l.borrowed ? '' : ' ro'}"${
-      l.borrowed ? '' : ` data-l="${l.id}"`}>
-      <div class="ed-main">
-        ${/* 🆕 b172 · `dir="auto"` — وهي القاعدةُ نفسُها التي يحملها عنوانُ
-              الدرس عند الطالب (`lsn-t` · `b123`)، **وسقطت من شاشة المؤلّف**.
-           🔴 والصفحةُ `rtl`، فعنوانٌ إنجليزيٌّ فيها فقرةٌ عربيّةُ الاتجاه:
-              علامتُه الأخيرة محايدةٌ **تتبع الفقرةَ لا جملتَها** فتُرحَّل إلى
-              أوّل السطر — `?Reading: Whose Responsibility Is It`.
-           🔑 و`auto` لا `ltr`: الاتجاهُ من أوّل حرفٍ قويّ، فيصحّ للّسانين
-              بسطرٍ واحد. وقِيس في Chromium بصندوق الحرف نفسِه (`Range`):
-              الإنجليزيُّ انقلب إلى موضعه، **والعربيُّ لم يتزحزح بكسرٍ واحد.**
-           📌 ولم تُقلَب الشاشة: الاتجاهُ لسانُ النصّ لا تخطيطُ الصفّ —
-              فالشاراتُ والأزرارُ عربيّةٌ باقيةٌ على منطقها.
-           📊 **والعطلُ لم يكن في صفٍّ دون صفّ** (قِيس في القاعدة · ٢٢ أكتوبر):
-              ٩٩ عنواناً من ٢٦٦ يبدأ بلاتينيّ — ٥١ في الثاني الثانوي و٤٦ في
-              الأول و٢ في IELTS، **وكلُّها كانت تُحاذى يميناً**. وثلاثةٌ تنتهي
-              بمحايدٍ فتُرحَّل علامتُها إلى الصدر — واحدٌ منها في الأوّل الثانوي
-              واثنان في الثاني، **فظهر الكسرُ حيث كثُر لا حيث وقع وحدَه.** */''}
-        <div class="ed-t" dir="auto">${esc(l.title)}</div>
-        ${/* 🔓 b150 · وسقطت شارتان كانتا تقولان ما يقوله الزرّان بجوارهما —
-              **قرارُ صاحب المنصّة**: «N مصدراً» يقولها زرُّ «📦 المصادر (N)»،
-              و«📝 اختبار» يقولها زرُّ «📝 الاختبار». واحدةٌ تُقرأ وأخرى
-              تُنقَر والمعنى واحد — فبقي القابلُ للنقر وحدَه.
-           🔑 **ولا معلومةَ ضاعت:** تحذيرُ «بلا اختبار» يحمله الزرُّ نفسُه
-              بصنف `warn` ونصِّ «⚠️ إضافة اختبار». */''}
-        <div class="ed-m">
-          <span class="chip ${l.published ? 'g' : ''}">${l.published ? '✅ منشور' : '✏️ مسودّة'}</span>
-          ${l.extras ? `<span class="chip">+${AR(l.extras)} إضافي</span>` : ''}
-          ${/* 🔑 و`bdi` في الشارة لا `dir`: الشارةُ وسمٌ وعبارة، فقلبُها كلِّها
-                يُخرج 🌿 من صدرها. **وقِيس: `🌿 Grammar` لا يتبدّل بها حرفاً**
-                — والمكسبُ في اسمٍ ينتهي بمحايد: `Listening & Speaking?` بلا
-                عزلٍ تُرحَّل علامتُه إلى صدر الشارة (`?Listening…`)، وبه تبقى.
-             📌 **فهي حارسُ فجوةٍ نائمة:** ٣٤ فرعاً اليوم، ٨ لاتينيّةُ الاسم،
-                **وصفرٌ ينتهي بمحايد** (قِيس ٢٢ أكتوبر) — فما يُكتب غداً لا
-                ينكسر، ولا يُنتظر أن ينكسر ليُرى. */''}
-          ${l.strand ? `<span class="chip">🌿 <bdi>${esc(l.strand.name)}</bdi></span>`
-            : (strands.length ? `<span class="chip w">🌿 بلا فرع</span>` : '')}
-        </div>
-        ${/* 🆕 b150 · وحلّ محلّهما صفُّ مصادرِ الدرس — أيقوناتٌ تُنقَر فتفتح
-              مصدرَها، واسمُها عند التمرير. (أضافها `166` إلى `author_lessons`،
-              وكانت تردّ أعداداً فقط.)
-           🎓 **وقيمتُها للمعلّم أكبرُ من اختصار نقرة: يرى غذاءَ الدرس بنظرة.**
-              درسٌ كلُّه ملفّاتٌ للقراءة بلا مرئيٍّ ولا محاكاة يُفضح على
-              البطاقة بلا أن يُفتح — وذاك عائقُ محتوًى يُرى قبل أن يُسأل عنه.
-           ⚠️ والصفُّ يُحذف كلُّه حين لا مصدر: صفٌّ فارغٌ يُزيد ارتفاعَ كلّ
-              سطرٍ بلا خبر. */''}
-        ${(l.items||[]).length ? `<div class="kico ed-kico">
-          ${[...l.items].sort((a,b) => (a.kind==='quiz') - (b.kind==='quiz'))
-            .map((i,x,arr) => `${i.kind==='quiz' && x && arr[x-1].kind!=='quiz'
-                                 ? '<i class="kico-sep"></i>' : ''}
-            <button type="button" class="kic${i.kind==='quiz'?' q':''}"
-            data-ed-it="${i.id}" data-tip="${escA(i.title)}"
-            aria-label="${escA((KINDS[i.kind]||i.kind)+' · '+i.title)}"
-            >${ICONS[i.kind]||'•'}</button>`).join("")}
-          ${/* 🆕 b151 · وبطاقاتُ الدرس آخرَ الصفّ كما عند الطالب — وعدُّها
-                من `author_lessons` (أضافه `167`).
-             🎓 **والخبرُ الحقيقيُّ هو غيابُها لا حضورُها:** ٢١٣ درساً من
-                ٢١٥ لها بطاقات، فالدرسُ الخالي يُفضح بأيقونةٍ ناقصةٍ في
-                صفٍّ تعوّدت العينُ أن تراها فيه. */''}
-          ${Number(l.cards||0) ? `<button type="button" class="kic" data-ed-deck="${l.id}"
-            data-tip="${escA(N(l.cards,'بطاقة','بطاقتان','بطاقات','بطاقة'))}"
-            aria-label="${escA('بطاقات الدرس · '+N(l.cards,'بطاقة','بطاقتان','بطاقات','بطاقة'))}"
-            >${DECK_IMG}</button>` : ''}
-        </div>` : ''}
-      </div>
-      ${acts(l)}
-    </div>`;
+  const gapBtn = (attrs, label) => `<button type="button" class="cp-gap" ${attrs}>${icon('plus')}<span>${label}</span></button>`;
+  const gapTxt = label => `<span class="cp-gap off">${label}</span>`;
+  const fact   = (attrs, ic, label) => attrs === null
+    ? `<span class="cp-fact">${ic}<span>${label}</span></span>`
+    : `<button type="button" class="cp-fact" ${attrs}>${ic}<span>${label}</span></button>`;
 
-  /* 🆕 b195 · والوحدةُ العابرة (184) تقول حالَها تحت عنوانها: في المستعير «مستعارة من» وبابُ
-     بيتها، ولفريق الإشراف موضعُها وإزالتُها؛ وفي بيتها «تظهر أيضاً في» — فمن يحرّرها يعرف
-     من يقرؤها قبل أن يغيّرها. */
+  const card = (l, pos) => {
+    const r = ready(l), cur = course.curate && !l.borrowed, rs = res(l);
+    const f = [];
+    /* المصادرُ عدُّها وأيقوناتُها معاً: العددُ يفتح شاشتَها، وكلُّ أيقونةٍ تفتح مصدرَها (b150 · «غذاءُ الدرس بنظرة») */
+    if(rs.length) f.push(`<span class="cp-res">${fact(l.borrowed ? null : `data-it="${l.id}"`,
+        icon('subjects'), N(rs.length, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً'))}<span class="cp-kico">${
+        rs.map(i => `<button type="button" class="kic" data-ed-it="${i.id}" data-tip="${escA(i.title)}"
+          aria-label="${escA((KINDS[i.kind] || i.kind) + ' · ' + i.title)}">${ICONS[i.kind] || '•'}</button>`).join('')}</span></span>`);
+    else f.push(l.borrowed ? gapTxt('بلا مصدر') : gapBtn(`data-it="${l.id}"`, 'إضافة مصدر'));
+
+    if(r.quiz) f.push(fact(cur ? `data-q="${l.id}"` : null, icon('quiz'), 'الاختبار'));
+    else f.push(cur ? gapBtn(`data-q="${l.id}"`, 'إضافة اختبار') : gapTxt('بلا اختبار'));
+
+    if(strands.length) f.push(l.strand
+      ? fact(cur ? `data-l="${l.id}"` : null, icon('strands'), `<bdi>${esc(l.strand.name)}</bdi>`)
+      : cur ? gapBtn(`data-l="${l.id}"`, 'تحديد الفرع') : gapTxt('بلا فرع'));
+
+    if(r.cards) f.push(fact(l.borrowed ? null : `data-ed-deck="${l.id}"`, icon('cards'),
+        N(l.cards, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة')));
+    else f.push(cur ? gapBtn(`data-ed-deck="${l.id}"`, 'إضافة بطاقات') : gapTxt('بلا بطاقات'));
+
+    if(l.extras) f.push(`<span class="cp-fact">+${AR(l.extras)} إضافي</span>`);
+
+    return `<li class="cp-lesson${l.published ? '' : ' is-draft'}">
+      <span class="cp-num" aria-hidden="true">${AR(pos + 1)}</span>
+      <div class="cp-lbody">
+        <div class="cp-ltop">
+          ${cur ? `<button type="button" class="cp-ltitle" dir="auto" data-l="${l.id}">${esc(l.title)}</button>`
+                : `<span class="cp-ltitle" dir="auto">${esc(l.title)}</span>`}
+          <span class="cp-status${l.published ? '' : ' draft'}">${l.published ? 'منشور' : 'مسودّة'}</span>
+          ${l.borrowed ? `<span class="cp-status draft" title="${HOME_ONLY}">مستعار</span>` : ''}
+        </div>
+        <div class="cp-facts">${f.join('')}</div>
+      </div>
+      ${cur ? `<button type="button" class="iconbtn cp-open" data-l="${l.id}" aria-label="تحرير الدرس" title="تحرير الدرس">${icon('back')}</button>` : ''}
+    </li>`;
+  };
+
+  /* ── ④ الوحدة ── */
   const posOptions = u => {
     const i = units.indexOf(u), prev = i > 0 ? units[i - 1] : null;
     return `<option value="" ${prev ? '' : 'selected'}>في البداية</option>` + units
       .filter(x => x !== u)
       .map(x => `<option value="${x.id}" ${x === prev ? 'selected' : ''}>بعد: ${esc(x.title)}</option>`).join('');
   };
-  const unitBar = u => u.borrowed ? `<div class="ed-m ed-ub">
-        <span class="chip g">مستعارة من: <bdi>${esc(u.home?.title || '')}</bdi></span>
+  const unitBar = u => u.borrowed ? `<div class="cp-ubar">
+        <span>مستعارة من: <bdi>${esc(u.home?.title || '')}</bdi></span>
         <button type="button" class="btn ghost" data-uhome="${u.home?.course_id ?? ''}">فتح في بيتها</button>
         ${course.curate ? `
         <select data-upos="${u.id}" aria-label="موضع الوحدة">${posOptions(u)}</select>
         <button type="button" class="btn ghost" data-unlink="${u.id}">إزالة من هذا المقرَّر</button>` : ''}
       </div>`
-    : (u.shared || []).length ? `<div class="ed-m ed-ub"><span class="chip">تظهر أيضاً في: ${
+    : (u.shared || []).length ? `<div class="cp-ubar"><span>تظهر أيضاً في: ${
         u.shared.map(x => `<bdi>${esc(x.title)}</bdi>`).join('، ')}</span></div>` : '';
 
-  /* 🆕 b268 · قلمُ الوحدة وسهماها بجوار عنوانها — طلبُ المالك (٥ ديسمبر ٢٠٢٦): «رمز القلم بجوار اسم الوحدة لإمكانية
-     تعديلها، وسهمٌ بجوارها لأعلى أو أسفل حسب موقعها لتحريك الوحدة (بدروسها)».
-     كانت القاعدةُ تقبل الأمرين من قبل (`save_unit` تعدّل العنوانَ والموضع إن أُعطيت معرّفاً)، و`placeUnit` يرقّم الوحداتِ
-     كلَّها (b195) — **ولم يُرسم لهما بابٌ إلا قائمةُ موضع المستعارة**، فبقيت الوحدةُ الأصيلة باسمها الأوّل وموضعِها الأوّل.
-     🔑 والسهمُ يظهر حيث يُمكن التحريك وحده: الأولى بلا «أعلى» والأخيرةُ بلا «أسفل» — سهمٌ لا يفعل شيئاً وعدٌ كاذب.
-     🔑 والدروسُ تتبع وحدتَها بلا كتابة: `list_lessons` ترتّب بموضع الوحدة ثمّ بموضع الدرس، فلا يُمسّ درس.
-     📌 والقلمُ للأصيلة وحدها: المستعارةُ تُسمّى في بيتها (184). والسهمان للوحدات كلِّها: الترتيبُ واحدٌ بين النوعين،
-        و`placeUnit` يكتب كلّاً بدالّته. وقائمةُ موضع المستعارة باقيةٌ كما هي: تقفز إلى موضعٍ بعيدٍ بنقرة. */
-  const unitTools = u => {
-    const i = units.indexOf(u);
-    const b = (attrs, ic, label) => `<button type="button" class="ed-ui" ${attrs}
-        aria-label="${label}" title="${label}">${icon(ic)}</button>`;
-    return `<span class="ed-ut">
-        ${u.borrowed ? '' : b(`data-uren="${u.id}"`, 'edit', 'تعديل اسم الوحدة')}
-        ${i > 0 ? b(`data-umv="${u.id}" data-d="up"`, 'up', 'نقل الوحدة لأعلى') : ''}
-        ${i < units.length - 1 ? b(`data-umv="${u.id}" data-d="down"`, 'down', 'نقل الوحدة لأسفل') : ''}
-      </span>`;
-  };
+  const ib = (attrs, ic, label) => `<button type="button" class="ed-ui" ${attrs}
+      aria-label="${label}" title="${label}">${icon(ic)}</button>`;
 
-  const block = u => {
-    const ls = group(u?.id ?? null);
-    /* 🆕 b172 · وعنوانُ الوحدة كعنوان الدرس — `UNIT 1 · Living Well…`
-          كان يُرسم من اليمين وعدّادُه عن يساره.
-       🔑 والعدّادُ لا يُفسد الحكم: أرقامُه هنديّةٌ (`AR`)، **والرقمُ ليس
-          حرفاً قويّاً** في خوارزمية `auto` — فالحَكَمُ أوّلُ حرفٍ من العنوان
-          وحده. وقِيس: وحدةٌ عربيّةٌ بعدّادها لم تتبدّل.
-       📊 و٤١ عنوانَ وحدةٍ من ٧٧ يبدأ بلاتينيّ (٢٢ أكتوبر). */
-    return `<div class="grp" dir="auto"${u ? ` data-u="${u.id}"` : ''}>${esc(u ? u.title : 'دروس بلا وحدة')} <span class="chip">${
-      AR(ls.length)}</span>${u && course.curate ? unitTools(u) : ''}</div>
+  const block = (u, ui) => {
+    const all = group(u?.id ?? null), vis = all.filter(matches);
+    if(filtering() && !vis.length) return '';
+    const key = String(u?.id ?? 'none'), shut = CP.closed.has(key) && !filtering();
+    const gaps = all.filter(l => !l.borrowed && !full(l)).length;
+    const toPub = course.curate ? all.filter(l => !l.borrowed && !l.published && canPub(l)).length : 0;
+    const tools = u && course.curate ? `
+        ${u.borrowed ? '' : ib(`data-uren="${u.id}"`, 'edit', 'تعديل اسم الوحدة')}
+        ${ui > 0 ? ib(`data-umv="${u.id}" data-d="up"`, 'up', 'نقل الوحدة لأعلى') : ''}
+        ${ui < units.length - 1 ? ib(`data-umv="${u.id}" data-d="down"`, 'down', 'نقل الوحدة لأسفل') : ''}` : '';
+    const nextPos = Math.max(0, ...all.map(l => Number(l.position) || 0)) + 1;
+    return `<section class="cp-unit${shut ? ' shut' : ''}" data-u="${u ? u.id : ''}" id="cpu-${key}">
+      <header class="cp-uhead">
+        <div class="cp-uhd">
+          <div class="cp-ukick">${u ? `الوحدة ${AR(ui + 1)}` : 'خارج الوحدات'}</div>
+          <h2 class="cp-utitle" dir="auto">${esc(u ? u.title : 'دروس بلا وحدة')}</h2>
+          <div class="cp-umeta">${meter(all)}<span>${lessonsWord(all.length) || 'لا دروس'}</span>${
+            all.length ? (gaps ? `<span class="warn">${AR(gaps)} للاستكمال</span>` : '<span>مكتملة</span>') : ''}</div>
+        </div>
+        <div class="cp-utools">
+          ${toPub ? `<button type="button" class="btn ghost cp-pubr" data-pubr="${key}">${icon('publish')}<span>نشر الجاهز (${AR(toPub)})</span></button>` : ''}
+          ${tools}
+          ${all.length ? ib(`data-ufold="${key}" aria-expanded="${!shut}"`, 'chev', shut ? 'فتح الوحدة' : 'طيّ الوحدة') : ''}
+        </div>
+      </header>
       ${u ? unitBar(u) : ''}
-      ${ls.length ? ls.map(row).join("") : '<div class="ed-empty">لا دروس بعد</div>'}`;
+      <ol class="cp-lessons">${vis.length ? vis.map(l => card(l, all.indexOf(l))).join('')
+        : '<li class="cp-empty">لا دروس في هذه الوحدة بعد</li>'}</ol>
+      ${course.curate && !u?.borrowed && !filtering() ? `<button type="button" class="cp-add" data-newin="${u ? u.id : ''}" data-pos="${nextPos}">${
+        icon('plus')}<span>درس جديد في هذه الوحدة</span></button>` : ''}
+    </section>`;
+  };
+  const showNone = group(null).length || !units.length;
+  const unitsHtml = () => {
+    const html = units.map((u, i) => block(u, i)).join('') + (showNone ? block(null, units.length) : '');
+    return (CP.filter !== 'all' ? `<div class="cp-note"><span>المعروض: ${FILTERS[CP.filter]}</span>
+        <button type="button" class="btn ghost" data-filter="all">عرض الكل</button></div>` : '')
+      + (html || '<div class="cp-empty">لا دروس تطابق البحث</div>');
   };
 
-  /* 🆕 b186 · شريطُ الأدوات — طلبُ المالك (٢٤ أكتوبر): «فكرةٌ تصميميّةٌ عصريّة للوضوح».
-     كان تسعةَ أزرارٍ متساويةِ العرض (`button.btn` · `flex:1`) يلتفّ نصُّها أسطراً،
-     وأربعةٌ منها تبدأ بـ«⇪ استيراد». ⇒ ثلاثُ مجموعاتٍ في سطحٍ واحد: الإنشاءُ ·
-     المادّةُ · والاستيرادُ قائمةً واحدة في الطرف (`<details>`) — فالظاهرُ ستّةُ أزرار،
-     كلٌّ بعرض كلمته. والتعليلُ البصريّ عند `.ed-tools` في screens.css.
-     🔑 **والمعرّفاتُ هي هي** (`new` · `nu` · `cards` · `nst` · `nob` · `im*`): ربطُها
-        أسفلُ لم يُمسّ، وزرُّ الاستيراد داخل القائمة يُنقَر كما كان خارجها.
-     📌 و«＋ وحدة» صارت «وحدة جديدة» توأمَ «درس جديد»: زرّان بأيقونةٍ واحدة يفرّقهما
-        الاسم. و«تستطيع» صارت «يمكنك» — مضارعٌ مخاطَبٌ يفرض المذكّر (الهويّة اللغويّة §٤). */
-  app.innerHTML = `
-    ${/* 🆕 b186 · «عودة للمقرّرات» — طلبُ المالك: اسمُ الوجهة وحده لا يقول إنّه رجوع. */''}
+  /* ── ① ② ③ الرأسُ والانتباهُ والخريطة ── */
+  const total = own.length, done = own.filter(full).length;
+  const donePct = total ? done / total * 100 : 0, gapPct = total ? 100 - donePct : 0;
+  const att = GAPS.map(g => ({ g, n: own.filter(l => g.t(ready(l))).length })).filter(x => x.n);
+  const nav1 = (k, label, c, w) => `<button type="button" class="cp-nav${CP.filter === k ? ' on' : ''}${w && c ? ' warn' : ''}"
+      data-filter="${k}" aria-pressed="${CP.filter === k}"><span>${label}</span><span class="cp-navn">${AR(c)}</span></button>`;
+
+  const paint = () => {
+    app.innerHTML = `
     <div class="crumb" id="bk">→ عودة للمقرّرات</div>
     ${errBox(error, 'دروس المقرَّر')}
-    ${course.curate ? `<div class="ed-tools">
-        <div class="ed-tg">
+    <div class="cp" id="cp">
+    <section class="cp-hero" aria-label="المقرَّر">
+      <div class="cp-hmain">
+        <div class="cp-kick">${[tags[1], p?.name].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<span>·</span>')}</div>
+        <h1 class="cp-title" dir="auto">${esc(tags[0] || course.title)}</h1>
+        <p class="cp-lede">${lessonsWord(lessons.length) || 'لا دروس بعد'}${units.length ? ` في ${unitsGen(units.length)}` : ''}، ويدرسها ${
+          n === 1 ? 'طالب واحد' : n ? N(n, 'طالب', 'طالبان', 'طلاب', 'طالباً') : 'لا طلاب بعد'}.</p>
+        ${course.curate ? `<div class="cp-acts">
           ${toolBtn('new', 'plus', 'درس جديد', ' pri')}
           ${toolBtn('nu', 'plus', 'وحدة جديدة')}
-          ${/* 🆕 b195 · ثالثُ أبواب الهيكل: وحدةٌ من مقرَّرٍ آخر بسطرٍ لا بنسخة (184) */''}
-          ${toolBtn('nbu', 'link', 'استعارة وحدة')}
-        </div>
-        <div class="ed-tg">
-          ${toolBtn('cards', 'cards', 'البطاقات')}
-          ${/* 🆕 b196 · رابعُ أبواب المادّة: بنوكُها (185) — للمادّة لا للمقرَّر كفروعها وأهدافها */''}
-          ${s.id ? toolBtn('nst', 'strands', 'فروع المادة') + toolBtn('nob', 'target', 'أهداف المادة')
-                 + toolBtn('nbk', 'bank', 'بنوك المادة') : ''}
-        </div>
-        <details class="ed-tm">
-          <summary class="ed-tb">${icon('import')}<span>استيراد</span>${icon('chev')}</summary>
-          <div class="ed-tpop">
-            ${toolBtn('imq', 'quiz', 'اختبار')}
-            ${toolBtn('imc', 'cards', 'بطاقات')}
-            ${toolBtn('imm', 'mindmap', 'خريطة الدروس')}
-            ${toolBtn('imo', 'target', 'فهرس الأهداف')}
-            ${toolBtn('imt', 'text', 'نصوص القراءة')}
-            ${/* 🆕 b208 · سادسُ البوّابات (192): بنكُ أسئلةٍ للمادّة — وبابُه الثاني في «بنوك المادة» */''}
-            ${s.id ? toolBtn('imb', 'bank', 'بنك أسئلة') : ''}
-          </div>
-        </details>
-      </div>` :`<div class="warnbox">يمكنك إضافة مصادر إلى الدروس القائمة.</div>`}
+          <details class="ed-tm">
+            <summary class="ed-tb">${icon('settings')}<span>أدوات المادة</span>${icon('chev')}</summary>
+            <div class="ed-tpop">
+              ${toolBtn('nbu', 'link', 'استعارة وحدة')}
+              ${toolBtn('cards', 'cards', 'البطاقات')}
+              ${s.id ? toolBtn('nst', 'strands', 'فروع المادة') + toolBtn('nob', 'target', 'أهداف المادة')
+                     + toolBtn('nbk', 'bank', 'بنوك المادة') : ''}
+            </div>
+          </details>
+          <details class="ed-tm">
+            <summary class="ed-tb">${icon('import')}<span>استيراد</span>${icon('chev')}</summary>
+            <div class="ed-tpop">
+              ${toolBtn('imq', 'quiz', 'اختبار')}
+              ${toolBtn('imc', 'cards', 'بطاقات')}
+              ${toolBtn('imm', 'mindmap', 'خريطة الدروس')}
+              ${toolBtn('imo', 'target', 'فهرس الأهداف')}
+              ${toolBtn('imt', 'text', 'نصوص القراءة')}
+              ${s.id ? toolBtn('imb', 'bank', 'بنك أسئلة') : ''}
+            </div>
+          </details>
+        </div>` : `<div class="warnbox">يمكنك إضافة مصادر إلى الدروس القائمة.</div>`}
+      </div>
+      ${total ? `<div class="cp-ring" role="img" aria-label="${AR(done)} مكتملة من ${AR(total)}">
+        <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="50" pathLength="100"/>
+          ${gapPct ? `<circle class="gp" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${gapPct} 100" stroke-dashoffset="${-donePct}"/>` : ''}
+          ${donePct ? `<circle class="dn" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${donePct} 100"/>` : ''}</svg>
+        <div class="cp-ringl"><b>${AR(done)}</b><span>من ${AR(total)}<br>مكتملة</span></div>
+      </div>` : ''}
+    </section>
 
-    ${/* 🆕 b238 · شرطُ الترقية (205) — يُكتب حيث تُبنى الكتب (editor_promotion.js). لفريق الإشراف وحده، ويُرفع إن لم ينطبق */''}
     ${course.curate ? '<div id="edPromo"></div>' : ''}
 
-    ${units.map(u => block(u)).join("")}
-    ${group(null).length || !units.length ? block(null) : ''}
+    ${att.length ? `<section class="cp-att" aria-label="ما ينتظر الاستكمال">
+      <div class="cp-atth">ما ينتظر الاستكمال <small>· ${lessonsWord(total - done)} من ${AR(total)}</small></div>
+      <div class="cp-attl">${att.map(({ g, n: c }) => `<button type="button" class="cp-atti${CP.filter === g.k ? ' on' : ''}"
+          data-filter="${g.k}" data-toggle aria-pressed="${CP.filter === g.k}">
+          <span class="cp-attic">${icon(g.ic)}</span>
+          <span class="cp-attt"><b>${lessonsWord(c)}</b><span>${g.label} · ${g.note}</span></span></button>`).join('')}</div>
+    </section>` : ''}
 
-    ${!lessons.length && course.curate
-      ? `<p class="hint">البداية بوحدة ثمّ درس — أو بدرس مباشرة.</p>` : ''}`;
+    <div class="cp-layout">
+      <aside class="cp-side" aria-label="خريطة المقرَّر">
+        <label class="cp-search">${icon('search')}<input type="search" id="cpq" value="${escA(CP.q)}"
+          placeholder="بحث في دروس المقرَّر" aria-label="بحث في دروس المقرَّر"></label>
+        ${units.length ? `<div class="cp-sblock"><div class="cp-stitle">الوحدات</div><div class="cp-navs">
+          ${units.map((u, i) => `<button type="button" class="cp-nav cp-ulink" data-jump="${u.id}">
+            <span class="cp-ultop"><span class="cp-ulname" dir="auto">${esc(u.title)}</span><span class="cp-navn">${AR(i + 1)}</span></span>
+            ${meter(group(u.id))}</button>`).join('')}</div></div>` : ''}
+        ${total ? `<div class="cp-sblock"><div class="cp-stitle">عرض الدروس</div><div class="cp-navs">
+          ${nav1('all', 'الكل', lessons.length)}
+          ${nav1('gaps', 'يحتاج استكمالاً', total - done, true)}
+          ${nav1('draft', 'مسودّات', own.filter(l => !l.published).length)}
+          ${nav1('published', 'منشور', own.filter(l => l.published).length)}
+        </div></div>` : ''}
+      </aside>
+      <div class="cp-units" id="cpUnits">${unitsHtml()}</div>
+    </div>
+    ${!lessons.length && course.curate ? `<p class="hint">البداية بوحدة ثمّ درس، أو بدرس مباشرة.</p>` : ''}
+    </div>`;
+    bind();
+  };
 
-   document.getElementById("bk").onclick = () => openEditor(
-    (byId(t.subjects, course.subject_id) || {}).scale_id ?? 'free', course.level_id);
-  const nb = document.getElementById("new");
-  if(nb) nb.onclick = () => editLesson(course, null);
-  const nu = document.getElementById("nu");
-  if(nu) nu.onclick = () => newUnit(course);
-  const cb = document.getElementById("cards");
-  if(cb) cb.onclick = () => openCards(course);
-  const ns = document.getElementById("nst");
-  if(ns) ns.onclick = () => openStrands(course, s);
-  const nob = document.getElementById("nob");
-  if(nob) nob.onclick = () => openObjectives(course, s);
-  const nbk = document.getElementById("nbk");
-  if(nbk) nbk.onclick = () => openBanks(course, s);
-  const imq = document.getElementById("imq");
-  if(imq) imq.onclick = () => openQuizImport(course);
-  const imm = document.getElementById("imm");
-  if(imm) imm.onclick = () => openMapImport(course);
-  const imo = document.getElementById("imo");               // 🎯 b177 · المرحلة ②
-  if(imo) imo.onclick = () => openIndexImport(course);
-  const imc = document.getElementById("imc");
-  if(imc) imc.onclick = () => openCardsImport(course);
-  const imt = document.getElementById("imt");               // 📖 b191 · بوّابةُ النصوص (180)
-  if(imt) imt.onclick = () => openTextsImport(course);
-  const imb = document.getElementById("imb");               // 🆕 b208 · بوّابةُ البنك (192)
-  if(imb) imb.onclick = () => openBankImport(course);
-  /* 🆕 b238 · لوحةُ الشرط بعد الرسم وبتحميلٍ كسول — فلا تؤخّر الدروسَ، ولا يدفع ثمنَها مقرَّرٌ لا ترقيةَ فيه */
-  const ep = document.getElementById("edPromo");
-  if(ep) import('./editor_promotion.js').then(m => m.mountPromotion(course, ep), () => ep.remove());
-  /* 🆕 b195 · و`[data-l]` لا كلُّ صفّ: صفُّ الدرس المستعار بلا مفتاح، وبلا الشرط يفتح «درساً جديداً» */
-  if(course.curate) app.querySelectorAll(".ed-row[data-l]").forEach(el =>
-    el.onclick = () => editLesson(course, lessons.find(x => String(x.id) === el.dataset.l)));
-  app.querySelectorAll("[data-q]").forEach(el => el.onclick = e => {
-    e.stopPropagation();                       // لا يفتح تحرير الدرس معه
-    openQuiz(course, lessons.find(x => String(x.id) === el.dataset.q));
-  });
-  app.querySelectorAll("[data-it]").forEach(el => el.onclick = e => {
-    e.stopPropagation();
-    openItems(course, lessons.find(x => String(x.id) === el.dataset.it));
-  });
-  /* 🆕 b150 · أيقونةُ المصدر على صفّ المعلّم تفتح مصدرَها.
-     🔑 **والاختبارُ يفتح شاشةَ أسئلته لا يبدأ الاختبار** — فالمعلّم يؤلّف
-        ولا يُمتحَن، وهو بابُ `openQuiz` نفسُه الذي يفتحه الزرُّ بجواره.
-     ⚠️ وما لا رابطَ له (نصٌّ مكتوبٌ في `body`) يفتح شاشةَ المصادر، فهناك
-        يُقرأ ويُحرَّر — ولا تُفتح نافذةٌ على `undefined`. */
-  app.querySelectorAll("[data-ed-deck]").forEach(el => el.onclick = e => {
-    e.stopPropagation();
-    openCards(course, el.dataset.edDeck);        // مُرشَّحةً بهذا الدرس
-  });
-  app.querySelectorAll("[data-ed-it]").forEach(el => el.onclick = e => {
-    e.stopPropagation();
-    const l = lessons.find(x => (x.items||[]).some(i => String(i.id) === el.dataset.edIt));
-    const i = l && (l.items||[]).find(x => String(x.id) === el.dataset.edIt);
+  const find = id => lessons.find(x => String(x.id) === String(id));
+  const bind = () => {
+    const on = (id, fn) => { const el = document.getElementById(id); if(el) el.onclick = fn; };
+    on("bk", () => openEditor(s.scale_id ?? 'free', course.level_id));
+    on("new", () => editLesson(course, null));
+    on("nu", () => newUnit(course));
+    on("nbu", () => borrowUnit(course));
+    on("cards", () => openCards(course));
+    on("nst", () => openStrands(course, s));
+    on("nob", () => openObjectives(course, s));
+    on("nbk", () => openBanks(course, s));
+    on("imq", () => openQuizImport(course));
+    on("imm", () => openMapImport(course));
+    on("imo", () => openIndexImport(course));
+    on("imc", () => openCardsImport(course));
+    on("imt", () => openTextsImport(course));
+    on("imb", () => openBankImport(course));
+    /* لوحةُ شرط الترقية بعد الرسم وبتحميلٍ كسول (b238) */
+    const ep = document.getElementById("edPromo");
+    if(ep) import('./editor_promotion.js').then(m => m.mountPromotion(course, ep), () => ep.remove());
+
+    /* البحثُ يُعيد رسمَ الوحدات وحدها: إعادةُ الصفحة كلِّها تُسقط التركيزَ من الحقل مع كلّ حرف */
+    const q = document.getElementById("cpq");
+    if(q) q.oninput = () => { CP.q = q.value; document.getElementById("cpUnits").innerHTML = unitsHtml(); };
+
+    /* 🔑 مستمعٌ واحدٌ للصفحة لا لكلّ زرّ: الوحداتُ تُعاد مع البحث، والمفوَّضُ لا يحتاج ربطاً بعدها */
+    document.getElementById("cp").onclick = e => {
+      const el = e.target.closest('button, [data-l]');
+      if(!el) return;
+      const d = el.dataset;
+      if(d.filter){
+        CP.filter = d.toggle !== undefined && CP.filter === d.filter ? 'all' : d.filter;
+        const y = window.scrollY; paint(); window.scrollTo(0, y); return;
+      }
+      if(d.jump){
+        CP.closed.delete(String(d.jump));
+        const sec = document.getElementById('cpu-' + d.jump);
+        if(sec){ sec.classList.remove('shut'); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        return;
+      }
+      if(d.ufold){
+        CP.closed.has(d.ufold) ? CP.closed.delete(d.ufold) : CP.closed.add(d.ufold);
+        const sec = el.closest('.cp-unit'), shut = CP.closed.has(d.ufold);
+        sec.classList.toggle('shut', shut);
+        el.setAttribute('aria-expanded', String(!shut));
+        el.title = el.ariaLabel = shut ? 'فتح الوحدة' : 'طيّ الوحدة';
+        return;
+      }
+      if(d.newin !== undefined)
+        return editLesson(course, null, { unit_id: d.newin || null, position: Number(d.pos) || null });
+      if(d.q) return openQuiz(course, find(d.q));
+      if(d.it) return openItems(course, find(d.it));
+      if(d.edDeck) return openCards(course, d.edDeck);
+      if(d.l && course.curate){ const l = find(d.l); if(l && !l.borrowed) return editLesson(course, l); }
+      if(d.edIt) return openItem(d.edIt);
+      if(d.pubr) return publishReady(el, d.pubr);
+      if(d.uhome){
+        const h = byId(t.courses, d.uhome);
+        return h ? openCourse(h) : toast("بيت الوحدة غير متاح لك");
+      }
+      if(d.unlink) return unlink(el, d.unlink);
+      if(d.uren) return rename(d.uren);
+      if(d.umv) return move(el, d.umv, d.d);
+    };
+    app.querySelectorAll("[data-upos]").forEach(el => el.onchange = async () => {
+      el.disabled = true;
+      if(await placeUnit(course, el.dataset.upos, el.value || null)) toast("نُقلت الوحدة");
+      reopenCourse(course.id);
+    });
+  };
+
+  /* أيقونةُ المصدر تفتح مصدرَها (b150 · b195 · b228 — التعليلُ في سجلّ تلك النسخ) */
+  const openItem = id => {
+    const l = lessons.find(x => (x.items || []).some(i => String(i.id) === String(id)));
+    const i = l && l.items.find(x => String(x.id) === String(id));
     if(!i) return;
-    /* 🆕 b195 · ومصدرُ الدرس المستعار يُفتح ليُقرأ، وما يُحرَّر منه (الاختبارُ وما بلا رابط) في بيته */
     if(l.borrowed && (i.kind === 'quiz' || !i.url)) return toast(HOME_ONLY);
     if(i.kind === 'quiz') return openQuiz(course, l);
-    /* 🆕 b228 · والمقطعُ الصوتيّ يفتح نموذجَه لا ملفَّه — طلبُ المالك (٧ نوفمبر): «تفتح تبويب برابط الملف على r2 وليس شاشة
-       تحرير الصوت (وهو المفترض)». ففي نموذجه سطورُه وكشفُها وحوارُه المولَّد (مختبر الصوتيّات)، والملفُّ يُسمع من مشغّله.
-       وكان فتحُ الرابط حكمَ b150 يومَ لم يكن للمقطع ما يُحرَّر غيرُ رابطه. والمستعارُ على حكمه: ملفُّه يُسمع، ونموذجُه في بيته */
     if(i.kind === 'audio' && !l.borrowed) return openItems(course, l, { open: i.id });
-    /* 🔴 b228 · وملفُّ الصوت يُفتح برابطه لا بمفتاحه: `r2:audio/…` ليس عنواناً يعرفه المتصفّح — كان التبويبُ يُفتح على ما لا
-       يُحمَّل (قِيس في التجربة: مقطعُ الدرس المستعار). **والصوتُ وحده:** رابطُ المحاكاة مسارٌ في الموقع (`sims/…`) يُفتح كما هو،
-       و`mediaUrl` تقرؤه مفتاحاً في المخزن فتكسره · ورابطُ المعلّم الخارجيّ كما هو — و`srcOf` حارسُ التضمين لا الفتح، يردّه */
     if(i.url) return window.open(i.kind === 'audio' ? (mediaUrl(i.url) || i.url) : i.url, '_blank', 'noopener');
     openItems(course, l);
-  });
+  };
 
-  /* 🆕 b195 · الوحدةُ العابرة: استعارتُها، وبيتُها، وإزالتُها، وموضعُها */
-  const nbu = document.getElementById("nbu");
-  if(nbu) nbu.onclick = () => borrowUnit(course);
-  app.querySelectorAll("[data-uhome]").forEach(el => el.onclick = () => {
-    const h = byId(t.courses, el.dataset.uhome);
-    if(h) openCourse(h); else toast("بيت الوحدة غير متاح لك");
-  });
-  app.querySelectorAll("[data-unlink]").forEach(el => el.onclick = async () => {
-    const u = byId(units, el.dataset.unlink);
+  /* 🆕 b296 · «نشر الجاهز»: ما تقبله القاعدة من مسودّات الوحدة، واحداً بعد واحد — والقاعدةُ هي الحَكَم
+     الأخير (اختبارٌ غيرُ منشورٍ يُردّ بسببه)، فيُقال ما نُشر وما رُدّ لا «نُشر الكلّ». */
+  const publishReady = async (btn, key) => {
+    const list = group(key === 'none' ? null : key).filter(l => !l.borrowed && !l.published && canPub(l));
+    if(!list.length || !confirm(`أتُنشر ${lessonsWord(list.length)} من هذه الوحدة؟ ${
+         list.length === 1 ? 'يظهر' : 'تظهر'} لطلاب المقرَّر.`)) return;
+    btn.disabled = true;
+    let ok = 0, why = '';
+    for(const l of list){
+      const { data, error } = await api.publishLesson(l.id, true);
+      if(!error && data?.ok) ok++; else why = why || error?.message || data?.error || '';
+    }
+    toast(ok === list.length ? `نُشر ${lessonsWord(ok)}`
+        : `نُشر ${ok ? lessonsWord(ok) : 'لا شيء'}، ورُدّ ${AR(list.length - ok)}: ${why}`);
+    S.tree = null;
+    reopenCourse(course.id);
+  };
+  const unlink = async (el, uid) => {
+    const u = byId(units, uid);
     if(!u || !confirm(`أتُزال «${u.title}» من هذا المقرَّر؟ تبقى في بيتها كما هي.`)) return;
     el.disabled = true;
     const { data, error } = await api.unlinkUnit({ course: course.id, unit: u.id });
     if(error || !data?.ok){ el.disabled = false; toast(error?.message || data?.error); return; }
     toast("أُزيلت الاستعارة");
     reopenCourse(course.id);
-  });
-  app.querySelectorAll("[data-upos]").forEach(el => el.onchange = async () => {
-    el.disabled = true;
-    if(await placeUnit(course, el.dataset.upos, el.value || null)) toast("نُقلت الوحدة");
-    reopenCourse(course.id);
-  });
-
-  /* 🆕 b268 · قلمُ الوحدة وسهماها (`unitTools` أعلاه).
-     🔑 والصعودُ «بعد السابقة لسابقتها» والنزولُ «بعد التالية» — لغةُ `placeUnit` نفسُها، فلا دالّةَ ثانية للترتيب.
-     ⚠️ والأسهمُ كلُّها تُعطَّل حتى يُعاد الرسم: نقرتان متتاليتان تكتبان ترقيمين من صورةٍ واحدةٍ قديمة فيتسابقان. */
-  app.querySelectorAll("[data-uren]").forEach(el => el.onclick = async () => {
-    const u = byId(units, el.dataset.uren);
+  };
+  const rename = async uid => {
+    const u = byId(units, uid);
     if(!u || !await renameUnit(course, u)) return;
     await reopenCourse(course.id);
     unitBack(u.id, '[data-uren]');
-  });
-  app.querySelectorAll("[data-umv]").forEach(el => el.onclick = async () => {
-    const i = units.findIndex(u => String(u.id) === el.dataset.umv);
-    const up = el.dataset.d === 'up';
+  };
+  /* الصعودُ «بعد السابقة لسابقتها» والنزولُ «بعد التالية» — لغةُ `placeUnit` (b268) */
+  const move = async (el, uid, dir) => {
+    const i = units.findIndex(u => String(u.id) === uid), up = dir === 'up';
     if(i < 0 || (up ? i === 0 : i === units.length - 1)) return;
     app.querySelectorAll("[data-umv]").forEach(x => x.disabled = true);
-    const ok = await placeUnit(course, el.dataset.umv, up ? (units[i - 2]?.id ?? null) : units[i + 1].id);
+    const ok = await placeUnit(course, uid, up ? (units[i - 2]?.id ?? null) : units[i + 1].id);
     await reopenCourse(course.id);
-    if(!ok) return;                                  // و`placeUnit` قالت سببَها
+    if(!ok) return;
     toast("نُقلت الوحدة");
-    unitBack(el.dataset.umv, `[data-d="${el.dataset.d}"]`);
-  });
+    unitBack(uid, `[data-d="${dir}"]`);
+  };
+
+  paint();
   scrollTop();
 }
 
@@ -905,7 +961,7 @@ export async function openCourse(course){
    ومن ينقل وحدةً ثلاث درجاتٍ ينقر السهمَ ثلاثاً — فيجده تحت المؤشّر وفي يد لوحة المفاتيح، وإن بلغت الطرفَ
    فاختفى سهمُها أخذ التركيزَ أخوه. */
 function unitBack(uid, sel){
-  const h = app.querySelector(`.grp[data-u="${uid}"]`);
+  const h = app.querySelector(`.cp-unit[data-u="${uid}"]`);
   if(!h) return;
   h.scrollIntoView({ block: 'center' });
   (h.querySelector(sel) || h.querySelector('[data-umv]') || h.querySelector('.ed-ui'))?.focus({ preventScroll: true });
@@ -1054,7 +1110,8 @@ async function reopenCourse(id){
 
 /* ═══════════ ④ نموذج الدرس ═══════════ */
 
-export async function editLesson(course, lesson){
+/* 🆕 b296 · و`preset` لدرسٍ جديدٍ من زرّ «درس جديد في هذه الوحدة»: وحدتُه مختارةٌ وموضعُه آخرُها، والمؤلّفُ يغيّرهما إن شاء */
+export async function editLesson(course, lesson, preset = {}){
   nav('editor'); setWide(true);
   const t = await tree();
   const isNew = !lesson;
@@ -1092,7 +1149,7 @@ export async function editLesson(course, lesson){
         <select id="un">
           <option value="">— بلا وحدة —</option>
           ${units.map(u => `<option value="${u.id}"
-            ${String(lesson?.unit_id) === String(u.id) ? 'selected' : ''}>${esc(u.title)}</option>`).join("")}
+            ${String(lesson?.unit_id ?? preset.unit_id) === String(u.id) ? 'selected' : ''}>${esc(u.title)}</option>`).join("")}
         </select>
 
         ${strands.length ? `
@@ -1109,7 +1166,7 @@ export async function editLesson(course, lesson){
           <div>
             <label class="fl">الترتيب</label>
             <input type="text" id="po" inputmode="numeric"
-                   value="${lesson?.position ?? (all?.length || 0) + 1}">
+                   value="${lesson?.position ?? preset.position ?? (all?.length || 0) + 1}">
           </div>
           <div>
             <label class="fl">عتبة النجاح</label>
