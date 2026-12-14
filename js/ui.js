@@ -636,14 +636,15 @@ export function media(q){
 
    📏 🆕 b287 · وارتفاعُها مقيَّدٌ بسقفٍ في CSS لا محجوز: البطاقةُ تطول بمحتواها إلى حدّ الشاشة ثمّ يُمرَّر نصُّها (cards_page.js)،
       فلا قياسَ يُخدع بصورةٍ لم تصل بعد — وبه سقطت نسبةُ الارتفاع وقياسُ الخطّ بالتجربة معاً. */
-export function cardImg(src, label){
+export function cardImg(src, label, en = false){
   const u = srcOf(src);
   if(!u) return '';
   const alt = String(label == null ? '' : label).replace(/\{\{\s*\}\}/g, '…');
+  /* 🆕 b302 · و`en` لبطاقةٍ تُعرض بالإنجليزيّة: وصفُ الصورة بلسان واجهتها، فقارئُ الشاشة لا يقرأ «صورة» في جملةٍ إنجليزيّة */
   /* 📦 علبةٌ حول الصورة لا صورةٌ وحدها: العلبةُ تتوسّط، والصورةُ داخلَها بحجمها هي — فيلتصق إطارُها بها
      ولا تُحاط بحاشيةٍ من لونِ الخلفيّة. */
   return `<div class="bf-imgbox"><img class="bf-img" src="${esc(u)}"
-            alt="صورة «${escA(alt)}»" loading="lazy"></div>`;
+            alt="${en ? `Picture: ${escA(alt)}` : `صورة «${escA(alt)}»`}" loading="lazy"></div>`;
 }
 
 /* ── فقاعة رسالة (يشترك فيها الطالب والمعلم) ── */

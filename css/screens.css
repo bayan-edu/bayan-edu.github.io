@@ -3804,10 +3804,11 @@ body:has(.lp){--page:#FAF7F4;padding-bottom:48px}
 .fc{--blue:#EEF4FF;--blue-bd:#D2E1FC;--blue-lip:#B6CEF8;--blue-2:#DCE9FD;--amb:#FFF7E2;--amb-bd:#F5DFAC;--amb-lip:#E6C372;--amb-2:#FBECC4;
   --stone:#F3EFE9;--stone-bd:#E2DACF;--stone-lip:#CFC5B7;--well:rgba(255,255,255,.78);--q-lip:#CFC7BC;--slate:#4B5563;
   --navy:#0B3B8C;--navy-deep:#07265E;--navy-ink:#0B3B8C;--pill:#FEEFC7;--pill-bd:#F9D27F;--pill-ink:#171923;--gold:#F5A400;--gold-deep:#C48000;
-  --fc-drop:0 20px 38px -18px rgba(11,59,140,.24),0 5px 12px -4px rgba(23,25,35,.07);--fc-spring:cubic-bezier(.22,1.22,.36,1)}
+  --fc-drop:0 20px 38px -18px rgba(11,59,140,.24),0 5px 12px -4px rgba(23,25,35,.07);--fc-spring:cubic-bezier(.22,1.22,.36,1);
+  --fc-flat:0 1px 2px rgba(23,25,35,.05),0 10px 28px -14px rgba(11,59,140,.20)}
 :root[data-theme="dark"] .fc{--blue:#1B2440;--blue-bd:#2E4172;--blue-lip:#3D5DA8;--blue-2:#233056;--amb:#292319;--amb-bd:#524124;--amb-lip:#9C7323;--amb-2:#352C1D;
   --stone:#1C2033;--stone-bd:#313854;--stone-lip:#475073;--well:rgba(18,21,36,.62);--q-lip:#3E4666;--slate:#94A3B8;
-  --navy:#2F6DF6;--navy-deep:#1B4BB8;--navy-ink:#93B8FF;--pill:#3B2D12;--pill-bd:#7A5A1C;--pill-ink:#FDE68A;--gold-deep:#B57500;--fc-drop:0 22px 44px -16px rgba(0,0,0,.6)}
+  --navy:#2F6DF6;--navy-deep:#1B4BB8;--navy-ink:#93B8FF;--pill:#3B2D12;--pill-bd:#7A5A1C;--pill-ink:#FDE68A;--gold-deep:#B57500;--fc-drop:0 22px 44px -16px rgba(0,0,0,.6);--fc-flat:0 1px 2px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.55)}
 .fc [hidden]{display:none!important}
 .fc ul{list-style:none;margin:0;padding:0}
 .fc-ic{flex:none;width:17px;height:17px}
@@ -3887,15 +3888,15 @@ body:has(.fc-run){padding-bottom:0}
   background:var(--blue);border:1.5px solid var(--blue-bd);font-family:inherit;font-size:.88rem;font-weight:600;line-height:1.65}
 .fc-left{justify-self:end;font-size:.9rem;font-weight:600;color:var(--text-muted);white-space:nowrap}
 .fc-stage{container:fcst/inline-size;max-width:760px;margin:0 auto}
-.fc-pile{position:relative;perspective:1500px;padding-block-end:26px}
-.fc-slabs i{position:absolute;inset-inline:8px;inset-block-end:26px;height:40px;border-radius:0 0 26px 26px;background:var(--blue-2);border:1.5px solid var(--blue-bd);border-block-end:3px solid var(--blue-lip);
-  transform:translateY(calc(var(--i)*5px)) scaleX(calc(1 - var(--i)*.014));transition:transform .26s ease,opacity .22s ease}
-.fc-slabs i.off{opacity:0;transform:none}
+.fc-pile{position:relative;perspective:1500px;padding-block-end:8px}
 .fc-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr);transform-style:preserve-3d}
 .fc-card.flipped{transform:rotateY(180deg)}
-.fc-face{grid-area:1/1;min-width:0;min-height:min(400px,var(--h));max-height:var(--h);display:flex;flex-direction:column;gap:14px;padding:20px 28px 18px;border-radius:28px;box-shadow:var(--fc-drop);
-  backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:9px solid var(--blue-lip)}
-.fc-back{transform:rotateY(180deg);background:var(--amb);border-color:var(--amb-bd);border-block-end-color:var(--amb-lip)}
+/* 🆕 b302 · بطاقةٌ مسطّحة: حدٌّ واحدٌ رقيقٌ بسُمكٍ واحدٍ من كلّ جهة وظلٌّ خفيفٌ تحتها (‎--fc-flat‎) — لا حافّةَ سفلى سميكةً ولا رزمةً تحتها.
+   طلبُ المالك ١٤ ديسمبر: «تصميم البطاقة نفسه ثلاثي الابعاد مع ظل للبطاقات السفلية يعطي مظهرا غير احترافي». والانقلابُ باقٍ، وصبغةُ الوجهين
+   باقيةٌ بمعناها: الأزرقُ للسؤال والكهرمانيُّ للإجابة. */
+.fc-face{grid-area:1/1;min-width:0;min-height:min(400px,var(--h));max-height:var(--h);display:flex;flex-direction:column;gap:14px;padding:22px 28px 18px;border-radius:22px;box-shadow:var(--fc-flat);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--blue);border:1.5px solid var(--blue-bd)}
+.fc-back{transform:rotateY(180deg);background:var(--amb);border-color:var(--amb-bd)}
 .fc-fly[data-out="away"]{opacity:0;transform:translateX(34px) rotate(1.6deg)}
 [dir="ltr"] .fc-fly[data-out="away"]{transform:translateX(-34px) rotate(-1.6deg)}
 .fc-fly[data-out="under"]{opacity:0;transform:translateY(34px) scale(.95)}
@@ -3904,7 +3905,7 @@ body:has(.fc-run){padding-bottom:0}
 .fc-run:not(.calm) .fc-fly.in{animation:fc-in .3s cubic-bezier(.22,1,.36,1) backwards!important}
 .fc-run .still,.fc-run .still *{transition:none!important}
 @keyframes fc-in{from{opacity:0;transform:translateY(14px) scale(.975)}}
-.fc-wait{height:min(400px,var(--h));border-radius:28px;background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:9px solid var(--blue-lip);animation:fc-wait 1.3s ease-in-out infinite alternate}
+.fc-wait{height:min(400px,var(--h));border-radius:22px;background:var(--blue);border:1.5px solid var(--blue-bd);box-shadow:var(--fc-flat);animation:fc-wait 1.3s ease-in-out infinite alternate}
 @keyframes fc-wait{to{opacity:.55}}
 
 /* ── وجهُ السؤال ── */
@@ -3962,19 +3963,34 @@ body:has(.fc-run){padding-bottom:0}
 .fc-cmp .fc-a[data-z="2"]{font-size:1.1rem;line-height:1.6}
 .fc-ex{margin:0;padding:10px 15px;border-radius:16px;background:var(--well);border:1px solid var(--amb-bd);font-size:.94rem;line-height:1.75;overflow-wrap:anywhere}
 .fc-judge{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block-end:5px}
-.fc-judge button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 6px;border-radius:16px;cursor:pointer;font:inherit;font-size:.92rem;font-weight:600;line-height:1.5;
-  background:var(--surface);color:var(--text);border:2px dashed var(--slate);box-shadow:0 4px 0 0 var(--q-lip);transition:transform .16s var(--fc-spring),opacity .16s}
-.fc-judge [data-g="2"]{background:var(--pill);color:var(--pill-ink);border:1.5px solid var(--gold);box-shadow:0 4px 0 0 var(--gold-deep)}
-.fc-judge [data-g="3"]{background:var(--navy);color:#fff;border:1.5px solid var(--navy-deep);box-shadow:0 4px 0 0 var(--navy-deep)}
-.fc-judge button:hover{transform:translateY(-2px)}
-.fc-judge button:is(:active,.on){transform:translateY(4px);box-shadow:none}
+/* 🆕 b302 · وأزرارُ التقدير مسطّحةٌ مع البطاقة: ألوانُها ومعانيها كما هي، وسقطت شفاهُها السفلى وقفزُها — فالضغطُ يُرى بانكماشٍ خفيفٍ وتعتيم */
+.fc-judge button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 6px;border-radius:14px;cursor:pointer;font:inherit;font-size:.92rem;font-weight:600;line-height:1.5;
+  background:var(--surface);color:var(--text);border:2px dashed var(--slate);transition:transform .12s ease,filter .12s ease,opacity .16s}
+.fc-judge [data-g="2"]{background:var(--pill);color:var(--pill-ink);border:1.5px solid var(--gold)}
+.fc-judge [data-g="3"]{background:var(--navy);color:#fff;border:1.5px solid var(--navy-deep)}
+.fc-judge button:hover{filter:brightness(.96)}
+:root[data-theme="dark"] .fc-judge button:hover{filter:brightness(1.12)}
+.fc-judge button:is(:active,.on){transform:scale(.97);filter:brightness(.92)}
 .fc-miss{flex:none;margin:0}
 .fc-miss label{display:block;margin:0 4px 5px;font-size:.88rem;font-weight:600;line-height:1.6}
 .fc-miss .fc-dock{border-color:var(--amb-bd)}
+/* 🆕 b302 · وزرُّ «أظهر الإجابة» وما في الختام مسطّحان في الجلسة وحدها — وصفحةُ «تذكّرها» برزمها كما هي */
+.fc-run :is(.fc-btn,.fc-quiet){box-shadow:none;transition:transform .12s ease,filter .12s ease}
+.fc-run :is(.fc-btn,.fc-quiet):hover{transform:none;filter:brightness(1.08)}
+.fc-run :is(.fc-btn,.fc-quiet):active{transform:scale(.97)}
+
+/* ── الصورةُ بجوار النصّ (🆕 b302 · ‎.fc-duo‎ في cards_page.js) ──
+   النصُّ يأخذ ما بقي، والصورةُ عمودٌ في طرفه لا يتجاوز ٤٠٪ من العرض، وتطول إلى ما تسعه البطاقة. وفي العرض الضيّق تبقى بجواره أصغر. */
+.fc-duo{display:flex;align-items:center;gap:20px;width:100%}
+.fc-duo-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.fc-duo>.bf-imgbox{flex:0 1 auto;max-width:40%;align-items:center}
+.fc-duo .bf-img{max-height:min(240px,calc(var(--h) - 190px));object-fit:contain}
+.fc-front .fc-duo{justify-content:center}
+.fc-front .fc-duo-t{flex:0 1 auto;align-items:center}
 
 /* ── الختام ── */
-.fc-done{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;margin:clamp(14px,7svh,60px) auto 40px;padding:28px 26px 26px;text-align:center;border-radius:28px;
-  background:var(--blue);border:1.5px solid var(--blue-bd);border-block-end:8px solid var(--blue-lip);box-shadow:var(--fc-drop)}
+.fc-done{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;margin:clamp(14px,7svh,60px) auto 40px;padding:28px 26px 26px;text-align:center;border-radius:22px;
+  background:var(--blue);border:1.5px solid var(--blue-bd);box-shadow:var(--fc-flat)}
 .fc .fc-done-t{margin:0;font-family:inherit;font-weight:600;font-size:clamp(1.25rem,4.4cqi,1.45rem);line-height:1.6;text-wrap:balance}
 .fc-done .nj-box{width:100%;margin:0}
 .fc-done:has(.nj-box:not([hidden])){margin-top:14px;gap:11px}                       /* ومعها تبقى «عودة» ظاهرةً في نافذةٍ علوُّها ٥٧٤ */
@@ -4015,7 +4031,10 @@ body:has(.fc-run){padding-bottom:0}
   .fc-box .fc-acts{flex:1 0 100%;justify-content:flex-start}
 }
 @container fcst (max-width:560px){
-  .fc-face{padding:15px 15px 13px;gap:11px;border-radius:25px}
+  .fc-face{padding:15px 15px 13px;gap:11px;border-radius:20px}
+  .fc-duo{gap:12px}
+  .fc-duo>.bf-imgbox{max-width:36%}
+  .fc-duo .bf-img{max-height:140px}
   .fc-front .fc-dock{flex-direction:column;align-items:stretch}
   .fc-cmp{grid-template-columns:minmax(0,1fr)}
   .fc-judge{gap:8px}

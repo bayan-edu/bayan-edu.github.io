@@ -113,14 +113,18 @@ export function sizeOf(text, steps){
 const langOf = (c, t) => dirOf(t) === 'ltr' ? (c.lang && c.lang !== 'ar' ? c.lang : 'en') : 'ar';
 const GAP = /\{\{\s*\}\}/g;
 
+/* 🆕 b302 · الصورةُ بجوار النصّ لا تحته — طلبُ المالك ١٤ ديسمبر: «اعتقد من الافضل ان تكون الصورة مجاورة للنص وليست اسفل منه، ستوفر مساحة
+   ويبدو الشكل افضل». فالنصُّ عمودٌ والصورةُ عمودٌ في طرفه (`.fc-duo`)، وبطاقةٌ بلا صورةٍ تبقى كما كانت بلا غلاف.
+   📌 والصورةُ في آخر السطر لا أوّله: يُقرأ النصُّ أوّلاً في الاتّجاهين — يسارَه في العربيّة ويمينَه في الإنجليزيّة. */
+const duo = (text, img) => img ? `<div class="fc-duo"><div class="fc-duo-t">${text}</div>${img}</div>` : text;
+
 function frontHTML(c, T){
   const gap = c.front?.search(GAP) >= 0, s = sizeOf(c.front, [18, 36, 72]), say = sayable(c);
   return `${c.entry === 'dx' ? `<span class="fc-chip">${T.dx}</span>` : ''}
     <div class="fc-mid"><div class="fc-mid-in">
       ${gap ? `<p class="fc-ask">${T.gap}</p>` : ''}
-      <div class="fc-say" dir="${dirOf(c.front)}"><h2 class="fc-q" lang="${escA(langOf(c, c.front))}" data-z="${s.z}" style="--w:${s.w}">${
-        esc(c.front).replace(GAP, '<span class="fc-gap">______</span>')}</h2>${say?.side === 'front' ? sayGroup(c) : ''}</div>
-      ${cardImg(c.front_image, c.front)}
+      ${duo(`<div class="fc-say" dir="${dirOf(c.front)}"><h2 class="fc-q" lang="${escA(langOf(c, c.front))}" data-z="${s.z}" style="--w:${s.w}">${
+        esc(c.front).replace(GAP, '<span class="fc-gap">______</span>')}</h2>${say?.side === 'front' ? sayGroup(c) : ''}</div>`, cardImg(c.front_image, c.front, T === L_.en))}
     </div></div>
     <form class="fc-dock"><textarea rows="1" dir="auto" autocomplete="off" enterkeyhint="go" aria-label="${escA(gap ? T.hintGap : T.hint)}" placeholder="${escA(gap ? T.hintGap : T.hint)}"></textarea>
       <button class="fc-btn">${T.show}</button></form>`;
@@ -141,11 +145,10 @@ function backHTML(c, draft, T){
   const part = (label, body, cls = '') => `<div class="fc-part ${cls}"><b>${label}</b>${body}</div>`;
   return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${esc(c.front).replace(GAP, '______')}</p>${say?.side === 'front' ? sayGroup(c) : ''}</header>
     <div class="fc-body" tabindex="-1"><div class="fc-body-in">
-      ${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
+      ${duo(`${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
       ${draft ? `<div class="fc-cmp${long ? ' long' : ''}">${part(T.mine, `<p dir="auto">${esc(draft)}</p>`)}${part(T.right, answerHTML(c), 'ok')}</div>` : `<div class="fc-ans${sizeOf(c.back, [28]).z === 1 ? ' one' : ''}">${answerHTML(c)}</div>`}
-      ${cardImg(c.image, c.front)}
       ${!draft && c.my_note ? part(T.way, `<p dir="auto">${esc(c.my_note)}</p>`, 'way') : ''}
-      ${c._ex ? `<p class="fc-ex" dir="${dirOf(c._ex)}"><span class="lp-sr">${T.ex}: </span>${esc(c._ex)}</p>` : ''}
+      ${c._ex ? `<p class="fc-ex" dir="${dirOf(c._ex)}"><span class="lp-sr">${T.ex}: </span>${esc(c._ex)}</p>` : ''}`, cardImg(c.image, c.front, T === L_.en))}
     </div></div>
     <div class="fc-judge" role="group" aria-label="${T.judge}">
       <button type="button" data-g="1">${IC.undo}<span>${T.g1}</span></button><button type="button" data-g="2">${IC.half}<span>${T.g2}</span></button><button type="button" data-g="3">${IC.star}<span>${T.g3}</span></button></div>
@@ -159,7 +162,9 @@ function backHTML(c, draft, T){
    📌 والمُهَلُ بساعةٍ لا بـ`transitionend`: ذاك يغيب في تبويبٍ مخفيّ أو حركةٍ مُطفأة فتتجمّد الجلسةُ بصمت (b63) */
 export function cardStage(host, { en, calm, onRate }){
   const T = cardWords(en);
-  host.innerHTML = `<div class="fc-pile"><div class="fc-slabs" aria-hidden="true">${[5, 4, 3, 2, 1].map(i => `<i style="--i:${i}"></i>`).join('')}</div>
+  /* 🆕 b302 · بطاقةٌ واحدةٌ مسطّحة — سقطت «الرزمةُ» تحتها (‎.fc-slabs‎ تنقص بما بقي): قال المالك «تصميم البطاقة نفسه ثلاثي الابعاد مع ظل
+     للبطاقات السفلية يعطي مظهرا غير احترافي». وما بقي يقوله العدّادُ في الشريط (‎#fcLeft‎) نصّاً. */
+  host.innerHTML = `<div class="fc-pile">
     <div class="fc-fly"><div class="fc-card"><section class="fc-face fc-front" aria-label="${T.faceQ}"></section><section class="fc-face fc-back" aria-label="${T.faceA}"></section></div></div></div>`;
   const $ = s => host.querySelector(s), pile = $('.fc-pile'), fly = $('.fc-fly'), card = $('.fc-card'), front = $('.fc-front'), back = $('.fc-back');
   const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;                   // ولا يُفتح مفتاحُ الهاتف على من لم يطلبه
@@ -189,7 +194,6 @@ export function cardStage(host, { en, calm, onRate }){
     pile.classList.add('still');                                                           // الوجهُ الجديدُ يُكتب والبطاقةُ غائبة — فلا تُرى وهي تنقلب عائدة
     card.classList.remove('flipped'); delete fly.dataset.out; fly.classList.remove('in');
     front.innerHTML = frontHTML(c, T); back.innerHTML = ''; front.inert = false; back.inert = true;
-    host.querySelectorAll('.fc-slabs i').forEach(i => i.classList.toggle('off', Number(i.style.getPropertyValue('--i')) >= left));
     void pile.offsetWidth; pile.classList.remove('still');
     if(!calm) fly.classList.add('in');
     voices(front); watch(front.querySelector('.fc-mid'));
