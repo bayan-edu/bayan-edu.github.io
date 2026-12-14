@@ -49,7 +49,7 @@ export async function openItems(course, lesson, { open = null } = {}){
      وصفاً تحت العنوان (`subhead`) فزاد سطراً فوق الغلاف، وانفردت الصفحةُ بهيئةٍ غير هيئة أختها. والطلابُ في الغلاف لا هنا. */
   const tags = await courseTags(course);   // تملأ `S.tree` إن خلا، فالمسارُ والمادّةُ يُقرآن بعدها
   const path = (S.tree?.paths || []).find(p => String(p.id) === String(course.path_id));
-  EN = enSubject(subjOf(course));
+  EN = enAuthor(subjOf(course));
   if(EN) contentDir(true);                  // بعد `nav()` لأنّها تردّ الاتجاه
   head(tr("صفحة الدرس", "Lesson page"), "", false, [...tags, path?.name]);
   app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;

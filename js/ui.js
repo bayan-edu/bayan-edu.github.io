@@ -1745,6 +1745,9 @@ export function contentDir(en, withBar = false){
       الدرس وما يُفتح منها — وما يُشارَك بين شاشتين (مشغّلُ السطور في مراجعة الاختبار) يأخذ اللسانَ وسيطاً صريحاً لا يقرؤه. */
 const EN_SUBJECTS = new Set(['eg_eng', 'STP1', 'sk_lab', 'sk_ielts']);
 export const enSubject = subj => EN_SUBJECTS.has(subj?.code);
+/* 🆕 b300 · **ومادّةُ المحرّر** تصل من `author_tree` بلا `code`، وفيها `content_lang` (409) — فبه تُعرف مادّةُ الإنجليزيّة هناك
+   (صفحتا المقرَّر والدرس · قرارُ المالك ١٤ ديسمبر)، والرمزُ احتياطٌ إن وصل. */
+export const enAuthor = subj => subj?.content_lang === 'en' || enSubject(subj);
 
 /* 🆕 b271 · **ولغةُ محتوى المادّة في المحرّر** (`subjects.content_lang` · 409 · تصل بـ`author_tree`): بها تبدأ قوائمُ «اللغة» في
    نماذج النصّ المشترك والمصدر والبطاقة لما يُنشأ — وكانت تبدأ بالعربيّة في كلّ مادّة، فوُلد الإنجليزيُّ ar.
