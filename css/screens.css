@@ -4050,7 +4050,7 @@ body:has(.fc-run){padding-bottom:0}
   /* وعلى الهاتف تعلو العرضيّةُ النصَّ بعرض البطاقة: بجواره لا يبقى منها إلا شريطٌ لا يُرى */
   .fc-duo.wide{flex-direction:column;align-items:stretch;gap:10px}
   .fc-duo.wide>.bf-imgbox{order:-1;max-width:100%}
-  .fc-duo.wide .bf-img{max-height:150px}
+  .fc-duo.wide .bf-img{max-height:min(150px,calc(var(--h) * .32))}           /* وفي شاشةٍ قصيرةٍ تصغر فيبقى النصُّ ظاهراً */
   .fc-front .fc-dock{flex-direction:column;align-items:stretch}
   .fc-cmp{grid-template-columns:minmax(0,1fr)}
   .fc-judge{gap:8px}
