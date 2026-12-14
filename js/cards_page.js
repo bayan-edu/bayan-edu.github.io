@@ -263,7 +263,7 @@ export function cardStage(host, { en, calm, onRate }){
     /* كلُّ مقطعٍ خانة، والكلمةُ خارج المعجم (‎.fc-w‎) خاناتُ مقاطعها كلّها */
     const slot = us.flatMap((u, k) => Array(u.classList.contains('fc-w') ? Math.max(1, +u.dataset.n || 1) : 1).fill(k));
     const t = performance.now(), url = audio.src;
-    let b, ct = -1, at = 0;
+    let b, ct = -1, at = 0, go = false;
     beats(url).then(db => { b = db && cuts(db, slot.length); if(!b && my === tick) tick++; });
     const off = () => box.querySelectorAll('.spk').forEach(x => x.classList.remove('spk'));
     /* ⚠️ مؤقِّتٌ لا ‎requestAnimationFrame‎: هذا يتوقّف في نافذةٍ محجوبة (قِيس في b304) */
@@ -274,8 +274,9 @@ export function cardStage(host, { en, calm, onRate }){
       if(performance.now() - t > 15000) return off();
       if(b){
         /* ⚠️ ‎currentTime‎ يتقدّم دفعاتٍ لا باطّراد — تأخّر الضوءُ بسببه ‎~60‎ م.ث عن الصوت (قِيس على Pigeon) ⇒ يُكمَل بساعة الصفحة منذ آخر تقدّم */
-        const now = performance.now(); if(audio.currentTime !== ct){ ct = audio.currentTime; at = now; }
-        const s = audio.paused ? ct : ct + Math.min(.25, (now - at) / 1000);
+        /* ولا يُكمَل قبل أن يتقدّم أوّلَ مرّة: الملفُّ يُحمَّل والساعةُ واقفةٌ على ٠ فسبق الضوءُ الصوتَ كلَّه (قِيس) */
+        const now = performance.now(); if(audio.currentTime !== ct){ if(ct >= 0) go = true; ct = audio.currentTime; at = now; }
+        const s = audio.paused || !go ? ct : ct + Math.min(.12, (now - at) / 1000);
         let j = -1; for(let k = 0; k < slot.length; k++) if(s >= b[k] && s < b[k + 1]) j = k;
         const on = j < 0 ? -1 : slot[j];
         us.forEach((u, k) => u.classList.toggle('spk', k === on));
