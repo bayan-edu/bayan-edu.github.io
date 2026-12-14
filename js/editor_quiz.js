@@ -484,17 +484,17 @@ function qCard(q){
       ${locked ? '' : `<button class="eq-x" data-rm="${i}" title="حذف الخيار">✕</button>`}
     </div>`;
 
+  /* 🆕 b299 · ما يقيسه السؤال وبطاقتُه في ذيل الورقة لا في صدرها: يُقرَّران
+     مرّةً ثمّ يُقرأ السؤالُ ويُحرَّر مرّاتٍ — فلا يقفان بين المؤلّف ونصّه. */
+  const meas = measureRow(q, locked);
+
   return `
-    ${strip(q, locked)}
     ${sectionBar(q, locked)}
     ${passageBar(q, locked)}
     ${variantBar(q, locked)}
 
-    <div class="card">
-            <div class="qnum">سؤال ${AR(cur+1)} · ${KIND_LABEL[q.kind]||'سؤال'}
-        ${locked ? '<span class="badge lock">مقفل</span>' : ''}</div>
-      ${moveBar(q)}
-      ${measureRow(q, locked)}
+    <div class="card eq-sheet">
+      ${qHead(q, locked)}
       ${mediaRow(q, locked)}
 
       <textarea id="qb" class="eq-qt" dir="auto" placeholder="نصّ السؤال…"
@@ -578,16 +578,28 @@ function qCard(q){
         <textarea id="qm" style="min-height:130px"
           ${locked?'disabled':''}>${esc(q.model||'')}</textarea>
       `}
+      ${meas ? `<div class="eq-meas">${meas}</div>` : ''}
     </div>
 
-    <div class="nav">
-      ${locked ? '' : `<button class="btn primary" id="sq">حفظ السؤال</button>`}
-      <button class="btn ghost" id="dq">⧉ تكرار</button>
-      ${locked ? '' : `<button class="btn ghost eq-del" id="xq">🗑 حذف</button>`}
+    ${/* 🆕 b299 · سطرُ الحفظ يلتصق بأسفل الشاشة ويقول حالَ السؤال قبل الزرّ:
+         كان «حفظ السؤال» آخرَ البطاقة، فلا يُرى في سؤالٍ طويل إلا بتمريرٍ،
+         ولا شيءَ يقول إنّ في الحقول ما لم يُحفظ. والحالُ هنا تُكتب من `dirty`
+         عند الرسم، ثمّ يقلبها مستمعُ الإدخال في `wire` لحظةَ الكتابة. */''}
+    <div class="nav eq-foot${locked ? ' lock' : (dirty || !q.id) ? ' dirty' : ''}">
+      <span class="eq-st" id="qst" aria-live="polite">${
+        locked ? 'مقفل · التعديل بإصدار جديد'
+        : !q.id ? 'سؤال جديد لم يُحفظ بعد'
+        : dirty ? 'تغييرات لم تُحفظ' : 'محفوظ'}</span>
+      ${locked ? '' : `<button class="btn primary" id="sq" title="حفظ السؤال · Ctrl+S">حفظ السؤال</button>`}
     </div>`;
 }
 
 
+/* ═══════════ رأسُ ورقة السؤال — سطرٌ واحد (b299) ═══════════
+   🆕 b299 · كان شريطاً فوق البطاقة ثمّ رقماً داخلها ثمّ سطرَ نقل ثمّ
+      صفَّ أزرارٍ تحتها: أربعةُ مواضعَ لسؤالٍ واحد. فاجتمعت في رأسها —
+      الرقمُ والنمطُ والقفلُ والنقلُ والإصدار، والباقي في قائمة ⋯.
+   (والتعليقُ الأصليّ من b16x باقٍ تحته: حجّتُه هي هي.)
 /* ═══════════ شريطُ حال السؤال وأفعاله — سطرٌ واحد ═══════════
    🔴 كانت ثلاثةَ صفوفٍ بعرض العمود: لافتةُ القفل، و«اصنع بديلاً
       مكافئاً»، و«اقرن بسؤالٍ قائم». وكلُّ صفٍّ يشرح نفسه بجملةٍ
@@ -599,9 +611,8 @@ function qCard(q){
    ⚠️ و«i» تبقى مع `title` ولا تُغني عنها: اللمسُ لا وقوفَ فيه،
       وقارئُ الشاشة لا يقف. فالشرحُ يُفتح في موضعه لمن لا مؤشّر له. */
 
-function strip(q, locked){
+function qHead(q, locked){
   const canVar = !!q.id && !q.variant_key;
-  if(!locked && !canVar) return '';
 
   const T = {
     lock: `أُجيب عن هذا السؤال ${AR(q.answered)} مرة، والتعديل يكسر ربط الإجابات بما رآه الطلاب فعلاً — ولهذا قُفلت الحقول.`,
@@ -619,17 +630,29 @@ function strip(q, locked){
     if(locked) det.push(T.tag);
   }
 
-  return `<div class="eq-strip">
-    ${locked ? `<span class="eq-lockc" title="${esc(T.lock)}">
-      🔒 مقفل · ${N(q.answered,'إجابة','إجابتان','إجابات','إجابة')}</span>` : ''}
+  /* 📌 المعرّفاتُ هي هي (dq · xq · mkvar · pairvar · nv · nvi · mvup · mvdn):
+     `wire` يبحث عنها داخل #main أينما وقعت، فانتقالُها إلى القائمة لا يمسّه. */
+  const items = (canVar ? `
+      <button class="ed-tb" id="mkvar" title="${esc(T.mk)}">⇄ بديل مكافئ</button>
+      <button class="ed-tb" id="pairvar" title="${esc(T.pair)}">⇄ اقتران بسؤال قائم</button>` : '')
+    + `<button class="ed-tb" id="dq">⧉ تكرار السؤال</button>`
+    + (locked ? '' : `<button class="ed-tb eq-del" id="xq">${icon('trash')} حذف السؤال</button>`);
+
+  const mv = moveBar(q);
+  return `<div class="eq-head">
+    <span class="eq-qn" title="رقم السؤال في الاختبار">${AR(cur + 1)}</span>
+    <span class="eq-kd">${KIND_LABEL[q.kind] || 'سؤال'}</span>
+    ${locked ? `<span class="eq-lockc" title="${esc(T.lock)}">${icon('lock')}
+      ${N(q.answered,'إجابة','إجابتان','إجابات','إجابة')}</span>` : ''}
     <span class="eq-strip-g"></span>
-    ${locked ? `<button class="eq-sb go" id="nv" title="${esc(T.nv)}">✎ إصدار جديد</button>` : ''}
-    ${canVar ? `<button class="eq-sb" id="mkvar"  title="${esc(T.mk)}">⇄ بديل مكافئ</button>
-                <button class="eq-sb" id="pairvar" title="${esc(T.pair)}">⇄ اقرِن</button>` : ''}
-    <button class="eq-i-b" id="nvi" aria-expanded="false" aria-controls="nvd"
-            title="التفاصيل">i</button>
-    <div class="eq-strip-d" id="nvd" hidden>${det.map(x => `<div>${esc(x)}</div>`).join('')}</div>
-  </div>`;
+    ${mv.ctl}
+    ${locked ? `<button class="eq-sb go" id="nv" title="${esc(T.nv)}">${icon('edit')} إصدار جديد</button>` : ''}
+    ${det.length ? `<button class="eq-i-b" id="nvi" aria-expanded="false" aria-controls="nvd"
+            title="التفاصيل">i</button>` : ''}
+    ${moreMenu('أفعال السؤال', items)}
+    ${det.length ? `<div class="eq-strip-d" id="nvd" hidden>${det.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
+  </div>
+  ${mv.lead}`;
 }
 
 
@@ -1214,7 +1237,7 @@ function variantBar(q, locked){
   const note = locked ? `<div class="eq-bs" style="margin-top:8px;line-height:1.7">
       🔓 الخانة تُعدَّل ولو كان السؤال مقفلاً — هي وسم تجميع لا محتوى.</div>` : '';
 
-  /* فعلا الإنشاء (mkvar · pairvar) انتقلا إلى strip() — سطرٌ واحد
+  /* فعلا الإنشاء (mkvar · pairvar) انتقلا إلى qHead() — سطرٌ واحد
      أعلى البطاقة. وهنا يبقى ما لا يُختصر: لوحةُ خانةٍ قائمة. */
   if(!q.variant_key) return '';
 
@@ -2044,6 +2067,38 @@ function wire(q){
   const mu = main.querySelector("#mvup"); if(mu) mu.onclick = () => moveQ(-1);
   const md = main.querySelector("#mvdn"); if(md) md.onclick = () => moveQ(+1);
   wireCardRow(q);
+
+  /* 🆕 b299 · حالُ الحفظ تتبدّل لحظةَ الكتابة لا عند الرسم التالي.
+     مستمعٌ واحد على #main لا على كلّ حقل: الأنماطُ تسعةٌ وحقولُها تتجدّد
+     برسمٍ جزئيّ، و`mark` محلّيّةٌ في أربعة مواضع. و#main يبقى بين رسمٍ
+     ورسم (`repaint` تملأ داخله)، فالعلامةُ عليه تمنع تكرار المستمع.
+     🔑 وتُستثنى البطاقةُ وقائمةُ ⋯: ربطُ البطاقة يُكتب في القاعدة فوراً. */
+  if(!main.dataset.eqst){
+    main.dataset.eqst = '1';
+    const touch = e => {
+      if(e.target.closest('.eq-foot, .eq-more, #qcdwrap, #qcdbox')) return;
+      const f = main.querySelector('.eq-foot');
+      if(!f || f.classList.contains('lock') || f.classList.contains('dirty')) return;
+      f.classList.add('dirty');
+      const st = main.querySelector('#qst'); if(st) st.textContent = 'تغييرات لم تُحفظ';
+    };
+    main.addEventListener('input', touch);
+    main.addEventListener('change', touch);
+  }
+}
+
+/* 🆕 b299 · Ctrl/⌘+S يحفظ السؤال المفتوح — عرفُ كلِّ محرّر، ويدُ المؤلّف
+   على لوحة المفاتيح وهو يكتب. ومستمعٌ واحد للوثيقة كلِّها، يبحث عن الزرّ
+   لحظةَ الضغط: فلا يعمل إلا والمحرّرُ مفتوحٌ والسؤالُ غيرُ مقفل. */
+if(!window.__eqSaveKey){
+  window.__eqSaveKey = true;
+  document.addEventListener('keydown', e => {
+    if(!(e.ctrlKey || e.metaKey) || e.altKey || (e.key || '').toLowerCase() !== 's') return;
+    const b = document.querySelector('.eq-sc #sq');
+    if(!b) return;
+    e.preventDefault();
+    b.click();
+  });
 }
 
 /* ═══════════ أفعالُ زرِّ البطاقة ═══════════
@@ -2625,24 +2680,25 @@ function orderLead(q){
 
 function moveBar(q){
   const sc = scopeIdx();
-  if(sc.length < 2) return '';
+  if(sc.length < 2) return { ctl:'', lead:'' };
   const at    = sc.indexOf(cur);
   const where = q.passage_id            ? '📖 ' + esc(pgTitle(q.passage_id))
               : (Z.passages||[]).length ? 'أسئلة بلا نصّ'
                                         : 'الاختبار';
   const lead = orderLead(q);
-  return `<div class="qmove">
+  /* 🆕 b299 · قطعتان: النقلُ في رأس الورقة، والتنبيهُ سطرٌ تحته. */
+  return { ctl: `<div class="qmove">
       <button class="qmv" id="mvup" ${at === 0 ? 'disabled' : ''}
-        title="ارفعه داخل ${where}">▲</button>
+        title="رفع السؤال داخل ${where}" aria-label="رفع السؤال">${icon('up')}</button>
+      <span class="qmv-s" title="${where}">${AR(at + 1)} من ${AR(sc.length)}</span>
       <button class="qmv" id="mvdn" ${at === sc.length - 1 ? 'disabled' : ''}
-        title="أنزله داخل ${where}">▼</button>
-      <span class="qmv-s">${AR(at + 1)} من ${AR(sc.length)} · ${where}</span>
-    </div>
-    ${lead ? `<div class="eq-bs" style="margin:-7px 0 13px;line-height:1.8">
+        title="إنزال السؤال داخل ${where}" aria-label="إنزال السؤال">${icon('down')}</button>
+    </div>`,
+    lead: lead ? `<div class="eq-bs eq-lead">
       ⚠️ نسخة تابعة — مِرساة هذه الخانة في
       ${lead.passage_id ? '📖 ' + esc(pgTitle(lead.passage_id)) : 'سؤال بلا نصّ'}
       عند الموضع ${AR(lead.position)}. رتّبْ هناك ليصل الأثر إلى الطالب.
-    </div>` : ''}`;
+    </div>` : '' };
 }
 
 async function moveQ(dir){

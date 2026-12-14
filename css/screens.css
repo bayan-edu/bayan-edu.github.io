@@ -5915,3 +5915,147 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
      (ملاحظة المالك على طول البطاقات) */
   .ld-tile{flex-wrap:wrap;gap:0 12px;padding-bottom:4px}
   .ld-tile .ld-ta{width:100%;justify-content:flex-end;margin-top:-2px} }
+
+
+/* ═══════════ 🆕 b299 · ورقةُ السؤال في محرّر الاختبار ═══════════
+   طلبُ المالك (١٤ ديسمبر): «محرّرُ الأسئلة يحتاج دراسةً وافية… تجربةَ
+   مستخدمٍ سلسة وتصميماً راقياً مريحاً للمعلّم». ودُرست محرّراتُ Kahoot
+   وQuizizz وMicrosoft Forms وTypeform وMoodle وGradescope قبله، فأُخذ منها
+   خمسة: رأسٌ واحدٌ للسؤال · شريطُ تنسيقٍ ملتصقٌ بالنصّ · صفُّ خيارٍ مضغوط
+   تُعلَّم صحّتُه بنقرة · ذيلٌ ملتصقٌ يقول حالَ الحفظ · ووسومُ القياس في
+   آخر الورقة لا أوّلها. وبقي ما تفوقها به بيان: **التشخيصُ بجوار كلِّ مشتّت.**
+
+   🔑 قانونُ اللون هنا تصحيحٌ لا زينة:
+      ‣ لوحتا القسم والخانة كانتا كهرمانيّتين (`warn`)، ولوحةُ النصّ زرقاء
+        (`accent`)، وزرُّ البطاقة المربوطة أخضر (`ok`). ولا واحدةَ منها تقول
+        جملةَ عائلتها: القسمُ ليس «انتبه»، والنصُّ ليس «اضغط هنا»، والربطُ
+        ليس «أصبت». ⇒ محايدةٌ كلُّها، ويفرّقها خطٌّ على حافّتها بلون النصّ.
+      ‣ والتشخيصُ (`dx`) يظهر حيث هو: قائمةُ الكود على المشتّت تلبس لونَه
+        حين تُختار، وتخفت حين تخلو («بلا كود» حالٌ مقصودة لا نقص — 164).
+      ‣ و`ok` باقٍ على الخيار الصحيح وحده — حكمٌ على إجابة.
+   📌 كلُّه داخل `.eq-sc` فلا يمسّ معاينةَ الطالب ولا البنوك. */
+
+/* ── الورقة ── */
+.eq-sc .eq-sheet{padding:0;overflow:visible;border-radius:16px}
+.eq-sc .eq-sheet > :not(.eq-head):not(.eq-meas){margin-inline:22px}
+.eq-sc .eq-sheet > .eq-head + :not(.eq-lead){margin-top:18px}
+.eq-sc .eq-sheet > :last-child:not(.eq-meas){margin-bottom:22px}
+
+/* ── الرأس: رقم · نمط · قفل ··· نقل · إصدار · i · ⋯ ── */
+.eq-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:12px 16px 12px 12px;border-bottom:1px solid var(--line);
+  background:var(--fill-soft);border-radius:16px 16px 0 0}
+.eq-qn{flex:0 0 auto;min-width:34px;height:34px;padding:0 8px;border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--text);color:var(--surface);
+  font-family:'Almarai';font-weight:800;font-size:.95rem}
+.eq-kd{font-family:'Almarai';font-weight:800;font-size:.86rem;color:var(--text)}
+.eq-head .eq-lockc{display:inline-flex;align-items:center;gap:5px;
+  color:var(--text-muted);background:var(--surface);border-color:var(--line)}
+.eq-head .eq-lockc .ic{width:14px;height:14px}
+.eq-head .eq-sb .ic{width:15px;height:15px;vertical-align:-3px}
+.eq-head .eq-more{margin:0}
+.eq-head .eq-more > summary{display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;padding:0;border-radius:10px;cursor:pointer}
+.eq-head .eq-more > summary .ic{width:18px;height:18px}
+.eq-head .eq-more .ed-tpop{min-width:230px}
+.eq-head .eq-more .eq-del .ic{color:inherit}
+.eq-head .eq-strip-d{margin-top:4px}
+
+/* النقلُ مضغوط: ▲ ٣ من ٣٤ ▼ — والمدى في title */
+.eq-head .qmove{margin:0;gap:2px;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;padding:2px}
+.eq-head .qmv{width:28px;height:28px;border:0;background:none;border-radius:8px;
+  display:inline-flex;align-items:center;justify-content:center}
+.eq-head .qmv .ic{width:15px;height:15px}
+.eq-head .qmv:hover:not(:disabled){background:var(--accent-soft)}
+.eq-head .qmv-s{padding:0 6px;font-family:'Almarai';font-weight:700;white-space:nowrap}
+.eq-lead{margin:10px 22px 0;line-height:1.8}
+
+/* ── شريطُ التنسيق ملتصقٌ بالنصّ: أداةٌ للسطر الذي تحته لا صفُّ أزرار ── */
+.eq-sc .eq-sheet .eq-tools{gap:2px;padding:4px;margin-bottom:0;
+  background:var(--fill-soft);border:1px solid var(--line);border-bottom:0;
+  border-radius:12px 12px 0 0}
+.eq-sc .eq-sheet .eq-tool{border:0;background:none;border-radius:8px;
+  padding:6px 10px;color:var(--text-muted)}
+.eq-sc .eq-sheet .eq-tool:hover{background:var(--surface);color:var(--accent)}
+.eq-sc .eq-sheet .eq-tool.on{background:var(--accent-fill);color:var(--accent)}
+.eq-sc .eq-sheet .eq-sep{width:1px;align-self:stretch;margin:4px 3px;background:var(--line)}
+.eq-sc .eq-sheet .eq-tools + .eq-md{border-radius:0;margin-bottom:0;border-bottom:0}
+.eq-sc .eq-sheet .eq-tools ~ .eq-qt{border-radius:0 0 12px 12px}
+.eq-sc .eq-sheet .eq-qt{background:var(--surface);min-height:92px;padding:14px 16px}
+.eq-sc .eq-sheet .eq-qt:focus{border-color:var(--accent-edge);
+  box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ── الخيارات: صفٌّ مضغوط، والصحيحُ يُعلَّم بنقرة ── */
+.eq-sc .eq-opt{gap:8px;padding:6px 8px 6px 10px;margin-bottom:7px;
+  background:var(--surface);border-radius:12px;transition:border-color .16s,background .16s}
+.eq-sc .eq-opt:hover{border-color:var(--line-strong)}
+.eq-sc .eq-opt:focus-within{border-color:var(--accent-edge)}
+.eq-sc .eq-opt.ok{background:var(--ok-soft);border-color:var(--ok-edge)}
+.eq-sc .eq-opt .key{flex:0 0 30px;height:30px;margin:0}
+.eq-sc .eq-ob{border:0;background:none;padding:8px 6px;box-shadow:none}
+.eq-sc .eq-ob:focus{outline:none}
+/* «صحيحة» زرٌّ مستدير لا مربّعُ اختيارٍ بجوار كلمة: الحالُ تُرى قبل أن تُقرأ */
+.eq-sc .eq-c{gap:6px;padding:5px 11px 5px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--fill-soft)}
+.eq-sc .eq-c:hover{border-color:var(--ok-edge);color:var(--ok)}
+.eq-sc .eq-c input{accent-color:var(--ok);margin:0}
+.eq-sc .eq-opt.ok .eq-c{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
+.eq-sc .eq-opt.ok .eq-c input{accent-color:var(--on-ok)}
+/* التشخيص: بنفسجيُّ عائلته حين يُختار، وخافتٌ حين يخلو — والخلوُّ حالٌ مقصودة (164) */
+.eq-sc .eq-dx{flex:0 1 210px;min-width:150px;border-radius:999px;padding:7px 12px;
+  background:var(--dx-soft);border-color:var(--dx-line);color:var(--dx-text);
+  font-family:'Almarai';font-weight:700}
+.eq-sc .eq-dx:has(option[value=""]:checked){background:var(--fill-soft);
+  border-color:var(--line);color:var(--text-muted);font-weight:400}
+.eq-sc .eq-sp{flex:0 1 210px;min-width:150px}
+.eq-sc .eq-x{width:30px;height:30px;border-radius:8px;display:inline-flex;
+  align-items:center;justify-content:center}
+.eq-sc .eq-x:hover{background:var(--fill)}
+.eq-sc .eq-addo{border-style:dashed;margin-top:2px}
+
+/* الشرحُ لوحةٌ تحت الخيارات، والتسميةُ عنوانُها */
+.eq-sc .eq-sheet > label.fl{margin-top:22px!important;font-family:'Almarai';font-weight:800}
+.eq-sc .eq-sheet #qe,.eq-sc .eq-sheet #qm{background:var(--fill-soft);min-height:96px;line-height:1.85}
+
+/* ── القياس والعلاج: ذيلُ الورقة ── */
+.eq-meas{margin-top:22px;padding:16px 22px 18px;border-top:1px solid var(--line);
+  background:var(--fill-soft);border-radius:0 0 16px 16px}
+.eq-meas .eq-mrow{margin-bottom:0}
+.eq-meas > .eq-hint{margin:0}
+.eq-meas #qcdbox:not(:empty){margin-top:12px}
+
+/* ── اللوحاتُ فوق الورقة: القسم · النصّ المشترك · الخانة — محايدة ── */
+.eq-sc .eq-bar.sec,.eq-sc .eq-bar.pg{background:var(--surface);border-color:var(--line);
+  border-inline-start:3px solid var(--line-strong);border-radius:12px}
+.eq-sc .eq-bar.sec .eq-bt{color:var(--text)}
+.eq-sc .eq-bar.add{background:none}
+/* زرُّ البطاقة: المربوطُ حالٌ لا حكم ⇒ محايدٌ بخطٍّ أثقل */
+.eq-sc .eq-cb:hover:not(:disabled){border-color:var(--accent-edge);color:var(--accent)}
+.eq-sc .eq-cb.on{background:var(--surface);border-color:var(--line-strong);
+  color:var(--text);font-weight:800}
+.eq-sc .eq-bar.cd{background:var(--surface)}
+
+/* ── الذيلُ الملتصق: حالُ الحفظ ثمّ الزرّ ── */
+.eq-main > .nav.eq-foot{position:sticky;bottom:0;z-index:5;align-items:center;
+  justify-content:space-between;flex-wrap:nowrap;gap:12px;margin:0 0 4px;
+  padding:10px 12px 10px 16px;border:1px solid var(--line);border-radius:14px;
+  background:var(--surface);box-shadow:0 -6px 22px -14px rgba(0,0,0,.35)}
+.eq-st{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-meta);
+  color:var(--text-muted);font-family:'Almarai';font-weight:700;min-width:0}
+.eq-st::before{content:'';width:8px;height:8px;border-radius:50%;flex:0 0 auto;
+  background:var(--line-strong)}
+.eq-foot.dirty .eq-st{color:var(--warn-text)}
+.eq-foot.dirty .eq-st::before{background:var(--warn)}
+.eq-main > .nav.eq-foot .btn{padding-inline:26px}
+
+/* ── الهاتف ── */
+@media(max-width:700px){
+  .eq-sc .eq-sheet > :not(.eq-head):not(.eq-meas){margin-inline:12px}
+  .eq-meas{padding:14px 12px}
+  .eq-lead{margin-inline:12px}
+  .eq-head{padding:10px}
+  .eq-sc .eq-opt{flex-wrap:wrap}
+  .eq-sc .eq-ob{flex:1 1 calc(100% - 80px)}
+  .eq-sc .eq-dx,.eq-sc .eq-sp{flex:1 1 140px} }
