@@ -3949,15 +3949,15 @@ body:has(.fc-run){padding-bottom:0}
 .fc-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;margin:0;border-block-end:1.5px solid var(--amb-bd)}
 .fc-term{margin:0;flex:1;min-width:0;font-weight:600;font-size:1.02rem;line-height:1.6;text-align:start;overflow-wrap:anywhere}
 /* 🆕 b304 · النبرُ على كلمة البطاقة الإنجليزيّة (cards_page.js `stressed`) — شكلُ ‎.al-st‎ و‎.al-sy‎ في «التدرّب بصوتك» بعينه،
-   والسُمكُ والبُعدُ بـem لأنّ الكلمةَ هنا تكبر حتى 2.7rem. لونُ النصّ نفسُه: لا عائلةَ لون، والغلظُ والخطُّ يقولان الموضع */
-.fc-st{font-weight:800;text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em;text-decoration-skip-ink:none}
+   والسُمكُ والبُعدُ بـem لأنّ الكلمةَ هنا تكبر حتى 2.7rem. لونُ النصّ نفسُه: لا عائلةَ لون، والغلظُ والنقطةُ فوقه يقولان الموضع */
+.fc-st{font-weight:800;position:relative}
+/* 🆕 b304 · **نقطةٌ فوق المقطع المنبور** بدل الخطّ تحته والرماديّ — اختيارُ المالك: «اعتقد فكرة وضع نقاط فوق المقطع المشدد افضل مع اضاءة
+   المقطع اثناء النطق». وهي علامةُ النبر في كتب تعليم الإنجليزيّة نفسِها. بـem فتكبر مع الكلمة، وبـcurrentColor فتتبع السِمة والإضاءة */
+.fc-st::before{content:"";position:absolute;left:50%;top:-.1em;width:.2em;height:.2em;border-radius:50%;background:currentColor;transform:translateX(-50%);pointer-events:none}
 .fc-sy{color:var(--text-muted);opacity:.6;margin:0 .06em;font-weight:400}
-/* 🆕 b304 · التلوينُ درجةٌ لا صبغة: غيرُ المنبور بـ‎--text-muted‎ والمنبورُ بحبر النصّ (التعليلُ في cards_page.js عند `qText`).
-   والمنطوقُ الآن بـ‎--accent-fill‎ كما في «التدرّب بصوتك» (‎.al-w.spk‎) — موضعُ التشغيل لا حكم، فيعود حبرُه كاملاً */
-.fc-sl{color:var(--text-muted)}
-.fc-sl.fc-st{color:inherit}
-.fc-sl,.fc-w{border-radius:4px;transition:background-color .12s,color .12s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.fc-sl.spk,.fc-w.spk{background:var(--accent-fill);box-shadow:0 0 0 2px var(--accent-fill);color:var(--text)}
+/* 🆕 b304 · والمنطوقُ الآن بـ‎--accent-fill‎ كما في «التدرّب بصوتك» (‎.al-w.spk‎) — موضعُ التشغيل لا حكم (التعليلُ في cards_page.js عند `qText`) */
+.fc-sl,.fc-w{border-radius:4px;transition:background-color .12s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.fc-sl.spk,.fc-w.spk{background:var(--accent-fill);box-shadow:0 0 0 2px var(--accent-fill)}
 @media (prefers-reduced-motion:reduce){.fc-sl,.fc-w{transition:none}}
 .fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
 .fc-term[data-z="2"]{font-size:1.14rem}
