@@ -3952,6 +3952,13 @@ body:has(.fc-run){padding-bottom:0}
    والسُمكُ والبُعدُ بـem لأنّ الكلمةَ هنا تكبر حتى 2.7rem. لونُ النصّ نفسُه: لا عائلةَ لون، والغلظُ والخطُّ يقولان الموضع */
 .fc-st{font-weight:800;text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em;text-decoration-skip-ink:none}
 .fc-sy{color:var(--text-muted);opacity:.6;margin:0 .06em;font-weight:400}
+/* 🆕 b304 · التلوينُ درجةٌ لا صبغة: غيرُ المنبور بـ‎--text-muted‎ والمنبورُ بحبر النصّ (التعليلُ في cards_page.js عند `qText`).
+   والمنطوقُ الآن بـ‎--accent-fill‎ كما في «التدرّب بصوتك» (‎.al-w.spk‎) — موضعُ التشغيل لا حكم، فيعود حبرُه كاملاً */
+.fc-sl{color:var(--text-muted)}
+.fc-sl.fc-st{color:inherit}
+.fc-sl,.fc-w{border-radius:4px;transition:background-color .12s,color .12s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.fc-sl.spk,.fc-w.spk{background:var(--accent-fill);box-shadow:0 0 0 2px var(--accent-fill);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.fc-sl,.fc-w{transition:none}}
 .fc-term[data-z="1"]{font-size:1.42rem;line-height:1.45}
 .fc-term[data-z="2"]{font-size:1.14rem}
 /* 🆕 b302 · «العودة للسؤال» في رأس الإجابة: زرٌّ هادئٌ صغير، وعلى الهاتف أيقونتُه وحدها والاسمُ لقارئ الشاشة */

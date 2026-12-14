@@ -20,6 +20,7 @@
 import { esc, escA, AR, N, dirOf, backText, backMeta, pickExample, sayable, sayGroup, bindSay, cardImg, enSubject } from './ui.js';
 import { BACK } from './lesson_page.js';
 import { marks, digits } from './stress.js';
+import { syl } from './word_track.js';
 
 const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
@@ -134,12 +135,23 @@ function stressed(text, gapHTML){
     while((m = re.exec(part))){
       out += esc(part.slice(i, m.index));
       const mk = SE ? marks(m[0], digits(SE(m[0]))) : null;
-      out += mk && !(one && mk.length === 1) ? mk.map(x => x.on ? `<b class="fc-st">${esc(x.s)}</b>` : esc(x.s)).join(mk.length > 1 ? '<span class="fc-sy" aria-hidden="true">·</span>' : '') : esc(m[0]);
+      out += mk && !(one && mk.length === 1)
+        ? mk.map(x => `<span class="fc-sl${x.on ? ' fc-st' : ''}">${esc(x.s)}</span>`).join(mk.length > 1 ? '<span class="fc-sy" aria-hidden="true">·</span>' : '')
+        : `<span class="fc-w" data-n="${syl(m[0], SE)}">${esc(m[0])}</span>`;
       i = m.index + m[0].length;
     }
     return out + esc(part.slice(i));
   }).join(gapHTML);
 }
+/* 🆕 b304 · **والمقاطعُ تُضاء مع النطق** — سأل المالك: «can the stressed syllable be distinguished by colour as well and can a highlight
+   used on each syllable as it is pronounced?» ثمّ «اضف التلوين والاضاءة للمعاينة اولا».
+   ① **التلوينُ درجةٌ لا صبغة**: المقطعُ المنبورُ بحبر النصّ وما سواه بـ‎--text-muted‎ (‎.fc-sl‎). ألوانُ بيان الخمسة لكلٍّ منها معنى،
+      والنبرُ ليس أحدَها — ولونٌ سادسٌ قرارٌ للمالك وقياسٌ بعمى الألوان، لا يُضاف في معاينة.
+   ② **والإضاءةُ تقديرٌ لا قياس**: أصواتُ المتصفّح لا تُخبر بزمن المقطع (وأصواتُ Google لا تُخبر حتّى بحدود الكلمات). فيُقسَم زمنُ النطق
+      على المقاطع بأوزانٍ — المنبورُ أطولُ (١٫٦) — كما يقسم `word_track.estimate` الجملةَ على كلماتها. والزمنُ يُقاس في أوّل سماعٍ ويُحفظ
+      للبطاقة، فيصدق التقسيمُ في الإعادة. والملفُّ المرفوع يُتبع بموضعه الحقيقيّ (`currentTime`).
+   📌 ولونُ المنطوق الآن ‎--accent-fill‎ بعينه كما في «التدرّب بصوتك» (‎.al-w.spk‎): موضعُ التشغيل لا حكم.
+   ⚠️ ولا يمسّ الصوتَ شيءٌ هنا — بقرار المالك «لا تغير شىء في اعدادات الصوت»: الزرُّ يُطلق حدثاً (`said` في `bindSay`) والإضاءةُ تتبعه. */
 const qText = c => isEn(c) ? stressed(c.front, '<span class="fc-gap">______</span>') : esc(c.front).replace(GAP, '<span class="fc-gap">______</span>');
 const termText = c => isEn(c) ? stressed(c.front, '______') : esc(c.front).replace(GAP, '______');
 
@@ -205,6 +217,7 @@ export function cardStage(host, { en, calm, onRate }){
     f.querySelector('textarea').onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); f.requestSubmit(); } }; };
   /* أسماءُ أزرار النطق تصل عربيّةً من `sayGroup` — وفي الواجهة الإنجليزيّة بلسانها */
   const voices = root => { const s = sayable(c); if(s) bindSay(root, c, s);
+    if(s?.side === 'front') root.querySelectorAll('[data-say]').forEach(b => b.addEventListener('said', e => glow(root, b.dataset.say, s.text, e.detail)));
     if(en) root.querySelectorAll('[data-say]').forEach(b => { b.title = { 'en-gb': 'British accent', 'en-us': 'American accent' }[b.dataset.say] || 'Listen'; b.setAttribute('aria-label', b.title); }); };
 
   function reveal(draft){
@@ -230,6 +243,41 @@ export function cardStage(host, { en, calm, onRate }){
      القديمة («العودة للسؤال») وسقطت مع b287 حين بقيت الكلمةُ في رأس الإجابة. فتعود زرّاً في ذلك الرأس، وما كتبه في الحقل باقٍ فيه،
      وقلبُها ثانيةً يُعيد بناء الإجابة بما كتب. 📌 ويغيب الزرُّ متى بدأ التقدير (`hold` · `miss`): الحفظُ قائمٌ أو حقلُ «طريقتك» ينتظر جوابه،
      ورجوعٌ في وسطهما يترك الجلسةَ معلّقة. */
+  /* 🆕 b304 · إضاءةُ المقاطع مع النطق (التعليلُ عند `qText`). نداءٌ جديدٌ يُطفئ ما قبله، ووجهٌ يُعاد رسمُه يُنهيه */
+  let tick = 0;
+  const took = new Map();                                                                 // لهجةُ النطق|نصُّه ⇒ زمنُه المقيس (م.ث)
+  function glow(root, code, text, ok){
+    const my = ++tick, box = root.querySelector('.fc-q, .fc-term');
+    const units = () => box?.isConnected ? [...box.querySelectorAll('.fc-sl, .fc-w')] : [];
+    if(!units().length) return;
+    const audio = ok instanceof HTMLMediaElement ? ok : null, ss = window.speechSynthesis, key = code + '|' + text, t = performance.now();
+    let t0 = 0;
+    const off = () => box.querySelectorAll('.spk').forEach(x => x.classList.remove('spk'));
+    const frame = now => {
+      if(my !== tick || !box.isConnected) return off();
+      const us = units(), w = us.map(u => u.classList.contains('fc-w') ? (+u.dataset.n || 1) * 1.2 : u.classList.contains('fc-st') ? 1.6 : 1);
+      const tot = w.reduce((a, b) => a + b, 0);
+      let ms, len;
+      if(audio){
+        if(audio.ended || audio.dataset.gone || (audio.paused && audio.currentTime > 0)) return off();
+        if(audio.error || now - t > 15000) return off();
+        ms = audio.currentTime * 1000; len = isFinite(audio.duration) ? audio.duration * 1000 : tot * 280;
+      } else {
+        const on = !!ss?.speaking;
+        if(!t0){ if(on) t0 = now; else if(now - t > 3000) return off(); }
+        else if(!on){ took.set(key, now - t0); return off(); }
+        if(!t0) return requestAnimationFrame(frame);
+        ms = now - t0; len = took.get(key) || tot * 260 + 200;
+      }
+      const pad = Math.min(180, len * 0.1), k = (len - pad * 1.5) / tot;
+      let acc = pad, i = 0;
+      while(i < us.length - 1 && ms > acc + w[i] * k){ acc += w[i] * k; i++; }
+      us.forEach((u, j) => u.classList.toggle('spk', ms >= pad && j === i));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
   function turn(){
     if(!card.classList.contains('flipped')) return;
     card.classList.remove('flipped'); back.inert = true; front.inert = false;

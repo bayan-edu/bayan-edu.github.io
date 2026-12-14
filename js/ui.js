@@ -253,6 +253,8 @@ export function bindSay(root, c, say){
     /* 🆕 b226 · وملفٌّ لا يُحمَّل يُقال (`playAudio` تعيد عنصرَه): صوتٌ لا يُسمع بلا كلمةٍ يُظنّ سماعةً معطّلة */
     else if(ok instanceof HTMLMediaElement)
       ok.addEventListener('error', () => { if(!ok.dataset.gone) toast('تعذّر تشغيل الصوت'); }, { once: true });
+    /* 🆕 b304 · وحدثٌ بعد النطق لمن يتبعه بعينه (إضاءةُ المقاطع في `cards_page.js`) — لا يمسّ الصوتَ نفسَه */
+    if(ok) b.dispatchEvent(new CustomEvent('said', { detail: ok }));
   });
 }
 
