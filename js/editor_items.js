@@ -31,7 +31,12 @@ export async function openItems(course, lesson, { open = null } = {}){
   ctx = { course, lesson };
   ORIGIN = { course, lesson };
   nav('editor'); setWide(true);
-  head("صفحة الدرس", course.title);
+  /* 🆕 b300 · والمادّةُ والصفُّ بروازان في صفّ العنوان كـ«دروس المقرَّر» (`openCourse` · editor.js) — لا سطراً تحته.
+     ملاحظةُ المالك (١٤ ديسمبر): «الهامش العلويّ عاد أكبر من اللازم، وتمّ التراجع عن بطاقة المادة والصف». كان عنوانُ المقرَّر
+     وصفاً تحت العنوان (`subhead`) فزاد سطراً فوق الغلاف، وانفردت الصفحةُ بهيئةٍ غير هيئة أختها. والطلابُ في الغلاف لا هنا. */
+  const tags = await courseTags(course);   // تملأ `S.tree` إن خلا، فالمسارُ يُقرأ بعدها
+  const path = (S.tree?.paths || []).find(p => String(p.id) === String(course.path_id));
+  head("صفحة الدرس", "", false, [...tags, path?.name]);
   app.innerHTML = `<div class="status">جار التحميل…</div>`;
 
   /* 🆕 b298 · وصفُّ الدرس نفسُه يُقرأ من جديد مع مصادره — عددُ البطاقات وحالُ النشر والفرعُ تتغيّر من شاشاتٍ أخرى،
