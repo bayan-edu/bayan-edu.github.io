@@ -26,7 +26,7 @@ const L_ = {
         none: 'No lessons in this subject yet', bare: 'No lessons in this branch' },
   ar: { back: 'رجوع للمواد', all: 'كلّ الفروع', branch: 'الفرع', next: 'التالي', start: 'بدء الدرس', go: 'متابعة الدرس',
         done: p => p == null ? 'أُنجز' : `أُنجز ${AR(p)}٪`, prog: (a, b) => `أُنجز ${AR(a)} من ${AR(b)}`,
-        who: (n, g) => `${G(g, 'معلمك: أ.', 'معلمتك: أ.', 'مع أ.')} <bdi>${esc(n)}</bdi>`,
+        who: (n, g) => `${G(g, 'معلمك: أ.', 'معلمتك: أ.', 'أ.')} <bdi>${esc(n)}</bdi>`,
         swap: 'انتقال', swapAria: 'الانتقال إلى معلم آخر', join: 'الانضمام إلى معلم', turn: 'تغيير',
         after: t => `يُفتح بعد: ${t}`, level: v => `يُفتح عند الوصول إلى: ${v}`, shut: 'هذا الدرس غير متاح بعد',
         none: 'لا توجد دروس في هذه المادة بعد', bare: 'لا دروس في هذا الفرع' }
