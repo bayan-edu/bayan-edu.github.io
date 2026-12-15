@@ -132,6 +132,11 @@ export async function openEditor(scaleId, levelId){
   const pvTier  = libSubj && ([...courses].filter(c => c.lessons > 0)
                     .sort((a, b) => String(a.tier).localeCompare(String(b.tier)))[0] || courses[0])?.tier || null;
   const ages   = x => `${AR(x.age_from)}–${yearsText(x.age_to ?? x.age_from)}`;
+  /* 🆕 b309 · **بابُ منضدة المراجعة** (433 · قرارُ المالك ١٥ ديسمبر): المراجعُ مديرٌ أو مشرفُ مكتبة — أي من يملك `curate`
+     على مقرَّرٍ من المكتبة. والمكتباتُ في المبدّل ما يملك منها وحدها: الدوالُّ تردّ غيرَها، فلا يُعرض بابٌ يُغلق. */
+  const revLibs = [...new Map((t.courses || []).filter(c => c.curate && subj(c.subject_id).family === 'reading')
+                    .map(c => [c.subject_id, { id: c.subject_id, name: subj(c.subject_id).name }])).values()];
+  const canRev  = libSubj && revLibs.some(x => x.id === libSubj.id);
 
   const card = c => {
     const s = subj(c.subject_id), p = path(c.path_id);
@@ -179,6 +184,7 @@ export async function openEditor(scaleId, levelId){
             ${lv && x.id===lv.id?'selected':''}>${esc(x.name)}</option>`).join("")}
         </select>` : ''}
       ${libSubj ? `<button class="btn ghost" id="pvLib" style="margin-inline-start:auto">معاينة الرفوف</button>` : ''}
+      ${canRev ? `<button class="btn ghost" id="revLib">مراجعة المكتبة</button>` : ''}
       ${S.roleInfo?.role === 'admin' ? `<button class="btn ghost" id="tools"
          ${libSubj ? '' : 'style="margin-inline-start:auto"'}>🎯 أدوات القياس</button>` : ''}
     </div>
@@ -197,6 +203,13 @@ export async function openEditor(scaleId, levelId){
   if(pvb) pvb.onclick = async () => {
     const { previewLibrary } = await import('./student.js');
     previewLibrary(libSubj.id, lv.id, pvTier, () => openEditor(sc.id, lv.id));
+  };
+  /* 🆕 b309 · والمنضدةُ تُفتح على المستوى والطبقة نفسَيهما، والرجوعُ إليهما — و`import()` لأنّها لا تُحمَّل إلا لمراجع */
+  const rvb = document.getElementById("revLib");
+  if(rvb) rvb.onclick = async () => {
+    const { openLibraryDesk } = await import('./library_desk.js');
+    openLibraryDesk({ subject: libSubj.id, libs: revLibs, rank: lv.rank, tier: pvTier,
+                      back: () => openEditor(sc.id, lv.id) });
   };
   app.querySelectorAll(".ed-card").forEach(el =>
     el.onclick = () => openCourse(byId(t.courses, el.dataset.c)));

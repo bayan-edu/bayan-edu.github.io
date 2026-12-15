@@ -1022,3 +1022,19 @@ export const studentDx = (uid, subjectId) =>
 
 export const quizDetail = (quizId, uid) =>
   db.rpc('quiz_detail', { p_quiz: quizId, p_student: uid || null });
+
+/* ═══════════ ⑨ منضدةُ مراجعة المكتبة — 433 · b309 ═══════════
+   الحارسُ في القاعدة (`can_curate`) — المديرُ ومنسّقُ المكتبة — فلا يُكرَّر هنا.
+   🔑 والاعتمادُ يحمل بصمةَ الكتاب كما فُتح (`print`): إن تغيّر بين الفتح والاعتماد
+      رُدَّ بـ`stale` ولم يُعتمد ما لم يُرَ. و`status = null` يمسح المراجعة. */
+export const libraryDesk      = subject => db.rpc('library_desk',      { p_subject: subject });
+export const libraryDeskBook  = id      => db.rpc('library_desk_book', { p_lesson: id });
+export const libraryReviewSet = (id, status, note = null, print = null) =>
+  db.rpc('library_review_set', { p_lesson: id, p_status: status, p_note: note, p_print: print });
+export const librarySaveText   = (item, body) => db.rpc('library_save_text',    { p_item: item, p_body: body });
+export const libraryTextVersion = id           => db.rpc('library_text_version', { p_id: id });
+export const libraryRenameBook = (id, title)   => db.rpc('library_rename_book',  { p_lesson: id, p_title: title });
+export const libraryPublishApproved = course   => db.rpc('library_publish_approved', { p_course: course });
+/* كـ`removeLesson`: الأوّلُ يعرض ما يُزال، والثاني (`confirm`) ينفّذ — ومعه بطاقاتُ الكتاب الخاصّة */
+export const libraryRemoveBook = (id, confirm = false) =>
+  db.rpc('library_remove_book', { p_lesson: id, p_confirm: confirm });

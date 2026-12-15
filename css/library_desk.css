@@ -1,0 +1,270 @@
+/* ══════════════════════════════════════════════════════════
+   بيان — library_desk.css · منضدةُ مراجعة المكتبة  (b309)
+   يُحمَّل من library_desk.js عند فتح المنضدة وحدها — لا يُربط في index.html.
+
+   🎨 العائلات كما هي في base.css، ولكلٍّ جملتُه:
+      • الاعتمادُ حالٌ لا حكم ⇒ فيروزيّ الهوية (`--brand-teal`) للنقطة والشريط، لا `ok`.
+      • `ok` للخيار الصحيح في المفتاح وحده — هو حكمٌ على إجابة.
+      • «للتعديل» و«تغيّر بعد الاعتماد» ⇒ `warn`. والتشخيصُ ⇒ `dx`. والحذفُ ⇒ `danger`.
+      • ودليلُ السؤال المختار في النص ⇒ `accent` الخفيف: يتبع اختيارَ المراجع، وهو تفاعل.
+   📐 الألواحُ بطاقاتٌ على الصفحة ⇒ حدٌّ و`--raise` (قاعدةُ المالك في b308).
+   ══════════════════════════════════════════════════════════ */
+
+/* المنضدةُ أعرضُ من التأليف (١١٨٠px): ثلاثةُ ألواحٍ لا تسعها — و`:has` يحصرها فيها
+   فلا تُنظَّف عند الخروج */
+.wrap.wide:has(.rv){--w:1640px;max-width:1640px}     /* و`max-width` صريحاً: screens.css يحصر `.wrap.wide` بـ١١٨٠ */
+/* ⚠️ `body` تحجز ٩٠px تحت كلّ شاشة — وشاشةٌ ملؤها النافذة تُمرَّر بها تمريراً ثانياً فوق تمرير ألواحها */
+body:has(.rv){padding-bottom:0}
+
+.rv{display:flex;flex-direction:column;gap:10px;
+  height:calc(100dvh - var(--rv-top,140px) - 12px);min-height:360px}
+.rv kbd,.rv-dlg kbd{font:600 .66rem/1.3 ui-monospace,Consolas,monospace;padding:1px 5px;
+  border:1px solid currentColor;border-radius:5px;opacity:.55;direction:ltr;unicode-bidi:isolate}
+
+/* ── الرأس ── */
+.rv-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-back,.rv-mode{border:1px solid var(--line-strong);background:var(--surface);color:var(--text);
+  border-radius:10px;padding:7px 12px;font:700 var(--fs-meta) 'Almarai';cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px}
+.rv-back:hover,.rv-mode:hover{background:var(--fill-soft)}
+.rv-mode[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent)}
+.rv-libs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.rv-libs button{border:0;background:none;padding:7px 12px;font:700 var(--fs-meta) 'Almarai';
+  color:var(--text-muted);cursor:pointer}
+.rv-libs button[aria-pressed="true"]{background:var(--accent-fill);color:var(--accent)}
+.rv-prog{flex:1 1 300px;min-width:0;display:flex;align-items:center;gap:10px;
+  font-size:var(--fs-meta);color:var(--text-muted)}
+.rv-prog b{color:var(--text);font-family:'Almarai'}
+.rv-pbar{flex:0 0 110px;height:6px;border-radius:9px;background:var(--fill);overflow:hidden}
+.rv-pbar i{display:block;height:100%;background:var(--brand-teal);border-radius:inherit;transition:width .3s}
+.rv-search{position:relative;display:flex;align-items:center}
+.rv-search input{width:240px;padding:8px 12px;padding-inline-end:34px;border:1px solid var(--line-strong);
+  border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-meta)}
+.rv-search input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.rv-search .rv-k{position:absolute;inset-inline-end:9px;pointer-events:none;display:flex}   /* الغلافُ يحمل الموضع: `kbd` ‎ltr‎ فطرفُه الأيمن لا الأيسر */
+
+/* ── الألواح ── */
+.rv-body{flex:1 1 auto;min-height:0;display:grid;gap:12px;
+  grid-template-columns:250px minmax(0,1fr) minmax(360px,440px)}
+.rv-list,.rv-text,.rv-qs,.rv-map{min-height:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);box-shadow:var(--raise)}
+
+/* القائمة */
+.rv-list{display:flex;flex-direction:column;overflow:hidden}
+.rv-scope{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
+.rv-scope select{flex:1 1 auto;min-width:0;padding:6px 8px;border:1px solid var(--line-strong);
+  border-radius:9px;background:var(--surface);color:var(--text);font:700 var(--fs-meta) 'Almarai'}
+.rv-step{flex:0 0 30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);
+  color:var(--text);font:700 1rem/1 'Almarai';cursor:pointer}
+.rv-step:hover:not(:disabled){background:var(--fill-soft)}
+.rv-step:disabled{opacity:.35;cursor:default}
+.rv-found{font:700 var(--fs-meta) 'Almarai';color:var(--text-muted)}
+.rv-filters{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px;border-bottom:1px solid var(--line)}
+.rv-filters button{border:1px solid var(--line);background:var(--fill-soft);color:var(--text-muted);
+  border-radius:8px;padding:3px 8px;font:700 .72rem 'Almarai';cursor:pointer}
+.rv-filters button span{font-weight:600;opacity:.8}
+.rv-filters button[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent)}
+.rv-filters button:disabled{opacity:.4;cursor:default}
+.rv-books{flex:1 1 auto;min-height:0;overflow:auto;padding:6px}
+.rv-book{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;row-gap:1px;align-items:center;
+  width:100%;text-align:start;padding:7px 9px;border:0;border-inline-start:3px solid transparent;
+  background:none;border-radius:9px;cursor:pointer;font:inherit;color:var(--text)}
+.rv-book:hover{background:var(--fill-soft)}
+.rv-book.cur{background:var(--accent-soft);border-inline-start-color:var(--accent)}
+.rv-book:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rv-bt{font-weight:600;font-size:var(--fs-meta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-bm{grid-column:2;font-size:.7rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-draft{padding:0 5px;border-radius:5px;background:var(--fill)}
+.rv-more{padding:8px;text-align:center;font-size:.72rem;color:var(--text-muted)}
+.rv-pubrow{padding:8px 10px;border-top:1px solid var(--line)}
+.rv-pub{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);
+  border-radius:9px;padding:7px 10px;font:700 .78rem 'Almarai';cursor:pointer;width:100%}
+.rv-pub:hover{background:var(--accent-fill)}
+.rv-pub.sm{width:auto;flex:0 0 auto;padding:4px 8px;font-size:.72rem}
+
+/* نقطةُ الحال — أربعٌ، والنصُّ معها في aria-label */
+.rv-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.rv-dot.s-wait{box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.rv-dot.s-ok{background:var(--brand-teal)}
+.rv-dot.s-edit{background:var(--warn)}
+.rv-dot.s-stale{box-shadow:inset 0 0 0 2.5px var(--warn)}
+
+/* النص */
+.rv-text{overflow:auto;padding:0 22px 26px}
+.rv-thead{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 0 10px;
+  border-bottom:1px solid var(--line);margin-bottom:16px}
+.rv-trow{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.rv-title{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;font:800 1.2rem/1.4 'Almarai'}
+.rv-titled{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.rv-titled input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--accent-line);border-radius:9px;
+  font:800 1.05rem 'Almarai';background:var(--surface);color:var(--text);box-shadow:0 0 0 3px var(--accent-soft)}
+.rv-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rv-link{border:0;background:none;color:var(--accent);font:700 .78rem 'Almarai';cursor:pointer;
+  padding:4px 6px;border-radius:7px}
+.rv-link:hover{background:var(--fill-soft)}
+.rv-link.danger{color:var(--danger)}
+.rv-pen{border:0;background:none;width:28px;height:28px;flex:0 0 28px;border-radius:8px;
+  color:var(--text-muted);cursor:pointer;font-size:.9rem}
+.rv-pen:hover,.rv-pen:focus-visible{background:var(--fill);color:var(--accent)}
+.rv-doc{max-width:70ch;margin:0 auto;padding-inline:26px 30px;
+  font-family:'Amiri',Georgia,'Times New Roman',serif;font-size:1.12rem;line-height:1.85;color:var(--text)}
+.rv-dt{font:800 1rem 'Almarai';margin:18px 0 10px}
+.rv-p{position:relative;margin:0 0 .95em;white-space:pre-line;border-radius:6px}
+.rv-p:hover{background:var(--fill-soft)}
+.rv-pn{position:absolute;inset-inline-start:-24px;top:.45em;font:600 .68rem 'Readex Pro',sans-serif;
+  color:var(--text-muted);user-select:none}
+.rv-pe{position:absolute;inset-inline-end:-30px;top:0;width:26px;height:26px;border:0;border-radius:7px;
+  background:var(--fill);color:var(--accent);cursor:pointer;opacity:0;font-size:.8rem;transition:opacity .15s}
+.rv-p:hover .rv-pe,.rv-pe:focus-visible{opacity:1}
+mark.rv-ev{background:var(--accent-soft);color:inherit;border-radius:3px;
+  box-shadow:inset 0 -2px 0 var(--accent-line);padding:0 1px}
+.rv-pedit{margin:0 0 1em}
+.rv-pedit textarea{width:100%;resize:vertical;padding:10px 12px;border:1px solid var(--accent-line);border-radius:10px;
+  background:var(--surface);color:var(--text);font:1.05rem/1.75 'Amiri',Georgia,serif;
+  box-shadow:0 0 0 3px var(--accent-soft)}
+.rv-hint{font-size:.72rem;color:var(--text-muted);font-family:'Readex Pro',sans-serif}
+
+/* الأسئلة */
+.rv-qs{display:flex;flex-direction:column;overflow:hidden}
+.rv-qhead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.rv-qhead h2{flex:1;margin:0;font:800 1rem 'Almarai';display:flex;align-items:center;gap:8px}
+.rv-n{font:700 .72rem 'Almarai';padding:1px 8px;border-radius:20px;background:var(--fill);color:var(--text-muted)}
+.rv-blind{border:1px solid var(--line);background:var(--fill-soft);color:var(--text-muted);border-radius:9px;
+  padding:5px 10px;font:700 .75rem 'Almarai';cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.rv-blind[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent)}
+.rv-qlist{flex:1 1 auto;min-height:0;overflow:auto;list-style:none;margin:0;padding:10px 12px}
+.rv-q{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;
+  background:var(--surface);box-shadow:var(--raise);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.rv-q:hover{box-shadow:var(--raise-hi)}
+.rv-q.sel{border-color:var(--accent-line);box-shadow:0 0 0 2px var(--accent-soft),var(--raise)}
+.rv-q.editing{cursor:default;border-color:var(--accent-line)}
+.rv-qtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.rv-qtop > :not(.rv-objn){flex:0 0 auto}          /* اسمُ الهدف وحده يتقلّص، فيبقى القلمُ في سطره */
+.rv-qtop .rv-pen{margin-inline-start:auto}
+.rv-qn{width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:var(--fill);
+  display:grid;place-items:center;font:700 .75rem 'Almarai'}
+.rv-obj{font:600 .68rem ui-monospace,Consolas,monospace;padding:2px 6px;border-radius:6px;
+  background:var(--fill-soft);border:1px solid var(--line);color:var(--text)}
+.rv-objn{flex:1 1 100px;min-width:0;font-size:.7rem;color:var(--text-muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-stem{font-weight:600;font-size:var(--fs-ui);line-height:1.55;margin:2px 0 8px}
+.rv-opts{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px}
+.rv-o{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 8px;padding:6px 8px;border-radius:8px;
+  background:var(--fill-soft);font-size:var(--fs-meta);line-height:1.5}
+.rv-o > span[dir]{flex:1 1 180px;min-width:0}
+.rv-o.ok{background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok-line)}
+.rv-o.ok .rv-mark{color:var(--ok)}
+.rv-o.picked-ok{background:var(--ok-soft);box-shadow:inset 0 0 0 2px var(--ok)}
+.rv-o.picked-no{background:var(--danger-soft);box-shadow:inset 0 0 0 2px var(--danger)}
+.rv-mark{flex:0 0 16px;width:16px;text-align:center;font-weight:700;color:var(--text-muted)}
+.rv-opts.match .rv-mk{flex:0 0 auto;font-weight:600}
+.rv-arrow{color:var(--text-muted);flex:0 0 auto}
+.rv-dx{font-size:.7rem;line-height:1.5;padding:1px 6px;border-radius:6px;
+  background:var(--dx-fill);border:1px solid var(--dx-line);color:var(--dx-text)}
+.rv-dx b{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.rv-ev-n{font-size:.7rem;color:var(--text-muted)}
+.rv-o.try{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--text);
+  text-align:start;cursor:pointer;font:inherit;font-size:var(--fs-meta)}
+.rv-o.try:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.rv-exp{font-size:var(--fs-meta);line-height:1.65;color:var(--text-muted);
+  border-top:1px dashed var(--line);padding-top:6px}
+.rv-exp.none{color:var(--warn-text)}
+.rv-note{font-size:.74rem;color:var(--text-muted);margin:6px 0}
+
+/* نموذجُ السؤال */
+.rv-qf textarea,.rv-qf input:not([type=radio]):not([type=checkbox]),.rv-qf select{
+  width:100%;padding:6px 8px;border:1px solid var(--line-strong);border-radius:8px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-meta)}
+.rv-qf textarea{resize:vertical;line-height:1.5;field-sizing:content;min-height:2.4em;max-height:14em}   /* يطول بنصّه */
+.rv-fl{display:block;margin:10px 0 4px;font:700 .76rem 'Almarai';color:var(--text-muted)}
+label.rv-fl textarea,label.rv-fl select{margin-top:4px;font-family:'Readex Pro','Almarai',sans-serif;font-weight:400;color:var(--text)}
+.rv-fos{display:flex;flex-direction:column;gap:6px}
+.rv-fo{display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 6px;align-items:start}
+.rv-fo > :nth-child(n+2){grid-column:2}          /* البندُ ثمّ تشخيصُه أو مقابلُه تحته بعرضه — لا يضيق البندُ بجانب القائمة */
+.rv-qf .rv-fo select{font-size:.72rem;padding:4px 6px}
+.rv-bk{display:flex;align-items:center;gap:6px}
+.rv-fo input[type=radio],.rv-fo input[type=checkbox]{margin-top:10px;accent-color:var(--ok)}
+.rv-fo .rv-mark{margin-top:8px;text-align:center}
+.rv-lock{background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:10px;
+  padding:10px 12px;font-size:var(--fs-meta);line-height:1.65}
+.rv-lock .rv-row{margin-top:8px}
+
+/* شريطُ الحكم */
+.rv-act{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px;
+  border-top:1px solid var(--line);background:var(--surface)}
+.rv-state{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--text-muted);min-width:0}
+.rv-state > span:not(.rv-dot){flex:1;min-width:0}
+.rv-state.s-edit,.rv-state.s-stale{color:var(--warn-text)}
+.rv-notel{font:700 .78rem 'Almarai';color:var(--text-muted)}
+.rv-act textarea{width:100%;padding:7px 9px;border:1px solid var(--warn-line);border-radius:9px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-meta);resize:vertical}
+.rv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rv-row.end{justify-content:flex-end}
+
+.rv-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--text);border-radius:10px;padding:8px 13px;
+  font:700 var(--fs-meta) 'Almarai';cursor:pointer}
+.rv-btn:hover{background:var(--fill-soft)}
+.rv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rv-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.rv-btn.primary:hover{filter:brightness(1.08)}
+.rv-btn.warn{background:var(--warn-fill);border-color:var(--warn-line);color:var(--warn-text)}
+.rv-btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.rv-btn.danger:hover{filter:brightness(1.08)}
+
+/* ── الخريطة ── */
+.rv-map{flex:1 1 auto;overflow:auto;padding:14px 16px}
+.rv-mhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--fs-meta);color:var(--text-muted)}
+.rv-legend > span{display:inline-flex;align-items:center;gap:6px}
+.rv-legend b{color:var(--text)}
+.rv-mtot{font:700 var(--fs-meta) 'Almarai'}
+.rv-grid{display:grid;gap:5px 8px;justify-content:start;
+  grid-template-columns:52px repeat(var(--cols,2),minmax(200px,300px))}   /* لا تمتدّ الخانة بعرض الشاشة: ٢٤ مستوىً تُمسح بالعين */
+.rv-gh{padding:2px 4px 2px;text-align:center;font:700 .8rem 'Almarai';color:var(--text-muted)}
+.rv-gr{display:flex;align-items:center;justify-content:center;font:700 .85rem 'Almarai'}
+.rv-cell{display:flex;align-items:center;gap:4px;min-height:40px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);padding-inline-end:5px}
+.rv-cell.none{border:0;background:none}
+.rv-cell:has(.rv-go:hover){border-color:var(--accent-line);background:var(--accent-soft)}
+.rv-go{flex:1;min-width:0;align-self:stretch;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:3px;
+  align-content:center;padding:5px 10px;border:0;border-radius:10px;background:none;
+  color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.rv-go:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rv-go .rv-cn{grid-row:1 / span 2;align-self:center;min-width:2.6em}
+.rv-go .rv-seg{align-self:end}
+.rv-seg{display:flex;height:6px;border-radius:9px;overflow:hidden;background:var(--fill)}
+.rv-seg i{display:block}
+.rv-seg .s-ok{background:var(--brand-teal)}
+.rv-seg .s-edit{background:var(--warn)}
+.rv-seg .s-stale{background:var(--warn-line)}
+.rv-seg .s-wait{background:var(--fill-strong)}
+.rv-cn{font:700 .85rem 'Almarai'}
+.rv-cm{font-size:.68rem;color:var(--text-muted)}
+
+/* ── الحوار ── */
+.rv-dlg{margin:auto;                                /* `* {margin:0}` في base.css يُسقط توسيطَ المتصفّح فيلتصق الحوارُ بالزاوية */
+  border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:min(580px,92vw);
+  background:var(--surface);color:var(--text);box-shadow:var(--raise-hi)}
+.rv-dlg::backdrop{background:var(--scrim)}
+.rv-dlg h3{margin:0 0 12px;font:800 1.05rem/1.5 'Almarai'}
+.rv-dlg p{margin:0 0 8px;line-height:1.75;font-size:var(--fs-ui)}
+.rv-dlg .rv-row{margin-top:16px}
+.rv-pre{max-height:50vh;overflow:auto;white-space:pre-wrap;margin:8px 0 4px;padding:12px 14px;
+  background:var(--fill-soft);border:1px solid var(--line);border-radius:10px;
+  font:1rem/1.75 'Amiri',Georgia,serif}
+.rv-choices{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:8px 0 0}
+.rv-choice{text-align:start;border:1px solid var(--line);background:var(--surface);color:var(--text);
+  border-radius:10px;padding:9px 12px;font:inherit;font-size:var(--fs-meta);cursor:pointer}
+.rv-choice:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+
+/* ── الشاشةُ الضيّقة: الألواحُ عموداً، والصفحةُ تُمرَّر كلُّها ── */
+@media (max-width:1000px){
+  body:has(.rv){padding-bottom:90px}
+  .rv{height:auto;min-height:0}
+  .rv-body{grid-template-columns:1fr}
+  .rv-list{max-height:320px}
+  .rv-text,.rv-qs,.rv-qlist{overflow:visible}
+  .rv-doc{padding-inline:22px 26px}
+  .rv-search input{width:180px}
+}
