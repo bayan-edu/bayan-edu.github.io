@@ -21,6 +21,7 @@ import { openObjectives } from './editor_objectives.js';
 import { openBanks } from './editor_banks.js';
 import { openQuizImport, openCardsImport, openMapImport, openIndexImport,
          openTextsImport, openBankImport } from './editor_import.js';
+import { toneOf } from './lessons_page.js';
 
 /* شجرة التأليف تُحمَّل مرة وتُخزَّن — لا تتغيّر أثناء الجلسة */
 async function tree(){
@@ -695,8 +696,11 @@ export async function openCourse(course){
 
     if(l.extras) f.push(`<span class="cp-fact">${EN ? `+${l.extras} extra` : `+${AR(l.extras)} إضافي`}</span>`);
 
+    /* 🆕 b307 · ومربّعُ الرقم بلون نوع الدرس (`toneOf` · ألوانُ قائمة الطالب نفسُها) — المالك (١٥ ديسمبر): «تباين البطاقات مع الخلفية
+       ضعيف». كان رماديَّ `--fill` وهو لونُ الصفحة نفسُه (‎#F5F5F4)، فتُقرأ البطاقةُ إطاراً مفرّغاً لا شيئاً قائماً. وما لا نوعَ له يبقى محايداً. */
+    const tone = toneOf(l.title, byId(units, l.unit_id)?.title);
     return `<li class="cp-lesson${l.published ? '' : ' is-draft'}">
-      <span class="cp-num" aria-hidden="true">${n0(pos + 1)}</span>
+      <span class="cp-num"${tone ? ` data-tone="${tone}"` : ''} aria-hidden="true">${n0(pos + 1)}</span>
       <div class="cp-lbody">
         <div class="cp-ltop">
           ${cur ? `<button type="button" class="cp-ltitle" dir="auto" data-l="${l.id}">${esc(l.title)}</button>`

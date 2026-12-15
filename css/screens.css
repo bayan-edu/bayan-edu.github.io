@@ -3677,20 +3677,20 @@ body:has(.lp){--page:#FAF7F4;padding-bottom:48px}
 :root[data-theme="dark"] .ls{--tray:#181D31;--tray-bd:#2B3352;--navy:#2F6DF6;--navy-deep:#1B4BB8;--navy-ink:#93B8FF;--ls-press:rgba(0,0,0,.28)}
 
 /* bg الأرضيّة · bd الحدّ · lip الحافّةُ السفلى · ink الكلمة */
-.ls [data-tone]{--t-bg:#FFF0E6;--t-bd:#F8D2B4;--t-lip:#EDA877;--t-ink:#9A3F0A}                                   /* writing · وما لا لونَ له */
-.ls [data-tone="reading"]{--t-bg:#E7F8F6;--t-bd:#BBEBE5;--t-lip:#8CD9CF;--t-ink:#0D6E66}
-.ls [data-tone="listening"]{--t-bg:#FCECF4;--t-bd:#F6C5DF;--t-lip:#E698C2;--t-ink:#9E0056}
-.ls [data-tone="language"]{--t-bg:#ECF2FF;--t-bd:#C7D9FC;--t-lip:#9BBBF8;--t-ink:#0B3EBA}
-.ls [data-tone="novel"]{--t-bg:#FFF6E0;--t-bd:#F3DA9E;--t-lip:#E2BC68;--t-ink:#8A5800}
-.ls [data-tone="texts"]{--t-bg:#EEF0FD;--t-bd:#CCD2F8;--t-lip:#A2ADF0;--t-ink:#273694}
-.ls [data-tone="rhetoric"]{--t-bg:#F4EEFD;--t-bd:#DAC4FA;--t-lip:#BC99F2;--t-ink:#5B16B5}
-:root[data-theme="dark"] .ls [data-tone]{--t-bg:#2D1D15;--t-bd:#683C22;--t-lip:#AD602F;--t-ink:#FDBA74}
-:root[data-theme="dark"] .ls [data-tone="reading"]{--t-bg:#152B2E;--t-bd:#23575C;--t-lip:#2E858C;--t-ink:#5EEAD4}
-:root[data-theme="dark"] .ls [data-tone="listening"]{--t-bg:#2E1828;--t-bd:#6B2953;--t-lip:#A63C7E;--t-ink:#F9A8D4}
-:root[data-theme="dark"] .ls [data-tone="language"]{--t-bg:#182342;--t-bd:#2C468A;--t-lip:#3D66C7;--t-ink:#93C5FD}
-:root[data-theme="dark"] .ls [data-tone="novel"]{--t-bg:#2A2318;--t-bd:#5C4924;--t-lip:#9E7727;--t-ink:#FDE68A}
-:root[data-theme="dark"] .ls [data-tone="texts"]{--t-bg:#1C2040;--t-bd:#3B4382;--t-lip:#5561B8;--t-ink:#C7D2FE}
-:root[data-theme="dark"] .ls [data-tone="rhetoric"]{--t-bg:#251B3D;--t-bd:#53328C;--t-lip:#7B4EC9;--t-ink:#DDD6FE}
+:is(.ls,.cp) [data-tone]{--t-bg:#FFF0E6;--t-bd:#F8D2B4;--t-lip:#EDA877;--t-ink:#9A3F0A}                                   /* writing · وما لا لونَ له */
+:is(.ls,.cp) [data-tone="reading"]{--t-bg:#E7F8F6;--t-bd:#BBEBE5;--t-lip:#8CD9CF;--t-ink:#0D6E66}
+:is(.ls,.cp) [data-tone="listening"]{--t-bg:#FCECF4;--t-bd:#F6C5DF;--t-lip:#E698C2;--t-ink:#9E0056}
+:is(.ls,.cp) [data-tone="language"]{--t-bg:#ECF2FF;--t-bd:#C7D9FC;--t-lip:#9BBBF8;--t-ink:#0B3EBA}
+:is(.ls,.cp) [data-tone="novel"]{--t-bg:#FFF6E0;--t-bd:#F3DA9E;--t-lip:#E2BC68;--t-ink:#8A5800}
+:is(.ls,.cp) [data-tone="texts"]{--t-bg:#EEF0FD;--t-bd:#CCD2F8;--t-lip:#A2ADF0;--t-ink:#273694}
+:is(.ls,.cp) [data-tone="rhetoric"]{--t-bg:#F4EEFD;--t-bd:#DAC4FA;--t-lip:#BC99F2;--t-ink:#5B16B5}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone]{--t-bg:#2D1D15;--t-bd:#683C22;--t-lip:#AD602F;--t-ink:#FDBA74}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="reading"]{--t-bg:#152B2E;--t-bd:#23575C;--t-lip:#2E858C;--t-ink:#5EEAD4}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="listening"]{--t-bg:#2E1828;--t-bd:#6B2953;--t-lip:#A63C7E;--t-ink:#F9A8D4}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="language"]{--t-bg:#182342;--t-bd:#2C468A;--t-lip:#3D66C7;--t-ink:#93C5FD}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="novel"]{--t-bg:#2A2318;--t-bd:#5C4924;--t-lip:#9E7727;--t-ink:#FDE68A}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="texts"]{--t-bg:#1C2040;--t-bd:#3B4382;--t-lip:#5561B8;--t-ink:#C7D2FE}
+:root[data-theme="dark"] :is(.ls,.cp) [data-tone="rhetoric"]{--t-bg:#251B3D;--t-bd:#53328C;--t-lip:#7B4EC9;--t-ink:#DDD6FE}
 
 .ls-in{container:lsin/inline-size}
 .ls ul{list-style:none;margin:0;padding:0}
@@ -5742,13 +5742,28 @@ body:has(.ax){--page:#F4F5F7}
 .cp-ubar select{width:auto;min-height:32px}
 
 .cp-lessons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+/* 🆕 b307 · **البطاقةُ قائمةٌ على الصفحة لا مرسومةٌ عليها** — المالك (١٥ ديسمبر): «تباين البطاقات مع الخلفية ضعيف».
+   قِيس على لقطته: البطاقة/الصفحة ١٫٠٩ · الحدّ/الصفحة ١٫٣٧ · ولا ظلَّ إلّا عند المرور. وقرارُ b61 (رأسُ base.css) أن ينتقل
+   الارتفاعُ من لون الصفحة إلى **الحدّ والظلّ** — فوصل الحدُّ وحده.
+   🌍 والأنظمةُ العالميّة لا تتّكئ على فرق اللون وحده: Apple ‏١٫١٢ وPolaris ‏١٫١٣ (قريبان منّا)، ولكلٍّ علامةٌ ثانية —
+      حلقةٌ حادّة (Atlassian) أو ظلٌّ مشطوف (Polaris). ⇒ ظلٌّ قريبٌ حادٌّ دائم يرسم الحافّة، والمرورُ يرفعها درجة.
+   📌 والأرضيّةُ لم تُمسّ (الخيار ب): `--page` لونُ المنصّة كلِّها و`theme-color` معه، والشكوى عن البطاقة.
+   📌 والمسودّةُ مسطّحةٌ عمداً: متقطّعةٌ بلا ظلّ تقول «لم تُنشر بعد»، والمنشورُ وحده قائم — فيُقرأ الفرقُ بلمحة. */
+.cp{--cp-raise:0 1px 2px rgba(28,25,23,.08),0 6px 14px -6px rgba(28,25,23,.18);
+  --cp-lift:0 2px 4px rgba(28,25,23,.08),0 12px 24px -10px rgba(28,25,23,.24)}
+:root[data-theme="dark"] .cp{--cp-raise:0 1px 2px rgba(0,0,0,.35),0 6px 14px -6px rgba(0,0,0,.6);
+  --cp-lift:0 2px 4px rgba(0,0,0,.35),0 12px 24px -10px rgba(0,0,0,.7)}
 .cp-lesson{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:start;
   padding:13px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  transition:border-color .12s,box-shadow .12s}
-.cp-lesson:hover{border-color:var(--line-strong);box-shadow:var(--shadow)}
+  box-shadow:var(--cp-raise);transition:border-color .12s,box-shadow .12s}
+.cp-lesson:hover{border-color:var(--line-strong);box-shadow:var(--cp-lift)}
 .cp-lesson.is-draft{background:var(--fill-soft);border-style:dashed;border-color:var(--line-strong)}
-.cp-num{width:42px;height:42px;border-radius:10px;background:var(--fill);display:grid;place-items:center;
-  font-family:'Almarai';font-weight:800;font-size:1.05rem;color:var(--text-muted)}
+.cp-lesson.is-draft:not(:hover){box-shadow:none}
+/* 🆕 b307 · ومربّعُ الرقم كان `--fill` وهو لونُ الصفحة نفسُه (‎#F5F5F4) — فتُقرأ البطاقةُ إطاراً مفرّغاً يُرى منه ما تحتها.
+   ⇒ لونُ نوع الدرس (`data-tone` · ألوانُ قائمة الطالب نفسُها، حبرُها مقيسٌ فوق ٤٫٥ في السِمتين)، وما لا نوعَ له محايدٌ بحلقة. */
+.cp-num{width:42px;height:42px;border-radius:10px;background:var(--fill-soft);box-shadow:inset 0 0 0 1px var(--line);
+  display:grid;place-items:center;font-family:'Almarai';font-weight:800;font-size:1.05rem;color:var(--text-muted)}
+.cp-num[data-tone]{background:var(--t-bg);color:var(--t-ink);box-shadow:inset 0 0 0 1px var(--t-bd)}
 .cp-lbody{min-width:0}
 .cp-ltop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .cp-ltitle{font-family:'Almarai';font-weight:700;font-size:var(--fs-ui);color:var(--text);line-height:1.45;
