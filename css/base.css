@@ -104,6 +104,16 @@
   --danger:#B91C1C; --danger-text:#7F1D1D; --danger-soft:#FEF2F2;
   --danger-fill:#FEE2E2; --danger-line:#FECACA; --danger-edge:#EF4444;
   --shadow:0 1px 2px rgba(28,25,23,.05), 0 8px 24px -8px rgba(28,25,23,.10);
+  /* 🆕 b308 · **النهوضُ: ظلُّ البطاقة القائمة على الصفحة** — قرارُ المالك (١٥ ديسمبر) على صفحة المقرَّر (b307):
+     «تباين البطاقات مع الخلفية ضعيف»، ثمّ «تأكد من تطبيق نفس قرار التصميم … في جميع صفحات المنصة».
+     📏 البطاقة/الصفحة ١٫٠٩ (أبيضُ على ‎#F5F5F4‎) لا يكفي وحده، وفي العائلات الهادئة (b295) أضعف: حدٌّ ‎#E2E6ED‎ ١٫١٥
+        وظلٌّ ‎.04‎ لا يُرى. والأنظمةُ العالميّة كلُّها بعلامتين (Apple ١٫١٢ · Polaris ١٫١٣ ومعه ظلٌّ مشطوف · Atlassian حلقةٌ حادّة).
+     🔑 **فالقاعدة: البطاقةُ على الصفحة حدٌّ وظلٌّ معاً** — ظلٌّ قريبٌ حادٌّ يرسم الحافّةَ السفلى لا ضبابٌ بعيد (‎--shadow‎ أعلاه
+        يمتدّ ٢٤px بشفافية ‎.10‎ فيذوب). و`--raise-hi` للمرور والمفتوح: يرتفع درجةً ولا ينقص عن الساكن أبداً.
+     📌 و`--shadow` باقٍ لما يطفو (القوائم المنسدلة · الدرج · لوحة البحث): الطافي ظلُّه بعيدٌ عن قصد.
+     📌 وما داخل البطاقة لا يلبس لونَ الصفحة (`--fill` = `--page` في الفاتحة) — فتُقرأ إطاراً مفرّغاً. */
+  --raise:0 1px 2px rgba(28,25,23,.08), 0 6px 14px -6px rgba(28,25,23,.18);
+  --raise-hi:0 2px 4px rgba(28,25,23,.08), 0 12px 24px -10px rgba(28,25,23,.24);
   --scrim:rgba(28,25,23,.38);
   --r:14px;
   /* حبرُ العلامة — ٨ أكتوبر: رُفع درجةً على صبغة الهوية نفسها (٢٥٣٫٥°)
@@ -165,6 +175,9 @@
   --danger-fill:rgba(248,113,113,.12); --danger-line:rgba(248,113,113,.26);
   --danger-edge:rgba(248,113,113,.45);
   --shadow:0 1px 2px rgba(0,0,0,.30), 0 8px 24px -8px rgba(0,0,0,.50);
+  /* b308 · النهوضُ في الداكنة — الظلُّ على صفحةٍ شبهِ سوداء أضعفُ فيزيائيّاً، فالأثقلُ هنا هو السطحُ الأفتح (١٫١٨) والحدّ. */
+  --raise:0 1px 2px rgba(0,0,0,.35), 0 6px 14px -6px rgba(0,0,0,.60);
+  --raise-hi:0 2px 4px rgba(0,0,0,.35), 0 12px 24px -10px rgba(0,0,0,.70);
   --scrim:rgba(0,0,0,.58); --logo-ink:#fff}
 
 /* ══ هوية العلامة — ثابتةٌ، لا تتبع السِمة ══
@@ -447,7 +460,7 @@ h1{font-family:'Almarai';font-weight:800;font-size:clamp(1.3rem,4.4vw,1.72rem);l
    وخطٌّ صغير. فبدا **حفرةً لا لوحة**، وهو عكسُ المراد.
 
    🔑 **والنهوضُ وصفةُ `.card` بعينها — `--surface` + `--line` +
-      `--shadow`** لا قيمةً جديدة. و`--shadow` معرَّفٌ **في السِمتين**
+      `--shadow`** لا قيمةً جديدة (b308 · صار `--raise` معها: انظر رأسَ الطبقة). و`--shadow` معرَّفٌ **في السِمتين**
       (base.css ١٠٦ و١٦٧)، فلا يُزاد ظلٌّ سادسٌ على الخمسة الخارجة عن
       النظام التي تُحصيها مهارةُ الهوية.
    🔑 **ومحايدٌ يبقى محايداً:** البروازُ لا يقول «أصبتَ» ولا «انتبه» —
@@ -469,13 +482,13 @@ h1{font-family:'Almarai';font-weight:800;font-size:clamp(1.3rem,4.4vw,1.72rem);l
 .head-tags[hidden]{display:none}
 .head-tag{flex:0 0 auto;align-self:center;
   background:var(--surface);border:1px solid var(--line);
-  box-shadow:var(--shadow);border-radius:11px;padding:7px 14px;
+  box-shadow:var(--raise);border-radius:11px;padding:7px 14px;
   font-family:'Almarai';font-weight:700;font-size:var(--fs-ui);
   color:var(--text);line-height:1.5}
 .sub{color:var(--text-muted);font-size:var(--fs-ui);margin-top:6px}
 
-/* ── البطاقة ── */
-.card{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);
+/* ── البطاقة ── (b308 · `--raise` لا `--shadow`: انظر رأسَ الطبقة) */
+.card{background:var(--surface);border:1px solid var(--line);box-shadow:var(--raise);
  border-radius:var(--r);padding:22px 20px;margin-bottom:15px}
 
 /* ── الحقول ── */

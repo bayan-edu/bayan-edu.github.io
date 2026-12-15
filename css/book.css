@@ -352,7 +352,7 @@ body:has(.bk){padding-bottom:0}
 .ra{width:min(100%,560px);margin:18px auto 0}
 .ra[hidden]{display:none}
 .ra-in{background:var(--surface);border:1px solid var(--line);border-radius:18px;
-  padding:16px 18px 18px;box-shadow:var(--shadow)}
+  padding:16px 18px 18px;box-shadow:var(--raise)}               /* b308 · النهوض (base.css) */
 .ra-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .ra-head b{font-family:'Almarai',system-ui,sans-serif;font-weight:800}
 .ra-x{border:0;background:none;color:var(--text-muted);font-size:1.35rem;line-height:1;
