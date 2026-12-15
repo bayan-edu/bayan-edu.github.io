@@ -31,16 +31,32 @@ const L_ = {
         mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
         g1: 'لم أتذكّرها', g2: 'بصعوبة', g3: 'بسهولة', next: 'التالية', quit: 'إنهاء الجلسة الآن؟', nothing: 'لا بطاقات', unsaved: 'تعذّر حفظ المراجعة',
         end: { miss: 'ما نسيته اليوم يعود غداً ليثبت', first: 'بداية جيدة. والعودة غداً تُري الفرق', hard: 'أصعب ما راجعته سيكون الأكثر ثباتاً', easy: 'حفظتها كلها. لن تعود قريباً' },
-        did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}` },
+        did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}`,
+        due: 'للمراجعة', week: 'ما يعود في الأيام السبعة القادمة', back_in: 'تعود', soon: 'أقرب بطاقة تعود', again: 'تعود بعد قليل',
+        ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, of: t => `من ${AR(t)}` },
   en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
         left: n => n === 1 ? 'Last card' : `${n} left`,
         faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
         mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
         g1: 'I forgot', g2: 'It was hard', g3: 'It was easy', next: 'Next', quit: 'End this session now?', nothing: 'No cards', unsaved: 'Your review was not saved',
         end: { miss: 'What you forgot today comes back tomorrow', first: 'A good start. Come back tomorrow and see the difference', hard: 'The hardest cards will stay with you the longest', easy: 'You know them all. They won’t be back soon' },
-        did: n => `You reviewed ${n === 1 ? 'one card' : `${n} cards`}` }
+        did: n => `You reviewed ${n === 1 ? 'one card' : `${n} cards`}`,
+        due: 'to review', week: 'Coming back in the next seven days', back_in: 'Back', soon: 'The next card comes back', again: 'Back in a moment',
+        ring: (d, t) => `Reviewed today: ${d} of ${t}`, of: t => `of ${t}` }
 };
 export const cardWords = en => L_[en ? 'en' : 'ar'];
+
+/* 🆕 b306 · المدّةُ بالكلام لا بالثواني: «غداً» · «بعد ٣ أيام» · «بعد ١٠ دقائق» — ما يقوله زرُّ التقدير قبل الضغط (sql/432 `card_intervals`)
+   وما يقوله الختامُ عن أقرب عودة. والعددُ ومعدودُه بـN() (bayan-language-identity §١١) */
+export function when(sec, en){
+  const m = Math.round(sec / 60), h = Math.round(sec / 3600), d = Math.round(sec / 86400), mo = Math.round(sec / 2592000);
+  if(en) return m < 60 ? `in ${Math.max(1, m)} min` : h < 24 ? `in ${h} h` : d === 1 ? 'tomorrow' : d < 30 ? `in ${d} days` : `in ${mo} ${mo === 1 ? 'month' : 'months'}`;
+  if(m < 60) return `بعد ${N(Math.max(1, m), 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}`;
+  if(h < 24) return `بعد ${N(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}`;
+  if(d === 1) return 'غداً';
+  if(d < 30) return `بعد ${N(d, 'يوم', 'يومين', 'أيام', 'يوماً')}`;
+  return `بعد ${N(mo, 'شهر', 'شهرين', 'أشهر', 'شهراً')}`;
+}
 
 /* لسانُ الجلسة لسانُ مادّتها: موادُّ الإنجليزيّة (`enSubject` · ui.js) ومعها المكتبةُ الإنجليزيّة — واجهتُها إنجليزيّةٌ منذ b260 (`libEn` · library.js)،
    ولا تُستورد من هناك: ملفُّ المكتبة كلُّه لا يُحمَّل لأجل رمزٍ واحد */
@@ -65,32 +81,49 @@ const IC = {
   star: '<svg class="fc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6-2.6 6.9-2.6-6.9L2.5 12l6.9-2.6z"/></svg>'
 };
 const SKY = '<div class="lp-sky" aria-hidden="true"><i data-kind="quiz"></i><i data-kind="deck"></i><i data-kind="video"></i></div>';
-const DECK = n => `<img class="fc-3d" src="/img/kind/deck.webp" alt="" width="${n}" height="${n}" decoding="async">`;
 
 /* ═══════════ «تذكّرها» ═══════════ */
 
 /* الهيكلُ قبل الوصول: رأسُ الصفحة في موضعه، فلا يقفز شيءٌ حين تصل المواد */
 export const homeShell = inner => `<div class="lp fc">${SKY}
-  <header class="fc-head"><h1 class="fc-t">${L_.ar.title}</h1><p class="fc-k" id="fcK"></p></header><div id="fcBody">${inner}</div></div>`;
+  <header class="fc-head"><div class="fc-head-t"><h1 class="fc-t">${L_.ar.title}</h1><p class="fc-k" id="fcK"></p></div><span class="fc-ring" id="fcRing" hidden></span></header>
+  <div id="fcBody">${inner}</div></div>`;
+
+/* 🆕 b306 · حلقةُ اليوم في رأس الصفحة: ما راجعه اليوم ممّا كان له اليوم (`cards_forecast.today` + المستحقّ الآن). لونُها كحليُّ الهويّة لا
+   أزرقُ التفاعل ولا أخضرُ الحكم: تقدّمٌ لا ضغطةٌ ولا «أصبتَ» (bayan-visual-identity ①). ولا تُرسم حين لا شيءَ لليوم أصلاً */
+export function ringHTML(done, due){
+  const T = L_.ar, all = done + due, p = all ? done / all : 0, r = 22, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" class="fc-ring-bg"/><circle cx="26" cy="26" r="${r}" class="fc-ring-on"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p)).toFixed(1)}" transform="rotate(-90 26 26)"/></svg>
+    <span class="fc-ring-n"><b>${AR(done)}</b><small>${T.of(all)}</small></span><span class="lp-sr">${T.ring(done, all)}</span>`;
+}
 
 const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-quiet" ${attr} aria-label="${escA(say)}">${ic}<span>${text}</span></button>`;
 
 /* s: { id, name, due, art صورةُ المادّة أو '' }
    📌 وما لا بطاقاتَ له اليوم صناديقُ مغلقةٌ تحت عنوانٍ واحد يقول ذلك مرّةً — لا سطراً في كلّ صندوق.
    📌 و«كلمة × معنى» مخفيّةٌ حتى تُعرف أهليّتُها (flashcards.js): لا يُعرض زرٌّ يعتذر عند الضغط */
-export function homeHTML(subjects, calm){
+export function homeHTML(subjects, calm, cast = new Map()){
   const T = L_.ar, due = subjects.filter(s => s.due > 0), rest = subjects.filter(s => !(s.due > 0));
   const acts = s => `<div class="fc-acts">${quiet('data-add', T.add, `${T.add}: ${s.name}`, IC.plus)}${
     quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}</div>`;
+  const art = (s, n) => s.art ? `<img class="fc-art" src="${escA(s.art)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">` : '';
+  /* 🆕 b306 · ما يعود في الأيام السبعة: عمودٌ لكلّ يوم، والغدُ بفيروزيّ الهويّة لأنّه أقربُها. يُرسم حين يعود شيءٌ فقط — سبعةُ أصفارٍ رسمٌ بلا خبر */
+  const week = s => { const d = cast.get(s.id)?.days; if(!d || !d.some(x => x > 0)) return '';
+    const top = Math.max(...d), day = i => i === 0 ? 'غداً' : `بعد ${N(i + 1, 'يوم', 'يومين', 'أيام', 'يوماً')}`;
+    return `<div class="fc-week"><span class="fc-week-k">${T.week}</span><ol class="fc-bars">${d.map((x, i) =>
+      `<li${i === 0 ? ' class="next"' : ''} title="${escA(`${day(i)}: ${AR(x)}`)}"><i style="--v:${x ? Math.max(.12, x / top) : 0}"></i><span class="lp-sr">${day(i)}: ${AR(x)}</span></li>`).join('')}</ol></div>`; };
+  const later = s => { const t = cast.get(s.id)?.next_due; if(!t) return '';
+    const sec = (new Date(t) - Date.now()) / 1000; return sec > 0 ? `<span class="fc-later">${T.back_in} ${when(sec)}</span>` : ''; };
+  /* البطاقةُ كلُّها زرُّ البدء: الرقمُ الكبيرُ ما ينتظره اليوم، وتحته ما يعود في الأسبوع، ثمّ «إضافة كلمة» و«كلمة × معنى» في ذيلها */
   const deck = s => `<li class="fc-deck" data-s="${escA(s.id)}">
       <button type="button" class="fc-go" data-start aria-label="${escA(`${T.start}: ${s.name}، ${T.count(s.due)}`)}">
-        ${['c', 'b', 'a'].slice(s.due >= 12 ? 0 : s.due >= 6 ? 1 : s.due >= 2 ? 2 : 3).map(k => `<i class="fc-sh ${k}" aria-hidden="true"></i>`).join('')}
-        <span class="fc-top"><span class="fc-info"><span class="fc-row"><span class="fc-name"><bdi>${esc(s.name)}</bdi></span><span class="fc-n">${T.count(s.due)}</span></span>
-          <span class="fc-btn">${T.start}${IC.go}</span></span>${DECK(88)}</span>
-      </button>${acts(s)}
+        <span class="fc-top"><span class="fc-row">${art(s, 36)}<span class="fc-name"><bdi>${esc(s.name)}</bdi></span></span>
+          <span class="fc-due"><b>${AR(s.due)}</b><span>${T.due}</span><span class="fc-btn">${T.start}${IC.go}</span></span></span>
+      </button>${week(s)}${acts(s)}
     </li>`;
-  const box = s => `<li class="fc-box" data-s="${escA(s.id)}">${s.art ? `<img class="fc-3d" src="${escA(s.art)}" alt="" width="52" height="52" loading="lazy" decoding="async">` : ''}
-      <span class="fc-bn"><bdi>${esc(s.name)}</bdi></span>${acts(s)}</li>`;
+  const box = s => `<li class="fc-box" data-s="${escA(s.id)}">${art(s, 32)}
+      <span class="fc-bn"><bdi>${esc(s.name)}</bdi>${later(s)}</span>${acts(s)}</li>`;
   return `${due.length ? `<ul class="fc-decks" data-n="${due.length}">${due.map(deck).join('')}</ul>` : ''}
     ${rest.length ? `${due.length ? `<h2 class="fc-k fc-rest">${T.rest}</h2>` : ''}<ul class="fc-boxes">${rest.map(box).join('')}</ul>` : ''}
     <label class="fc-calm"><input type="checkbox" role="switch" id="fcCalm"${calm ? ' checked' : ''}><i aria-hidden="true"></i><span>${T.calm}</span></label>`;
@@ -102,7 +135,8 @@ export const homeLine = subjects => !subjects.length ? '' : subjects.some(s => s
 /* o: { en, title المادّةُ أو الدرس, calm, left الطرفُ الآخرُ من الشريط (فارغٌ حتى تصل البطاقات) } */
 export const runHTML = o => { const T = cardWords(o.en); return `<div class="lp fc fc-run${o.calm ? ' calm' : ''}">${SKY}
   <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${esc(o.back || T.back)}</span></button>
-    <h1 class="fc-pill"><bdi>${esc(o.title)}</bdi></h1><span class="fc-left" id="fcLeft" role="status">${esc(o.left || '')}</span></header>
+    <h1 class="fc-pill"><bdi>${esc(o.title)}</bdi></h1><span class="fc-left" id="fcLeft" role="status">${esc(o.left || '')}</span>
+    <span class="fc-track" aria-hidden="true"><i id="fcProg"></i></span></header>
   <div class="fc-stage" id="fcStage"><div class="fc-wait" aria-hidden="true"></div></div>
 </div>`; };
 
@@ -201,7 +235,9 @@ function backHTML(c, draft, T){
       ${c._ex ? `<p class="fc-ex" dir="${dirOf(c._ex)}"><span class="lp-sr">${T.ex}: </span>${esc(c._ex)}</p>` : ''}`, cardImg(c.image, c.front, T === L_.en))}
     </div></div>
     <div class="fc-judge" role="group" aria-label="${T.judge}">
-      <button type="button" data-g="1">${IC.undo}<span>${T.g1}</span></button><button type="button" data-g="2">${IC.half}<span>${T.g2}</span></button><button type="button" data-g="3">${IC.star}<span>${T.g3}</span></button></div>
+      ${[[1, IC.undo, T.g1], [2, IC.half, T.g2], [3, IC.star, T.g3]].map(([g, ic, t]) => {
+        const iv = g === 1 ? T.again : c._iv?.[g] > 0 ? when(c._iv[g], T === L_.en) : '';
+        return `<button type="button" data-g="${g}"><span class="fc-g">${ic}<span>${t}</span></span>${iv ? `<small class="fc-iv">${iv}</small>` : ''}<kbd class="fc-key" aria-hidden="true">${g}</kbd></button>`; }).join('')}</div>
     <form class="fc-miss" hidden><label for="fcWay">${T.way}</label>
       <div class="fc-dock"><textarea id="fcWay" rows="1" dir="auto" autocomplete="off" enterkeyhint="next" placeholder="${escA(T.wayHint)}"></textarea><button class="fc-btn">${T.next}</button></div></form>`;
 }
@@ -210,7 +246,7 @@ function backHTML(c, draft, T){
    `show(c, left, how)` تعرض بطاقةً و`left` ما بقي معها، و`how` كيف تخرج التي قبلها: 'away' عُرفت فتطير · 'under' نُسيت فتنزل تحت الرزمة وتعود.
    `miss(note)` تعرض «طريقتك في تذكّرها» مكانَ أزرار التقدير وتعِد بما كُتب. و`hold(زرّ)` تُبقي المضغوطَ مضغوطاً حتى تُحفظ المراجعة.
    📌 والمُهَلُ بساعةٍ لا بـ`transitionend`: ذاك يغيب في تبويبٍ مخفيّ أو حركةٍ مُطفأة فتتجمّد الجلسةُ بصمت (b63) */
-export function cardStage(host, { en, calm, onRate }){
+export function cardStage(host, { en, calm, onRate, keys = false }){
   const T = cardWords(en);
   /* 🆕 b302 · بطاقةٌ واحدةٌ مسطّحة — سقطت «الرزمةُ» تحتها (‎.fc-slabs‎ تنقص بما بقي): قال المالك «تصميم البطاقة نفسه ثلاثي الابعاد مع ظل
      للبطاقات السفلية يعطي مظهرا غير احترافي». وما بقي يقوله العدّادُ في الشريط (‎#fcLeft‎) نصّاً. */
@@ -342,13 +378,39 @@ export function cardStage(host, { en, calm, onRate }){
     form(f, done);
     if(mouse) t.focus({ preventScroll: true }); else f.querySelector('button').focus({ preventScroll: true });
   });
+  /* 🆕 b306 · لوحةُ المفاتيح (للجلسة وحدها: `keys` — ومعاينةُ المحرّر بلا مفاتيح، صفحتُها تُكتب فيها): المسافةُ تقلب، و١ ٢ ٣ تقدّر.
+     بـ`code` لا بـ`key`: فالأرقامُ الهنديّة في لوحةٍ عربيّة هي المفاتيحُ نفسُها. ولا شيءَ والمؤشّرُ في حقلٍ يُكتب فيه */
+  if(keys){
+    const G = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 };
+    const key = e => {
+      if(!host.isConnected) return document.removeEventListener('keydown', key);
+      if(!c || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('textarea, input, select, [contenteditable]')) return;
+      const up = card.classList.contains('flipped');
+      if(e.code === 'Space' && !e.target.closest?.('button')){
+        e.preventDefault();
+        if(!up) reveal(front.querySelector('.fc-dock textarea')?.value.trim() || '');
+        else if(!back.querySelector('.fc-turn')?.hidden) turn();
+        return;
+      }
+      const g = G[e.code], j = up && back.querySelector('.fc-judge');
+      if(g && j && !j.hidden && !j.inert){ e.preventDefault(); j.querySelector(`[data-g="${g}"]`)?.click(); }
+    };
+    document.addEventListener('keydown', key);
+  }
   return { show, hold, miss };
 }
 
 /* ═══════════ الختام ═══════════ */
 /* o: { en, line من `end` أعلاه, n, play, lesson } — و`njWords` تملؤه نجمةُ الكلمات إن كسبها (star_fx.js) */
-export const doneHTML = o => { const T = cardWords(o.en); return `<section class="fc-done">${DECK(104)}
-    <h1 class="fc-done-t">${T.end[o.line]}</h1><p class="fc-n">${T.did(o.n)}</p>
+/* 🆕 b306 · بلا شارة — المالك ١٥ ديسمبر: «احذف هذه العلامة». فالرأسُ جملةُ الختام وعددُ ما رُوجع، ثمّ ثلاثُ خاناتٍ بأسماء أزرار
+   التقدير نفسِها، ثمّ أقربُ عودةٍ من نتيجة الحفظ لا من تقدير (`soon` بالثواني، وتغيب حين لا تُعرف). والخاناتُ بحبرٍ واحدٍ محايد:
+   «بسهولة» ليست «أصبتَ» ولا «لم أتذكّرها» خطأً يُحكم به — تقديرُ الطالب لنفسه لا حكمُ المنصّة */
+export const doneHTML = o => { const T = cardWords(o.en), k = o.counts || {};
+  return `<section class="fc-done">
+    <h1 class="fc-done-t">${T.end[o.line]}</h1><p class="fc-done-n">${T.did(o.n)}</p>
+    <ul class="fc-tiles">${[[3, T.g3], [2, T.g2], [1, T.g1]].map(([g, t]) =>
+      `<li><b>${o.en ? (k[g] || 0) : AR(k[g] || 0)}</b><span>${t}</span></li>`).join('')}</ul>
+    ${o.soon > 0 ? `<p class="fc-soon">${T.soon} <b>${when(o.soon, o.en)}</b></p>` : ''}
     <div class="nj-box" id="njWords" hidden></div>
     <div class="fc-done-a"><button type="button" class="fc-btn" id="back">${o.lesson ? T.backLesson : T.back}</button>${
       o.play ? `<button type="button" class="fc-quiet" id="play"><span>${T.play}</span></button>` : ''}</div>

@@ -61,10 +61,10 @@ const L = {
     scratch: n => n === 0 ? 'بلا خدش' : n === 1 ? 'خدش واحد'
                 : n === 2 ? 'خدشان'   : `${AR(n)} خدوش`,
     ranks: [
-      { t: 'أمير البيان', i: '👑' },
-      { t: 'فارس الكلمة', i: '🛡️' },
-      { t: 'بليغ العصر',  i: '⚔️' },
-      { t: 'فارس متدرّب', i: '🏹' }
+      { t: 'أمير البيان', i: 0 },
+      { t: 'فارس الكلمة', i: 1 },
+      { t: 'بليغ العصر',  i: 2 },
+      { t: 'فارس متدرّب', i: 3 }
     ]
   },
   en: {
@@ -87,10 +87,10 @@ const L = {
     toKnight: 'Finish unscratched to earn your shield',
     scratch: n => n === 0 ? 'Unscratched' : n === 1 ? '1 scratch' : `${n} scratches`,
     ranks: [
-      { t: 'Word Master',  i: '👑' },
-      { t: 'Wordsmith',    i: '🛡️' },
-      { t: 'Rising Reader',i: '⚔️' },
-      { t: 'Apprentice',   i: '🏹' }
+      { t: 'Word Master',  i: 0 },
+      { t: 'Wordsmith',    i: 1 },
+      { t: 'Rising Reader',i: 2 },
+      { t: 'Apprentice',   i: 3 }
     ]
   }
 };
@@ -103,6 +103,22 @@ function localeOf(cards){
   return en > cards.length / 2 ? 'en' : 'ar';
 }
 
+
+/* ═══════════ 🆕 b306 · الرسومُ متّجهات لا إيموجي ═══════════
+   الإيموجي يرسمه نظامُ التشغيل بألوانه، خارج عائلات المعنى (bayan-language-identity §١١ — وكانت رتبُ اللعبة آخرَ ما بقي منه).
+   فالرتبةُ درعٌ واحدٌ بأربع علاماتٍ في قلبه، من أعلاها: نجمةٌ ذهبيّة · شارتان ذهبيّتان · نجمةٌ فيروزيّة · دائرةٌ فيروزيّة —
+   ألوانُ الهويّة زينةً، لا «أصبتَ» ولا «انتبه». والأوسمةُ في لوحة المتصدّرين أرقامٌ في دوائر لا ميداليّات */
+const CREST_MARK = [
+  '<path class="g" d="M48 34l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L48 50.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z"/>',
+  '<path class="gs" d="M38 38l10 7 10-7M38 47l10 7 10-7"/>',
+  '<path class="t" d="M48 33c1 6.5 3.5 9 10 10-6.5 1-9 3.5-10 10-1-6.5-3.5-9-10-10 6.5-1 9-3.5 10-10z"/>',
+  '<circle class="t" cx="48" cy="44" r="6"/>'];
+const crest = i => `<svg class="mg-crest" viewBox="0 0 96 96" aria-hidden="true">
+  <path class="o" d="M48 12l28 12v22c0 19-12 31-28 38-16-7-28-19-28-38V24l28-12z"/>
+  <path class="i" d="M48 20l21 9v17c0 14-9 23-21 29-12-6-21-15-21-29V29l21-9z"/>${CREST_MARK[i] || CREST_MARK[3]}</svg>`;
+const SPEAKER = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M11 5L6 9H3v6h3l5 4z"/>${on ? '<path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
+const SHIELD = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5l8 3.4v6.2c0 5-3.4 8.4-8 10.4-4.6-2-8-5.4-8-10.4V5.9z"/></svg>';
 
 /* ═══════════ الصوت — بلا مكتبة ولا ملفّات ═══════════ */
 
@@ -197,8 +213,8 @@ export function openMatchGame({ subject, cards, title, onExit }){
       <div class="mg-wrap" dir="${t.dir}">
         <header class="mg-head">
           <h2 class="mg-title">${esc(title || t.title(subject.name || ''))}</h2>
-          <button class="mg-mute" id="mgMute" aria-label="${t.sound}"
-            >${muted ? '🔇' : '🔊'}</button>
+          <button class="mg-mute" id="mgMute" aria-label="${t.sound}" aria-pressed="${!muted}"
+            >${SPEAKER(!muted)}</button>
         </header>
 
         <div class="mg-hud">
@@ -214,7 +230,8 @@ export function openMatchGame({ subject, cards, title, onExit }){
     el('mgMute').onclick = e => {
       muted = !muted;
       try{ localStorage.setItem('mg-mute', muted ? '1' : '0'); }catch(err){}
-      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      e.currentTarget.innerHTML = SPEAKER(!muted);
+      e.currentTarget.setAttribute('aria-pressed', String(!muted));
     };
 
     /* زمنٌ تصاعديّ يُعرض ولا يعاقب — ولا شيء يقع عند بلوغه رقماً */
@@ -228,7 +245,7 @@ export function openMatchGame({ subject, cards, title, onExit }){
   function paintHud(){
     const sh = el('mgSh'); if(!sh) return;
     sh.innerHTML = Array.from({length: SHIELDS}, (_, i) =>
-      `<span class="mg-sh${i < G.shields ? '' : ' out'}"></span>`).join('');
+      `<span class="mg-sh${i < G.shields ? '' : ' out'}">${SHIELD}</span>`).join('');
     const cb = el('mgCb');
     cb.textContent = G.combo > 1 ? `×${t.num(G.combo)}` : '';
     cb.className = 'mg-combo' + (G.combo >= 3 ? ' hot' : '');
@@ -347,7 +364,7 @@ export function openMatchGame({ subject, cards, title, onExit }){
     app.innerHTML = `
       <div class="mg-wrap" dir="${t.dir}">
         <div class="mg-end${won ? ' win' : ''}">
-          <div class="mg-rank">${rank.i}</div>
+          <div class="mg-rank">${crest(rank.i)}</div>
           <div class="mg-rank-t">${esc(rank.t)}</div>
           <div class="mg-line">${won
             ? `${t.scratch(G.mistakes)}${t.sep}${t.sec(t.num(secs))}`
@@ -382,7 +399,7 @@ export function openMatchGame({ subject, cards, title, onExit }){
     const meIn = top.some(r => r.me);
     const row = r => `
       <div class="mg-lb${r.me ? ' me' : ''}">
-        <span class="mg-rk">${r.rank <= 3 ? ['🥇','🥈','🥉'][r.rank-1] : t.num(r.rank)}</span>
+        <span class="mg-rk${r.rank <= 3 ? ` m${r.rank}` : ''}">${t.num(r.rank)}</span>
         <span class="mg-nm">${esc(r.name || '—')}</span>
         <span class="mg-sc">${t.scratch(r.mistakes)}${t.sep}${t.sec(t.num(r.seconds))}</span>
       </div>`;

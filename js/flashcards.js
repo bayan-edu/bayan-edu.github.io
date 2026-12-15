@@ -14,7 +14,7 @@
 import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
-import { homeShell, homeHTML, homeLine, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
+import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
 import { subjectArt } from './student.js';
 
 
@@ -38,7 +38,9 @@ export async function loadFlashcards(){
   app.innerHTML = homeShell(skeleton('rows'));
   const page = app.firstElementChild, put = html => { page.querySelector('#fcBody').innerHTML = html; };
 
-  const [subj, counts] = await Promise.all([api.listSubjects(), api.dueCounts()]);
+  /* 🆕 b306 · وما يعود في الأيام السبعة وما رُوجع اليوم (sql/432) — تعذُّرُه يُسقط الحلقةَ والأعمدةَ وحدها، والصفحةُ كما كانت */
+  const [subj, counts, cast] = await Promise.all([api.listSubjects(), api.dueCounts(),
+    api.cardsForecast().then(r => r.data || null, () => null)]);
   if(!page.isConnected) return;                       // غادر قبل الوصول
   if(subj.error) return put(errBox(subj.error, 'تذكّرها'));
 
@@ -46,8 +48,10 @@ export async function loadFlashcards(){
   const subjects = (subj.data || []).map(s => ({ id: s.id, code: s.code, name: s.name, due: dueMap.get(s.id) || 0, art: subjectArt(s) }));
   if(!subjects.length) return put('<div class="status">لا مواد بعد</div>');
 
-  put(homeHTML(subjects, calmNow()));
+  put(homeHTML(subjects, calmNow(), new Map((cast?.subjects || []).map(x => [x.subject_id, x]))));
   page.querySelector('#fcK').textContent = homeLine(subjects);
+  const dueAll = subjects.reduce((a, s) => a + (s.due || 0), 0), doneToday = cast?.today || 0;
+  if(cast && dueAll + doneToday > 0){ const r = page.querySelector('#fcRing'); r.innerHTML = ringHTML(doneToday, dueAll); r.hidden = false; }
   page.querySelector('#fcCalm').onchange = e => setCalm(e.target.checked);
 
   /* 🔑 b287 · والبدءُ ضغطةٌ واحدة: شاشةُ «مركز المادة» كانت تعيد اسمَها وعددَها ثمّ تطلب ضغطةً ثانية، فسقطت وبقي ما فيها على الرزمة نفسِها */
@@ -123,11 +127,21 @@ export function openSession(subject, opts = {}){
     if(!queue.length){ toast(T.nothing, false); goBack(); return; }
     seen = queue.slice();          // queue تُستهلك بالـshift — واللعبة تحتاج الجولة كاملة
     firstTimers = queue.filter(c => (c.reps || 0) === 0).length;
-    stage = cardStage(host, { en, calm, onRate: rate });
+    stage = cardStage(host, { en, calm, onRate: rate, keys: true });
+    intervals(seen);
     next();
   }).catch(e => { if(page.isConnected) host.innerHTML = errBox(e, 'الجلسة'); });
 
+  /* 🆕 b306 · ما يقوله كلُّ زرِّ تقديرٍ قبل الضغط (`c._iv`) — يصل بعد البطاقات ولا تنتظره: بطاقةٌ كُشفت قبله تُعرض أزرارُها بلا مدّة */
+  function intervals(list){
+    api.cardIntervals(list.map(c => c.id)).then(r => r.data || {}, () => ({}))
+      .then(m => list.forEach(c => { if(m[c.id]) c._iv = m[c.id]; }));
+  }
+  /* وشريطُ التقدّم بما أُنجز من البطاقات لا من التقديرات: المنسيّةُ تعود فلا تُحسب حتى تُعرف */
+  const prog = page.querySelector('#fcProg'), soon = new Map();
+
   function next(how){
+    if(prog && seen.length) prog.style.inlineSize = `${100 * (1 - new Set(queue.map(c => c.id)).size / seen.length)}%`;
     if(!queue.length) return finish();
     left.textContent = T.left(queue.length);
     stage.show(queue[0], queue.length, how);
@@ -149,10 +163,13 @@ export function openSession(subject, opts = {}){
 
     queue.shift();                      // الآن فقط — بعد أن ثبتت الكتابة
     counts[g] = (counts[g] || 0) + 1;
+    const sec = Number(res?.data?.due_in_sec);
+    if(g > 1 && sec > 0) soon.set(c.id, sec); else soon.delete(c.id);
     pools.delete(subject.id);
 
     if(g === 1){
       queue.push(c);          // 🔑 لا تخرج قبل أن تصحّ — تعود إلى الذيل
+      delete c._iv; intervals([c]);       // حالُها تغيّرت، فمُدَدُ أزرارها في عَودها غيرُ ما كانت
       /* «طريقتك في تذكّرها» — بعد الإخفاق وحده، وفي موضع أزرار التقدير: الجوابُ أمامه وهو يكتب ما يذكّره به */
       const note = await stage.miss(c.my_note);
       if(!page.isConnected) return;
@@ -172,7 +189,9 @@ export function openSession(subject, opts = {}){
        وتُنتج شعوراً بالإتقان أقوى مما تُنتجه البطاقة. فلو سبقت،
        لاستُبدل الأنفع بالأمتع. وتظهر بشرط البيانات لا بشرط المادة.
        📌 والعددُ عددُ البطاقات لا التقديرات: ما نُسي ثمّ عُرف بطاقةٌ واحدة */
-    host.innerHTML = doneHTML({ en, n: total, play, lesson: !!opts.back,
+    /* أقربُ عودةٍ من بين ما عُرف، وما دون نصف يومٍ لا يُقال: «بعد ١٠ دقائق» في ختام جلسةٍ لا تُعاد الآن خبرٌ بلا نفع */
+    const near = Math.min(...[...soon.values()].filter(x => x >= 43200));
+    host.innerHTML = doneHTML({ en, n: total, play, lesson: !!opts.back, counts, soon: Number.isFinite(near) ? near : 0,
       line: counts[1] > 0 ? 'miss' : firstTimers === total ? 'first' : counts[2] >= counts[3] ? 'hard' : 'easy' });
     const out = host.querySelector('#back');
     out.onclick = () => goBack();

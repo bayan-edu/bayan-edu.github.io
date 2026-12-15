@@ -774,6 +774,10 @@ export const saveMyNote     = (id, note) => db.rpc('save_my_note', { p_card: id,
 export const dueCards       = (sid, limit, fresh) =>
   db.rpc('due_cards', { p_subject: sid, p_limit: limit ?? 30, p_new: fresh ?? 6 });
 export const dueCounts      = () => db.rpc('due_counts');
+/* 🆕 b306 · ما يعرضه كلُّ زرِّ تقديرٍ قبل الضغط، وما يعود في الأيام السبعة (sql/432) — قراءةٌ لا كتابة،
+   وغيابُها (خطأٌ أو دالّةٌ لم تُطبَّق) لا يوقف شيئاً: الواجهةُ تُسقط الرقمَ وحده */
+export const cardIntervals  = ids => db.rpc('card_intervals', { p_cards: ids });
+export const cardsForecast  = () => db.rpc('cards_forecast');
 
 /* ── البحث العامّ (107 · 108) ──
    p_limit سقفٌ **لكلّ نوع** لا للمجموع: أربعةُ أنواع ⇒ حتى ٣٢ نتيجة.
