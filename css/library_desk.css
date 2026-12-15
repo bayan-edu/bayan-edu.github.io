@@ -16,8 +16,11 @@
 /* ⚠️ `body` تحجز ٩٠px تحت كلّ شاشة — وشاشةٌ ملؤها النافذة تُمرَّر بها تمريراً ثانياً فوق تمرير ألواحها */
 body:has(.rv){padding-bottom:0}
 
-.rv{display:flex;flex-direction:column;gap:10px;
+.rv{display:flex;flex-direction:column;gap:10px;padding-top:10px;
   height:calc(100dvh - var(--rv-top,140px) - 12px);min-height:360px}
+/* 🆕 b312 · وضعُ التركيز: شريطُ المنصّة يغيب ما دامت المنضدةُ على الصفحة — والشرطُ `:has(.rv)` لا الصنفُ وحده،
+   فمن غادرها من غير بابها لا يفقد الشريط */
+body.rv-focus:has(.rv) #bar{display:none}
 .rv kbd,.rv-dlg kbd{font:600 .66rem/1.3 ui-monospace,Consolas,monospace;padding:1px 5px;
   border:1px solid currentColor;border-radius:5px;opacity:.55;direction:ltr;unicode-bidi:isolate}
 
@@ -27,12 +30,18 @@ body:has(.rv){padding-bottom:0}
   border-radius:10px;padding:7px 12px;font:700 var(--fs-meta) 'Almarai';cursor:pointer;
   display:inline-flex;align-items:center;gap:8px}
 .rv-back:hover,.rv-mode:hover{background:var(--fill-soft)}
+/* 🆕 b312 · اسمُ الشاشة في شريطها لا عنواناً كبيراً فوقه */
+.rv-h1{margin:0;font:800 1rem/1.3 'Almarai';color:var(--text);white-space:nowrap}
+.rv-ico{flex:0 0 auto;width:36px;height:36px;display:grid;place-items:center;padding:0;cursor:pointer;
+  border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text)}
+.rv-ico:hover{background:var(--fill-soft)}
+.rv-ico[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent)}
 .rv-mode[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-line);color:var(--accent)}
 .rv-libs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .rv-libs button{border:0;background:none;padding:7px 12px;font:700 var(--fs-meta) 'Almarai';
   color:var(--text-muted);cursor:pointer}
 .rv-libs button[aria-pressed="true"]{background:var(--accent-fill);color:var(--accent)}
-.rv-prog{flex:1 1 300px;min-width:0;display:flex;align-items:center;gap:10px;
+.rv-prog{flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:10px;
   font-size:var(--fs-meta);color:var(--text-muted)}
 .rv-prog b{color:var(--text);font-family:'Almarai'}
 .rv-pbar{flex:0 0 110px;height:6px;border-radius:9px;background:var(--fill);overflow:hidden}
@@ -58,6 +67,19 @@ body.rv-dragging,body.rv-dragging *{cursor:col-resize !important;user-select:non
   border-radius:var(--r);box-shadow:var(--raise)}
 
 /* القائمة */
+/* 🆕 b312 · القائمةُ مطويّةً: شريطٌ نحيلٌ من نقاط الحال، والمقبضُ بجواره لا يُسحب (العرضُ ثابت) */
+.rv-body.list-off{--rv-wl:46px !important}
+.rv-body.list-off > .rv-split[data-pane="rvList"]{visibility:hidden;pointer-events:none}
+.rv-list:has(.rv-rail){align-items:center;padding:6px 0}
+.rv-unfold{flex:0 0 auto;width:32px;height:32px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.rv-unfold:hover{background:var(--fill-soft)}
+.rv-rail{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;
+  gap:2px;padding:2px 0;scrollbar-width:none}
+.rv-rb{flex:0 0 auto;width:30px;height:24px;border:0;border-radius:8px;background:none;
+  display:grid;place-items:center;cursor:pointer}
+.rv-rb:hover{background:var(--fill-soft)}
+.rv-rb.cur{background:var(--accent-fill);box-shadow:inset 0 0 0 1px var(--accent-line)}
 .rv-list{display:flex;flex-direction:column;overflow:hidden}
 .rv-scope{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
 .rv-scope select{flex:1 1 auto;min-width:0;padding:6px 8px;border:1px solid var(--line-strong);
@@ -105,14 +127,19 @@ body.rv-dragging,body.rv-dragging *{cursor:col-resize !important;user-select:non
 
 /* النص */
 .rv-text{overflow:auto;padding:0 22px 26px}
-.rv-thead{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 0 10px;
-  border-bottom:1px solid var(--line);margin-bottom:16px}
-.rv-trow{display:flex;align-items:center;gap:6px;margin:0 0 8px}
-.rv-title{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;font:800 1.2rem/1.4 'Almarai'}
+.rv-thead{position:sticky;top:0;z-index:2;background:var(--surface);padding:10px 0 8px;
+  border-bottom:1px solid var(--line);margin-bottom:12px}
+.rv-trow{display:flex;align-items:center;gap:6px;margin:0 0 3px}
+/* 🆕 b312 · العنوانُ سطرٌ واحد يُقصّ، وكاملُه عند الوقوف عليه — كان يلتفّ سطرين على عمودٍ ضيّق */
+.rv-title{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;font:800 1.1rem/1.4 'Almarai'}
+.rv-tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rv-titled{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .rv-titled input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--accent-line);border-radius:9px;
   font:800 1.05rem 'Almarai';background:var(--surface);color:var(--text);box-shadow:0 0 0 3px var(--accent-soft)}
-.rv-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rv-meta{display:flex;align-items:center;gap:8px;min-width:0}
+.rv-mt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:var(--fs-meta);color:var(--text-muted)}
+.rv-meta .chip{flex:0 0 auto}
 .rv-link{border:0;background:none;color:var(--accent);font:700 .78rem 'Almarai';cursor:pointer;
   padding:4px 6px;border-radius:7px}
 .rv-link:hover{background:var(--fill-soft)}
@@ -209,9 +236,11 @@ label.rv-fl textarea,label.rv-fl select{margin-top:4px;font-family:'Readex Pro',
 .rv-state{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--text-muted);min-width:0}
 .rv-state > span:not(.rv-dot){flex:1;min-width:0}
 .rv-state.s-edit,.rv-state.s-stale{color:var(--warn-text)}
-.rv-notel{font:700 .78rem 'Almarai';color:var(--text-muted)}
+/* 🆕 b312 · سطران يكبران مع الكتابة حتى نحو ستّة — كان `textarea{min-height:125px}` العامُّ (base.css) يجعلها
+   صندوقاً يبتلع عمودَ الأسئلة، فلا يبقى من السؤال المقصود إلا رأسُه */
 .rv-act textarea{width:100%;padding:7px 9px;border:1px solid var(--warn-line);border-radius:9px;
-  background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-meta);resize:vertical}
+  background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-meta);
+  min-height:2.9em;max-height:9em;field-sizing:content;resize:none}
 .rv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .rv-row.end{justify-content:flex-end}
 
@@ -277,7 +306,7 @@ label.rv-fl textarea,label.rv-fl select{margin-top:4px;font-family:'Readex Pro',
   body:has(.rv){padding-bottom:90px}
   .rv{height:auto;min-height:0}
   .rv-body{grid-template-columns:1fr;gap:12px}
-  .rv-split{display:none}
+  .rv-split,#rvFoldT{display:none}
   .rv-list{max-height:320px}
   .rv-text,.rv-qs,.rv-qlist{overflow:visible}
   .rv-doc{padding-inline:22px 26px}

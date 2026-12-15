@@ -79,14 +79,23 @@ const dirOf = s => {
 };
 const kbd = k => `<kbd>${k}</kbd>`;
 
+/* 🆕 b312 · **لا عنوانَ كبيرَ فوق المنضدة** (طلبُ المالك ١٥ ديسمبر: «توسيع مساحة العمل»): كان يأخذ ٦٢ نقطةً من نافذةٍ
+   طولُها ٥٧٤ قبل أن يبدأ شيء. فاسمُ الشاشة في شريط أدواتها (`rv-h1`) وفي التبويب، كما في Gmail وOutlook.
+   و`head('')` تُخفي العنوانَ وتُرجع التبويبَ إلى اسم الموقع، فيُكتب التبويبُ بعدها. */
+function deskTitle(){
+  head('', '');
+  document.title = 'مراجعة المكتبة — بيان';
+}
+
 /* ══════════ الدخول ══════════
    o = { subject, libs:[{id,name}], rank, tier, back, map } */
 export async function openLibraryDesk(o = {}){
   nav('editor'); setWide(true);
-  head('مراجعة المكتبة', '');
+  deskTitle();
   V = { subject: o.subject, libs: o.libs || [], rank: o.rank ?? null, tier: o.tier ?? null,
         back: o.back || null, mode: o.map ? 'map' : 'desk', filter: 'all', q: '',
-        id: null, sel: null, blind: false, open: new Set(), pick: {}, edit: null, noting: false };
+        id: null, sel: null, blind: false, open: new Set(), pick: {}, edit: null, noting: false,
+        listOff: !!uiSaved().listOff, focus: false, fsMine: false };
   cache.clear();
   app.innerHTML = `<div class="rv rv-wait"><div class="status">جار التحميل…</div></div>`;
   bindKeys();
@@ -104,7 +113,7 @@ async function loadDesk(){
   D = data;
   D.obj = new Map((D.objectives || []).map(x => [x.id, x]));
   D.dxm = new Map((D.dx || []).map(x => [x.code, x]));
-  head('مراجعة المكتبة', '');                       // والمكتبةُ يسمّيها مبدّلُها في الرأس — لا تُكرَّر
+  deskTitle();
   const ranks = [...new Set(D.books.map(b => b.rank))].sort((a, b) => a - b);
   if(V.rank == null || !ranks.includes(V.rank)) V.rank = ranks[0] ?? null;
   const tiers = tiersOf(V.rank);
@@ -147,7 +156,7 @@ function render(){
   app.innerHTML = `<div class="rv" id="rv">
     <div class="rv-top" id="rvTop"></div>
     ${V.mode === 'map' ? `<div class="rv-map" id="rvMap"></div>` : `
-    <div class="rv-body">
+    <div class="rv-body${folded() ? ' list-off' : ''}">
       <aside class="rv-list" id="rvList" aria-label="الكتب"></aside>
       ${splitHtml('rvList', 'عرض قائمة الكتب')}
       <div class="rv-text" id="rvText" role="region" aria-label="النص"></div>
@@ -212,7 +221,11 @@ function wireSplits(){
   const body = document.querySelector('.rv-body');
   if(!body) return;
   applyCols();
-  if(!splitsOn){ splitsOn = true; addEventListener('resize', () => { if(document.querySelector('#rv .rv-body')) applyCols(); }); }
+  if(!splitsOn){ splitsOn = true; addEventListener('resize', () => {
+    const body = document.querySelector('#rv .rv-body');
+    if(!body) return;
+    if(folded() !== V.foldNow){ body.classList.toggle('list-off', folded()); renderList(); }
+    applyCols(); }); }
   body.querySelectorAll('.rv-split').forEach(h => {
     const id = h.dataset.pane, pane = document.getElementById(id);
     /* اتّجاهُ النموّ من موضع اللوح لا من اتّجاه الصفحة: لوحٌ يمين المقبض يكبر كلّما ذهب المؤشّر يساراً */
@@ -239,6 +252,58 @@ function wireSplits(){
       else if(e.key === 'Enter' || e.key === 'Home'){ e.preventDefault(); resetCol(id); }
     };
   });
+}
+
+/* 🆕 b312 · **طيُّ قائمة الكتب** (B، أو زرُّها في الشريط): تصير شريطاً نحيلاً من نقاط الحال — لكلّ كتابٍ نقطتُه،
+   والعنوانُ عند الوقوف عليها — فيأخذ النصُّ والأسئلةُ عرضَها، كقائمة المجلّدات في Outlook. والتنقّلُ بـJ وK باقٍ.
+   ويُحفظ على الجهاز (`bayan.rv.ui`). ودون ١٠٠٠ لا طيّ: الألواحُ متراصّةٌ عموداً، والشريطُ النحيل هناك لا معنى له. */
+const UI_KEY = 'bayan.rv.ui';
+const uiSaved = () => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } };
+const uiWrite = o => { try { localStorage.setItem(UI_KEY, JSON.stringify({ ...uiSaved(), ...o })); } catch {} };
+const folded = () => !!V?.listOff && V.mode === 'desk' && matchMedia('(min-width:1001px)').matches;
+const ICO_LIST = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 3.5v13" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+function renderRail(el){
+  const list = scope().slice(0, 300);
+  el.innerHTML = `
+    <button type="button" class="rv-unfold" id="rvUnfold" aria-label="إظهار قائمة الكتب" title="إظهار قائمة الكتب (B)">${CHEV.end}</button>
+    <div class="rv-rail" role="listbox" aria-label="الكتب">${list.map(b => `
+      <button type="button" class="rv-rb${b.id === V.id ? ' cur' : ''}" data-id="${b.id}" role="option" aria-selected="${b.id === V.id}"
+        title="${escA(b.title)} — ${ST[stOf(b)]}"><span class="rv-dot s-${stOf(b)}" aria-hidden="true"></span></button>`).join('')}</div>`;
+  document.getElementById('rvUnfold').onclick = toggleList;
+  el.querySelectorAll('.rv-rb').forEach(b => b.onclick = () => pick(+b.dataset.id));
+  el.querySelector('.rv-rb.cur')?.scrollIntoView({ block: 'nearest' });
+}
+function toggleList(){
+  if(V.mode !== 'desk') return;
+  V.listOff = !V.listOff; uiWrite({ listOff: V.listOff });
+  document.querySelector('.rv-body')?.classList.toggle('list-off', folded());
+  const t = document.getElementById('rvFoldT');
+  if(t){ const lab = V.listOff ? 'إظهار قائمة الكتب' : 'طيّ قائمة الكتب';
+         t.setAttribute('aria-pressed', V.listOff); t.setAttribute('aria-label', lab); t.title = lab + ' (B)'; }
+  renderList();
+  applyCols();
+}
+
+/* 🆕 b312 · **وضعُ التركيز** (Z، أو زرُّه): يُخفي شريطَ المنصّة ويطلب ملءَ الشاشة، والمفتاحُ نفسُه يعيدهما —
+   كوضع Zen في VS Code. ولا يُحفظ: ملءُ الشاشة لا يُطلب إلا بفعلٍ من المراجع، فلا يُستعاد عند الفتح.
+   🔑 ومن خرج من ملء الشاشة بـEsc خرج من التركيز كلِّه، فلا يبقى شريطُ المنصّة مخفيّاً في نافذةٍ عادية.
+   ⚠️ والإخفاءُ مشروطٌ بوجود المنضدة (`:has(.rv)` في الأنماط): مَن غادرها من غير بابها لا يفقد شريطَ المنصّة. */
+let fsOn = false;
+function setFocus(on){
+  V.focus = on;
+  document.body.classList.toggle('rv-focus', on);
+  const de = document.documentElement;
+  if(on && !document.fullscreenElement && de.requestFullscreen) de.requestFullscreen().then(() => { V.fsMine = true; }).catch(() => {});
+  if(!on && document.fullscreenElement && V.fsMine){ V.fsMine = false; document.exitFullscreen?.().catch(() => {}); }
+  document.getElementById('rvFocus')?.setAttribute('aria-pressed', on);
+  if(!fsOn){ fsOn = true;
+    document.addEventListener('fullscreenchange', () => {
+      if(!document.getElementById('rv') || !V) return;
+      if(!document.fullscreenElement && V.fsMine){ V.fsMine = false; if(V.focus) setFocus(false); }
+      fit(); applyCols();
+    }); }
+  fit(); applyCols();                                   // الآن لا في الإطار التالي: لوحٌ في تبويبٍ مخفيّ لا إطارَ له
 }
 
 /* الارتفاعُ ما بقي من النافذة — والألواحُ تُمرَّر كلٌّ وحده */
@@ -272,6 +337,9 @@ function renderTop(){
   const where = V.q.trim() ? 'نتائج البحث' : `${levelOf(V.rank)}${V.tier ? ' · ' + V.tier : ''}`;
   el.innerHTML = `
     ${backBar()}
+    ${V.mode === 'desk' ? `<button type="button" class="rv-ico" id="rvFoldT" aria-pressed="${!!V.listOff}"
+      aria-label="${V.listOff ? 'إظهار قائمة الكتب' : 'طيّ قائمة الكتب'}" title="${V.listOff ? 'إظهار قائمة الكتب' : 'طيّ قائمة الكتب'} (B)">${ICO_LIST}</button>` : ''}
+    <h1 class="rv-h1">مراجعة المكتبة</h1>
     ${V.libs.length > 1 ? `<div class="rv-libs" role="group" aria-label="المكتبة">${V.libs.map(l =>
       `<button type="button" data-lib="${l.id}" aria-pressed="${l.id === V.subject}" dir="auto">${esc(l.name)}</button>`).join('')}</div>` : ''}
     <div class="rv-prog" title="${escA(where)}">
@@ -285,8 +353,13 @@ function renderTop(){
       <span class="rv-k">${kbd('/')}</span>
     </label>
     <button type="button" class="rv-mode" id="rvMode" aria-pressed="${V.mode === 'map'}">${
-      V.mode === 'map' ? 'المنضدة' : 'خريطة المكتبة'} ${kbd('M')}</button>`;
+      V.mode === 'map' ? 'المنضدة' : 'خريطة المكتبة'} ${kbd('M')}</button>
+    <button type="button" class="rv-mode" id="rvFocus" aria-pressed="${!!V.focus}"
+      title="يُخفي شريطَ المنصّة ويملأ الشاشة، والمفتاحُ نفسُه يعيدهما">تركيز ${kbd('Z')}</button>`;
   wireBack();
+  const ft = document.getElementById('rvFoldT');
+  if(ft) ft.onclick = toggleList;
+  document.getElementById('rvFocus').onclick = () => setFocus(!V.focus);
   el.querySelectorAll('[data-lib]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.lib;
     if(id === V.subject || !await leaveEdit()) return;
@@ -326,6 +399,8 @@ async function toggleMap(){
 function renderList(){
   const el = document.getElementById('rvList');
   if(!el) return;
+  V.foldNow = folded();
+  if(V.foldNow){ renderRail(el); return; }
   const all = inScope(), c = counts(all), list = scope(), searching = !!V.q.trim();
   const ranks = [...new Set(D.books.map(b => b.rank))].sort((a, b) => a - b);
   const ri = ranks.indexOf(V.rank), tiers = tiersOf(V.rank);
@@ -484,18 +559,16 @@ function renderText(){
         <button type="button" class="rv-btn" id="rvTitleNo">تراجع</button>
       </div>` : `
       <div class="rv-trow">
-        <h2 class="rv-title" dir="auto">${esc(B.title)}
+        <h2 class="rv-title" title="${escA(B.title)}"><span class="rv-tt" dir="auto">${esc(B.title)}</span>
           <button type="button" class="rv-pen" id="rvRename" aria-label="تعديل العنوان" title="تعديل العنوان">✎</button></h2>
         ${hist ? `<button type="button" class="rv-link" id="rvHist">السجلّ · ${AR(hist)}</button>` : ''}
         <button type="button" class="rv-link danger" id="rvDel">حذف الكتاب</button>
       </div>`}
-      <div class="rv-meta">
-        <span class="chip" dir="ltr">#${B.id}</span>
-        <span class="chip" dir="ltr">${esc(B.level || b.level || '')}${B.tier ? ' · ' + esc(B.tier) : ''}</span>
-        <span class="chip">${N(b.words, 'كلمة', 'كلمتان', 'كلمات', 'كلمة')}</span>
-        <span class="chip">${qsN(b.questions)}</span>
-        <span class="chip">${B.published ? 'منشور' : 'مسودة'}</span>
-        ${B.cards ? `<span class="chip">${N(B.cards, 'بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة')}</span>` : ''}
+      <div class="rv-meta">${/* 🆕 b312 · سطرٌ هادئٌ واحد بدل خمس بطاقاتٍ تلتفّ صفّين (كرأس المسألة في GitHub)،
+          والتنبيهُ وحده بطاقةٌ في آخره لا يُقصّ */''}
+        <span class="rv-mt"><span dir="ltr">#${B.id}</span> · <span dir="ltr">${esc(B.level || b.level || '')}${B.tier ? ' · ' + esc(B.tier) : ''}</span>
+          · ${N(b.words, 'كلمة', 'كلمتان', 'كلمات', 'كلمة')} · ${qsN(b.questions)} · ${B.published ? 'منشور' : 'مسودة'}${
+          B.cards ? ' · ' + N(B.cards, 'بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة') : ''}</span>
         ${diverge ? `<span class="chip warn" title="الطالب يقرأ نصّ الكتاب، وفي الاختبار نسخةٌ أخرى منه">نصّ الاختبار يختلف</span>` : ''}
       </div>
     </div>
@@ -712,8 +785,7 @@ function renderAct(){
   const b = byId(B.id) || {}, st = stOf(b), r = B.review;
   if(V.noting){
     el.innerHTML = `
-      <label class="rv-notel" for="rvNote">ما الذي يحتاج إلى تعديل؟</label>
-      <textarea id="rvNote" rows="2" dir="auto">${esc(st === 'edit' ? b.note || '' : '')}</textarea>
+      <textarea id="rvNote" rows="2" dir="auto" aria-label="ما الذي يحتاج إلى تعديل؟" placeholder="ما الذي يحتاج إلى تعديل؟">${esc(st === 'edit' ? b.note || '' : '')}</textarea>
       <div class="rv-row">
         <button type="button" class="rv-btn warn" id="rvNoteOk">حفظ الملاحظة والتالي ${kbd('Ctrl+Enter')}</button>
         <button type="button" class="rv-btn" id="rvNoteNo">تراجع ${kbd('Esc')}</button>
@@ -1230,6 +1302,8 @@ function bindKeys(){
     const act = {
       Slash:  () => document.getElementById('rvQ')?.focus(),
       KeyM:   () => toggleMap(),
+      KeyB:   () => V.mode === 'desk' && toggleList(),
+      KeyZ:   () => setFocus(!V.focus),
       KeyA:   () => V.mode === 'desk' && approve(),
       KeyF:   () => V.mode === 'desk' && noteBox(),
       KeyJ:   () => V.mode === 'desk' && step(1),
@@ -1248,5 +1322,6 @@ function bindKeys(){
 /* الخروجُ من المنضدة يمرّ بالتعديل المفتوح أوّلاً */
 async function leave(go){
   if(!await leaveEdit()) return;
+  if(V.focus) setFocus(false);
   go?.();
 }
