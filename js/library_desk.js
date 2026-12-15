@@ -149,14 +149,96 @@ function render(){
     ${V.mode === 'map' ? `<div class="rv-map" id="rvMap"></div>` : `
     <div class="rv-body">
       <aside class="rv-list" id="rvList" aria-label="الكتب"></aside>
+      ${splitHtml('rvList', 'عرض قائمة الكتب')}
       <div class="rv-text" id="rvText" role="region" aria-label="النص"></div>
+      ${splitHtml('rvQs', 'عرض الأسئلة')}
       <section class="rv-qs" id="rvQs" aria-label="الأسئلة"></section>
     </div>`}
   </div>`;
   fit();
+  wireSplits();
   renderTop();
   if(V.mode === 'map') renderMap();
   else { renderList(); renderText(); renderQs(); }
+}
+
+/* 🆕 b311 · **عرضُ الأعمدة بيد المراجع** (طلبُ المالك ١٥ ديسمبر): مقبضٌ بين كلّ لوحين يُسحب، ونقرتان تعيدانه،
+   والسهمان على لوحة المفاتيح يحرّكانه. ويُحفظ العرضُ على الجهاز وحده (`localStorage`): شاشةُ البيت غيرُ شاشة المدرسة.
+   والنصُّ في الوسط يأخذ ما بقي ولا يضيق عن ٣٦٠، فالقائمةُ والأسئلةُ تُقصَّان لأجله إن ضاقت النافذة. */
+const COLS_KEY = 'bayan.rv.cols', TEXT_MIN = 360;
+const COLS = { rvList: { v: '--rv-wl', min: 180, max: 480, def: 250 }, rvQs: { v: '--rv-wq', min: 320, max: 820, def: 360 } };
+const colsSaved = () => { try { return JSON.parse(localStorage.getItem(COLS_KEY)) || {}; } catch { return {}; } };
+const colsWrite = o => { try { localStorage.setItem(COLS_KEY, JSON.stringify(o)); } catch {} };
+const splitHtml = (id, label) => `<div class="rv-split" data-pane="${id}" role="separator" aria-orientation="vertical"
+  aria-controls="${id}" aria-label="${label}" tabindex="0" title="يُسحب لتغيير العرض، ونقرتان تعيدانه"></div>`;
+
+/* الحدُّ الأعلى يُحسب من النافذة الآن: ما يبقى بعد اللوح الآخر والمقبضين وأدنى النصّ */
+function colMax(id){
+  const body = document.querySelector('.rv-body'), other = document.getElementById(id === 'rvList' ? 'rvQs' : 'rvList');
+  if(!body || !other) return COLS[id].max;
+  return Math.max(COLS[id].min, Math.min(COLS[id].max, Math.round(body.clientWidth - other.getBoundingClientRect().width - 24 - TEXT_MIN)));
+}
+/* `floor`: حدٌّ أعلى لا يُنزل تحته — عرضُ اللوح عند بدء السحب، فنافذةٌ لا تتّسع لا تقفز باللوح أوّلَ ما يُلمس */
+function setCol(id, w, floor = 0){
+  const body = document.querySelector('.rv-body');
+  if(!body) return;
+  const max = Math.max(colMax(id), floor), v = Math.round(Math.max(COLS[id].min, Math.min(max, w)));
+  body.style.setProperty(COLS[id].v, v + 'px');
+  const h = body.querySelector(`.rv-split[data-pane="${id}"]`);
+  if(h){ h.setAttribute('aria-valuemin', COLS[id].min); h.setAttribute('aria-valuemax', max); h.setAttribute('aria-valuenow', v); }
+}
+function keepCol(id){
+  const w = document.getElementById(id)?.getBoundingClientRect().width;
+  if(w) colsWrite({ ...colsSaved(), [id]: Math.round(w) });
+}
+function resetCol(id){
+  document.querySelector('.rv-body')?.style.removeProperty(COLS[id].v);
+  const o = colsSaved(); delete o[id]; colsWrite(o);
+  ariaCol(id);
+}
+function ariaCol(id){
+  const h = document.querySelector(`.rv-split[data-pane="${id}"]`), w = document.getElementById(id)?.getBoundingClientRect().width;
+  if(!h || !w) return;
+  h.setAttribute('aria-valuemin', COLS[id].min); h.setAttribute('aria-valuemax', Math.max(colMax(id), Math.round(w))); h.setAttribute('aria-valuenow', Math.round(w));
+}
+/* المحفوظُ يُعاد على النافذة الحاضرة بحدودها، ولا يُكتب: تصغيرُ النافذة لا يمحو ما اختاره المراجع.
+   ولا يُقصّ تحت العرض الأصليّ: ما لا تتّسع له النافذةُ أصلاً لا يصير أضيقَ ممّا لو لم يُحفظ شيء */
+function applyCols(){
+  const o = colsSaved();
+  for(const id in COLS){ if(o[id]) setCol(id, o[id], COLS[id].def); else ariaCol(id); }
+}
+let splitsOn = false;
+function wireSplits(){
+  const body = document.querySelector('.rv-body');
+  if(!body) return;
+  applyCols();
+  if(!splitsOn){ splitsOn = true; addEventListener('resize', () => { if(document.querySelector('#rv .rv-body')) applyCols(); }); }
+  body.querySelectorAll('.rv-split').forEach(h => {
+    const id = h.dataset.pane, pane = document.getElementById(id);
+    /* اتّجاهُ النموّ من موضع اللوح لا من اتّجاه الصفحة: لوحٌ يمين المقبض يكبر كلّما ذهب المؤشّر يساراً */
+    const sign = () => { const p = pane.getBoundingClientRect(), r = h.getBoundingClientRect();
+                         return p.left + p.width / 2 < r.left + r.width / 2 ? 1 : -1; };
+    h.onpointerdown = e => {
+      if(e.button !== 0) return;
+      e.preventDefault();
+      const sg = sign(), x0 = e.clientX, w0 = pane.getBoundingClientRect().width;
+      h.setPointerCapture(e.pointerId);
+      document.body.classList.add('rv-dragging');
+      h.onpointermove = ev => setCol(id, w0 + sg * (ev.clientX - x0), w0);
+      h.onpointerup = h.onpointercancel = () => {
+        h.onpointermove = h.onpointerup = h.onpointercancel = null;
+        document.body.classList.remove('rv-dragging');
+        if(Math.abs(pane.getBoundingClientRect().width - w0) >= 1) keepCol(id);
+      };
+    };
+    h.ondblclick = () => resetCol(id);
+    h.onkeydown = e => {
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if(d){ e.preventDefault(); const w = pane.getBoundingClientRect().width;
+             setCol(id, w + sign() * d * (e.shiftKey ? 64 : 16), w); keepCol(id); }
+      else if(e.key === 'Enter' || e.key === 'Home'){ e.preventDefault(); resetCol(id); }
+    };
+  });
 }
 
 /* الارتفاعُ ما بقي من النافذة — والألواحُ تُمرَّر كلٌّ وحده */
@@ -166,6 +248,15 @@ function fit(){
   window.scrollTo(0, 0);
   el.style.setProperty('--rv-top', Math.round(el.getBoundingClientRect().top) + 'px');
 }
+
+/* 🆕 b311 · الصفرُ العربيّ «٠» نقطةٌ في العين، فإن جاور الفاصلَ «·» قُرئ فاصلاً ثانياً («المعتمد · من ١»).
+   فلا يُكتب صفرٌ بجوار «·»: «بلا أسئلة» في وصف الكتاب، ولا عددَ في زرّ تصفيةٍ فارغ، والفاصلةُ في سطر التقدّم. */
+const qsN = n => n ? N(n, 'سؤال', 'سؤالان', 'أسئلة', 'سؤالاً') : 'بلا أسئلة';
+
+/* 🆕 b311 · سهما المستوى رسمٌ لا حرف: «‹ ›» محرفان يقلبهما اتّجاهُ النصّ العربيّ، فأشارا كلاهما إلى الداخل.
+   والمنصّةُ من اليمين إلى اليسار: السابقُ في اليمين يشير يميناً، والتالي في اليسار يشير يساراً — إلى الخارج. */
+const chev = d => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHEV = { start: chev('M6 3.5 10.5 8 6 12.5'), end: chev('M10 3.5 5.5 8 10 12.5') };
 
 function counts(list){
   const c = { all: list.length, wait: 0, ok: 0, edit: 0, stale: 0 };
@@ -185,8 +276,8 @@ function renderTop(){
       `<button type="button" data-lib="${l.id}" aria-pressed="${l.id === V.subject}" dir="auto">${esc(l.name)}</button>`).join('')}</div>` : ''}
     <div class="rv-prog" title="${escA(where)}">
       <span class="rv-pbar" aria-hidden="true"><i style="width:${pct}%"></i></span>
-      <span><b dir="ltr">${esc(where)}</b> · المعتمد ${AR(c.ok)} من ${AR(c.all)}${
-        c.edit ? ` · للتعديل ${AR(c.edit)}` : ''}${c.stale ? ` · تغيّر ${AR(c.stale)}` : ''}</span>
+      <span><b dir="ltr">${esc(where)}</b>، المعتمد ${AR(c.ok)} من ${AR(c.all)}${
+        c.edit ? `، للتعديل ${AR(c.edit)}` : ''}${c.stale ? `، تغيّر ${AR(c.stale)}` : ''}</span>
     </div>
     <label class="rv-search">
       <span class="sr-only">بحث في المكتبة</span>
@@ -245,22 +336,24 @@ function renderList(){
   el.innerHTML = `
     ${searching ? `<div class="rv-scope"><span class="rv-found">${N(all.length, 'كتاب واحد', 'كتابان', 'كتب', 'كتاباً')}</span></div>` : `
     <div class="rv-scope">
-      <button type="button" class="rv-step" data-step="-1" ${ri <= 0 ? 'disabled' : ''} aria-label="المستوى السابق">›</button>
-      <select id="rvLv" aria-label="المستوى">${ranks.map(r =>
-        `<option value="${r}" ${r === V.rank ? 'selected' : ''}>${esc(levelOf(r))}</option>`).join('')}</select>
-      <button type="button" class="rv-step" data-step="1" ${ri >= ranks.length - 1 ? 'disabled' : ''} aria-label="المستوى التالي">‹</button>
+      <div class="rv-lv" role="group" aria-label="المستوى">
+        <button type="button" class="rv-step" data-step="-1" ${ri <= 0 ? 'disabled' : ''} aria-label="المستوى السابق" title="المستوى السابق">${CHEV.start}</button>
+        <select id="rvLv" aria-label="المستوى">${ranks.map(r =>
+          `<option value="${r}" ${r === V.rank ? 'selected' : ''}>${esc(levelOf(r))}</option>`).join('')}</select>
+        <button type="button" class="rv-step" data-step="1" ${ri >= ranks.length - 1 ? 'disabled' : ''} aria-label="المستوى التالي" title="المستوى التالي">${CHEV.end}</button>
+      </div>
       ${tiers.length > 1 ? `<select id="rvTier" aria-label="الطبقة">${tiers.map(t =>
         `<option value="${escA(t)}" ${t === V.tier ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
     </div>`}
     <div class="rv-filters" role="group" aria-label="التصفية">${FILTERS.map(([k, t]) =>
-      `<button type="button" data-f="${k}" aria-pressed="${V.filter === k}" ${k !== 'all' && !c[k] && V.filter !== k ? 'disabled' : ''}>${t} <span>${AR(c[k])}</span></button>`).join('')}</div>
+      `<button type="button" data-f="${k}" aria-pressed="${V.filter === k}" ${k !== 'all' && !c[k] && V.filter !== k ? 'disabled' : ''}>${t}${c[k] ? ` <span>${AR(c[k])}</span>` : ''}</button>`).join('')}</div>
     <div class="rv-books" role="listbox" aria-label="الكتب">${shown.map(b => `
       <button type="button" class="rv-book${b.id === V.id ? ' cur' : ''}" data-id="${b.id}" role="option" aria-selected="${b.id === V.id}"
         ${b.status === 'needs_edit' && b.note ? `title="${escA(b.note)}"` : ''}>
         <span class="rv-dot s-${stOf(b)}" role="img" aria-label="${ST[stOf(b)]}"></span>
         <span class="rv-bt" dir="auto">${esc(b.title)}</span>
         <span class="rv-bm">${searching ? `<span dir="ltr">${esc(b.level)}${b.tier ? ' · ' + esc(b.tier) : ''}</span> · ` : ''}${
-          N(b.words, 'كلمة', 'كلمتان', 'كلمات', 'كلمة')} · ${N(b.questions, 'سؤال', 'سؤالان', 'أسئلة', 'سؤالاً')}${
+          N(b.words, 'كلمة', 'كلمتان', 'كلمات', 'كلمة')} · ${qsN(b.questions)}${
           b.published ? '' : ' · <span class="rv-draft">مسودة</span>'}</span>
       </button>`).join('') || `<div class="status">${searching ? 'لا كتاب بهذا' : 'لا كتب هنا'}</div>`}
       ${list.length > shown.length ? `<div class="rv-more">${AR(shown.length)} من ${AR(list.length)} — والبحثُ يضيّق</div>` : ''}
@@ -400,7 +493,7 @@ function renderText(){
         <span class="chip" dir="ltr">#${B.id}</span>
         <span class="chip" dir="ltr">${esc(B.level || b.level || '')}${B.tier ? ' · ' + esc(B.tier) : ''}</span>
         <span class="chip">${N(b.words, 'كلمة', 'كلمتان', 'كلمات', 'كلمة')}</span>
-        <span class="chip">${N(b.questions, 'سؤال', 'سؤالان', 'أسئلة', 'سؤالاً')}</span>
+        <span class="chip">${qsN(b.questions)}</span>
         <span class="chip">${B.published ? 'منشور' : 'مسودة'}</span>
         ${B.cards ? `<span class="chip">${N(B.cards, 'بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة')}</span>` : ''}
         ${diverge ? `<span class="chip warn" title="الطالب يقرأ نصّ الكتاب، وفي الاختبار نسخةٌ أخرى منه">نصّ الاختبار يختلف</span>` : ''}
@@ -521,7 +614,7 @@ function renderQs(){
   const qs = allQs();
   el.innerHTML = `
     <div class="rv-qhead">
-      <h2>الأسئلة <span class="rv-n">${AR(qs.length)}</span></h2>
+      <h2>الأسئلة${qs.length ? ` <span class="rv-n">${AR(qs.length)}</span>` : ''}</h2>
       <button type="button" class="rv-blind" id="rvBlind" aria-pressed="${V.blind}"
         title="تُخفى المفاتيح، ويُجاب عن السؤال قبل رؤية مفتاحه">تجربة الحلّ ${kbd('T')}</button>
     </div>
@@ -941,7 +1034,7 @@ async function newVersion(q){
   const { data, error } = await api.retireQuestion(q.id);
   if(error){ toast(error.message); return; }
   if(!data?.ok){ toast(data?.error || 'تعذّر الإصدار'); return; }
-  toast(`أُنشئ الإصدار · ${N(data.answers_kept, 'إجابة محفوظة', 'إجابتان محفوظتان', 'إجابات محفوظة', 'إجابة محفوظة')}`);
+  toast(`أُنشئ الإصدار، ${N(data.answers_kept, 'إجابة محفوظة', 'إجابتان محفوظتان', 'إجابات محفوظة', 'إجابة محفوظة')}`);
   stillApproved();
   V.edit = null;
   await reload();

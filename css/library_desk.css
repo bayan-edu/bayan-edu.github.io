@@ -44,8 +44,16 @@ body:has(.rv){padding-bottom:0}
 .rv-search .rv-k{position:absolute;inset-inline-end:9px;pointer-events:none;display:flex}   /* الغلافُ يحمل الموضع: `kbd` ‎ltr‎ فطرفُه الأيمن لا الأيسر */
 
 /* ── الألواح ── */
-.rv-body{flex:1 1 auto;min-height:0;display:grid;gap:12px;
-  grid-template-columns:250px minmax(0,1fr) minmax(360px,440px)}
+.rv-body{flex:1 1 auto;min-height:0;display:grid;gap:0;
+  grid-template-columns:var(--rv-wl,250px) 12px minmax(0,1fr) 12px var(--rv-wq,minmax(360px,440px))}
+/* 🆕 b311 · المقبضُ بين اللوحين هو الفجوةُ نفسها (١٢px)، فلا يتغيّر شكلُ المنضدة قبل أن يُلمس.
+   وخطُّه ظاهرٌ خافتاً ليُكتشف، ويشتدّ عند المرور والسحب والتركيز. */
+.rv-split{position:relative;cursor:col-resize;touch-action:none;outline:none}
+.rv-split::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:40px;transform:translate(-50%,-50%);
+  border-radius:2px;background:var(--line-strong);opacity:.7;transition:background .15s,height .15s,opacity .15s}
+.rv-split:hover::after,.rv-dragging .rv-split::after{background:var(--accent);opacity:1;height:64px}
+.rv-split:focus-visible::after{background:var(--accent);opacity:1;height:64px;box-shadow:0 0 0 3px var(--accent-fill)}
+body.rv-dragging,body.rv-dragging *{cursor:col-resize !important;user-select:none}
 .rv-list,.rv-text,.rv-qs,.rv-map{min-height:0;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--r);box-shadow:var(--raise)}
 
@@ -54,10 +62,16 @@ body:has(.rv){padding-bottom:0}
 .rv-scope{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
 .rv-scope select{flex:1 1 auto;min-width:0;padding:6px 8px;border:1px solid var(--line-strong);
   border-radius:9px;background:var(--surface);color:var(--text);font:700 var(--fs-meta) 'Almarai'}
-.rv-step{flex:0 0 30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);
-  color:var(--text);font:700 1rem/1 'Almarai';cursor:pointer}
+/* 🆕 b311 · السهمان والمستوى قطعةٌ واحدة بحدٍّ واحد، كما في التقويمات والتصفّح بين الصفحات */
+.rv-lv{flex:3 1 0;min-width:0;display:flex;align-items:stretch;border:1px solid var(--line-strong);
+  border-radius:9px;overflow:hidden;background:var(--surface)}
+.rv-scope > select{flex:2 1 0}   /* الطبقةُ بجوار المستوى: لا تأخذ مكانَه — ولا يُمحى اسمُ المستوى حتّى يبقى سهمُه وحده */
+.rv-scope .rv-lv select{min-width:4.5em;padding-inline:6px;border:0;border-inline:1px solid var(--line);border-radius:0;outline:none}
+.rv-step{flex:0 0 28px;min-height:30px;border:0;padding:0;background:var(--surface);color:var(--text);
+  display:grid;place-items:center;cursor:pointer;outline:none}
 .rv-step:hover:not(:disabled){background:var(--fill-soft)}
-.rv-step:disabled{opacity:.35;cursor:default}
+.rv-step:disabled{color:var(--text-muted);opacity:.4;cursor:default}
+.rv-step:focus-visible,.rv-scope .rv-lv select:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .rv-found{font:700 var(--fs-meta) 'Almarai';color:var(--text-muted)}
 .rv-filters{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px;border-bottom:1px solid var(--line)}
 .rv-filters button{border:1px solid var(--line);background:var(--fill-soft);color:var(--text-muted);
@@ -262,7 +276,8 @@ label.rv-fl textarea,label.rv-fl select{margin-top:4px;font-family:'Readex Pro',
 @media (max-width:1000px){
   body:has(.rv){padding-bottom:90px}
   .rv{height:auto;min-height:0}
-  .rv-body{grid-template-columns:1fr}
+  .rv-body{grid-template-columns:1fr;gap:12px}
+  .rv-split{display:none}
   .rv-list{max-height:320px}
   .rv-text,.rv-qs,.rv-qlist{overflow:visible}
   .rv-doc{padding-inline:22px 26px}
