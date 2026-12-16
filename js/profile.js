@@ -28,7 +28,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, todayIso, birthProblem, skeleton } from './ui.js';
+import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField } from './ui.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -121,8 +121,9 @@ function studentFields(p){
 
     ${/* 🆕 b240 · تاريخُ الميلاد (207 · ق٦ ④) — ومن أخطأه يصحّحه هنا، فتُعاد طبقتُه في المكتبة على مستواه نفسِه.
           ولا يُمحى من هنا: المكتبةُ تحتاجه، ومن أراد محوَه فبابُه حذفُ الحساب (§٩). */''}
-    ${fld('<label class="sx-lab" for="pfBirth">تاريخ ميلادك</label>',
-          `<input type="date" id="pfBirth" class="sx-field" value="${esc(Z.birth || '')}" min="1930-01-01" max="${todayIso()}">`,
+    ${/* 🆕 b313 · بثلاث قوائم عربيّة الترتيب والأرقام — والتعليلُ عند `dateField` (ui.js). والعنوانُ بلا `for`: لا حقلَ واحداً يُشار إليه */''}
+    ${fld('<span class="sx-lab">تاريخ ميلادك</span>',
+          dateField('pfBirth', /^\d{4}-\d{2}-\d{2}$/.test(Z.birth || '') ? Z.birth : '', 'sx-field'),
           { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}
 
     ${fld('<label class="sx-lab" for="pfGrade">صفّك الدراسيّ</label>',
@@ -378,7 +379,7 @@ function wire(){
     const bd = document.getElementById('pfBirth')?.value || '';
     if(bd && bd !== (Z.birth || '')){
       const bad = birthProblem(bd);
-      if(bad){ b.disabled = false; b.textContent = 'حفظ'; say(bad, true); return; }
+      if(bad){ b.disabled = false; b.textContent = 'حفظ'; say(bad, true); focusDateField('pfBirth'); return; }
       const { data: r, error } = await api.setMyBirthdate(bd);
       if(error || !r?.ok){
         b.disabled = false; b.textContent = 'حفظ';

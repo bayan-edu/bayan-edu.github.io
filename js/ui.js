@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b312";
+export const BUILD = "b313";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -331,6 +331,42 @@ export const birthProblem = d => {
 };
 /* والعمرُ بمعدوده: «٨ سنوات» · «١١ سنة» — العددُ يحكم المعدود. وبينهما مسافةٌ لا تنكسر: على الهاتف
    انكسر السطرُ بين «٨» و«سنوات» (قِيس باللقطة) فقُرئ الرقمُ وحده */
+/* 🆕 b313 · حقلُ التاريخ بثلاث قوائم: اليوم ثمّ الشهر ثمّ السنة، بأسماء الشهور والأرقام الهنديّة.
+   ملاحظةُ مراجعة ١٦ ديسمبر: `<input type="date">` يرسمه المتصفّح بلغة جهازه لا بلغة الصفحة — فرآه الطالبُ
+   «03/14/2010» بترتيبٍ أمريكيّ وأرقامٍ لاتينيّة في صفحةٍ عربيّة كلُّها. ولا سبيلَ إلى تعريبه: `lang` لا يحكمه.
+   🔑 **والقيمةُ حيث كانت:** حقلٌ مخفيّ بالمعرّف نفسِه يحمل `YYYY-MM-DD` أو فراغاً — فكلُّ من قرأ `.value`
+      (التسجيل · شاشةُ الصفّ · الملفّ) يقرأ كما كان، و`birthProblem` تحرسه كما كانت.
+   📌 والسنواتُ من عمر ٤ إلى ١٠٠ — حدودُ `birthProblem` نفسُها، فلا تُعرض سنةٌ يردّها الحارس.
+   📌 واليومُ الذي لا يقع في الشهر المختار يُعطَّل (٣١ في أبريل)، فلا يُركَّب تاريخٌ لا وجود له.
+   ⚠️ والحقلُ المخفيّ لا يقبل التركيز: من أراد ردَّ الطالب إليه نادى `focusDateField`. */
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const pad2 = n => String(n).padStart(2, '0');
+export function dateField(id, iso = '', cls = ''){
+  const [y, m, d] = (iso || '').split('-'), Y = new Date().getFullYear();
+  const opt = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`;
+  const c = cls ? ` class="${cls}"` : '';
+  return `<span class="dt3" data-for="${id}">
+    <select${c} aria-label="اليوم">${opt('', 'اليوم')}${Array.from({ length: 31 }, (_, i) => opt(pad2(i + 1), AR(i + 1), d === pad2(i + 1))).join('')}</select>
+    <select${c} aria-label="الشهر">${opt('', 'الشهر')}${MONTHS.map((t, i) => opt(pad2(i + 1), t, m === pad2(i + 1))).join('')}</select>
+    <select${c} aria-label="السنة">${opt('', 'السنة')}${Array.from({ length: 97 }, (_, i) => Y - 4 - i).map(v => opt(v, AR(v), y === String(v))).join('')}</select>
+    <input type="hidden" id="${id}" value="${iso || ''}"></span>`;
+}
+const syncDate = w => {
+  const [ds, ms, ys] = w.querySelectorAll('select'), y = +ys.value || 2000, m = +ms.value;
+  const last = m ? new Date(y, m, 0).getDate() : 31;
+  [...ds.options].forEach((o, i) => { if(i) o.disabled = i > last; });
+  if(+ds.value > last) ds.value = '';
+  w.querySelector('input').value = ds.value && ms.value && ys.value ? `${ys.value}-${ms.value}-${ds.value}` : '';
+};
+export function setDateField(id, iso){
+  const w = document.querySelector(`.dt3[data-for="${id}"]`);
+  if(!w || !iso) return;
+  const [y, m, d] = iso.split('-'), [ds, ms, ys] = w.querySelectorAll('select');
+  ys.value = y; ms.value = m; ds.value = d; syncDate(w);
+}
+export const focusDateField = id => document.querySelector(`.dt3[data-for="${id}"] select`)?.focus();
+document.addEventListener('change', e => { const w = e.target.closest?.('.dt3'); if(w) syncDate(w); });
+
 export const yearsText = n => `${AR(n)} ${n >= 3 && n <= 10 ? 'سنوات' : 'سنة'}`;
 /* 🆕 b250 · اسمُ مستوى المكتبة كما يُعرض: «R1 · Pre-A1» ⇐ «R1 (Pre-A1)» (قرارُ المالك على لقطة الرفوف · ١٨ نوفمبر).
    الطبقةُ (R1) هي المستوى، ودرجةُ الإطار الأوروبيّ (Pre-A1) شرحٌ له — والقوسان يقولان ذلك، والنقطةُ تجعلهما اسمين متساويين.
@@ -408,6 +444,7 @@ export function head(t, s, hero, tag){
   /* 🆕 b179 · والفاصلُ «،» (والتعليلُ عند `joinList`) — ودرسٌ إنجليزيّ في مادّته يبقى «·» */
   document.title = t ? joinList([t, list[0]].filter(Boolean)) + " — بيان"
                      : SITE_TITLE;
+  syncBand();   // 🆕 b313 · عنوانُ الحزام — والتعليلُ عند `syncBand`
 }
 
 /* ── إشعار عابر ── */
@@ -1827,6 +1864,9 @@ export function nav(active, path){
     <button class="iconbtn" id="menuBtn" aria-label="التنقّل"
             aria-expanded="false" aria-controls="drawer">${svg('menu')}</button>
     ${brandMark()}
+    ${/* 🆕 b313 · عنوانُ الشاشة في الحزام — نسخةٌ مرئيّةٌ من `#head` تملؤها `syncBand`، و`aria-hidden`
+          لأنّ `h1#head` باقٍ لقارئ الشاشة (مخفيٌّ بصرياً في css/lawha.css). والتعليلُ في رأس ذلك الملفّ. */''}
+    <div class="lw-title" aria-hidden="true"><span class="lw-ic"></span><span class="lw-t" dir="auto"></span><span class="lw-sec"></span></div>
     <span class="topgap"></span>
     <button class="iconbtn" id="searchBtn" aria-label="البحث">${svg('search')}</button>
     <span class="bellwrap">
@@ -1857,6 +1897,22 @@ export function nav(active, path){
   bar.querySelector('#acctBtn').onclick = toggleAcct;   // غرفتان وبابان (b107)
   bar.querySelector('#bellBtn').onclick = toggleBell;
   syncMenuBtn();
+  syncBand();
+}
+
+/* 🆕 b313 · «اللوحة» — عنوانُ الحزام يُنسخ من `#head` ومن الوجهة الحاضرة في الدرج.
+   🔑 ويُنادى من الممرّين الإجباريّين كليهما: `nav()` تبني الشريطَ من جديد فتمحوه،
+      و`head()` تغيّر العنوان — وأيُّهما جاء آخراً كتب الصواب، فلا ترتيبَ يُشترط على الشاشات.
+   📌 و`textContent` لا `innerHTML`: العنوانُ يأتي من القاعدة. والأيقونةُ وحدها تُنسخ
+      `outerHTML` لأنّها من `svg()` لا من مستخدم.
+   🔑 ويرث تحفُّظَ الترويسة لأنّه نسخةٌ منها: ما أخفته `head()` (اسمُ المحطّة · b142) لا يظهر هنا. */
+function syncBand(){
+  const b = bar.querySelector('.lw-title');
+  if(!b) return;
+  const h = document.getElementById('head'), on = document.querySelector('#drawer .menu-item.on');
+  b.querySelector('.lw-t').textContent = h && h.style.display !== 'none' ? h.textContent : '';
+  b.querySelector('.lw-sec').textContent = on?.querySelector('span')?.textContent || '';
+  b.querySelector('.lw-ic').innerHTML = on?.querySelector('svg')?.outerHTML || '';
 }
 
 /* ── صندوق خطأ: يُظهر رسالة Supabase كاملة بدل ابتلاعها ──

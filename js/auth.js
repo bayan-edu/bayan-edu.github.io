@@ -9,7 +9,7 @@ import * as api from './api.js';
 import { S } from './state.js';
 import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
-         mathBoot, scrollTop, N, todayIso, birthProblem,
+         mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
          openAddress, registerDeep, watchAddress } from './ui.js';
 import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
@@ -99,8 +99,9 @@ export function renderGate(msg){
       ${/* 🆕 b240 · تاريخُ الميلاد (207 · ق٦) — **إجباريّ** بقرار المالك (١٢ نوفمبر): «يحلّ مشكلة الفئة العمريّة،
             ولأغراضٍ أخرى قد تنشأ». ويعبر في البيانات الوصفية ويُختم عند أوّل دخول (`sealBirth`) ثمّ يُمحى منها.
             ومن سجّل بـGoogle يُسأل في شاشة صفّه (`renderGradePicker`)، ومن سجّل قبل هذا يُسأل مرّةً حين يدخل المكتبة. */''}
-      <label class="fl" style="margin-top:16px" for="bd">تاريخ ميلادك</label>
-      <input type="date" id="bd" value="${esc(draft.bd||'')}" min="1930-01-01" max="${todayIso()}" required>
+      ${/* 🆕 b313 · بثلاث قوائم عربيّة الترتيب والأرقام — والتعليلُ عند `dateField` (ui.js) */''}
+      <label class="fl" style="margin-top:16px">تاريخ ميلادك</label>
+      ${dateField('bd', draft.bd || '')}
       <p class="small">تُختار به كتب المكتبة المناسبة لعمرك، ولا يراه معلمك.</p>
       <label class="fl" style="margin-top:16px">المنهج الدراسي</label>
       <select id="cur"><option value="">— المنهج —</option></select>
@@ -334,7 +335,7 @@ async function submitGate(){
   /* 🆕 b240 · إجباريٌّ بحارس القاعدة نفسِه (`birthProblem` · ui.js) — ويُردّ قبل أن يُنشأ الحساب: بلا جلسةٍ يُختم
      عند أوّل دخول، وتاريخٌ يردّه الحارسُ يومئذٍ يضيع بصمت */
   const bdErr = reg ? birthProblem(bd) : null;
-  if(bdErr){ toast(bdErr); document.getElementById("bd")?.focus(); return; }
+  if(bdErr){ toast(bdErr); focusDateField('bd'); return; }
 
   const [gsc, glv] = g ? g.split('|') : [null, null];
   const scaleId = gsc ? Number(gsc) : null;
@@ -787,8 +788,8 @@ export function renderGradePicker(msg){
       <p class="small" id="grnote">يمكنك تغييرهما لاحقاً</p>
       ${/* 🆕 b240 · وتاريخُ الميلاد إجباريٌّ هنا كما في البوّابة — وهذه شاشةُ من سجّل بـGoogle: لم يرَ حقلَ البوّابة قطّ.
             ويُملأ بالمحفوظ إن وُجد (من ختم التسجيل)، فلا يُسأل مرّتين عمّا قاله. */''}
-      <label class="fl" style="margin-top:16px" for="bd">تاريخ ميلادك</label>
-      <input type="date" id="bd" min="1930-01-01" max="${todayIso()}" required>
+      <label class="fl" style="margin-top:16px">تاريخ ميلادك</label>
+      ${dateField('bd')}
       <p class="small">تُختار به كتب المكتبة المناسبة لعمرك، ولا يراه معلمك.</p>
     </div>
     <div class="nav"><button class="btn primary" id="go">حفظ ومتابعة</button></div>
@@ -798,7 +799,7 @@ export function renderGradePicker(msg){
   let savedBd = '';
   api.myBirthdate().then(r => {
     const d = r?.data?.birth_date, f = document.getElementById("bd");
-    if(d && f && !f.value){ f.value = d; savedBd = d; }
+    if(d && f && !f.value){ setDateField('bd', d); savedBd = d; }
   }, () => null);
   document.getElementById("out").onclick = signOut;
   document.getElementById("go").onclick  = async ()=>{
@@ -806,7 +807,7 @@ export function renderGradePicker(msg){
     if(!g){ toast("صفّك الدراسي مطلوب"); return; }
     const bd = (document.getElementById("bd")||{}).value || "";
     const bdErr = birthProblem(bd);
-    if(bdErr){ toast(bdErr); document.getElementById("bd")?.focus(); return; }
+    if(bdErr){ toast(bdErr); focusDateField('bd'); return; }
     if(bd !== savedBd){
       const { data:b, error:eb } = await api.setMyBirthdate(bd);
       if(eb || !b?.ok){ toast(eb?.message || b?.error || "تعذّر حفظ تاريخ الميلاد"); return; }

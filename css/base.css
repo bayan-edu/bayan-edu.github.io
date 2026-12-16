@@ -497,6 +497,10 @@ input,textarea,select{width:100%;background:var(--fill-soft);border:1px solid va
 textarea{min-height:125px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 select{cursor:pointer}
+/* 🆕 b313 · حقلُ التاريخ بثلاث قوائم (`dateField` · ui.js): اليومُ والشهرُ أضيقُ من السنة، والصفُّ واحدٌ حتى على الهاتف —
+   ثلاثُ قوائم بعرض ٣٩٠ تتّسع، والتاريخُ يُقرأ سطراً واحداً كما يُكتب. */
+.dt3{display:grid;grid-template-columns:minmax(76px,.9fr) 1.3fr 1fr;gap:8px}
+.dt3 select{min-width:0;padding-inline:12px 6px}
 select option{background:var(--surface-2);color:var(--text)}
 label.fl{display:block;font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);margin-bottom:8px}
 .small{font-size:var(--fs-meta);color:var(--text-muted);margin-top:7px;text-align:right;line-height:1.75}

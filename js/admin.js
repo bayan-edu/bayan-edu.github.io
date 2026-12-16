@@ -75,6 +75,14 @@ const ROLE_TARGET = [
 /* 🆕 لونُ وسم الدور: محايدٌ قويّ — الدورُ حالٌ لا حكم. والطلبُ وحده كهرمانيّ: «في الطريق» */
 const ROLE_TONE = r => r === 'pending_teacher' ? 'is-warn' : 'is-strong';
 
+/* 🆕 b313 · «اللوحة» — لكلّ بطاقةٍ دورُها في `data-role` (لا `data-r`: ذاك للأزرار) (شريطُ طرفها وقرصُها ولونُ وسمها · css/lawha.css)،
+   وصورةٌ رمزيّةٌ بالحرف الأوّل من الاسم. 🔑 ألوانُ الأدوار زينةُ الهوية لا عائلاتُ معنى: الكحليُّ للمعلّم
+   والفيروزيُّ للطالب والذهبيُّ للمدير — **والطلبُ وحده ترابيٌّ** لأنّه ينتظر (حكمُ المالك).
+   📌 ويُتخطّى «ال» و«عبد» في أوّل الاسم: «عبدالله» و«عبد الرحمن» يصيران كلُّهم «ع» فلا تتمايز الأقراص.
+   و`aria-hidden`: الاسمُ مكتوبٌ بجانبه، والحرفُ وحده لا يقول لقارئ الشاشة شيئاً. */
+const ROLE_KEY = r => ({ student:'student', teacher:'teacher', admin:'admin', pending_teacher:'pending' })[r] || '';
+const initial = n => { const x = String(n || '').trim(); return (x.replace(/^(ال|عبد\s?)/, '').charAt(0) || x.charAt(0) || '؟'); };
+
 /* 🔴 واسمُ الدور في السجلّ لا يُكتب مفتاحَ قاعدة. كان يعرض
    `student ← teacher` — **مفاتيحَ إنجليزيةً في وجه قارئ عربيّ**،
    وصيدُها فحصُ متصفّحٍ لا قراءةُ شيفرة. والمحايدُ هو المقصود هنا:
@@ -264,10 +272,11 @@ function card(u){
   const btn = (a, w) => `<button type="button" class="ax-btn is-sm" data-a="${a}" data-u="${u.id}"
       aria-expanded="${openA === a}" aria-controls="pick-${u.id}">${w}</button>`;
 
-  return `<article class="ax-card ${openA ? 'is-open' : ''}" data-u="${u.id}">
+  return `<article class="ax-card ${openA ? 'is-open' : ''}" data-u="${u.id}" data-role="${ROLE_KEY(u.role)}">
     <div class="ax-cb">
       <div class="ax-ch">
         <div class="ax-id">
+          <span class="lw-av" aria-hidden="true">${esc(initial(u.name))}</span>
           <div class="ax-tr">
             <span class="ax-nm"><bdi>${esc(u.name || '—')}</bdi></span>
             <span class="ax-chip ${ROLE_TONE(u.role)}">${esc(roleWord(u))}</span>

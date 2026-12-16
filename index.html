@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- لون شريط المتصفح في الجوّال — يسكن هنا وحده، ويقرؤه سطرُ head أدناه و toggleTheme في ui.js.
      ⚠️ يُكرِّر --page من base.css اضطراراً: هذا يُقرأ قبل أن تُحمَّل CSS.
-     غيّرتَ --page؟ غيّر data-light هنا. -->
-<meta name="theme-color" data-light="#F5F5F4" data-dark="#171717">
+     غيّرتَ --page؟ غيّر data-light هنا.
+     🆕 b313 · إلّا أنّ «اللوحة» (css/lawha.css) جعلت أعلى كلِّ شاشةٍ حزاماً كحليّاً، فشريطُ المتصفّح
+     يتّصل به بالكحليّ في السِمتين — وهو لونُ الهوية الثابت لا --page. -->
+<meta name="theme-color" data-light="#0D345E" data-dark="#0D345E">
 <meta name="description" content="بيان — تعلّم صح: منصة تعليمية عربية تُشخّص لك لماذا أخطأت بالضبط وكيف تصحح فهمك، تدلك على طريق التفوّق العلمي وتعمل على توفير جميع أدواته. ابدأ الآن.">
 <title>بيان — تعلم صح</title>
 <link rel="canonical" href="https://bayanclass.com/">
@@ -69,6 +71,8 @@ document.documentElement.dataset.nav=n||(innerWidth>=1280?"open":"rail");})();</
 
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/screens.css">
+<!-- 🆕 b313 · «اللوحة»: سِمةُ المنصّة — بعد screens.css لأنّها تعلو عليها، والتعليلُ في رأسها -->
+<link rel="stylesheet" href="/css/lawha.css">
 </head>
 <body>
 

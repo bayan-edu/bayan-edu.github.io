@@ -71,7 +71,9 @@ function bulk(x){
    اتّبعناه مع الموادّ السابقة: قيد الإعداد حتى تجهز». فالبطاقةُ والحالُ والبوّابةُ تقرأ هذه وحدها (`view` · `heroOf`
    · `enterSubject`) — ثلاثةُ مواضع كانت تكرّر الشرطَ نصّاً، فتفترق لو عُدّل في أحدها.
    📌 والشُّعبةُ قبلها: مادّةٌ تنتظر الاختيار ليست «قيد الإعداد» (b194). */
-function notReady(x){
+/* 🆕 b313 · وتُصدَّر لـ«تذكّرها» (flashcards.js): كانت تعرض الموادَّ كلَّها، ومنها ما هو «قيد الإعداد» هنا — فالطالبُ يرى في
+   صفحةٍ مادّةً تقول له الأخرى إنّها لم تجهز (ملاحظةُ مراجعة ١٦ ديسمبر). ⇒ الحكمُ واحدٌ في الصفحتين. */
+export function notReady(x){
   if(x.needs_stream) return false;
   return x.needs_placement ? !x.tool : bulk(x) === 0;
 }
@@ -2031,11 +2033,14 @@ async function startPlacement(x){
   if(error){ app.innerHTML = errBox(error.message, 'تحديد المستوى'); return; }
   /* 🆕 b246 · بلا تاريخ ميلادٍ لا طبقةَ ولا بنك (213) ⇒ إلى الملفّ حيث يُكتب، لا إلى المواد حيث يعود السؤالُ نفسُه */
   if(!data.ok){ toast(data.error); if(data.need === 'birth') goRoute('profile'); else loadList(); return; }
-  const { startPlacementQuiz, showPlacementAdult, showPlacementPaused } = await import('./quiz.js');
+  const { startPlacementQuiz, showPlacementAdult, showPlacementIntro, showPlacementPaused } = await import('./quiz.js');
   /* 🆕 b246 · الجلسةُ التكيّفيّة (213 · ق١٧): الموقوفةُ تنتظر معلّمها · وتمهيدُ M1 تسبقه شاشةُ البالغ (⑪) — جديداً كان أو مستأنَفاً بعد توقّف */
   if(data.stage === 'paused'){ showPlacementPaused(x); return; }
   const go = () => startPlacementQuiz(data.session, data.quiz, x, data.resumed, data.stage);
-  if(data.tier === 'M1' && data.stage === 'practice') showPlacementAdult(x, go); else go();
+  /* 🆕 b313 · وما سوى M1 تسبقه شاشةُ تمهيدٍ للطالب نفسِه — للجلسة الجديدة وحدها، والتعليلُ عند `showPlacementIntro` */
+  if(data.tier === 'M1' && data.stage === 'practice') showPlacementAdult(x, go);
+  else if(!data.resumed) showPlacementIntro(x, go);
+  else go();
 }
 
 /* ═══════════ بطاقات الدرس — مصدرٌ ثابت لا فعلٌ يقع مرّة ═══════════ */

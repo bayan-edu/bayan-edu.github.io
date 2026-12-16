@@ -51,7 +51,7 @@ import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 ·
    شخّصنا في هذه الجلسة ثلاثَ مرّات منطقاً سليماً وسببُ العطل ملفٌّ
    لم يصل. ⇒ حين يختلف الختمان يُعلَن الاختلاف في الشاشة.
    ⚠️ ويُرفع مع BUILD في كلّ نسخة — وإلّا صار إنذاراً كاذباً يُتجاهل. */
-const MOD = "b312";
+const MOD = "b313";
 
 const F = { level:null, subject:null, view:'list', search:'', opts:null };
 /* 🔁 b292 · `d` و`dx` ما يُعرض الآن (لإعادة الرسم بلا جلب) · `more` ما فُتح باقيه · `view` فروعُ المادّة أم أسابيعُها · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
@@ -155,7 +155,9 @@ async function drawPerformance(focus){
   M.d  = pr.data || {};
   M.dx = xr.error ? { rush:{}, patterns:[] } : (xr.data || {});
   if(none){ M.base = M.d; M.opts = M.d.subjects || []; if(!xr.error) M.dx0 = M.dx; }
-  if(!M.d.student) return fail(empty("لا بيانات — أو ليس ضمن طلابك"));
+  if(!M.d.student) return fail(empty(M.forMe            // 🆕 b313 · «أدائي» فارغاً يخاطب الطالب بما يفعله، لا بجملة المعلم
+    ? "لا محاولات بعد. أداؤك يظهر هنا بعد أول اختبار أو تدريب."
+    : "لا بيانات — أو ليس ضمن طلابك"));
   M.shown = { subject: M.subject, strand: M.strand };
   if(!M.forMe) head(M.d.student.name || pageTitle());
   paint(focus);

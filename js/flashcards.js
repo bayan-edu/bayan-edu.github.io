@@ -15,7 +15,7 @@ import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
 import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
-import { subjectArt } from './student.js';
+import { subjectArt, notReady } from './student.js';
 
 
 /* ═══════════ ① «تذكّرها» — رزمةٌ لكلّ مادّة ═══════════ */
@@ -45,7 +45,9 @@ export async function loadFlashcards(){
   if(subj.error) return put(errBox(subj.error, 'تذكّرها'));
 
   const dueMap = new Map((counts.data || []).map(x => [x.subject_id, x.due]));
-  const subjects = (subj.data || []).map(s => ({ id: s.id, code: s.code, name: s.name, due: dueMap.get(s.id) || 0, art: subjectArt(s) }));
+  /* 🆕 b313 · وما لم يجهز لا يُعرض — إلّا أن تكون له بطاقاتٌ مستحقّة: البطاقةُ حُفظت فلها موعد، ولا تُحجب لأنّ دروسَ مادّتها لم تكتمل */
+  const subjects = (subj.data || []).filter(s => !notReady(s) || dueMap.get(s.id) > 0)
+    .map(s => ({ id: s.id, code: s.code, name: s.name, due: dueMap.get(s.id) || 0, art: subjectArt(s) }));
   if(!subjects.length) return put('<div class="status">لا مواد بعد</div>');
 
   put(homeHTML(subjects, calmNow(), new Map((cast?.subjects || []).map(x => [x.subject_id, x]))));
