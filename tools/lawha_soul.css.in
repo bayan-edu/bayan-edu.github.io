@@ -122,6 +122,18 @@
 body:has(#bar .lw-title) :is(.sx .sx-top:not(:has(.sx-back,.sx-crumb)),.fc .fc-t,.pm .pm-ttl:not(:has(#bk))>h1){
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .fc .fc-k{font-size:1rem;font-weight:700;color:var(--lw-mut)}
+/* ── 🆕 b317 · وشاشةُ المخرج (اختيار المعلم): الحزامُ يسمّيها، فعنوانُها يُخفى بصرياً كغيرها،
+      ويصير رأسُها سطراً واحداً — المخرجُ في أوّله والمادّةُ حبّةً في آخره (طلب المالك بالصورة:
+      «حذف المشطوب ونقل المحدد»). وكانت ثلاثةَ أسطرٍ: مخرجٌ ثمّ مادّةٌ ثمّ عنوانٌ يكرّر الحزام. ── */
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb)>.sx-h1{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb)>.sx-sub{flex-basis:100%}
+body:has(#bar .lw-title) .sx .sx-top>.sx-crumb{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-inline-start:auto;padding:4px 16px;
+  border:1px solid var(--lw-panel-bd);border-radius:999px;background:var(--lw-panel);box-shadow:var(--lw-panel-sh);
+  font-size:.92rem;font-weight:700;line-height:1.5;color:var(--text)}
+body:has(#bar .lw-title) .sx .sx-top>.sx-crumb::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--brand-teal)}
+.sx:has(.sx-mentor) .sx-lead{max-width:none;margin-top:0}
 
 @media (max-width:700px){
   .hm .hm-sec,.ls .ls-tray,.fc .fc-boxes{padding:14px 12px 14px;border-radius:22px}

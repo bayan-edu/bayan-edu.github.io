@@ -787,7 +787,7 @@ export async function loadMentors(subj, switching){
       <span class="sx-m-h"><span class="sx-m-n">المتابعة الذاتية</span></span>
       <span class="sx-m-m">${mentors.length
         ? 'الدراسة بنفسك، ويمكنك الانضمام إلى معلم متى شئت'
-        : 'لم ينضم معلمون لهذه المادة بعد — والبداية بنفسك، ونُعلمك عند توفّرهم'}</span>
+        : 'لم ينضم معلمون لهذه المادة بعد. يمكنك البدء بنفسك، ونُعلمك حين ينضمّون'}</span>
       <span class="sx-m-f"><span></span><span class="sx-go">اختيار</span></span>
     </button>
     ${/* 🆕 b295 · التأكيدُ نافذةٌ مصمَّمةٌ في الصفحة (`dialog`) لا نافذةَ المتصفّح الجاهزة: نصُّها بخطّ المنصّة، وتنبيهُ
