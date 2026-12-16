@@ -13,6 +13,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
+import { openTowerGame } from './card_game_tower.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
 import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
 import { subjectArt, notReady } from './student.js';
@@ -81,6 +82,9 @@ export async function loadFlashcards(){
     const b = page.querySelector(`[data-s="${s.id}"] [data-play]`);
     b.hidden = false;
     b.onclick = () => { const cards = pools.get(s.id); pools.delete(s.id); openMatchGame({ subject: s, cards, onExit: loadFlashcards }); };
+    /* 🆕 b316 · البرج بجوار المطابقة وبالأهليّة نفسها — المطابقةُ تعرّف، والبرجُ يضيف إعلان الثقة قبل الحكم */
+    const tw = page.querySelector(`[data-s="${s.id}"] [data-tower]`);
+    if(tw){ tw.hidden = false; tw.onclick = () => { const cards = pools.get(s.id); pools.delete(s.id); openTowerGame({ subject: s, cards, onExit: loadFlashcards }); }; }
   }
 }
 

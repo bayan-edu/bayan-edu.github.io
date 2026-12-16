@@ -97,7 +97,7 @@ const L = {
 
 /* اللغةُ من البطاقات: عمود lang أولاً، فإن غاب فأوّل حرفٍ قويّ.
    والأغلبيةُ تحسم — فبطاقةٌ عربيةٌ شاردة في مجموعةٍ إنجليزية لا تقلبها. */
-function localeOf(cards){
+export function localeOf(cards){
   const en = cards.filter(c =>
     (c.lang && c.lang !== 'ar') || dirOf(c.front) === 'ltr').length;
   return en > cards.length / 2 ? 'en' : 'ar';
@@ -116,7 +116,7 @@ const CREST_MARK = [
 const crest = i => `<svg class="mg-crest" viewBox="0 0 96 96" aria-hidden="true">
   <path class="o" d="M48 12l28 12v22c0 19-12 31-28 38-16-7-28-19-28-38V24l28-12z"/>
   <path class="i" d="M48 20l21 9v17c0 14-9 23-21 29-12-6-21-15-21-29V29l21-9z"/>${CREST_MARK[i] || CREST_MARK[3]}</svg>`;
-const SPEAKER = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+export const SPEAKER = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M11 5L6 9H3v6h3l5 4z"/>${on ? '<path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
 const SHIELD = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5l8 3.4v6.2c0 5-3.4 8.4-8 10.4-4.6-2-8-5.4-8-10.4V5.9z"/></svg>';
 
@@ -124,6 +124,17 @@ const SHIELD = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="tru
 
 let AC = null;
 let muted = (() => { try { return localStorage.getItem('mg-mute') === '1'; } catch(e){ return false; } })();
+
+/* 🆕 · زرُّ الصوت مشتركٌ بين اللعبتين (المطابقة والبرج): حالةٌ واحدة في localStorage */
+export function bindMute(btn){
+  btn.onclick = () => {
+    muted = !muted;
+    try{ localStorage.setItem('mg-mute', muted ? '1' : '0'); }catch(err){}
+    btn.innerHTML = SPEAKER(!muted);
+    btn.setAttribute('aria-pressed', String(!muted));
+  };
+}
+export const isMuted = () => muted;
 
 function beep(freq, ms = 90, type = 'sine', gain = 0.06){
   if(muted) return;
@@ -138,7 +149,7 @@ function beep(freq, ms = 90, type = 'sine', gain = 0.06){
     o.start(); o.stop(AC.currentTime + ms/1000);
   }catch(e){}
 }
-const sfx = {
+export const sfx = {
   pick: () => beep(520, 55),
   seal: n => { beep(523 + Math.min(n,5)*70, 90, 'triangle');
                setTimeout(() => beep(784 + Math.min(n,5)*70, 130, 'triangle'), 70); },
@@ -162,7 +173,7 @@ const STRIP = /^[«»"'(),.:؛،؟!?\u2018\u2019\u201C\u201D]+|[«»"'(),.:؛،�
 
 /* يُحذف المصطلح من مثاله إن ورد فيه — وإلّا كشف المثال جوابَه.
    ويُترك موضعُه فراغاً يُغرَس فيه الختم عند المطابقة. */
-function slotted(example, term){
+export function slotted(example, term){
   const keys = norm(term).split(/\s+/).filter(w => w.length > 2);
   let hit = false;
 
@@ -416,7 +427,7 @@ export function openMatchGame({ subject, cards, title, onExit }){
 
 /* ═══════════ أدوات ═══════════ */
 
-function shuffle(a){
+export function shuffle(a){
   for(let i = a.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];

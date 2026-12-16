@@ -25,7 +25,7 @@ import { mediaUrl } from './media.js';
 
 const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
-        count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'حركة أقل',
+        count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', tower: 'البرج', calm: 'حركة أقل',
         left: n => n === 1 ? 'البطاقة الأخيرة' : n === 2 ? 'بقيت بطاقتان' : `بقيت ${AR(n)}`,
         faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', toQ: 'العودة للسؤال', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
         mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
@@ -34,7 +34,7 @@ const L_ = {
         did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}`,
         due: 'للمراجعة', week: 'ما يعود في الأيام السبعة القادمة', back_in: 'تعود', soon: 'أقرب بطاقة تعود', again: 'تعود بعد قليل',
         ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, of: t => `من ${AR(t)}` },
-  en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
+  en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning', tower: 'The Climb',
         left: n => n === 1 ? 'Last card' : `${n} left`,
         faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
         mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
@@ -106,7 +106,8 @@ const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-qui
 export function homeHTML(subjects, calm, cast = new Map()){
   const T = L_.ar, due = subjects.filter(s => s.due > 0), rest = subjects.filter(s => !(s.due > 0));
   const acts = s => `<div class="fc-acts">${quiet('data-add', T.add, `${T.add}: ${s.name}`, IC.plus)}${
-    quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}</div>`;
+    quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}${
+    quiet('data-tower hidden', T.tower, `${T.tower}: ${s.name}`)}</div>`;
   const art = (s, n) => s.art ? `<img class="fc-art" src="${escA(s.art)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">` : '';
   /* 🆕 b306 · ما يعود في الأيام السبعة: عمودٌ لكلّ يوم، والغدُ بفيروزيّ الهويّة لأنّه أقربُها. يُرسم حين يعود شيءٌ فقط — سبعةُ أصفارٍ رسمٌ بلا خبر */
   const week = s => { const d = cast.get(s.id)?.days; if(!d || !d.some(x => x > 0)) return '';
