@@ -1059,6 +1059,10 @@ export async function loadLessons(subj){
   /* تُعاد القائمةُ وحدها لا الشاشة: فالرأسُ والمعلّمُ وشريطُ الفروع
      تبقى موصولةً، وزرُّ الفرع يحفظ تركيزَه. ولا نداءَ
      شبكةٍ في التصفية أصلاً — ما وصل كافٍ. */
+  /* 🆕 b315 · الوحداتُ المطويّة في هذه المادّة (وجهُها السابق مفتاحٌ آخر) */
+  const FOLD_KEY = `bayan.fold.${subj.id}${subj.past ? '.past' : ''}`;
+  const folds = () => { try{ return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); }catch(e){ return new Set(); } };
+
   function paint(){
     const ls = pick==null ? S.lessons
                           : S.lessons.filter(l=>strandsOf(l).has(pick));
@@ -1072,7 +1076,18 @@ export async function loadLessons(subj){
        🆕 b176 · والحكمُ في `nextOf` — تقرؤه الرئيسةُ أيضاً. */
     const nx = nextOf(subj, ls);
 
-    list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img });
+    list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img, folded: folds() });
+
+    /* 🆕 b315 · طيُّ الوحدة: يُحفظ لكلّ مادّةٍ في هذا الجهاز، فيعود الطالبُ إلى ما تركه مطويّاً.
+       ⚠️ ولا إعادةَ رسمٍ عند الطيّ — يُقلب `hidden` وحده، فيبقى التركيزُ على الزرّ. */
+    list.querySelectorAll('.ls-fold').forEach(b => b.onclick = () => {
+      const open = b.getAttribute('aria-expanded') !== 'true', f = folds();
+      b.setAttribute('aria-expanded', String(open));
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+      b.closest('.ls-tray').classList.toggle('fold', !open);
+      open ? f.delete(b.dataset.fold) : f.add(b.dataset.fold);
+      try{ localStorage.setItem(FOLD_KEY, JSON.stringify([...f])); }catch(e){}
+    });
 
     const of = el => S.lessons.find(v => String(v.id) === el.closest('[data-i]').dataset.i);
     /* والمقفلُ يقول سببَه عند الضغط أيضاً: السطرُ تحت اسمه قد يُقصّ في الضيّق */

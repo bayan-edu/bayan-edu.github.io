@@ -15,7 +15,7 @@
    ⚠️ **وهذا الملفُّ يرسم ولا يفعل:** لا نداءَ قاعدةٍ ولا فتحَ درسٍ هنا — الربطُ في student.js (`loadLessons`). والعقدُ بينهما:
       `data-i` الدرس · `data-it` المصدر · `data-deck` البطاقات · `data-open` ما يفتح الدرس · `data-b` الفرع · والمعرّفاتُ `bk` · `mnt` · `strm`.
    ══════════════════════════════════════════════════════════ */
-import { esc, escA, AR, G, KINDS, KINDS_EN, icon } from './ui.js';
+import { esc, escA, AR, G, N, KINDS, KINDS_EN, icon } from './ui.js';
 import { BACK, nameOf, words } from './lesson_page.js';
 
 const L_ = {
@@ -23,13 +23,15 @@ const L_ = {
         done: p => p == null ? 'Completed' : `Completed · ${p}%`, prog: (a, b) => `${a} of ${b} completed`,
         who: n => `Your teacher: <bdi>${esc(n)}</bdi>`, swap: 'Change', swapAria: 'Change teacher', join: 'Choose a teacher', turn: 'Change',
         after: t => `Opens after: ${t}`, level: v => `Opens when you reach: ${v}`, shut: 'This lesson isn’t available yet',
-        none: 'No lessons in this subject yet', bare: 'No lessons in this branch' },
+        none: 'No lessons in this subject yet', bare: 'No lessons in this branch',
+        count: n => n === 1 ? '1 lesson' : `${n} lessons` },
   ar: { back: 'رجوع للمواد', all: 'كلّ الفروع', branch: 'الفرع', next: 'التالي', start: 'بدء الدرس', go: 'متابعة الدرس',
         done: p => p == null ? 'أُنجز' : `أُنجز ${AR(p)}٪`, prog: (a, b) => `أُنجز ${AR(a)} من ${AR(b)}`,
         who: (n, g) => `${G(g, 'معلمك: أ.', 'معلمتك: أ.', 'أ.')} <bdi>${esc(n)}</bdi>`,
         swap: 'انتقال', swapAria: 'الانتقال إلى معلم آخر', join: 'الانضمام إلى معلم', turn: 'تغيير',
         after: t => `يُفتح بعد: ${t}`, level: v => `يُفتح عند الوصول إلى: ${v}`, shut: 'هذا الدرس غير متاح بعد',
-        none: 'لا توجد دروس في هذه المادة بعد', bare: 'لا دروس في هذا الفرع' }
+        none: 'لا توجد دروس في هذه المادة بعد', bare: 'لا دروس في هذا الفرع',
+        count: n => n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً') }
 };
 const L = en => L_[en ? 'en' : 'ar'];
 
@@ -132,7 +134,14 @@ function hero(l, f, T, en){
     </section>`;
 }
 
-/* ls الدروسُ المعروضة (بعد التصفية) · next التالي فيها أو null · o: { en, past, total دروسُ المادّة كلُّها, art, strands }
+/* 🆕 b315 · طيُّ الوحدة (طلبُ المالك ١٦ ديسمبر بصورة النموذج): العنوانُ زرٌّ يطوي صينيّتَه، والسهمُ أزرقُ لأنّه تفاعلٌ حقّاً.
+   🔑 **والمطويُّ يقول عددَ دروسه** في العنوان نفسِه — فلا تختفي الوحدةُ بلا أثر.
+   📌 والمفتاحُ المستوى والوحدة معاً: وحدتان باسمٍ واحد في مستويين لا تُطويان معاً. والحفظُ في student.js لا هنا. */
+export const foldKey = (g, u) => `${g}\u0001${u}`;
+const CHEV = `<svg class="ls-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>`;
+
+/* ls الدروسُ المعروضة (بعد التصفية) · next التالي فيها أو null · o: { en, past, total دروسُ المادّة كلُّها, art, strands, folded مفاتيحُ المطويّ }
    🔑 والمستوى عنوانٌ حين تتعدّد المستوياتُ أو في الصفوف السابقة (b173: هناك وحده ما يسمّي الصفّ) — والوحدةُ داخله صينيّة */
 export function listHTML(ls, next, o){
   const T = L(o.en), ctx = { art: o.art || '', strands: o.strands || [], units: [...new Set(ls.map(l => l.unit || ''))] };
@@ -141,11 +150,15 @@ export function listHTML(ls, next, o){
   ls.forEach(l => { const g = l.level || ''; if(!levels.has(g)) levels.set(g, new Map());
     const u = levels.get(g), k = l.unit || ''; if(!u.has(k)) u.set(k, []); if(l !== next) u.get(k).push(l); });
   const many = o.past || levels.size > 1, H = many ? 'h3' : 'h2';
+  const fold = o.folded || new Set(); let n = 0;
   return (next ? hero(next, faceOf(next, ctx), T, o.en) : '') + [...levels].map(([g, units]) => {
-    const trays = [...units].filter(([, v]) => v.length).map(([u, v]) => `<section class="ls-tray">
-        ${u ? `<${H} class="ls-ut"><bdi>${esc(u)}</bdi></${H}>` : ''}
-        <ul class="ls-grid${v.length === 1 ? ' one' : ''}">${v.map(l => card(l, faceOf(l, ctx), T, o.en)).join('')}</ul>
-      </section>`).join('');
+    const trays = [...units].filter(([, v]) => v.length).map(([u, v]) => {
+      const id = `lsg-${++n}`, shut = !!u && fold.has(foldKey(g, u));
+      return `<section class="ls-tray${shut ? ' fold' : ''}">
+        ${u ? `<${H} class="ls-ut"><button type="button" class="ls-fold" data-fold="${escA(foldKey(g, u))}" aria-expanded="${!shut}" aria-controls="${id}">${
+          CHEV}<bdi>${esc(u)}</bdi><span class="ls-cnt">${T.count(v.length)}</span></button></${H}>` : ''}
+        <ul class="ls-grid${v.length === 1 ? ' one' : ''}" id="${id}"${shut ? ' hidden' : ''}>${v.map(l => card(l, faceOf(l, ctx), T, o.en)).join('')}</ul>
+      </section>`; }).join('');
     return trays && (many && g ? `<h2 class="ls-lv"><bdi>${esc(g)}</bdi></h2>` : '') + trays;
   }).join('');
 }

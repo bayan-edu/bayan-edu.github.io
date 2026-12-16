@@ -242,6 +242,8 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
   body:not(.gate)::before{background-size:min(220px,46vw) auto,100% min(120px,18vh)!important}}
 
 
+
+
 /* ══════════════════════════════════════════════════════════
    b315 · «روحٌ واحدة» — لغةُ صفحة الدروس في مقترح المالك تسري على كلّ الشاشات
    المالك ١٦ ديسمبر (مع صورة صفحة الدروس): «راجع باقي الشاشات والصفحات واعد تصميمها
@@ -252,8 +254,9 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
       ② البلاطة (`--lw-tile`): كريميٌّ دافئٌ بخطٍّ شعريّ وحوافّ ١٦ — تحمل شيئاً واحداً يُفتح.
          واللونُ في الأيقونة ووسمِ النوع لا في الأرضيّة: فسيفساءُ الألوان تُتعب العين وتُسقط المعنى.
       ③ البطل: تدرّجٌ فيروزيٌّ بحافّةٍ سفلى — موضعٌ واحدٌ في الشاشة يقول «من هنا تبدأ».
-   🔑 ورأسُ القسم واحد: عنوانٌ ثخينٌ قبله شَرطةٌ فيروزيّة (زينة) — لا سهمَ أزرقَ كالمقترح:
-      الأقسامُ لا تُطوى، والأزرقُ للتفاعل وحده، فسهمٌ أزرقُ لا يُطوي كذبةٌ صغيرة.
+   🔑 ورأسُ القسم واحد: عنوانٌ ثخينٌ قبله شَرطةٌ فيروزيّة (زينة).
+      ووحدةُ الدروس وحدَها تُطوى (طلبُ المالك ١٦ ديسمبر) فيحلّ فيها سهمٌ أزرقُ محلَّ الشَرطة:
+      الأزرقُ للتفاعل وحده، وهنا تفاعلٌ حقّاً. وما لا يُطوى لا سهمَ له — فالسهمُ وعدٌ يُوفى.
    🔑 الناسُ دوائر، والأشياءُ مربّعاتٌ ليّنة: صورةُ الحساب والصورُ الرمزيّة تبقى دوائر،
       وأيقوناتُ الأرقام والموادّ والفراغ مربّعاتٌ ليّنة كأيقونات القائمة.
    🔑 والعنوانُ لا يتكرّر: حيث يسمّي الحزامُ الشاشةَ يُخفى عنوانُها المكرّر بصرياً
@@ -286,6 +289,23 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 .hm .hm-ph h2,.ls .ls-ut,.tx .tx-h,.sx .sx-sh{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.16rem;line-height:1.5;color:var(--lw-text)}
 :is(.hm .hm-ph h2,.ls .ls-ut,.tx .tx-h,.sx .sx-sh)::before{content:"";flex:none;width:5px;height:20px;border-radius:3px;background:var(--lw-mark)}
 .ls .ls-ut{margin:0 2px 12px}
+
+/* ── طيُّ الوحدة: العنوانُ كلُّه زرٌّ (لمسةٌ ≥ ٤٤)، والسهمُ يدور، والمطويُّ يقول عددَه ── */
+.ls .ls-ut:has(>.ls-fold)::before{display:none}
+.ls .ls-fold{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;inline-size:calc(100% + 16px);min-block-size:44px;
+  margin:-6px -8px;padding:6px 8px;border-radius:14px;cursor:pointer;font:inherit;color:inherit;transition:background-color .15s}
+.ls .ls-fold:hover{background:var(--lw-act-t)}
+.ls .ls-fold:focus-visible{outline:3px solid var(--lw-act);outline-offset:2px}
+.ls .ls-fold bdi{min-inline-size:0;overflow-wrap:anywhere}
+.ls .ls-chev{flex:none;box-sizing:border-box;inline-size:28px;block-size:28px;padding:4px;border-radius:9px;background:var(--lw-act-t);color:var(--lw-act);transition:transform .2s ease}
+.ls .ls-tray.fold .ls-chev{transform:rotate(90deg)}
+.ls .ls-tray.fold .ls-chev:dir(ltr){transform:rotate(-90deg)}
+.ls .ls-cnt{flex:none;margin-inline-start:auto;font-size:.84rem;font-weight:700;color:var(--lw-mut);visibility:hidden}
+.ls .ls-tray.fold .ls-cnt{visibility:visible}
+.ls .ls-grid[hidden]{display:none}
+.ls .ls-tray.fold .ls-ut{margin-block-end:0}
+.ls .ls-tray.fold{padding-block-end:16px}
+@media (prefers-reduced-motion:reduce){.ls .ls-fold,.ls .ls-chev{transition:none}}
 .hm .hm-ph{margin-bottom:14px}
 .sx .sx-sec>.sx-sh{padding-bottom:0;border-bottom:0}
 
