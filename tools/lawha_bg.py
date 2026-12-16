@@ -35,8 +35,6 @@ def waves(c_back,c_right,c_front):
       f"<path d='{b}' fill='{c_back}'/><path d='{r}' fill='{c_right}'/><path d='{f}' fill='{c_front}'/></svg>")
 
 # ── المشهد الجانبي: منحنى ناعم، وكتابٌ مفتوحٌ باهت، وفقاعتان (٤٠٠×٣٤٠)
-BOOK=("M100 176c-18-10-38-14-58-12v62c20-2 40 2 58 12z"
-      "M100 176c18-10 38-14 58-12v62c-20-2-40 2-58 12z")
 def side(c_sw,c_sw2,c_book,c_line,c_bub):
     top=cr([(0,20),(90,40),(170,105),(215,190),(270,270),(400,340)])
     bot=cr([(400,340),(260,318),(120,312),(0,322)])[len("M400 340"):]
@@ -44,8 +42,6 @@ def side(c_sw,c_sw2,c_book,c_line,c_bub):
     return ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 340'>"
       f"<defs><linearGradient id='s' x1='0' y1='0' x2='.6' y2='1'><stop offset='0' stop-color='{c_sw}'/><stop offset='.7' stop-color='{c_sw2}'/><stop offset='1' stop-color='{c_sw2}' stop-opacity='0'/></linearGradient></defs>"
       f"<path d='{sw}' fill='url(#s)'/>"
-      f"<path d='{BOOK}' fill='{c_book}' stroke='{c_line}' stroke-width='3' stroke-linejoin='round'/>"
-      f"<path d='M100 176v62M52 178c14-1 28 2 38 7M52 194c14-1 28 2 38 7M148 178c-14-1-28 2-38 7M148 194c-14-1-28 2-38 7' fill='none' stroke='{c_line}' stroke-width='3' stroke-linecap='round'/>"
       f"<circle cx='180' cy='105' r='17' fill='{c_bub}'/><circle cx='217' cy='150' r='20' fill='{c_bub}'/></svg>")
 
 L=dict(page='#F2F6FE',
