@@ -101,6 +101,11 @@ body.drawer-open .drawer{border-start-end-radius:24px;border-end-end-radius:24px
 .hm button.hm-cell:hover,.hm-hero:hover{border-color:var(--lw-line-2)!important;box-shadow:0 2px 4px rgba(16,24,40,.05),0 12px 28px rgba(16,24,40,.08)}
 .hm-hero{min-height:128px;padding:16px 28px}
 .hm-hero .hm-tile{width:104px;height:100px}.hm-hero .hm-tile img{width:104px;height:104px}
+/* 🆕 b319 · وشبحُ «متابعة» (`.hm-sk` · screens.css) بمقاسها في هذه الطبقة لا في التي قبلها: رفعت ‎min-height‎ إلى ١٢٨
+   وزادت حافّةً سفلى ٦px (‎.hm .hm-hero‎ أدناه)، فصارت ١٣١px وبقي شبحُها ١١٤ — قفزةٌ قِيست ١٧px عند وصول الردّ.
+   وفي العمود الضيّق تلتفّ («متابعة» سطراً تحت العنوان) فتبلغ ١٩١. 📌 والرقمان مقيسان لا محسوبان: من غيّر البطاقةَ أعاد قياسهما. */
+.hm .hm-sk{height:131px}
+@container hmin (max-width:559px){ .hm .hm-sk{height:191px} }
 .hm .hm-tile{background:var(--lw-chip);border-radius:50%;width:92px;height:92px}
 .hm .hm-tile img{width:78px;height:78px}
 .hm-hero .hm-tile{background:none;border-radius:0}
@@ -364,16 +369,19 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 :root[data-theme="dark"] .sx .sx-empty>svg{background:#12302F;color:#72CFCB}
 
 /* ── العنوانُ لا يتكرّر تحت الحزام ── */
-body:has(#bar .lw-title) :is(.sx .sx-top:not(:has(.sx-back,.sx-crumb)),.fc .fc-t,.pm .pm-ttl:not(:has(#bk))>h1){
+/* 🔁 b319 · ورأسٌ فيه سطرُ «مع من» (`.sx-sub`) لا يُخفى كلُّه: يُخفى عنوانُه وحده كرأس المخرج أدناه، ويبقى السطر.
+      كان الإخفاءُ يأخذ الرأسَ جملةً فيذهب السطرُ معه — ورأسُ المنصّة (`#subhead`) مخفيٌّ أصلاً في شاشات ‎.sx‎
+      (screens.css «رأسُ المنصّة يُخفى تحتها»)، فلم يبقَ لاسم المعلّم في «مراسلة المعلم» موضعٌ يُرى. */
+body:has(#bar .lw-title) :is(.sx .sx-top:not(:has(.sx-back,.sx-crumb,.sx-sub)),.fc .fc-t,.pm .pm-ttl:not(:has(#bk))>h1){
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .fc .fc-k{font-size:1rem;font-weight:700;color:var(--lw-mut)}
 /* ── 🆕 b317 · وشاشةُ المخرج (اختيار المعلم): الحزامُ يسمّيها، فعنوانُها يُخفى بصرياً كغيرها،
       ويصير رأسُها سطراً واحداً — المخرجُ في أوّله والمادّةُ حبّةً في آخره (طلب المالك بالصورة:
       «حذف المشطوب ونقل المحدد»). وكانت ثلاثةَ أسطرٍ: مخرجٌ ثمّ مادّةٌ ثمّ عنوانٌ يكرّر الحزام. ── */
-body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
-body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb)>.sx-h1{
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb,.sx-sub){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb,.sx-sub)>.sx-h1{
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb)>.sx-sub{flex-basis:100%}
+body:has(#bar .lw-title) .sx .sx-top:has(.sx-back,.sx-crumb,.sx-sub)>.sx-sub{flex-basis:100%}
 body:has(#bar .lw-title) .sx .sx-top>.sx-crumb{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-inline-start:auto;padding:4px 16px;
   border:1px solid var(--lw-panel-bd);border-radius:999px;background:var(--lw-panel);box-shadow:var(--lw-panel-sh);
   font-size:.92rem;font-weight:700;line-height:1.5;color:var(--text)}

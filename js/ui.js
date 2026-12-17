@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b328";
+export const BUILD = "b329";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -1345,12 +1345,16 @@ const roleWord = (role, g) =>
 : role === 'pending_teacher' ? 'طلب قيد المراجعة'
 :                              '';
 
+/* 🆕 b319 · رأسٌ للّوحة — ملاحظةُ مراجع التصميم: «الإشعارات بلا عنوان». كانت اللوحةُ تنفتح على بندٍ أو على
+   «لا جديد» بلا ما يقول ما هي، ولوحةُ الحساب أختُها لها رأس (`.acct-head`). ⇒ «إشعاراتك» اسماً بالكاف لا خطاباً.
+   ♿ والرأسُ `aria-hidden`: اللوحةُ `role="menu"` وكلُّ ابنٍ فيها بندٌ عند قارئ الشاشة، والتسميةُ في `aria-label` اللوحة. */
+const BELL_H = `<p class="bell-h" aria-hidden="true">إشعاراتك</p>`;
 function bellHtml(){
   const c = S.counts || {}, keys = destsOf().map(([k]) => k);
   const rows = BELL.filter(([dest, field]) => keys.includes(dest) && (c[field] || 0) > 0);
   if(!rows.length)
-    return `<div class="bell-empty">لا جديد — وهذا خبر طيّب</div>`;
-  return rows.map(([dest, field, text]) =>
+    return `${BELL_H}<div class="bell-empty">لا جديد — وهذا خبر طيّب</div>`;
+  return BELL_H + rows.map(([dest, field, text]) =>
     `<button class="bell-item" data-r="${dest}" role="menuitem">
        <span class="bell-ic">${svg(dest)}</span>
        <span>${text(c[field])}</span>
@@ -1899,7 +1903,7 @@ export function nav(active, path){
       <button class="iconbtn" id="bellBtn" aria-label="الإشعارات"
               aria-expanded="false" aria-haspopup="menu">${svg('bell')}<span
         class="bdg" id="bellBdg" hidden></span></button>
-      <div class="bellpanel" id="bellPanel" role="menu" hidden></div>
+      <div class="bellpanel" id="bellPanel" role="menu" aria-label="إشعاراتك" hidden></div>
     </span>
     <span class="acctwrap">
       <button class="acct" id="acctBtn" aria-label="حسابك"

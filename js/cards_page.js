@@ -33,7 +33,7 @@ const L_ = {
         end: { miss: 'ما نسيته اليوم يعود غداً ليثبت', first: 'بداية جيدة. والعودة غداً تُري الفرق', hard: 'أصعب ما راجعته سيكون الأكثر ثباتاً', easy: 'حفظتها كلها. لن تعود قريباً' },
         did: n => `راجعت ${N(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة')}`,
         due: 'للمراجعة', week: 'ما يعود في الأيام السبعة القادمة', back_in: 'تعود', soon: 'أقرب بطاقة تعود', again: 'تعود بعد قليل',
-        ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, of: t => `من ${AR(t)}` },
+        ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, ringK: 'راجعت اليوم', of: t => `من ${AR(t)}` },
   en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
         left: n => n === 1 ? 'Last card' : `${n} left`,
         faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
@@ -42,7 +42,7 @@ const L_ = {
         end: { miss: 'What you forgot today comes back tomorrow', first: 'A good start. Come back tomorrow and see the difference', hard: 'The hardest cards will stay with you the longest', easy: 'You know them all. They won’t be back soon' },
         did: n => `You reviewed ${n === 1 ? 'one card' : `${n} cards`}`,
         due: 'to review', week: 'Coming back in the next seven days', back_in: 'Back', soon: 'The next card comes back', again: 'Back in a moment',
-        ring: (d, t) => `Reviewed today: ${d} of ${t}`, of: t => `of ${t}` }
+        ring: (d, t) => `Reviewed today: ${d} of ${t}`, ringK: 'Reviewed today', of: t => `of ${t}` }
 };
 export const cardWords = en => L_[en ? 'en' : 'ar'];
 
@@ -96,7 +96,9 @@ export function ringHTML(done, due){
   const T = L_.ar, all = done + due, p = all ? done / all : 0, r = 22, c = 2 * Math.PI * r;
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" class="fc-ring-bg"/><circle cx="26" cy="26" r="${r}" class="fc-ring-on"
       stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p)).toFixed(1)}" transform="rotate(-90 26 26)"/></svg>
-    <span class="fc-ring-n"><b>${AR(done)}</b><small>${T.of(all)}</small></span><span class="lp-sr">${T.ring(done, all)}</span>`;
+    <span class="fc-ring-n"><b>${AR(done)}</b><small>${T.of(all)}</small></span><span class="lp-sr">${T.ring(done, all)}</span>
+    ${/* 🆕 b319 · وسطرٌ يقول ما الرقم — ملاحظةُ مراجع التصميم: «رقمٌ بلا تفسير». كان «٣ من ٤١» داخل الحلقة ولا شيءَ يقول إنّه مراجعةُ اليوم،
+          وتفسيرُه في `lp-sr` لقارئ الشاشة وحده. والسطرُ مخفيٌّ عنه (`aria-hidden`) لأنّ الجملةَ التامّة قبله. */''}<span class="fc-ring-k" aria-hidden="true">${T.ringK}</span>`;
 }
 
 export const SUMMIT = 'The Summit';   // 🆕 b320 · اسمُ لعبة موادّ الإنجليزيّة — علمٌ لا يُترجَم
