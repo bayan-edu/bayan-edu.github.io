@@ -3933,6 +3933,9 @@ button.fc-btn:disabled{opacity:.6;cursor:default}
 .fc-ring-n{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .fc-ring-n b{font-size:1.05rem;font-weight:700;color:var(--fc-navy)}
 .fc-ring-n small{font-size:.66rem;color:var(--text-muted)}
+/* 🆕 b319 · عنوانُ الحلقة بجوارها من جهة النصّ (يمينَها في العربيّة) — مطلقٌ فلا يغيّر مقاسَ الرأس ولا يزحزح عنوانَه */
+.fc-ring-k{position:absolute;top:50%;inset-inline-end:calc(100% + 10px);transform:translateY(-50%);white-space:nowrap;
+  font-size:.9rem;font-weight:600;color:var(--text-muted)}
 
 /* ── الموادُّ التي لها اليوم: بطاقةٌ لكلّ مادّة ── */
 .fc .fc-rest{margin:26px 2px 10px}
@@ -4735,6 +4738,9 @@ body:has(.hm){--page:#F6F7F9}
 
 /* الشبحُ بهيئة ما سيحلّ محلَّه (`waitHTML`) */
 .hm-sk{height:114px;border-radius:18px}
+/* 🆕 b319 · وبابُ اليوم في الشبح بمقاس الباب: ٥٢px حيث تقول القائمةُ الجانبيّةُ العددَ، و٦٤ حيث يُكتب العددُ سطراً ثانياً (`.hm-dn`) */
+.hm-sk-d{min-height:52px;border-radius:16px}
+@media (max-width:1023px){ .hm-sk-d{min-height:64px} }
 .hm .sk-b.hm-tile{border-radius:12px}
 
 /* ── صعودُ أوّل دخولٍ في الجلسة (`homeMotion` · student.js) ── */
@@ -5040,6 +5046,10 @@ body:has(.sx){--page:#F6F7F9}
 .sx .sx-btn.is-main{border-color:transparent;background:var(--act-bg);color:var(--on-act)}
 .sx .sx-btn.is-main:hover{background:var(--act-bg-h)}
 .sx .sx-btn:disabled{opacity:.6;cursor:default}
+/* 🆕 b319 · والرئيسُ المعطّلُ محايدٌ لا أزرقُ باهت — ملاحظةُ مراجع التصميم: «الحفظ والإرسال يبدوان مفعّلين».
+   🔑 الأزرقُ في بيان يقول «اضغط هنا» (عائلةُ `accent`)، وبشفافية ٠٫٦ يبقى يقولها بصوتٍ أخفض. والزرُّ
+      الذي لا يعمل لا يُدعى إليه ⇒ ينزل إلى المحايد (تعبئةٌ وحدٌّ ونصٌّ خافت) حتى يتغيّر شيء. */
+.sx .sx-btn.is-main:disabled{opacity:1;background:var(--fill-soft);border-color:var(--line);color:var(--text-muted)}
 .sx-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .sx-crow{display:flex;align-items:flex-end;gap:10px}
 .sx-crow .sx-field{flex:1}
@@ -5054,6 +5064,8 @@ body:has(.sx){--page:#F6F7F9}
 .sx-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:44px 22px;text-align:center}
 .sx-empty .ic{width:32px;height:32px;color:var(--text-muted)}
 .sx .sx-empty p{max-width:52ch;font-size:1rem;font-weight:600;line-height:1.8;color:var(--soft)}
+/* 🆕 b319 · سطرُ «من أين يأتي» تحت خبر الفراغ — أخفُّ منه وزناً: الخبرُ يُقرأ أوّلاً، وهذا لمن سأل «ومتى؟» */
+.sx .sx-empty p.sx-empty-why{margin-top:-4px;font-size:.92rem;font-weight:400;color:var(--text-muted)}
 
 /* ── ① ملاحظاتٌ على إجاباتي ── */
 .sx-fb{padding:18px 22px}

@@ -702,6 +702,9 @@ h2.sec{font-family:'Almarai';font-weight:800;font-size:var(--fs-h);margin:24px 0
 .bell-ic{color:var(--accent);display:flex;flex:0 0 auto;margin-top:3px}
 .bell-empty{padding:18px 12px;text-align:center;color:var(--text-muted);
   font-size:var(--fs-meta)}
+/* 🆕 b319 · رأسُ اللوحة — على هيئة `.acct-head` أختِها: خطٌّ تحته يفصله عن البنود، ومحايدٌ لا لونَ فيه (لا يُضغط) */
+.bell-h{margin:0 0 4px;padding:8px 10px 10px;border-bottom:1px solid var(--line);
+  font-size:var(--fs-meta);font-weight:700;color:var(--text)}
 
 /* ── لوحة الحساب  (b107) ──
    🔑 تتدلّى من العلامة كما تتدلّى لوحةُ الجرس من جرسه — نفسُ القاعدة:
@@ -799,7 +802,14 @@ body.gate .drawer,body.gate .scrim{display:none}
   background:none;border:1px solid transparent;border-radius:11px;padding:11px 12px;
   cursor:pointer;color:var(--text-muted);font-family:'Almarai';font-weight:700;
   font-size:var(--fs-ui);transition:color .18s,background .18s,border-color .18s}
-.menu-item > span:not(.bdg){flex:1}
+.menu-item > span:not(.bdg){flex:0 1 auto}
+/* 🆕 b319 · العددُ بجوار اسمه لا في آخر الصفّ — ملاحظةُ مراجع التصميم.
+   🔑 كان الاسمُ يأخذ `flex:1` فيدفع الشارةَ إلى الطرف الآخر من بندٍ عرضُه ٢٣٦px،
+      فتُقرأ «٤١» منفصلةً عن «تذكّرها» ويسأل الطالبُ: عددُ ماذا؟ والعينُ تقرأ
+      الاسمَ والعددَ كتلةً واحدة إذا تجاورا. والخلفيةُ والحدّ باقيان على البند كلّه
+      (`width:100%` على الزرّ)، فمنطقةُ الضغط لا تصغر.
+   📌 وقائمةُ الحساب تستعمل الصفَّ نفسه بلا شارات، فلا يتغيّر فيها شيء يُرى. */
+.menu-item > .bdg{margin-inline-start:-3px}
 .menu-item:hover{color:var(--text);background:var(--fill)}
 .menu-item.on{color:var(--accent);background:var(--accent-fill);
   border-color:var(--accent-edge)}
@@ -836,7 +846,13 @@ body.gate .drawer,body.gate .scrim{display:none}
 /* `--nav-t` مدّةُ الطيّ — ومتغيّرٌ لا قيمة: قاعدةُ «لا حركة» أدناه تُصفّره مرّةً،
    ولو كُتبت القيمةُ في المحدِّد الطويل لغلبها بوزنه فتحرّك ما طُلب سكونُه. */
 :root{--nav-w:236px;--nav-t:.22s}
-:root[data-nav="rail"]{--nav-w:76px}
+:root[data-nav="rail"]{--nav-w:92px}
+/* 🆕 b319 · المطويّ ٩٢px لا ٧٦ — ملاحظةُ مراجع التصميم: «طيُّ القائمة يقطع الكلمات».
+   📐 قِيس في المتصفّح: البطاقةُ العائمة (lawha.css) تأكل ١٦px من العرض، والبندُ ٤٢px،
+      فمساحةُ الاسم ٣٦px — و«ملاحظاتي» تحتاج ٥٠ و«الرسائل» ٤٢، فظهرتا «ملاد…» و«الرسا…».
+      والاسمُ تحت الأيقونة حجّتُه أنّه يُقرأ (رأسُ القسم أدناه)، فاسمٌ مقطوعٌ ينقضها.
+   ⇒ ٩٢px مع حشوٍ أضيق (٦px) يعطي الاسمَ ٥٨px: أطولُ وجهةٍ اليوم ٥٠px وبقي هامش.
+      والقطعُ بالنقاط باقٍ احتياطاً لاسمٍ أطول يُضاف — لا حلّاً. */
 @media (prefers-reduced-motion:reduce){ :root{--nav-t:0s} }
 @media (min-width:1024px){
   body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)){
@@ -851,7 +867,7 @@ body.gate .drawer,body.gate .scrim{display:none}
   /* المطويّ: الاسمُ تحت أيقونته بـ١٢px (لا أصغر — أرضيةُ المنصّة)، والعددُ شارةٌ على زاويتها.
      🔑 والاسمُ باقٍ لا يُكتفى بالأيقونة: «تذكّرها» و«ملاحظاتي» لا تُقرآن من رسمٍ وحده. */
   :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .drawer-nav{
-    padding:10px 8px}
+    padding:10px 6px}
   :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .menu-item{
     flex-direction:column;gap:3px;padding:9px 2px 7px;font-size:var(--fs-tag);text-align:center;position:relative}
   :root[data-nav="rail"] body:not(.gate):not(.drawer-open):not(:has(#bar .timerbar, .bk, .mg-wrap, .fc-run, .wrap.wide)) .menu-item > span:not(.bdg){
