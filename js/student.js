@@ -11,7 +11,7 @@ import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, icon,
          skeleton, waiting, G, N, NW, fmt, firstName,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
-         enSubject } from './ui.js';
+         enSubject, joinList } from './ui.js';   // 🆕 b319 · joinList لسطر «مع من» في المراسلة
 import * as LP from './lesson_page.js';      // 🆕 b281 · رسمُ صفحة الدرس
 import * as LS from './lessons_page.js';     // 🆕 b285 · ورسمُ قائمة الدروس
 import * as HM from './home_page.js';        // 🆕 b289 · ورسمُ الرئيسة
@@ -283,6 +283,12 @@ export function subjectArt(s){
    ⚠️ ولا تُستأنَف مادّةٌ تنتظر مستواها أو شُعبتَها: «متابعة» تتخطّى البوّابة (b194).
    🆕 b289 · **ومن لم يُنجز شيئاً ولم يفتح مادّةً يُدعى إلى أولى موادّ صفّه** بـ«البدء»: كانت الشاشةُ في أوّل يومٍ بطاقاتٍ تتساوى ولا تقول
       من أين يُبدأ. وهي دعوةٌ لا توجيه — الموادُّ كلُّها تحتها، والزرُّ يمرّ ببوّابات المادّة (`enterSubject`). */
+/* 🆕 b319 · مادّةُ أوّل يوم — خرجت من `loadList` إلى دالّة: يقرؤها الشبحُ قبل الجلب والصفحةُ بعده، فلا يفترق الحكمان */
+function firstOf(back){
+  return !back && (S.subjects || []).every(x => !x.lessons_done)
+    ? (S.subjects || []).find(x => x.group_key === '1_grade' && !notReady(x) && !x.needs_stream && !x.needs_placement) || null : null;
+}
+
 function heroOf(back, first, face){
   if(back && bulk(back) > 0 && !isDone(back) && !back.needs_placement && !back.needs_stream){
     const n = lastNext(), name = `<bdi>${esc(back.name)}</bdi>`;
@@ -341,7 +347,15 @@ export async function loadList(){
         وبالاسم الأوّل (`firstName` · ui.js): «أهلاً ليلى» ترحيب، و«أهلاً ليلى حسن» كشفُ أسماء. */
   const hi = 'أهلاً ' + firstName(S.prof.full_name);
   head(hi, '');
-  app.innerHTML = HM.waitHTML(hi, (S.subjects || []).filter(x => x.group_key === '1_grade').length || 6);
+  /* 🆕 b319 · وأعلى الشبح يُخمَّن ممّا في اليد — والتعليلُ عند `skTop` (home_page.js).
+     📌 العائدُ في الجلسة موادُّه في اليد فيُحسب «متابعة» بدالّتها نفسِها؛ وأوّلُ دخولٍ يقرأ آخرَ مادّةٍ محفوظة وحدها.
+     والبابان من `S.counts` كما يقرؤها `homeHTML` بعد قليل — وإن لم تصل بعدُ فلا باب، وأقلُّ القفز صعودُ ما تحته لا نزولُه. */
+  const c0 = S.counts || {};
+  let heroGuess = false;
+  if(S.subjects?.length){ const b0 = lastSubject(); heroGuess = !!heroOf(b0, firstOf(b0), x => x); }
+  else try{ heroGuess = !!JSON.parse(localStorage.getItem(LAST_KEY) || 'null')?.id; }catch(e){}
+  app.innerHTML = HM.waitHTML(hi, (S.subjects || []).filter(x => x.group_key === '1_grade').length || 6,
+                              { hero: heroGuess, doors: (c0.due > 0) + (c0.feedback > 0) });
 
   /* 🆕 b173 · ومساراتُ الصفّ معها لا بعدها — نداءان متوازيان لا متتابعان */
   const [{ data, error }, paths] = await Promise.all([api.listSubjects(), pathChoices()]);
@@ -391,8 +405,7 @@ export async function loadList(){
   /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — تقرؤه بطاقةُ «متابعة» وزرُّها (وزرُّها يُعيد القراءة، أدناه).
      🆕 b289 · و`first` لأوّل يوم: لا مادّةَ فُتحت ولا درسَ أُنجز ⇒ البطاقةُ الأولى وحدَها تدعو (`heroOf`). */
   const back  = lastSubject();
-  const first = !back && S.subjects.every(x => !x.lessons_done) ? grade.find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;
-  const hero  = heroOf(back, first, face);
+  const hero  = heroOf(back, firstOf(back), face);
 
   /* 🆕 b289 · المكتملةُ ما أُنجزت دروسُها كلُّها — إلّا المكتبة: كتبُها تزيد، فمن قرأها اليوم يجد فيها جديداً غداً */
   const over = x => isDone(x) && !isLibrary(x);
@@ -1941,8 +1954,10 @@ export async function loadFeedback(){
   /* 🆕 124 · «ملاحظات معلمي» ⇐ «ملاحظاتٌ على إجاباتي»: الشاشةُ تجمع
      ملاحظاتِ المواد كلّها، ولكلّ مادةٍ معلّمُها. فالمفردُ خبرٌ غيرُ
      صادق — والصيغةُ فرعٌ عن ذلك لا أصلُ المسألة. */
-  const T = "ملاحظات على إجاباتي", top = sxTop({ title: T, sub: esc(S.prof.full_name || '') });
-  nav('feedback'); head(T, S.prof.full_name);
+  /* 🔓 b319 · وسقط اسمُ الطالب من تحت العنوان — ملاحظةُ مراجع التصميم في أختها «المراسلة»: سطرٌ يخبر صاحبَ
+     الحساب باسمه لا يخبره بشيء، وموضعُه تحت العنوان موضعُ «ما هذه الشاشة» أو «مع من». والعنوانُ هنا يقولها وحده. */
+  const T = "ملاحظات على إجاباتي", top = sxTop({ title: T });
+  nav('feedback'); head(T, '');
   app.innerHTML = `<div class="sx sx-read">${top}${skeleton('rows')}</div>`;
   const { data, error } = await api.myFeedback(S.user.id);
 
@@ -1969,7 +1984,9 @@ export async function loadFeedback(){
     ${errBox(error,'ملاحظات المعلم')}
     <p class="sx-warn" id="fbSay" role="status" aria-live="polite"></p>
     ${list.length ? `<div class="sx-list">${list.map(note).join("")}</div>`
-      : `<div class="sx-card sx-empty">${icon('feedback')}<p>لا توجد ملاحظات بعد</p></div>`}</div>`;
+      : `<div class="sx-card sx-empty">${icon('feedback')}<p>لا توجد ملاحظات بعد</p>${/* 🆕 b319 · فراغٌ يقول من أين يأتي ما سيملؤه —
+            ملاحظةُ مراجع التصميم «الحالاتُ الفارغة لا تشرح شيئاً». والسطرُ الأوّل باقٍ كما هو: هو الخبر، وهذا تعليلُه. */''}
+         <p class="sx-empty-why">حين يصحّح معلّمك اختباراً ويعلّق عليه، تظهر ملاحظته هنا.</p></div>`}</div>`;
 
   /* 🔴 الصمتُ كان العطل: update بلا صفوف ولا خطأ، فبقي الرقم لا يسكت (106).
      الآن: الفشل يُقال للطالب، والفرقُ في العدد يُسجَّل للمطوّر وحده —
@@ -1993,9 +2010,12 @@ export async function loadFeedback(){
 /* `said` ما يُقال بعد الإرسال في سطر الحالة تحت الحقل — الشاشةُ تُرسم من جديد فلا يبقى قولٌ كُتب قبلها */
 export async function loadChat(said){
   const T = "مراسلة المعلم";
-  nav('chat'); head(T, S.prof.full_name);
-  app.innerHTML = `<div class="sx sx-read">${sxTop({ title: T, sub: esc(S.prof.full_name || '') })}${skeleton('rows')}</div>`;
-  const { data, error } = await api.studentThread(S.user.id);
+  nav('chat'); head(T, '');
+  app.innerHTML = `<div class="sx sx-read">${sxTop({ title: T })}${skeleton('rows')}</div>`;
+  /* 🆕 b319 · والموادُّ معها إن لم تكن في اليد — منها أسماءُ المعلّمين (`mentor_name`) لسطر «مع من» تحت العنوان */
+  const [{ data, error }, subs] = await Promise.all([ api.studentThread(S.user.id),
+    S.subjects?.length ? S.subjects : api.listSubjects().then(r => r.data || [], () => []) ]);
+  CHAT_WITH = chatWith(subs);
   renderChat(data || [], error, typeof said === 'string' ? said : '');
   await api.studentReadsThread(S.user.id);
   refreshCounts();
@@ -2006,6 +2026,20 @@ export async function loadChat(said){
    📌 والوقتُ وحده في الفقاعة: اليومُ فاصلٌ فوق رسائله (`day`). */
 const sxTime = d => new Date(d).toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' });
 const sxDay  = d => new Date(d).toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' });
+
+/* 🆕 b319 · سطرُ «مع من» تحت العنوان — وكان اسمَ الطالب نفسِه، ملاحظةُ مراجع التصميم: «العنوانُ الفرعيّ اسمُ الطالب ولا اسمَ للمعلّم».
+   🔑 والأسماءُ أسماءُ المتابِعين من الموادّ (`mentor_name`) — بحكم القاعدة يقرأ الخيطَ متابِعو الطالب ومعلّمو فصوله
+      والإدارة (`teaches()` على `messages`). فالسطرُ يسمّي من اختاره الطالبُ بنفسه، ولا يزعم أنّهم وحدهم.
+   📌 و«أ.» لقبٌ يصحّ للمعلّم والمعلّمة (كما في «من يتابعني» · profile.js)، والاسمُ معزولٌ: بعضُه لاتينيّ.
+   ⚠️ ولا متابِعَ ⇒ يُقال ذلك ومن أين يُختار، بنصّ «من يتابعني» نفسِه — فخبرٌ واحدٌ في شاشتين بعبارةٍ واحدة. */
+let CHAT_WITH = '';
+/* 🔑 ويُرى السطرُ في `.sx-top` وحده: رأسُ المنصّة (`#subhead`) مخفيٌّ في شاشات ‎.sx‎، ورأسُها نفسُه كان يُخفى
+      جملةً تحت الحزام — فاستُثني منه الرأسُ الذي فيه ‎.sx-sub‎ (lawha.css · b319). */
+function chatWith(subs){
+  const names = [...new Set((subs || []).map(x => x.mentor_name).filter(Boolean))].map(n => `أ. <bdi>${esc(n)}</bdi>`);
+  if(!names.length) return 'لم تنضمّ إلى معلّم بعد — يُختار من شاشة المادة.';
+  return (names.length === 1 ? 'معلّمك ' : 'معلّموك: ') + joinList(names);
+}
 
 function renderChat(msgs, error, said = ''){
   let lastDay = '';
@@ -2020,7 +2054,7 @@ function renderChat(msgs, error, said = ''){
       </div>`;
   };
   app.innerHTML = `<div class="sx sx-read">
-    ${sxTop({ title: "مراسلة المعلم", sub: esc(S.prof.full_name || '') })}
+    ${sxTop({ title: "مراسلة المعلم", sub: CHAT_WITH })}
     ${errBox(error,'المحادثة')}
     ${/* 🔓 b139 · وسقط «— وسؤالك يُكتب أدناه» من نصّ الفراغ، وصار
           «لا توجد رسائل جديدة» — **قرارُ صاحب المنصّة.** والشطرُ الساقط
@@ -2044,13 +2078,17 @@ function renderChat(msgs, error, said = ''){
         <label class="sx-lab" for="mt">رسالتك</label>
         <div class="sx-crow">
           <textarea id="mt" class="sx-field" rows="2" dir="auto" placeholder="سؤالك العلميّ…"></textarea>
-          <button type="submit" class="sx-btn is-main" id="snd">إرسال</button>
+          ${/* 🆕 b319 · معطّلٌ والحقلُ فارغ — ملاحظةُ مراجع التصميم. والتعليلُ عند «حفظ» في profile.js: الأزرقُ دعوةٌ، ولا دعوةَ إلى إرسال لا شيء */''}
+          <button type="submit" class="sx-btn is-main" id="snd" disabled>إرسال</button>
         </div>
         <p class="sx-say" id="sndSay" role="status" aria-live="polite"></p>
       </form>
     </div></div>`;
   /* 🔁 b295 · وما يُقال عن الإرسال سطرٌ تحت الحقل (`aria-live`) لا نافذةٌ عابرة — يُقرأ حيث تنظر العين، ويسمعه قارئُ الشاشة */
   const say = (t, warn) => { const el = document.getElementById('sndSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+  /* 🆕 b319 · الزرُّ يتبع الحقل — والفحصُ في `onsubmit` باقٍ: Enter في نموذجٍ زرُّه معطّل لا يُرسل، لكنّ الحارسَ لا يُبنى على سلوك متصفّح */
+  const mt = document.getElementById("mt"), snd = document.getElementById("snd");
+  mt.oninput = () => { snd.disabled = !mt.value.trim(); };
   document.getElementById("sxSend").onsubmit = async e => {
     e.preventDefault();
     const btn = document.getElementById("snd");

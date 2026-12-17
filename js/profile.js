@@ -28,7 +28,9 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, pwField, wirePw } from './ui.js';
+import { app, head, esc, AR, N, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, pwField, wirePw } from './ui.js';
+/* 🆕 b319 · حكمُ «قيد الإعداد» من الرئيسة نفسِها لا نسخةٌ منه — والتعليلُ عند `learnCard` */
+import { notReady } from './student.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -37,6 +39,12 @@ import { loadMyPerformance } from './analytics.js';
 const MAIL = 'info@bayanclass.com';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('ar-EG',
   { year:'numeric', month:'long', day:'numeric' }) : '—';
+/* 🆕 b319 · يومٌ بلا ساعة («2026-11-12») يُقرأ بتقويم صاحبه لا بتوقيت غرينتش: `new Date('2026-11-12')`
+   منتصفُ ليلٍ عالميّ، فيصير ١١ نوفمبر في كلّ منطقةٍ غربيّ غرينتش. والسببُ أنّ نسخةَ السياسة كانت
+   تُعرض «2026-11-12» بأرقامٍ لاتينيّة في سطرٍ عربيّ — ملاحظةُ مراجع التصميم «التواريخ معكوسة». */
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+const fmtDay = v => { const [y, m, d] = v.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' }); };
 
 /* حالةُ الشاشة — تُجلب مرّةً ولا تُعاد مع كلّ رسم */
 let Z = null;
@@ -107,14 +115,7 @@ const fld = (lab, ctl, { note = '', wide = false, id = '', cls = '' } = {}) => `
 /* ═══ حقولُ البيانات — لكلّ دورٍ ما يخصّه ═══ */
 function studentFields(p){
   /* الصفّ: القيمةُ «سلّم|صفّ» كما في البوابة — صيغةٌ واحدة في الموضعين،
-     فلا تتفارق قراءتان لشيءٍ واحد. */
-  const opts = Z.scales.map(sc => `
-    <optgroup label="${esc(sc.name)}">
-      ${(sc.levels || []).slice().sort((a,b)=>a.rank-b.rank).map(l => `
-        <option value="${sc.id}|${l.id}" ${
-          String(p.scale_id)===String(sc.id) && String(p.level_id)===String(l.id)
-            ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
-    </optgroup>`).join('');
+     فلا تتفارق قراءتان لشيءٍ واحد. (🔁 b319 · وانتقل إلى `gradeFields` أدناه) */
   return `
     ${fld('<label class="sx-lab" for="pfName">اسمك كما يظهر في التقارير</label>',
           `<input type="text" id="pfName" class="sx-field" dir="auto" value="${esc(p.full_name || '')}">`, { wide: true })}
@@ -124,8 +125,23 @@ function studentFields(p){
     ${/* 🆕 b313 · بثلاث قوائم عربيّة الترتيب والأرقام — والتعليلُ عند `dateField` (ui.js). والعنوانُ بلا `for`: لا حقلَ واحداً يُشار إليه */''}
     ${fld('<span class="sx-lab">تاريخ ميلادك</span>',
           dateField('pfBirth', /^\d{4}-\d{2}-\d{2}$/.test(Z.birth || '') ? Z.birth : '', 'sx-field'),
-          { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}
+          { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}`;
+}
 
+/* 🆕 b319 · الصفُّ والمسارُ في بطاقة «تعلّمي» لا في «البيانات الشخصية» — ملاحظةُ مراجع التصميم:
+   «المنهج والصفّ مدفونان في البيانات الشخصية».
+   🔑 والفرقُ ليس ترتيباً: الاسمُ والميلادُ تصحيحُ بيان، والصفُّ **يُبدّل الموادَّ التي تظهر** (التنبيهُ
+      تحته). فحفظٌ واحدٌ يجمعهما يجعل تصحيحَ حرفٍ في الاسم ومرورَ الطالب إلى صفٍّ آخر ضغطةً واحدة
+      لا يُفرّق بينهما. ⇒ لكلّ بطاقةٍ حفظُها، وكلُّ حفظٍ يقول ما حفظ. */
+function gradeFields(p){
+  const opts = Z.scales.map(sc => `
+    <optgroup label="${esc(sc.name)}">
+      ${(sc.levels || []).slice().sort((a,b)=>a.rank-b.rank).map(l => `
+        <option value="${sc.id}|${l.id}" ${
+          String(p.scale_id)===String(sc.id) && String(p.level_id)===String(l.id)
+            ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
+    </optgroup>`).join('');
+  return `
     ${fld('<label class="sx-lab" for="pfGrade">صفّك الدراسيّ</label>',
           `<select id="pfGrade" class="sx-field"><option value="">— الصفّ —</option>${opts}</select>`, { cls: 'sx-grade' })}
 
@@ -157,7 +173,8 @@ function pathsFor(value){
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 
-/* اسمُ المسار المحفوظ — من السلّم نفسِه، فلا نداءَ له */
+/* اسمُ المسار المحفوظ — من السلّم نفسِه، فلا نداءَ له
+   🔓 b319 · ولا يُنادى الآن: سطرُ «المسار» في «تعلّمي» صار حقلَه (التعليلُ عند `learnCard`). باقٍ لمن أعاد عرضَه نصّاً. */
 function pathName(p){
   const scale = Z.scales.find(s => String(s.id) === String(p.scale_id));
   return (scale?.paths || []).find(x => String(x.id) === String(p.path_id))?.name || '';
@@ -198,17 +215,27 @@ const kv = (k, v, cls = '') => `<div class="sx-kv${cls ? ' ' + cls : ''}"><span 
 /* ═══ القسمُ الخاصُّ بالدور ═══ */
 function learnCard(p){
   const subs    = Z.subjects.filter(x => x.group_key === '1_grade');
+  /* 🆕 b319 · العددُ عددُ ما تعرضه الرئيسةُ بطاقاتٍ — ملاحظةُ مراجع التصميم: «موادّ صفّك ٦» هنا و٣ في الرئيسة.
+     🔑 الرئيسةُ تعرض المفتوحةَ بطاقاتٍ، وتجمع المغلقةَ في سطرٍ واحد («قيد الإعداد: …» · `soon` في home_page.js).
+        وكان هذا العددُ يعدّهما معاً، فرقمان لشيءٍ واحد في شاشتين يتفارقان والطالبُ يصدّق أيَّهما.
+     ⇒ يُعدّ بحكم الرئيسة نفسِه (`notReady` بلا شُعَب ⇒ مغلقة)، ويُقال الباقي في سطرٍ تحته لا يُخفى. */
+  const shut    = x => notReady(x) && !(x.streams || []).length;
+  const open    = subs.filter(x => !shut(x)).length, soon = subs.length - open;
   const mentors = Z.subjects.filter(x => x.mentor_name);
   return `
-    <section class="sx-card sx-sec" aria-labelledby="pfH2">
+    <section class="sx-card sx-sec" id="pfLearn" aria-labelledby="pfH2">
       <h2 class="sx-sh" id="pfH2">تعلّمي</h2>
+      ${/* 🔓 b319 · وسقط سطرا «الصفّ الحاليّ» و«المسار» من هنا: صار الحقلان في هذه البطاقة نفسِها، والقائمةُ تعرض المختار.
+            وكان حكمُ b173 فيهما: المسارُ باسمه (لا «الشعبة: محفوظة») و«لم يُختر بعد» حين ينتظر الحقل — والقائمةُ الفارغة
+            «— المسار —» تقولها الآن في موضع الاختيار نفسِه. */''}
+      <div class="sx-form">${gradeFields(p)}</div>
+      <div class="sx-acts">
+        <button type="button" class="sx-btn is-main" id="pfGSave" disabled>حفظ</button>
+        <p class="sx-say" id="pfGSay" role="status" aria-live="polite"></p>
+      </div>
       <div class="sx-kvs">
-        ${kv('الصفّ الحاليّ', esc(subs[0]?.my_level || p.klass || '—'))}
-        ${/* 🆕 b173 · المسارُ باسمه — وكان «الشعبة: محفوظة»: خبرٌ لا يقول شيئاً.
-              وصفٌّ له مساراتٌ ولم يُختر فيه ⇒ يُقال ذلك، فالحقلُ فوقه ينتظر. */''}
-        ${p.path_id ? kv('المسار', esc(pathName(p) || '—'))
-          : pathsFor(p.scale_id + '|' + p.level_id).length ? kv('المسار', 'لم يُختر بعد') : ''}
-        ${kv('موادّ صفّك', AR(subs.length))}
+        ${kv('موادّ صفّك', AR(open))}
+        ${soon ? `<p class="sx-note">و${N(soon,'مادّة أخرى','مادّتان أخريان','موادّ أخرى','مادّةً أخرى')} قيد الإعداد.</p>` : ''}
       </div>
 
       <h3 class="sx-sub-h">من يتابعني</h3>
@@ -252,23 +279,25 @@ function teachCard(){
 }
 
 /* 🆕 b295 · ما يُقال بعد الحفظ يعيش رسمةً واحدة: الحفظُ الناجح يعيد بناء الشاشة (`loadProfile`)، فيُحمل القولُ إليها هنا */
-let FLASH = '';
+let FLASH = null;   // 🔁 b319 · { id, t } — حفظان في بطاقتين، فالقولُ يعود إلى سطر صاحبه
 
 function render(){
   const p = S.prof || {};
-  const said = FLASH; FLASH = '';
+  const said = FLASH; FLASH = null;
 
   app.innerHTML = `<div class="sx sx-read sx-pf">
     <div class="sx-top"><h1 class="sx-h1">ملفّي</h1></div>
     ${Z.err ? errBox(Z.err, 'ملفّك') : ''}
-    <section class="sx-card sx-sec" aria-labelledby="pfH1">
+    <section class="sx-card sx-sec" id="pfMe" aria-labelledby="pfH1">
       <h2 class="sx-sh" id="pfH1">البيانات الشخصية</h2>
       ${idHead(p)}
       <div class="sx-form">
         ${isTeacher() ? teacherFields(p) : studentFields(p)}
       </div>
       <div class="sx-acts">
-        <button type="button" class="sx-btn is-main" id="pfSave">حفظ</button>
+        ${/* 🆕 b319 · معطّلٌ حتى يتغيّر شيء — ملاحظةُ مراجع التصميم: «الحفظ مفعّلٌ دائماً».
+              زرٌّ رئيسٌ أزرقُ لا شيءَ وراءه يدعو إلى ضغطةٍ جوابُها «لا جديد يُحفظ». والحكمُ عند `watchSave` أدناه. */''}
+        <button type="button" class="sx-btn is-main" id="pfSave" disabled>حفظ</button>
         <p class="sx-say" id="pfSay" role="status" aria-live="polite"></p>
       </div>
     </section>
@@ -299,8 +328,11 @@ function render(){
           <b>${p.policy_accepted_at
                 ? 'وافقت في ' + esc(fmtDate(p.policy_accepted_at))
                 : 'لم تُسجَّل موافقة'}</b></div>
+        ${/* 🆕 b319 · والنسخةُ تاريخٌ يُقرأ بالعربية («١٢ نوفمبر ٢٠٢٦») كسطر الموافقة فوقها — والتعليلُ عند `fmtDay`.
+              وما ليس تاريخاً يبقى كما كُتب، باتّجاهه اللاتينيّ. */''}
         ${p.policy_version ? `<div class="sx-kv"><span>النسخة</span>
-          <b class="sx-ltr" dir="ltr">${esc(p.policy_version)}</b></div>` : ''}
+          ${isDay(p.policy_version) ? `<b>${esc(fmtDay(p.policy_version))}</b>`
+            : `<b class="sx-ltr" dir="ltr">${esc(p.policy_version)}</b>`}</div>` : ''}
         <a class="sx-link" href="${POLICY_URL}" target="_blank" rel="noopener">قراءة السياسة</a>
       </div>
 
@@ -318,7 +350,7 @@ function render(){
 
   wire();
   /* والقولُ يُكتب بعد الرسم لا معه: منطقةٌ حيّةٌ وُلدت بنصّها لا يُعلنها قارئُ الشاشة */
-  if(said) setTimeout(() => { const el = document.getElementById('pfSay'); if(el) el.textContent = said; }, 60);
+  if(said) setTimeout(() => { const el = document.getElementById(said.id); if(el) el.textContent = said.t; }, 60);
 }
 
 function wire(){
@@ -334,24 +366,63 @@ function wire(){
   const grade = document.getElementById('pfGrade');
   if(grade){ fillPaths(grade.value); grade.onchange = () => fillPaths(grade.value); }
 
-  document.getElementById('pfSave').onclick = async e => {
-    const b = e.currentTarget;
+  /* 🔁 b319 · حفظان لا حفظ: البياناتُ الشخصيةُ في بطاقتها، والصفُّ والمسارُ في «تعلّمي» (التعليلُ عند `gradeFields`).
+     والكتابةُ نفسُها بنداءاتها وأحكامها كما كانت حرفاً — انقسم الزرُّ لا المنطق. */
+  const sayIn = id => (t, warn) => { const el = document.getElementById(id); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+  const val   = id => document.getElementById(id)?.value ?? '';
+
+  /* ما في حقول الصفّ الآن — يقرؤه الحفظُ ويقرؤه حكمُ «تغيّر شيء» فلا يتفارقان */
+  const gradeNow = () => {
+    const g = val('pfGrade');
+    if(!g) return null;
+    const [sc, lv] = g.split('|');
+    const pv  = document.getElementById('pfPathWrap')?.hidden ? '' : val('pfPath');
+    const pth = pv ? Number(pv) : null;
+    return { sc, lv, pth, moved: String(sc) !== String(S.prof.scale_id) || String(lv) !== String(S.prof.level_id)
+                                || pth !== (S.prof.path_id ?? null) };
+  };
+  /* وما في حقول البيانات الشخصية — بالمقارنات التي يكتب بها الحفظُ نفسُه */
+  const teachNow = () => {
+    const yr = val('pfYears').replace(/[^\d]/g, '');
+    return { school: val('pfSchool').trim() || null, bio: val('pfBio').trim() || null, years: yr === '' ? null : Number(yr) };
+  };
+  const meMoved = () => {
+    if(val('pfName').trim() !== (S.prof.full_name || '')) return true;
+    if(isTeacher()){
+      const t = teachNow();
+      return t.school !== (S.prof.school ?? null) || t.bio !== (S.prof.bio ?? null) || t.years !== (S.prof.years_exp ?? null);
+    }
+    const bd = val('pfBirth');
+    return !!bd && bd !== (Z.birth || '');
+  };
+
+  /* 🆕 b319 · «حفظ» يُضاء حين يتغيّر حقلٌ في بطاقته ويُطفأ إن عاد كما كان.
+     ⚠️ والحكمُ بعد دورة الحدث (`setTimeout`): تاريخُ الميلاد يُكتب في حقله الخفيّ بمستمِعٍ على المستند
+        (`syncDate` · ui.js)، ومستمِعُ البطاقة يسبقه في الصعود — فلو حُكم فوراً لقُرئت القيمةُ قبل كتابتها.
+     ⚠️ والزرُّ في أثناء الحفظ («…») لا يُمسّ: الحفظُ يعيده بنفسه. */
+  const watchSave = (sec, btn, moved) => {
+    if(!sec || !btn) return;
+    const judge = () => setTimeout(() => { if(btn.textContent !== '…') btn.disabled = !moved(); });
+    sec.addEventListener('input', judge); sec.addEventListener('change', judge);
+  };
+
+  const meBtn = document.getElementById('pfSave');
+  watchSave(document.getElementById('pfMe'), meBtn, meMoved);
+  meBtn.onclick = async () => {
+    const b = meBtn, say = sayIn('pfSay');
     /* 🔁 b295 · والقولُ سطرٌ بجوار الزرّ (`aria-live`) لا نافذةٌ عابرة — والخطأُ فيه كهرمانيّ (انتبه) */
-    const say = (t, warn) => { const el = document.getElementById('pfSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
     say('');
-    const name = document.getElementById('pfName').value.trim();
+    const name = val('pfName').trim();
     if(!name){ say('الاسم الكامل مطلوب', true); return; }
 
     b.disabled = true; b.textContent = '…';
+    const fail = t => { b.disabled = false; b.textContent = 'حفظ'; say(t, true); };
     let changed = 0;
 
     /* ① الاسم — عمودٌ ممنوحٌ (٥٠). و«صفر صفوف» ليس نجاحاً (نظير ١٠٦) */
     if(name !== (S.prof.full_name || '')){
       const { data, error } = await api.setMyName(S.user.id, name);
-      if(error || !data?.length){
-        b.disabled = false; b.textContent = 'حفظ';
-        say('تعذّر حفظ الاسم — ' + (error?.message || 'لم يمسّ صفَّك شيء'), true); return;
-      }
+      if(error || !data?.length){ fail('تعذّر حفظ الاسم — ' + (error?.message || 'لم يمسّ صفَّك شيء')); return; }
       S.prof.full_name = name; changed++;
     }
 
@@ -359,63 +430,54 @@ function wire(){
        متتابعة تُنتج نجاحاً جزئياً عند انقطاعٍ في الوسط: يُحفظ الاسمُ
        وتسقط النبذة، ولا يعرف صاحبُها أيُّهما وقع. */
     if(isTeacher()){
-      const school = document.getElementById('pfSchool').value.trim() || null;
-      const bio    = document.getElementById('pfBio').value.trim() || null;
-      const yrRaw  = document.getElementById('pfYears').value.replace(/[^\d]/g, '');
-      const years  = yrRaw === '' ? null : Number(yrRaw);
+      const { school, bio, years } = teachNow();
       const same = school === (S.prof.school ?? null)
                 && bio    === (S.prof.bio ?? null)
                 && years  === (S.prof.years_exp ?? null);
       if(!same){
         const { data, error } = await api.setMyTeacherInfo(S.user.id, { school, bio, years });
-        if(error || !data?.length){
-          b.disabled = false; b.textContent = 'حفظ';
-          say('تعذّر الحفظ — ' + (error?.message || 'لم يمسّ صفَّك شيء'), true); return;
-        }
+        if(error || !data?.length){ fail('تعذّر الحفظ — ' + (error?.message || 'لم يمسّ صفَّك شيء')); return; }
         S.prof.school = school; S.prof.bio = bio; S.prof.years_exp = years; changed++;
       }
     }
 
     /* ①ج 🆕 b240 · تاريخُ الميلاد — للطالب وحده، ويُكتب إن تغيّر. والفراغُ لا يُرسل: لا محوَ من هنا (التعليلُ عند الحقل) */
-    const bd = document.getElementById('pfBirth')?.value || '';
+    const bd = val('pfBirth');
     if(bd && bd !== (Z.birth || '')){
       const bad = birthProblem(bd);
-      if(bad){ b.disabled = false; b.textContent = 'حفظ'; say(bad, true); focusDateField('pfBirth'); return; }
+      if(bad){ fail(bad); focusDateField('pfBirth'); return; }
       const { data: r, error } = await api.setMyBirthdate(bd);
-      if(error || !r?.ok){
-        b.disabled = false; b.textContent = 'حفظ';
-        say('تعذّر حفظ تاريخ الميلاد — ' + (error?.message || r?.error || ''), true); return;
-      }
+      if(error || !r?.ok){ fail('تعذّر حفظ تاريخ الميلاد — ' + (error?.message || r?.error || '')); return; }
       Z.birth = bd; changed++;
     }
 
-    /* ② الصفّ — دالّةٌ لا UPDATE: تتحقّق أنّ الصفّ ينتمي للسلّم.
-       وللطالب وحده: المعلّمُ لا صفَّ له، والحقلُ غيرُ مرسومٍ عنده.
-       🆕 b173 · **والمسارُ معه في نداءٍ واحد** — والدالّةُ تكتبهما معاً:
-          حفظُ الصفّ بلا مسارٍ يمحو المسارَ المحفوظ (api.setMyGrade). فيُرسَل
-          ما في الحقل، والحقلُ يحمل المحفوظَ ما دام صالحاً للصفّ (`fillPaths`). */
-    const g = document.getElementById('pfGrade')?.value || '';
-    if(g){
-      const [sc, lv] = g.split('|');
-      const pv  = document.getElementById('pfPathWrap')?.hidden ? ''
-                : (document.getElementById('pfPath')?.value || '');
-      const pth = pv ? Number(pv) : null;
-      if(String(sc) !== String(S.prof.scale_id) || String(lv) !== String(S.prof.level_id)
-         || pth !== (S.prof.path_id ?? null)){
-        const { data:r, error } = await api.setMyGrade(Number(sc), Number(lv), pth);
-        if(error || !r?.ok){
-          b.disabled = false; b.textContent = 'حفظ';
-          say('تعذّر حفظ الصفّ — ' + (error?.message || r?.error || ''), true); return;
-        }
-        S.prof.scale_id = Number(sc); S.prof.level_id = Number(lv); S.prof.path_id = pth; changed++;
-      }
-    }
+    b.textContent = 'حفظ';
+    if(!changed){ b.disabled = true; say('لا جديد يُحفظ'); return; }
+    FLASH = { id: 'pfSay', t: 'حُفظت بياناتك' };
+    /* 🔑 والشاشةُ تُعاد بناءً على الجديد: فعرضٌ قديمٌ بعد حفظٍ ناجح يُقرأ فشلاً. */
+    loadProfile();
+  };
 
-    b.disabled = false; b.textContent = 'حفظ';
-    if(!changed){ say('لا جديد يُحفظ'); return; }
-    FLASH = 'حُفظت بياناتك';
-    /* 🔑 والشاشةُ تُعاد بناءً على الجديد: الصفُّ يُبدّل الموادَّ والمستوى،
-       فعرضٌ قديمٌ بعد حفظٍ ناجح يُقرأ فشلاً. */
+  /* ② الصفّ — دالّةٌ لا UPDATE: تتحقّق أنّ الصفّ ينتمي للسلّم.
+     وللطالب وحده: المعلّمُ لا صفَّ له، والحقلُ غيرُ مرسومٍ عنده.
+     🆕 b173 · **والمسارُ معه في نداءٍ واحد** — والدالّةُ تكتبهما معاً:
+        حفظُ الصفّ بلا مسارٍ يمحو المسارَ المحفوظ (api.setMyGrade). فيُرسَل
+        ما في الحقل، والحقلُ يحمل المحفوظَ ما دام صالحاً للصفّ (`fillPaths`). */
+  const gBtn = document.getElementById('pfGSave');
+  watchSave(document.getElementById('pfLearn'), gBtn, () => !!gradeNow()?.moved);
+  if(gBtn) gBtn.onclick = async () => {
+    const b = gBtn, say = sayIn('pfGSay'), g = gradeNow();
+    say('');
+    if(!g?.moved){ b.disabled = true; say('لا جديد يُحفظ'); return; }
+    b.disabled = true; b.textContent = '…';
+    const { data:r, error } = await api.setMyGrade(Number(g.sc), Number(g.lv), g.pth);
+    if(error || !r?.ok){
+      b.disabled = false; b.textContent = 'حفظ';
+      say('تعذّر حفظ الصفّ — ' + (error?.message || r?.error || ''), true); return;
+    }
+    S.prof.scale_id = Number(g.sc); S.prof.level_id = Number(g.lv); S.prof.path_id = g.pth;
+    FLASH = { id: 'pfGSay', t: 'حُفظ صفّك' };
+    /* 🔑 والشاشةُ تُعاد: الصفُّ يُبدّل الموادَّ والمستوى، فعددُ «موادّ صفّك» القديمُ بعد حفظٍ ناجح يُقرأ فشلاً. */
     loadProfile();
   };
 
