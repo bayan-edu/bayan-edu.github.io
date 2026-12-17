@@ -512,7 +512,13 @@ const PT_AR = {
   qShort:  n => 'س' + AR(n),
   noPlays: 'انتهى التشغيل المتاح',
   timeUp:  'انتهى وقت هذا القسم',
-  resumed: 'نُستأنف من حيث توقّفت',
+  /* 🔓 b319 · وسقط `resumed` («نُستأنف من حيث توقّفت»): كان إشعاراً يظهر بعد أن تبدأ الساعة، ويَعِد بما لا يقع — ساعةُ القسم
+     لا تُحفظ، فالقسمُ يبدأ من أوّله. وصارت شاشةُ العودة (`showPlacementResume`) تقول ذلك قبل الساعة. */
+  /* 🆕 b319 · الخروجُ من جلسة التسكين (`leaveHTML`): سؤالٌ واحدٌ في الشريط نفسِه لا نافذةُ متصفّح، ونصُّه صادقٌ عن الكلفة. */
+  exit:    'خروج',
+  stay:    'متابعة الاختبار',
+  leaveS:  'عند العودة يبدأ هذا القسم من أوله، وما قبله محفوظ.',
+  leavePS: 'عند العودة يبدأ التمهيد من أوله.',
   marking: 'جار التصحيح…',
   failed:  'تعذّر المتابعة',
   /* 🆕 b265 · بطاقةُ التسليم الذي لم يصل — **نصُّها قرارُ المالك (٢٩ نوفمبر) بحرفه**، والسطرُ «إجاباتك محفوظة» لا يُزاد عليه.
@@ -567,7 +573,10 @@ const PT_EN = {
   qShort:  n => 'Q' + n,
   noPlays: 'No plays left',
   timeUp:  'Time is up for this section',
-  resumed: 'We will resume where you stopped',
+  exit:    'Exit',
+  stay:    'Back to the test',
+  leaveS:  'When you come back, this section starts again. Earlier sections are saved.',
+  leavePS: 'When you come back, the practice starts again.',
   marking: 'Marking…',
   failed:  'Could not continue',
   unsent:  'Your answers were not sent',
@@ -619,11 +628,11 @@ const libEN = () => !PL && S.subj?.code === 'sk_read' && quizInLesson();
 const pageEN = () => libEN() || (!PL && enSubject(S.subj) && quizInLesson());
 const PT = () => (PL?.en || pageEN()) ? PT_EN : PT_AR;
 
-/* 🆕 b246 · و`stage` من الجلسة التكيّفيّة (213): «تمهيد» يكتب بطاقتَه فوق سؤاليه، ومحطّاتُ IELTS بلا مرحلة كما كانت */
+/* 🆕 b246 · و`stage` من الجلسة التكيّفيّة (213): «تمهيد» يكتب بطاقتَه فوق سؤاليه، ومحطّاتُ IELTS بلا مرحلة كما كانت
+   📌 b319 · و`resumed` باقٍ في التوقيع ولا يُقرأ هنا: شاشةُ العودة قبله تقول ما كان يقوله الإشعار (student.js · startPlacement). */
 export function startPlacementQuiz(session, quiz, subject, resumed, stage){
   PL = { session, subject, en: paperIsEnglish(quiz), stage: stage || null, retry: false };
   paperDir(PL.en);
-  if(resumed) toast(PT().resumed);
   mountStation(quiz);
 }
 
@@ -664,7 +673,9 @@ export function showPlacementAdult(subject, go){
    📌 وتُعرض للجلسة الجديدة وحدها: المستأنَفةُ رأت التمهيدَ مرّة، ويقول لها الإشعارُ `resumed` ما يلزم.
    📌 والنصُّ محايدٌ بلا `G()`: «دروسك» فاعلٌ لا مخاطَب، و«توقّفت» ماضٍ مخاطبٌ لا يُشكَل (§٤). */
 const PL_TIME = '<li><b>الوقت:</b> أقسام قصيرة متتابعة، ولكل قسم وقته يظهر في أعلى الشاشة.</li>';
-const PL_EXIT = '<li><b>الخروج:</b> متاح في أي وقت، والعودة إلى القسم الذي توقفت عنده.</li>';
+/* 🆕 b319 · وسطرُ الخروج يسمّي زرَّه ويقول الكلفة: كان «متاح في أي وقت، والعودة إلى القسم الذي توقفت عنده» ولا زرَّ في الشاشة —
+   فالوعدُ بلا وسيلة. وصار الزرُّ في الشريط (`leaveHTML`)، والعودةُ إلى **أوّل** القسم لأنّ ساعتَه لا تُحفظ. */
+const PL_EXIT = '<li><b>الخروج:</b> بزر «خروج» أعلى الشاشة، والعودة إلى أول القسم الذي توقفت عنده.</li>';
 export function showPlacementIntro(subject, go){
   head(PT_AR.title(subject?.name || ''), '');
   bar.innerHTML = '';
@@ -682,6 +693,32 @@ export function showPlacementIntro(subject, go){
   document.getElementById('plgo').onclick = go;
 }
 
+/* ═══════════ 🆕 b319 · شاشةُ العودة قبل الساعة — للجلسة المستأنَفة ═══════════
+   ملاحظةُ المراجع (١٧ ديسمبر): نقرةٌ على المكتبة فتحت الاختبارَ والساعةُ تعدّ (٧:٠٠ ثمّ ٦:٥٨)، بلا عنوانٍ ولا مخرج، ثمّ ظهر
+   إشعارُ «نُستأنف من حيث توقّفت». **فتمهيدُ b313 كان للجلسة الجديدة وحدها**، والمستأنَفةُ تبدأ ساعتُها قبل أن يعلم الطالبُ أين هو —
+   وهو ما يقع لكلّ من خرج مرّةً ثمّ عاد، أي لمن وعده التمهيدُ نفسُه بالعودة.
+   🔑 **وتقول ما يقع لا ما يُتمنّى:** القسمُ يبدأ من أوّله بوقتٍ جديد (`placement_start` يعيد المحطّةَ الجارية، والساعةُ لا تُحفظ)،
+      وما سُلّم قبله محفوظ. والتمهيدُ كذلك في مرحلته.
+   📌 وزرّان مصدران: «متابعة» تبدأ الساعة، و«العودة إلى المواد» لمن لم يقصد الاختبار — والنقرةُ على بطاقة المادّة قد تكون كذلك.
+   📌 وبالعربيّة دائماً كالتمهيد: صوتُ المنصّة قبل الورقة لا صوتُ الورقة. */
+export function showPlacementResume(subject, stage, go){
+  head(PT_AR.title(subject?.name || ''), '');
+  bar.innerHTML = '';
+  app.innerHTML = `
+    <div class="card pl-card">
+      <div class="pl-h">اختبار لم يكتمل</div>
+      <p>${stage === 'practice' ? 'توقفت في التمهيد، ويبدأ من أوله بوقت جديد.'
+                                : 'إجاباتك في الأقسام السابقة محفوظة، وهذا القسم يبدأ من أوله.'}</p>
+      <ul class="pl-do">${PL_TIME}${PL_EXIT}</ul>
+      <div class="nav">
+        <button class="btn primary" id="plgo">متابعة</button>
+        <button class="btn" id="plback">العودة إلى المواد</button>
+      </div>
+    </div>`;
+  document.getElementById('plgo').onclick = go;
+  document.getElementById('plback').onclick = () => loadList();
+}
+
 export function showPlacementPaused(subject){
   const T = PT();
   clearInterval(S.tick);
@@ -697,6 +734,39 @@ export function showPlacementPaused(subject){
       <div class="nav"><button class="btn primary" id="plback">${esc(T.back)}</button></div>
     </div>`;
   document.getElementById('plback').onclick = () => { paperDir(false); loadList(); };
+}
+
+/* ═══════════ 🆕 b319 · الخروجُ من جلسة التسكين ═══════════
+   🔑 **سؤالٌ في الشريط لا `confirm()`:** نافذةُ المتصفّح تُوقف الصفحةَ وساعتَها، ولا تُكتب بلسان الورقة ولا بخطّ المنصّة.
+      والسؤالُ يقول الكلفةَ وحدها: القسمُ الجاري يُعاد من أوّله (ساعتُه وإجاباتُه في الذاكرة لا في القاعدة)، وما قبله محفوظ.
+   ⚠️ **والساعةُ لا تقف أثناء السؤال:** وقفُها يجعل الخروجَ وسيلةً لكسب الوقت في القسم نفسِه.
+   📌 و«خروج» يُفرغ الشريطَ بيده — فيسقط حارسا المغادرة في ui.js معه (`.timerbar` هو دليلُهما)، ويُردّ اتجاهُ الصفحة. */
+const leaveHTML = T => `
+  <div class="pl-leave" id="plLeave" role="group" aria-labelledby="plLeaveT" hidden>
+    <p id="plLeaveT">${esc(PL?.stage === 'practice' ? T.leavePS : T.leaveS)}</p>
+    <div class="pl-leave-acts">
+      <button type="button" class="qz-quiet" id="plStay">${esc(T.stay)}</button>
+      <button type="button" class="qz-btn" id="plOut">${esc(T.exit)}</button>
+    </div>
+  </div>`;
+function wireLeave(){
+  const btn = document.getElementById('plExit'), box = document.getElementById('plLeave');
+  if(!btn || !box) return;
+  const show = on => {
+    box.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    (on ? document.getElementById('plStay') : btn).focus({ preventScroll: true });
+  };
+  btn.onclick = () => show(box.hidden);
+  document.getElementById('plStay').onclick = () => show(false);
+  document.getElementById('plOut').onclick = () => {
+    clearInterval(S.tick);
+    PL = null;
+    paperDir(false);
+    bar.innerHTML = '';
+    loadList();
+  };
+  box.addEventListener('keydown', e => { if(e.key === 'Escape') show(false); });
 }
 
 /* محطّةٌ تُركَّب في مكان سابقتها — بلا مغادرةٍ ولا دخولٍ ثانٍ */
@@ -908,7 +978,10 @@ function renderPage(){
     const l = many ? `<bdi>${num(a)}–${num(z)}</bdi>` : num(a);
     return { label: PL ? l : `${l} / ${T.num(tot)}`, part: PL ? null : N.get(z.id) / tot };       /* بلا مقام في الجلسة */
   };
-  bar.innerHTML = hudHTML({ ...hud(), left: Math.max(0, S.left), en: EN });
+  /* 🆕 b319 · وفي التسكين عنوانُه ظاهرٌ في الشريط وزرُّ الخروج آخرَه، وسؤالُ الخروج تحته (رأسُ `hudHTML` · quiz_page.js) */
+  bar.innerHTML = hudHTML({ ...hud(), left: Math.max(0, S.left), en: EN, ...(PL ? { title: TITLE, exit: T.exit } : {}) })
+                + (PL ? leaveHTML(T) : '');
+  if(PL) wireLeave();
 
   /* المقطع الصوتي يخرج من بطاقة النصّ إلى شريطٍ ملتصق: الصفحة
      طويلة، وزرُّ الإعادة يجب أن يبقى في المتناول — فالإعادة غير

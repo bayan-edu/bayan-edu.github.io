@@ -74,7 +74,7 @@ body.gate{padding-bottom:0}
 }
 
 .gatex{display:grid;grid-template-columns:1fr;gap:0;
-  grid-template-areas:"say" "form"}
+  grid-template-areas:"say" "form" "about"}
 /* لوحة الهوية — كحليّةٌ ممتدّة حافّةً لحافّة، وهي أوّل مواضع الكحليّ خارج
    الشعار (راجع --brand-navy في base.css).
    ⚠️ **ممتدّةٌ لا بطاقة**: البطاقة المحتواة بنصف قطرٍ وظلّ بدت مقطوعةً
@@ -95,6 +95,53 @@ body.gate{padding-bottom:0}
    فلا يلوّث اللوحة الكحليّة بشريطٍ شاحب تحتها. */
 .gate-form{grid-area:form;width:100%;max-width:410px;margin-inline:auto;
   padding:clamp(26px,6vw,38px) 18px 44px}
+
+/* 🆕 b319 · عنوانُ النموذج — والتعليلُ عند `renderGate` (auth.js). بحجم عنوان شاشةٍ لا لافتة:
+   الشعارُ بجواره هو اللافتة، والعنوانُ يقول ما يجري هنا. */
+.gate-h{font-family:'Almarai';font-weight:800;font-size:1.3rem;line-height:1.5;
+  color:var(--text);margin:0 0 16px;text-align:center}
+
+/* 🆕 b319 · «كيف يعمل بيان» — والتعليلُ عند `GATE_ABOUT` (auth.js).
+   📌 **على الهاتف بعد النموذج لا قبله:** من جاء ليدخل لا يُمرِّر فوق تعريفٍ قرأه أمس، والزائرُ يبلغه بتمريرةٍ.
+   📌 **ومحايدٌ كلُّه:** بطاقةٌ بلون السطح وحدُّها `--line`، ولا عائلةَ معنى — ليس فيه حكمٌ ولا تفاعل.
+      وأرقامُ الخطوات دوائرُ بحدٍّ لا بتعبئة: ترتيبٌ يُقرأ، لا حالةٌ تُلوَّن. */
+/* والغلافُ يذوب على الهاتف: ولداه يقعان في الشبكة بمنطقتيهما، فيأتي التعريفُ بعد النموذج. */
+.gate-side{display:contents}
+.gate-about{grid-area:about;width:calc(100% - 36px);max-width:410px;margin:0 auto 34px;
+  padding:20px 20px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);
+  --ga-text:var(--text);--ga-muted:var(--text-muted);--ga-line:var(--line)}
+.gate-about-h{font-family:'Almarai';font-weight:800;font-size:1.05rem;margin:0 0 6px;color:var(--ga-text)}
+.gate-lead{margin:0 0 14px;color:var(--ga-text);font-size:var(--fs-ui);line-height:1.8}
+.gate-steps{list-style:none;margin:0;padding:0;counter-reset:gs;display:grid;gap:10px}
+.gate-steps li{counter-increment:gs;display:grid;grid-template-columns:28px 1fr;column-gap:10px;
+  align-items:baseline;font-size:.92rem;line-height:1.7}
+.gate-steps li::before{content:counter(gs,arabic-indic);grid-row:span 2;align-self:start;
+  width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ga-line);display:grid;place-items:center;
+  font-family:'Almarai';font-weight:800;font-size:.8rem;color:var(--ga-text);line-height:1}
+.gate-steps b{font-family:'Almarai';font-weight:800;color:var(--ga-text)}
+.gate-steps span{color:var(--ga-muted)}
+.gate-note{margin:12px 0 0;font-size:.88rem;color:var(--ga-muted);line-height:1.7}
+.gate-cur{margin-top:14px;padding-top:12px;border-top:1px solid var(--ga-line)}
+.gate-cur[hidden]{display:none}
+.gate-cur-h{font-family:'Almarai';font-weight:800;font-size:.92rem;margin:0 0 6px;color:var(--ga-text)}
+.gate-cur ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}
+.gate-cur li{display:inline-flex;align-items:baseline;gap:6px;padding:3px 11px;border:1px solid var(--ga-line);
+  border-radius:999px;font-size:.85rem;color:var(--ga-text)}
+.gate-cur small{color:var(--ga-muted);font-size:.8rem}
+.gate-cur .gate-note{margin-top:8px}
+
+/* 🆕 b319 · عينُ كلمة المرور — والتعليلُ عند `pwField` (ui.js).
+   📌 داخلَ الحقل في جهة نهايته (يساراً في RTL)، والحقلُ يُفسح لها بحشوه فلا يقع نصٌّ تحتها.
+   📌 ولونُها محايد (`--text-muted`): أداةٌ لا إجراء. والتركيزُ بحلقة التفاعل كسائر الأزرار. */
+.pw-wrap{position:relative}
+.pw-wrap>input{padding-inline-end:50px}
+.pw-eye{position:absolute;inset-block:0;inset-inline-end:5px;margin-block:auto;width:40px;height:40px;
+  display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;box-shadow:none;
+  color:var(--text-muted);cursor:pointer}
+.pw-eye:hover{color:var(--text)}
+.pw-eye:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pw-eye .ic{width:20px;height:20px}
+.sx-crow .pw-wrap{flex:1;min-width:0}
 
 /* فاصلٌ لا كلمة فيه: وظيفته أن يقول «انتهى الإجراء الأول» */
 .gate-sep{height:1px;background:var(--line);margin:20px 0 16px}
@@ -173,6 +220,18 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
   .gatex{grid-template-columns:1fr 1fr;grid-template-areas:"form say";
     align-items:stretch;min-height:100vh}
   .gate-say{padding:48px}
+  /* 🆕 b319 · وعلى الشاشة العريضة يسكن التعريفُ تحت الشعار على الكحليّ: نصفُ الهوية يقول من نحن.
+     📌 والاثنان في غلافٍ واحد (`.gate-side`) يتوسّط الشاشةَ ويلتصق بأعلاها: نموذجُ التسجيل أطولُ من الشاشة،
+        فلو تبع الشعارُ طولَه لتوسّط عموداً لا يُرى نصفُه وغرق التعريفُ تحته (قِيس).
+        ⚠️ وجُرّب قبله صفّان في الشبكة (`1fr auto` ثمّ `1fr 1fr`) فطال الصفُّ بطول النموذج في التسجيل.
+     📌 وعلى الكحليّ لونٌ واحد: الأبيضُ وشفافيّاتُه، كحبر الشعار (`--logo-ink`) وسطرِ شعاره. فلا عائلةَ معنى
+        تُحمل إلى نصف الهوية، وهو ما حرّمته الهويةُ البصريّة (§②). */
+  .gate-side{grid-area:say;align-self:start;position:sticky;top:0;min-height:100vh;
+    display:flex;flex-direction:column;justify-content:center;padding:28px 0;background:var(--brand-navy)}
+  .gate-side .gate-say{padding:0 48px 20px}
+  .gate-about{align-self:center;width:calc(100% - 96px);max-width:440px;margin:0;
+    background:none;border-color:rgba(255,255,255,.16);
+    --ga-text:#fff;--ga-muted:rgba(255,255,255,.74);--ga-line:rgba(255,255,255,.3)}
   /* المحتوى يكبر مع الشاشة لا يثبت وسط فراغها: العمود نصفُ الشاشة،
      وبطاقةٌ بعرض ٤١٠ فيه تبدو قصاصةً في قاعة. */
   .gate-say .brand.hero .brand-logo{height:clamp(170px,18vw,275px)}
@@ -185,6 +244,18 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
   .gate-say .brand.hero{gap:clamp(17px,1.78vw,27px)}
   .gate-say .brand.hero .brand-latin{font-size:clamp(2.24rem,3.8vw,3.63rem)}
   .gate-say .brand.hero .brand-slogan{font-size:clamp(2.09rem,3.55vw,3.39rem)}
+  /* 🆕 b319 · ⚠️ والشعارُ يصغر بجوار التعريف ليتّسع لهما النصف — قِيس على ١٣٦٦×٧٦٨: بمقاسه أعلاه (٢٤٦px)
+     دُفع التعريفُ تحت حافّة الشاشة. ومقاسُه هنا نحو ثلاثة أخماس ذاك، **والسطران والفجوةُ معه بالنِّسَب نفسِها**
+     (BAYAN ٠٫٢١١ والشعار النصّيّ ٠٫١٩٧ والفجوة ٠٫٠٩٩ من ارتفاع العلامة) — والتعليلُ أعلاه. */
+  .gate-side .gate-say .brand.hero .brand-logo{height:clamp(110px,10vw,175px)}
+  .gate-side .gate-say .brand.hero{gap:clamp(11px,.99vw,17px)}
+  .gate-side .gate-say .brand.hero .brand-latin{font-size:clamp(1.45rem,2.11vw,2.31rem)}
+  .gate-side .gate-say .brand.hero .brand-slogan{font-size:clamp(1.35rem,1.97vw,2.15rem)}
+  /* والخطوةُ سطرٌ واحد هنا: اسمُها ثمّ وصفُها — العمودُ يتّسع لهما، وسطران لكلّ خطوة يطيلان الكتلة
+     حتى تدفع ما تحتها عن الشاشة (قِيس). وجُرّب عمودان فانكسر الوصفُ في كلٍّ منهما ثلاثة أسطر. */
+  .gate-about .gate-steps{gap:8px}
+  .gate-about .gate-steps li{grid-template-columns:28px auto 1fr}
+  .gate-about .gate-steps li::before{grid-row:auto}
   .gate-form{align-self:center;padding:40px 24px;max-width:480px}
   .gate-form .card{padding:28px 26px}
   .gate-form input{padding:15px 14px}
@@ -4201,6 +4272,26 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz-clock.last{border-radius:12px;border:2px solid var(--amber-ring);background:var(--amber-soft);color:var(--text)}
 .qz-clock.last .clock{font-weight:700}
 
+/* 🆕 b319 · عنوانُ جلسة التسكين وزرُّ خروجها وسؤالُه — في التسكين وحده (رأسُ `hudHTML` · quiz_page.js).
+   🎨 **محايدٌ كلُّه:** العنوانُ نصٌّ، والزرُّ ‎.qz-quiet‎ كزرّ «السابق»، والسؤالُ بطاقةُ حجرٍ لا عائلةَ لها — الخروجُ اختيارٌ لا خطأ،
+      فلا أحمرَ («أخطأت») ولا كهرمانَ يُقرأ تحذيراً. والكلفةُ تقولها الجملة.
+   ⚠️ و‎.pl-leave‎ أختُ ‎.qz-hud‎ في `#bar` لا ابنتُه ⇒ متغيّراتُها تُكتب هنا، كما كُتبت للشريط فوق. */
+.qz-hud,.pl-leave{--stone-lip:#CEC3B3}
+:root[data-theme="dark"] :is(.qz-hud,.pl-leave){--stone-lip:#4B557C}
+.qz-ttl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem;font-weight:700;color:var(--text)}
+.qz-ttl+.qcount{color:var(--text-muted);font-weight:600}
+.qz-ttl+.qcount::before{content:'·';margin-inline-end:10px}
+.qz-hud:has(.qz-exit) .qz-clock{margin-inline-start:auto}      /* الساعةُ والخروجُ معاً في الطرف — لا ساعةٌ في وسط الشريط */
+.qz-hud .qz-exit{min-height:38px;padding:4px 16px 5px;border-radius:999px;box-shadow:none;font-size:.9rem}
+.pl-leave{--stone:#F3EFE8;--stone-bd:#E1D8CB;--paper:#FFFDF8;--text:#171923;--go:#0B3B8C;--go-deep:#07265E;--go-glow:rgba(11,59,140,.34);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;max-width:1240px;margin:2px auto 8px;padding:12px 18px;
+  border-radius:18px;background:var(--paper);border:1.5px solid var(--stone-bd);color:var(--text)}
+:root[data-theme="dark"] .pl-leave{--stone:#1C2033;--stone-bd:#333A57;--paper:#191E30;--text:#F3F5FC;--go:#2F6DF6;--go-deep:#1B4BB8;--go-glow:rgba(0,0,0,.4)}
+.pl-leave[hidden]{display:none}
+.pl-leave p{margin:0;line-height:1.8;font-size:.95rem}
+.pl-leave-acts{display:flex;gap:10px;flex-wrap:wrap}
+.pl-leave :is(button):focus-visible,.qz-exit:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+
 /* ── الأزرار ── */
 .qz-btn,.qz-quiet{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:16px;cursor:pointer;
   font:inherit;font-size:.95rem;line-height:1.5;text-align:center;transition:transform .16s var(--lp-spring)}
@@ -4497,6 +4588,7 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
   .qz .ord-pool{order:0}
   .qz-note{padding:0 18px 20px}
   .timerbar.qz-hud{padding:8px 14px;gap:12px}
+  .pl-leave{margin-inline:10px}
 }
 @media (max-height:519px){ .qz-card,.qz-card:not(.all){min-height:0} .qz-foot{padding-block:8px 11px} }
 

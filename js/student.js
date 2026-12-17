@@ -2076,14 +2076,16 @@ async function startPlacement(x){
   if(error){ app.innerHTML = errBox(error.message, 'تحديد المستوى'); return; }
   /* 🆕 b246 · بلا تاريخ ميلادٍ لا طبقةَ ولا بنك (213) ⇒ إلى الملفّ حيث يُكتب، لا إلى المواد حيث يعود السؤالُ نفسُه */
   if(!data.ok){ toast(data.error); if(data.need === 'birth') goRoute('profile'); else loadList(); return; }
-  const { startPlacementQuiz, showPlacementAdult, showPlacementIntro, showPlacementPaused } = await import('./quiz.js');
+  const { startPlacementQuiz, showPlacementAdult, showPlacementIntro, showPlacementResume, showPlacementPaused } = await import('./quiz.js');
   /* 🆕 b246 · الجلسةُ التكيّفيّة (213 · ق١٧): الموقوفةُ تنتظر معلّمها · وتمهيدُ M1 تسبقه شاشةُ البالغ (⑪) — جديداً كان أو مستأنَفاً بعد توقّف */
   if(data.stage === 'paused'){ showPlacementPaused(x); return; }
   const go = () => startPlacementQuiz(data.session, data.quiz, x, data.resumed, data.stage);
   /* 🆕 b313 · وما سوى M1 تسبقه شاشةُ تمهيدٍ للطالب نفسِه — للجلسة الجديدة وحدها، والتعليلُ عند `showPlacementIntro` */
   if(data.tier === 'M1' && data.stage === 'practice') showPlacementAdult(x, go);
   else if(!data.resumed) showPlacementIntro(x, go);
-  else go();
+  /* 🆕 b319 · **ولا تبدأ ساعةٌ قبل شاشة** — والمستأنَفةُ شاشتُها «اختبار لم يكتمل» (ملاحظةُ المراجع · رأسُ `showPlacementResume`).
+     كان `else go()` هنا: من عاد إلى اختبارٍ لم يكتمل وجد الساعةَ تعدّ قبل أن يعرف أين هو. */
+  else showPlacementResume(x, data.stage, go);
 }
 
 /* ═══════════ بطاقات الدرس — مصدرٌ ثابت لا فعلٌ يقع مرّة ═══════════ */
