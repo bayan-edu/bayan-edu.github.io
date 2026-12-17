@@ -619,10 +619,15 @@ h2.sec{font-family:'Almarai';font-weight:800;font-size:var(--fs-h);margin:24px 0
 .warnbox{background:var(--warn-soft);border:1px solid var(--warn-line);
   border-radius:11px;padding:12px 14px;font-size:var(--fs-ui);color:var(--warn-text);
   line-height:1.85;margin-bottom:14px}
+/* 🆕 b319 · والرسالةُ الخافيةُ تُخفى حقّاً لا تُزاح فقط: كانت تحت حافّة الشاشة بـ٩٠px، فظهرت زرّاً أزرقَ
+   يقول «تم» في لقطة صفحةٍ كاملة على الهاتف، وتظهر كذلك حين يرتدّ التمرير في Safari أسفلَ الصفحة —
+   وقارئُ الشاشة يقرؤها في آخر كلّ صفحة. ⇒ `visibility` تُخفيها عن العين وعن قارئ الشاشة معاً.
+   ⚠️ وتأخيرُها بطول الانزلاق: تُخفى بعد أن يتمّ نزولها، وتظهر فوراً قبل صعودها. */
 .toast{position:fixed;bottom:22px;right:50%;transform:translateX(50%) translateY(90px);
  background:var(--accent);color:var(--on-accent);padding:11px 22px;border-radius:999px;
- font-family:'Almarai';font-weight:800;font-size:var(--fs-ui);transition:transform .35s;z-index:60}
-.toast.show{transform:translateX(50%) translateY(0)}
+ font-family:'Almarai';font-weight:800;font-size:var(--fs-ui);z-index:60;
+ visibility:hidden;transition:transform .35s,visibility 0s .35s}
+.toast.show{transform:translateX(50%) translateY(0);visibility:visible;transition:transform .35s}
 
 /* ── شريط التنقّل الدائم ──
 /* يصير — الالتصاق ينتقل إلى الأب، فله مدى الصفحة يتحرّك فيه */

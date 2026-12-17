@@ -33,11 +33,18 @@ const UP    = svg('<path d="m6 15 6-6 6 6"/>');
    🔒 وفي جلسة التسكين رقمٌ بلا مقام ولا شريط (`part` غائبة): طولُ الجلسة لا يُعلن (رأسُ `PL` في quiz.js).
    ⚠️ والصنف `.timerbar` عقدٌ: به تعرف ui.js أنّ اختباراً يجري (تحذيرُ المغادرة)، وبه يُفسح base.css الشاشةَ من القائمة. */
 export const clockText = (sec, en) => en ? mmss(sec) : AR(mmss(sec));
-export const hudHTML = ({ label, part = null, left, en }) => `
+/* 🆕 b319 · `title` و`exit` لجلسة التسكين وحدها (ملاحظةُ مراجع تجربة الطالب · ١٧ ديسمبر): كانت الجلسةُ تُفتح بنقرةٍ على بطاقة
+   المادّة، والشريطُ يحلّ محلّ الدرج والترويسةُ مخفيّة (`.wrap:has(.lp)>header`) — فلا يقرأ الطالبُ أيَّ اختبارٍ هذا، ولا يجد مخرجاً،
+   والرجوعُ محروسٌ قصداً (`watchAddress` · ui.js). والتمهيدُ يعده «الخروج متاح في أي وقت» ولا زرَّ يفي بالوعد.
+   🔑 **والاختبارُ العاديّ بلاهما كما كان:** يُدخَل من درسٍ اختاره الطالبُ بنفسه فيعرف ما هو، وتسليمُه هو مخرجُه — وتصميمُ b288 المعتمد
+      بلا ترويسة. والتسكينُ يُدخَل بنقرةٍ على مادّة، ولا تسليمَ فيه يراه الطالب (رأسُ `PL` في quiz.js).
+   ⚠️ و`#plExit` يقرؤه حارسُ الرجوع في ui.js: الرجوعُ في التسكين يفتح سؤالَ الخروج بدل إشعارٍ يقول «بعد تسليمه». */
+export const hudHTML = ({ label, part = null, left, en, title = '', exit = '' }) => `
   <div class="timerbar qz-hud">
-    <div class="qz-prog"><span class="qcount" id="qcount">${label}</span>${part === null ? ''
+    <div class="qz-prog">${title ? `<span class="qz-ttl" dir="auto"><bdi>${esc(title)}</bdi></span>` : ''}<span class="qcount" id="qcount">${label}</span>${part === null ? ''
       : `<span class="qz-track" aria-hidden="true"><i id="qpart" style="--p:${part}"></i></span>`}</div>
     <span class="qz-clock${left <= 60 ? ' last' : ''}" role="timer" aria-label="${words(en).time}">${CLOCK}<span class="clock" id="clock">${clockText(left, en)}</span></span>
+    ${exit ? `<button type="button" class="qz-quiet qz-exit" id="plExit" aria-expanded="false" aria-controls="plLeave">${esc(exit)}</button>` : ''}
   </div>`;
 
 /* ── السؤال ──
