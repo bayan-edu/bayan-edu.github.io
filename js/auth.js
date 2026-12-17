@@ -10,7 +10,7 @@ import { S } from './state.js';
 import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
          mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
-         openAddress, registerDeep, watchAddress, addressKey, plainErr } from './ui.js';
+         openAddress, registerDeep, watchAddress, addressKey, plainErr, pwField, wirePw } from './ui.js';
 import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
 import { openEditor } from './editor.js';
@@ -25,6 +25,56 @@ import { roleTabs, wireRoleTabs, gramSelect, wireGram, teacherFields,
 import { POLICY_VERSION, POLICY_CHANGES, POLICY_URL, policyCheck, policyOk, POLICY_MSG } from './policy.js';
 
 /* ═══════════ ① البوابة ═══════════ */
+
+/* 🆕 b319 · «كيف يعمل بيان» — ملاحظةُ مراجعة ١٧ ديسمبر: «لا صفحةَ هبوط: الزائرُ لا يعرف ما المنصّة
+   ولا لمن هي ولا كيف تعمل».
+   🔑 **وفي البوّابة نفسِها لا صفحةً قبلها:** الزائرُ يصل إلى العنوان فيرى البوّابة، والعائدُ يدخل منها
+      كلَّ يوم. فصفحةٌ أمامها تزيد العائدَ نقرةً في كلّ جلسة، وكتلةٌ تحت الشعار تُقرأ مرّةً ثمّ تُتجاوز.
+   📌 **والنصُّ وصفٌ لما في المنصّة اليوم لا وعد:** الدرسُ والاختبارُ والتشخيصُ والبطاقات قائمةٌ لكلّ طالب،
+      واختبارُ تحديد المستوى في موادّ المهارات وحدها (`needs_placement`) — فقيل ذلك ولم يُعمَّم.
+   📌 والمناهجُ تُقرأ من القاعدة (`fillAbout`) لا تُكتب هنا: منهجٌ يُضاف يظهر بلا تعديل، ولا يُوعَد بمنهجٍ غائب.
+   ⚠️ **ولا موادَّ مسمّاة:** قائمةُ `signup_subjects` تضمّ موادَّ لم يكتمل محتواها، وسردُها وعدٌ لا يُوفى.
+      فيُقال إنّ موادَّ الصفّ تظهر بعد التسجيل — وهو ما يقع فعلاً.
+   📌 ونصٌّ محايد كلُّه (§٤ من الهوية اللغويّة): مصادرُ وأسماءٌ وكافُ مخاطبة، فلا `G()` ولا افتراضَ صيغة. */
+const GATE_ABOUT = `
+    <section class="gate-about" aria-labelledby="gaH">
+      <h2 class="gate-about-h" id="gaH">كيف يعمل بيان</h2>
+      <p class="gate-lead">دروس واختبارات تشرح لك سبب الخطأ وعلاجه.</p>
+      <ol class="gate-steps">
+        <li><b>الدرس</b><span>شرح ومصادر في صفحة واحدة</span></li>
+        <li><b>الاختبار</b><span>أسئلة قصيرة بعد كل درس</span></li>
+        <li><b>التشخيص</b><span>اسم الخطأ الذي وقع وطريقة علاجه</span></li>
+        <li><b>الاسترجاع</b><span>بطاقات تعود في موعدها حتى تثبت</span></li>
+      </ol>
+      <p class="gate-note">ومواد المهارات تبدأ باختبار قصير يحدّد المستوى.</p>
+      <div class="gate-cur" id="gaCur" hidden></div>
+    </section>`;
+
+/* 🆕 b319 · المناهجُ مرّةً واحدة لمن طلبها: كتلةُ «كيف يعمل» وقائمةُ التسجيل (`fillGrades`) تُرسمان معاً
+   في شاشة التسجيل، فلولا الوعدُ المشترك لذهب طلبان إلى القاعدة بالشيء نفسِه.
+   ⚠️ والخطأ لا يُحفظ: وعدٌ فشل يُنسى فتُعاد المحاولةُ في الرسم التالي. */
+let scalesP = null;
+function loadScales(){
+  if(S.scales.length) return Promise.resolve({ data: S.scales, error: null });
+  return scalesP ||= api.academicScales().then(r => {
+    if(r.error) scalesP = null; else S.scales = r.data || [];
+    return r;
+  });
+}
+
+/* والمناهجُ التي لها صفوفٌ وحدها: «جامعي» و«أخرى» خيارا تسجيلٍ لا منهجان يُدرَّسان، فلا يُعرضان هنا.
+   ⚠️ وإن تعذّر التحميل بقي السطرُ مخفيّاً بلا خبر: هو تعريفٌ لا إجراء، والتسجيلُ له رسالتُه في `fillGrades`. */
+async function fillAbout(){
+  const box = document.getElementById('gaCur'); if(!box) return;
+  const { error } = await loadScales();
+  if(error || !box.isConnected) return;
+  const cur = S.scales.filter(sc => (sc.levels || []).length);
+  if(!cur.length) return;
+  box.innerHTML = `<h3 class="gate-cur-h">المناهج</h3>
+    <ul>${cur.map(sc => `<li>${esc(sc.name)}<small>${N(sc.levels.length,'صف','صفّان','صفوف','صفّاً')}</small></li>`).join('')}</ul>
+    <p class="gate-note">وتظهر مواد صفك بعد التسجيل.</p>`;
+  box.hidden = false;
+}
 
 export function renderGate(msg){
   S.role ||= 'student';
@@ -44,11 +94,22 @@ export function renderGate(msg){
   const reg = S.gate==="register";
   app.innerHTML = `
    <div class="gatex">
+    ${/* 🆕 b319 · غلافٌ يجمع الشعارَ والتعريف على الشاشة العريضة، ويذوب على الهاتف (`display:contents`)
+          فيقع التعريفُ بعد النموذج — والتعليلُ عند `.gate-side` في screens.css. */''}
+    <div class="gate-side">
     <div class="gate-say">
       <div class="${bEl.className} hero">${bEl.innerHTML}</div>
     </div>
 
+    ${GATE_ABOUT}
+    </div>
+
     <div class="gate-form">
+    ${/* 🆕 b319 · عنوانٌ للنموذج — ملاحظةُ مراجعة ١٧ ديسمبر: «نموذج الدخول بلا عنوان».
+          والترويسةُ مخفيّةٌ في البوّابة (`body.gate header`) فلم يبقَ في الصفحة عنوانٌ واحد:
+          قارئُ الشاشة يبدأ بحقلٍ لا يعرف لماذا هو، والعينُ تبدأ بزرّ Google قبل أن تعرف أين هي.
+          📌 واسمان لا واحد: الدخولُ والتسجيلُ إجراءان، والزرُّ أسفلَه يقول أيَّهما. */''}
+    <h1 class="gate-h">${reg ? 'حساب جديد في بيان' : 'الدخول إلى حسابك'}</h1>
     ${msg?`<div class="err"><b>تنبيه</b>${esc(msg)}</div>`:''}
     ${/* 🆕 b90 · بوابةٌ واحدة: مسارُ «انضم كمعلم» المنفصل أُدمج هنا.
           والاختيارُ أوّلُ ما يُرى — فالحقول تتبعه، ولا يُملأ نموذجٌ
@@ -78,7 +139,7 @@ export function renderGate(msg){
       <input type="email" id="em" value="${esc(draft.em||'')}"
              placeholder="name@example.com" autocomplete="email">
       <label class="fl" style="margin-top:16px">كلمة المرور</label>
-      <input type="password" id="pw" placeholder="٦ أحرف على الأقل" autocomplete="${reg?'new-password':'current-password'}">
+      ${pwField('pw', '٦ أحرف على الأقل', reg ? 'new-password' : 'current-password')}
 
       ${/* 🆕 b110 · صيغةُ المخاطبة **هنا: بعد المرور وقبل الاسم**.
             🔑 وهو موضعُ اللقب من المُلَقَّب: بعد «أحمد» يُقرأ السؤالُ
@@ -136,6 +197,8 @@ export function renderGate(msg){
     }
   }
 
+  wirePw(app);
+  fillAbout();
   document.getElementById("alt").onclick = ()=>{ S.gate = reg ? "login" : "register"; renderGate(); };
   document.getElementById("go").onclick = submitGate;
   ["em","pw","nm","kl"].forEach(id=>{
@@ -295,9 +358,9 @@ async function fillStudy(keep){
 
   if(!STUDY){
     if(!S.scales.length){
-      const { data, error } = await api.academicScales();
+      /* 🔁 b319 · من `loadScales` لا من الطلب مباشرة: يتقاسم الطلبَ مع تعريف «كيف يعمل بيان» (`fillAbout`) فلا يُرسَل مرّتين */
+      const { error } = await loadScales();
       if(error){ toast("تعذّر تحميل المناهج"); return; }
-      S.scales = data || [];
     }
     const { data: subs } = await api.signupSubjects();    // ولا يُردّ لأجلها شيء: بلا اختباراتٍ تبقى البطاقةُ الأولى وحدها
     STUDY = { school:    S.scales.filter(sc => (sc.levels || []).length),

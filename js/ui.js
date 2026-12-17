@@ -329,6 +329,27 @@ export const birthProblem = d => {
   const age = t.getFullYear() - y - ((t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < day)) ? 1 : 0);
   return age < 4 || age > 100 ? 'تاريخ الميلاد خارج المدى المقبول' : null;
 };
+/* 🆕 b319 · حقلُ كلمة المرور بعينٍ تُظهرها — ملاحظةُ مراجعة ١٧ ديسمبر: «لا زرّ لإظهار كلمة المرور».
+   🔑 وعلّتُه على الهاتف أوضح: لوحةُ مفاتيحٍ صغيرة وحروفٌ تُخفى فور كتابتها، فيُخطئ الطالبُ ولا يرى خطأه
+      حتّى يُردّ الدخول. فالعينُ تقصّر الطريق إلى الخطأ لا تُضعف الحماية — الإظهارُ بيد صاحبها ولا يُحفظ.
+   📌 والحقلُ بمعرّفه نفسِه: كلُّ من قرأ `#pw` أو `#pfPw` يقرؤه كما كان، والزرُّ أخٌ له لا غلافٌ يغيّر قيمته.
+   📌 والزرُّ `type="button"` لا إرسال، و`aria-pressed` تقول حالَه لقارئ الشاشة، والوصفُ يتبدّل معه.
+   ⚠️ و`wirePw` تُنادى بعد رسم الشاشة — النصُّ وحده لا يربط نقرة. */
+export function pwField(id, ph, ac, cls = ''){
+  return `<div class="pw-wrap"><input type="password" id="${id}"${cls ? ` class="${cls}"` : ''} placeholder="${ph}" autocomplete="${ac}"><button type="button" class="pw-eye" data-pw="${id}" aria-pressed="false" aria-label="إظهار كلمة المرور">${svg('eye')}</button></div>`;
+}
+export function wirePw(root = document){
+  root.querySelectorAll('.pw-eye').forEach(b => b.onclick = () => {
+    const i = document.getElementById(b.dataset.pw); if(!i) return;
+    const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(show));
+    b.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+    /* و`unpublish` هي العينُ مشطوبةً (راجع ICO) — فلا رسمَ ثالثاً لها */
+    b.innerHTML = svg(show ? 'unpublish' : 'eye');
+    i.focus();
+  });
+}
 /* والعمرُ بمعدوده: «٨ سنوات» · «١١ سنة» — العددُ يحكم المعدود. وبينهما مسافةٌ لا تنكسر: على الهاتف
    انكسر السطرُ بين «٨» و«سنوات» (قِيس باللقطة) فقُرئ الرقمُ وحده */
 /* 🆕 b313 · حقلُ التاريخ بثلاث قوائم: اليوم ثمّ الشهر ثمّ السنة، بأسماء الشهور والأرقام الهنديّة.
@@ -894,6 +915,10 @@ export function watchAddress(onHome){
          في مدخلٍ صنعته pushView. ولو رُدّ بلا علامة لأضافت «إعادة الاختبار»
          مدخلاً ثانياً — قِيس: الرجوعُ صار يحتاج ضغطتين لبلوغ المادّة. */
       history.pushState({ view: true }, '', here);
+      /* 🆕 b319 · **وفي التسكين يفتح الرجوعُ سؤالَ الخروج** (`#plExit` · quiz_page.js): الجلسةُ لا تسليمَ فيها يراه الطالب،
+         فإشعارُ «الرجوع بعد تسليمه» يَعِد بزرٍّ لن يأتي. والسؤالُ نفسُه يقول كلفةَ الخروج، والقرارُ للطالب. */
+      const out = bar.querySelector('#plExit');
+      if(out){ if(out.getAttribute('aria-expanded') !== 'true') out.click(); return; }
       toast('اختبارك ما زال جارياً — الرجوع بعد تسليمه');
       return;
     }

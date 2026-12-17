@@ -28,7 +28,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, plainErr } from './ui.js';
+import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, plainErr, pwField, wirePw } from './ui.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -319,7 +319,8 @@ function render(){
       <div class="sx-blk">
         <label class="sx-lab" for="pfPw">كلمة مرور جديدة</label>
         <div class="sx-crow">
-          <input type="password" id="pfPw" class="sx-field" placeholder="٦ أحرف على الأقل" autocomplete="new-password">
+          ${/* 🆕 b319 · بعينٍ تُظهرها كالبوّابة — والتعليلُ عند `pwField` (ui.js) */''}
+          ${pwField('pfPw', '٦ أحرف على الأقل', 'new-password', 'sx-field')}
           <button type="button" class="sx-btn" id="pfPwGo">تغيير كلمة المرور</button>
         </div>
         <p class="sx-say" id="pfPwSay" role="status" aria-live="polite"></p>
@@ -504,6 +505,7 @@ function wire(){
     loadProfile();
   };
 
+  wirePw(app);
   document.getElementById('pfPwGo').onclick = async e => {
     const inp = document.getElementById('pfPw');
     const say = (t, warn) => { const el = document.getElementById('pfPwSay'); el.textContent = plainErr(t); el.classList.toggle('is-warn', !!warn); };
