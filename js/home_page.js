@@ -108,9 +108,18 @@ export function homeHTML(p){
 }
 
 /* ما يُرى قبل وصول الردّ: الترحيبُ معروفٌ فيُكتب، وما تحته بهيئته ومقاسه — «شبحٌ مخالفٌ للقادم يُحدث قفزة» (ui.js · SKEL) */
-export const waitHTML = (hi, n) => `<div class="lp hm"><div class="hm-in">${h1(hi)}<span class="sr-only" role="status">جار التحميل…</span>
-    <div class="hm-top"><i class="sk-b hm-sk"></i></div>
-    <div class="hm-sec"><div class="hm-ph"><i class="sk-b" style="width:118px;height:24px"></i></div><div class="hm-grid">${
+/* 🔁 b319 · وأعلى الشبح تخمينٌ لما سيعلو الصفحة لا كتلةٌ واحدةٌ بمقاس «متابعة» — ملاحظةُ مراجع التصميم: «الشبح يُحمَّل ثمّ
+   يقفز المحتوى». قِيست القفزة: كتلةُ ١١٤px والقادمُ بابا اليوم وحدهما (٥٢px)، فيصعد ما تحتها ٦٢px لحظةَ وصول الردّ.
+   ⇒ `top`: { hero أتظهر «متابعة»، doors كم باباً (٠–٢) } — يخمّنها النداءُ ممّا في اليد (student.js · `loadList`)،
+      والرسمُ بهيئة `homeHTML` نفسِها: ‎.hm-top‎ و‎.both‎ و‎.hm-doors‎ — فالأعمدةُ والفجواتُ واحدة.
+   📌 وصفُّ العنوان بارتفاع عنوانه (٢٨px) لا بارتفاع الكتلة الرماديّة فيه (٢٤): أربعُ بكسلاتٍ كانت تقفز معها. */
+const skTop = t => {
+  const d = t.doors ? `<div class="hm-doors">${'<i class="sk-b hm-sk-d"></i>'.repeat(t.doors)}</div>` : '';
+  return t.hero || d ? `<div class="hm-top${t.hero && d ? ' both' : ''}">${t.hero ? '<i class="sk-b hm-sk"></i>' : ''}${d}</div>` : '';
+};
+export const waitHTML = (hi, n, top = { hero: true, doors: 0 }) => `<div class="lp hm"><div class="hm-in">${h1(hi)}<span class="sr-only" role="status">جار التحميل…</span>
+    ${skTop(top)}
+    <div class="hm-sec"><div class="hm-ph" style="min-height:28px"><i class="sk-b" style="width:118px;height:24px"></i></div><div class="hm-grid">${
       '<div class="hm-cell"><i class="sk-b hm-tile"></i><span class="hm-tx"><i class="sk-b" style="width:104px;height:14px"></i><i class="sk-b" style="width:66px;height:11px"></i></span></div>'.repeat(n)}</div></div></div></div>`;
 /* وتعذّرُ الجلب في الصفحة نفسِها: بلا هذا تنقلب الأرضيّةُ والترحيبُ إلى هيئة المنصّة الأولى لحظةَ الانقطاع */
 export const failHTML = (hi, why) => `<div class="lp hm"><div class="hm-in">${h1(hi)}<div class="err" role="alert"><b>تعذّر التحميل</b>${esc(plainErr(why))}</div></div></div>`;

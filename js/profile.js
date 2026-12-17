@@ -28,7 +28,9 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, plainErr, pwField, wirePw } from './ui.js';
+import { app, head, esc, AR, N, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, plainErr, pwField, wirePw } from './ui.js';
+/* 🆕 b319 · حكمُ «قيد الإعداد» من الرئيسة نفسِها لا نسخةٌ منه — والتعليلُ عند `learnCard` */
+import { notReady } from './student.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -37,6 +39,12 @@ import { loadMyPerformance } from './analytics.js';
 const MAIL = 'info@bayanclass.com';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('ar-EG',
   { year:'numeric', month:'long', day:'numeric' }) : '—';
+/* 🆕 b319 · يومٌ بلا ساعة («2026-11-12») يُقرأ بتقويم صاحبه لا بتوقيت غرينتش: `new Date('2026-11-12')`
+   منتصفُ ليلٍ عالميّ، فيصير ١١ نوفمبر في كلّ منطقةٍ غربيّ غرينتش. والسببُ أنّ نسخةَ السياسة كانت
+   تُعرض «2026-11-12» بأرقامٍ لاتينيّة في سطرٍ عربيّ — ملاحظةُ مراجع التصميم «التواريخ معكوسة». */
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+const fmtDay = v => { const [y, m, d] = v.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' }); };
 
 /* حالةُ الشاشة — تُجلب مرّةً ولا تُعاد مع كلّ رسم */
 let Z = null;
@@ -233,6 +241,13 @@ function learnCard(p){
   const mentors = Z.subjects.filter(x => x.mentor_name);
   /* 🆕 b335 · ومن على منهج الاختبار لا صفَّ له يُعدّ: سطرُه عددُ اختباراته، كما سطرُ غيره عددُ موادّ صفّه */
   const mineN   = Z.subjects.filter(x => x.my_exam).length;
+  /* 🆕 b319 · العددُ عددُ ما تعرضه الرئيسةُ بطاقاتٍ تحت «موادّ صفّي» — ملاحظةُ مراجع التصميم: «موادّ صفّك ٦» هنا و٣ في الرئيسة.
+     🔑 الرئيسةُ تعرض المفتوحةَ بطاقاتٍ، وتجمع المغلقةَ في سطرٍ واحد («قيد الإعداد: …» · `soon` في home_page.js)،
+        وترفع ما في «اختباراتي» إلى أعلاها (b335 · `loadList`). وكان هذا العددُ يعدّها كلَّها، فرقمان لشيءٍ واحد يتفارقان.
+     ⇒ يُعدّ بحكم الرئيسة نفسِه (`notReady` بلا شُعَب ⇒ مغلقة)، ويُقال الباقي في سطرٍ تحته لا يُخفى. */
+  const inGrade = subs.filter(x => !(x.my_exam && x.group_key !== '2_past'));
+  const shut    = x => notReady(x) && !(x.streams || []).length;
+  const open    = inGrade.filter(x => !shut(x)).length, soon = inGrade.length - open;
   return `
     <section class="sx-card sx-sec" aria-labelledby="pfH2">
       <h2 class="sx-sh" id="pfH2">تعلّمي</h2>
@@ -243,7 +258,8 @@ function learnCard(p){
               وصفٌّ له مساراتٌ ولم يُختر فيه ⇒ يُقال ذلك، فالحقلُ فوقه ينتظر. */''}
         ${p.path_id ? kv('المسار', esc(pathName(p) || '—'))
           : pathsFor(p.scale_id + '|' + p.level_id).length ? kv('المسار', 'لم يُختر بعد') : ''}
-        ${kv('موادّ صفّك', AR(subs.length))}`}
+        ${kv('موادّ صفّك', AR(open))}
+        ${soon ? `<p class="sx-note">و${N(soon,'مادّة أخرى','مادّتان أخريان','موادّ أخرى','مادّةً أخرى')} قيد الإعداد.</p>` : ''}`}
       </div>
 
       <h3 class="sx-sub-h">من يتابعني</h3>
@@ -334,8 +350,11 @@ function render(){
           <b>${p.policy_accepted_at
                 ? 'وافقت في ' + esc(fmtDate(p.policy_accepted_at))
                 : 'لم تُسجَّل موافقة'}</b></div>
+        ${/* 🆕 b319 · والنسخةُ تاريخٌ يُقرأ بالعربية («١٢ نوفمبر ٢٠٢٦») كسطر الموافقة فوقها — والتعليلُ عند `fmtDay`.
+              وما ليس تاريخاً يبقى كما كُتب، باتّجاهه اللاتينيّ. */''}
         ${p.policy_version ? `<div class="sx-kv"><span>النسخة</span>
-          <b class="sx-ltr" dir="ltr">${esc(p.policy_version)}</b></div>` : ''}
+          ${isDay(p.policy_version) ? `<b>${esc(fmtDay(p.policy_version))}</b>`
+            : `<b class="sx-ltr" dir="ltr">${esc(p.policy_version)}</b>`}</div>` : ''}
         <a class="sx-link" href="${POLICY_URL}" target="_blank" rel="noopener">قراءة السياسة</a>
       </div>
 
@@ -384,6 +403,25 @@ function wire(){
   }
   app.querySelectorAll('#pfExams button').forEach(b => b.onclick = () =>
     b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+
+  /* 🆕 b319 · «حفظ» يُضاء حين يتغيّر شيءٌ في بطاقته ويُطفأ إن عاد كما كان — ملاحظةُ مراجع التصميم: «زرّ الحفظ مفعّل دائماً».
+     🔑 والحكمُ صورةُ البطاقة كلِّها لا حقلٌ حقل: قيمُ الحقول (والخفيُّ منها: تاريخُ الميلاد) وأزرارُ الاختيار (`aria-pressed`:
+        بطاقتا «ما جئت لأجله» واختباراتُك · b335) — فما يُضاف إلى البطاقة غداً يدخل الحكمَ بلا سطرٍ هنا.
+     ⚠️ والحكمُ بعد دورة الحدث (`setTimeout`): تاريخُ الميلاد يُكتب في حقله الخفيّ بمستمِعٍ على المستند (`syncDate` · ui.js)،
+        ومستمِعُ البطاقة يسبقه في الصعود — فلو حُكم فوراً لقُرئت القيمةُ قبل كتابتها.
+     ⚠️ والزرُّ في أثناء الحفظ («…») لا يُمسّ: الحفظُ يعيده بنفسه، والشاشةُ تُرسم بعده فتُؤخذ صورةٌ جديدة. */
+  {
+    const btn = document.getElementById('pfSave'), sec = btn?.closest('section');
+    if(sec){
+      const snap = () => JSON.stringify([
+        ...[...sec.querySelectorAll('input, select, textarea')].map(e => e.type === 'checkbox' ? e.checked : e.value),
+        ...[...sec.querySelectorAll('[aria-pressed]')].map(e => e.getAttribute('aria-pressed'))]);
+      const base = snap();
+      btn.disabled = true;
+      const judge = () => setTimeout(() => { if(btn.textContent !== '…') btn.disabled = snap() === base; });
+      ['input', 'change', 'click'].forEach(ev => sec.addEventListener(ev, judge));
+    }
+  }
 
   document.getElementById('pfSave').onclick = async e => {
     const b = e.currentTarget;
