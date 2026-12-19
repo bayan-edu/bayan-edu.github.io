@@ -67,12 +67,16 @@ const NOT_EXAMPLE = /^(?:confused with|proverb|saying|idiom|quote|note|tip|collo
 /* جملةٌ صالحة ⇒ { text: '… {gap} …', form: 'الصيغة كما وردت' } */
 function gapped(example, rx){
   const t = String(example || '').trim();
-  if(t.length < 18 || t.length > 260 || NOT_EXAMPLE.test(t) || dirOf(t) !== 'ltr') return null;
+  if(t.length > 260 || NOT_EXAMPLE.test(t) || dirOf(t) !== 'ltr') return null;
   if(t.includes('{gap}')) return null;
   const m = t.match(rx);
   if(!m) return null;
   const at = m.index + m[1].length, form = m[2];
-  return { text: t.slice(0, at) + '{gap}' + t.slice(at + form.length), form };
+  const text = t.slice(0, at) + '{gap}' + t.slice(at + form.length);
+  /* 🆕 b321 · الحدُّ كلمتان حول الفراغ لا طولٌ بالحروف: «rivers in flood» مثالُ STEP بحرفه (١٥ حرفاً) فأسقطه حدُّ الـ١٨ القديم،
+     فنقصت STEP عن أربع كلمات وعادت إلى «كلمة × معنى» (قِيس ١٩ ديسمبر). والعبرةُ أن يبقى حول الفراغ سياقٌ يُستدلّ به */
+  if(text.replace('{gap}', ' ').split(/\s+/).filter(w => /[A-Za-z]/.test(w)).length < 2) return null;
+  return { text, form };
 }
 
 /* البطاقاتُ ⇒ رزمةُ اللعبة. بطاقةٌ بلا جملةٍ تحمل كلمتَها لا تدخل، والكلمةُ المكرَّرة تدخل مرّةً بأمثلتها مجموعة */
@@ -89,7 +93,9 @@ export function summitDeck(cards){
     const k = word.toLowerCase();
     const had = by.get(k);
     if(had){ for(const x of sentences) if(!had.sentences.some(y => y.text === x.text)) had.sentences.push(x); continue; }
-    by.set(k, { id: c.id, word, def: defOf(c.back), sentences });
+    /* 🆕 b321 · «Pigeon» بحرفٍ كبير بين خياراتٍ صغيرة يكشف نفسَه — فإن وردت في جملها صغيرةً كُتبت صغيرة (وأسماءُ الأعلام تبقى: لا ترد صغيرة) */
+    const shown = /^[A-Z][a-z]/.test(word) && sentences.some(x => /^[a-z]/.test(x.form)) ? word[0].toLowerCase() + word.slice(1) : word;
+    by.set(k, { id: c.id, word: shown, def: defOf(c.back), sentences });
   }
   return [...by.values()];
 }
