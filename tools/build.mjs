@@ -55,6 +55,7 @@ const PUBLISH = [
   'js', 'css', 'img', 'sims', 'vendor',
   'brand/svg', 'brand/png',
   'sfx',                               // 🆕 b257 · صوتا لحظة النجوم (star_fx.js)
+  'games',                             // 🆕 b320 · The Summit: صفحةٌ مستقلّة بأصواتها ونورو compa (card_game_summit.js)
 ];
 const SKIP_DIRS = new Set(['_raw']);   // img/kind/_raw: الأصلُ الذهبيّ للمولِّد لا للموقع
 const SKIP_EXTS = new Set(['.md']);    // vendor/README.md: وثيقةٌ لا مورد
@@ -65,7 +66,7 @@ const SKIP_IN  = { sfx: new Set(['.wav', '.ogg']) };
 const rel = abs => relative(ROOT, abs).split(sep).join('/');
 
 const kindOf = r =>
-    r.startsWith('vendor/') || r.startsWith('sims/') ? 'copy'
+    r.startsWith('vendor/') || r.startsWith('sims/') || r.startsWith('games/') ? 'copy'
   : r.endsWith('.js')   ? 'js'
   : r.endsWith('.css')  ? 'css'
   : r.endsWith('.html') ? 'html'

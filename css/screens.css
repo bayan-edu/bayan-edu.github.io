@@ -6064,3 +6064,10 @@ html.zoom-lock,html.zoom-lock body{overflow:hidden}
 .eq-item.drag-src{opacity:.4}
 .eq-item.drop-b{box-shadow:inset 0 3px 0 var(--accent)}
 .eq-item.drop-a{box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* 🆕 b320 · The Summit (card_game_summit.js): صفحةُ اللعبة في إطارٍ يملأ الشاشة فوق المنصّة.
+   خلفيّتُه كحليُّ الهويّة لا أبيض — فلا ومضةَ بيضاء قبل أن ترسم اللعبةُ مشهدَها، ومشهدُها كحليٌّ أصلاً.
+   والصفحةُ تحته لا تُمرَّر ما دام مفتوحاً */
+html.summit-open,html.summit-open body{overflow:hidden}
+.summit-wrap{position:fixed;inset:0;z-index:1000;background:var(--brand-navy)}
+.summit-f{display:block;width:100%;height:100%;border:0}

@@ -98,6 +98,8 @@ export function ringHTML(done, due){
     <span class="fc-ring-n"><b>${AR(done)}</b><small>${T.of(all)}</small></span><span class="lp-sr">${T.ring(done, all)}</span>`;
 }
 
+export const SUMMIT = 'The Summit';   // 🆕 b320 · اسمُ لعبة موادّ الإنجليزيّة — علمٌ لا يُترجَم
+
 const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-quiet" ${attr} aria-label="${escA(say)}">${ic}<span>${text}</span></button>`;
 
 /* s: { id, name, due, art صورةُ المادّة أو '' }
@@ -105,6 +107,7 @@ const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-qui
    📌 و«كلمة × معنى» مخفيّةٌ حتى تُعرف أهليّتُها (flashcards.js): لا يُعرض زرٌّ يعتذر عند الضغط */
 export function homeHTML(subjects, calm, cast = new Map()){
   const T = L_.ar, due = subjects.filter(s => s.due > 0), rest = subjects.filter(s => !(s.due > 0));
+  /* 🆕 b320 · وفي موادّ الإنجليزيّة قد تكون اللعبةُ The Summit — واسمُها يُكتب حين تُعرف أهليّتُها (`playLabel` · flashcards.js) */
   const acts = s => `<div class="fc-acts">${quiet('data-add', T.add, `${T.add}: ${s.name}`, IC.plus)}${
     quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}</div>`;
   const art = (s, n) => s.art ? `<img class="fc-art" src="${escA(s.art)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">` : '';
@@ -413,7 +416,7 @@ export const doneHTML = o => { const T = cardWords(o.en), k = o.counts || {};
     ${o.soon > 0 ? `<p class="fc-soon">${T.soon} <b>${when(o.soon, o.en)}</b></p>` : ''}
     <div class="nj-box" id="njWords" hidden></div>
     <div class="fc-done-a"><button type="button" class="fc-btn" id="back">${o.lesson ? T.backLesson : T.back}</button>${
-      o.play ? `<button type="button" class="fc-quiet" id="play"><span>${T.play}</span></button>` : ''}</div>
+      o.play ? `<button type="button" class="fc-quiet" id="play"><span>${o.summit ? SUMMIT : T.play}</span></button>` : ''}</div>
   </section>`; };
 
 /* ═══════════ إضافةُ كلمة ═══════════ */

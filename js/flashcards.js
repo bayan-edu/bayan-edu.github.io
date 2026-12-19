@@ -13,8 +13,9 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
+import { openSummit, summitReady, summitSubject } from './card_game_summit.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
-import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
+import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm, SUMMIT } from './cards_page.js';
 import { subjectArt, notReady } from './student.js';
 
 
@@ -22,6 +23,17 @@ import { subjectArt, notReady } from './student.js';
 
 /* بطاقاتُ «كلمة × معنى» لكلّ مادّة، تُعرف مرّةً وتُنسى بعد ما يغيّرها (جلسة · إضافة · لعبة) */
 const pools = new Map();
+
+/* 🆕 b320 · أيُّ لعبة؟ — موادُّ الإنجليزيّة لها The Summit (card_game_summit.js) بقرار المالك ١٩ ديسمبر، وغيرُها «كلمة × معنى»
+   حتى تُصنع نسختُها العربيّة. ومادّةٌ إنجليزيّة لا تبلغ بطاقاتُها أربعَ كلماتٍ في جملها **تعود إلى «كلمة × معنى»** —
+   فلا يختفي زرٌّ كان يعمل أمس لأنّ اللعبة الجديدة أضيقُ شرطاً */
+function playable(s, cards){
+  return (summitSubject(s) && summitReady(cards)) || (cards || []).length >= 4;
+}
+function playGame(s, cards, onExit){
+  if(summitSubject(s) && summitReady(cards)) openSummit({ subject: s, cards, onExit });
+  else openMatchGame({ subject: s, cards, onExit });
+}
 
 export async function loadFlashcards(){
   nav('cards');
@@ -72,15 +84,20 @@ export async function loadFlashcards(){
      📌 ومادّةً بعد مادّةٍ لا معاً: ما له بطاقاتُ اليوم أوّلاً، ومن غادر الشاشةَ وقف السؤال. */
   for(const s of [...subjects].sort((a, b) => b.due - a.due)){
     if(!pools.has(s.id)){
-      const { data, error } = await api.practiceCards(s.id).then(r => r, e => ({ error: e }));
+      /* 🆕 b320 · The Summit اثنتا عشرة جملة: فيُطلب لها ضعفُها، ليبقى للّعبة ما تختار منه بعد إسقاط ما لا جملةَ فيه تحمل كلمتَه */
+      const { data, error } = await api.practiceCards(s.id, summitSubject(s) ? 24 : undefined).then(r => r, e => ({ error: e }));
       if(error) continue;
       pools.set(s.id, eligible(data || []));
     }
     if(!page.isConnected) return;
-    if(pools.get(s.id).length < 4) continue;
+    if(!playable(s, pools.get(s.id))) continue;
     const b = page.querySelector(`[data-s="${s.id}"] [data-play]`);
+    if(summitSubject(s) && summitReady(pools.get(s.id))){
+      b.querySelector('span').textContent = SUMMIT;
+      b.setAttribute('aria-label', `${SUMMIT}: ${s.name}`);
+    }
     b.hidden = false;
-    b.onclick = () => { const cards = pools.get(s.id); pools.delete(s.id); openMatchGame({ subject: s, cards, onExit: loadFlashcards }); };
+    b.onclick = () => { const cards = pools.get(s.id); pools.delete(s.id); playGame(s, cards, loadFlashcards); };
   }
 }
 
@@ -185,7 +202,7 @@ export function openSession(subject, opts = {}){
   }
 
   function finish(){
-    const total = seen.length, play = eligible(seen).length >= 4;
+    const total = seen.length, play = playable(subject, eligible(seen));
     page.querySelector('.fc-bar').remove();          // زرُّ الختام هو العودة — ولا عودتان في شاشة
     /* 🔑 الدعوة إلى اللعبة **بعد** الجلسة لا بدلها: المطابقة تعرّفٌ لا استرجاع،
        وتُنتج شعوراً بالإتقان أقوى مما تُنتجه البطاقة. فلو سبقت،
@@ -194,11 +211,11 @@ export function openSession(subject, opts = {}){
     /* أقربُ عودةٍ من بين ما عُرف، وما دون نصف يومٍ لا يُقال: «بعد ١٠ دقائق» في ختام جلسةٍ لا تُعاد الآن خبرٌ بلا نفع */
     const near = Math.min(...[...soon.values()].filter(x => x >= 43200));
     host.innerHTML = doneHTML({ en, n: total, play, lesson: !!opts.back, counts, soon: Number.isFinite(near) ? near : 0,
-      line: counts[1] > 0 ? 'miss' : firstTimers === total ? 'first' : counts[2] >= counts[3] ? 'hard' : 'easy' });
+      line: counts[1] > 0 ? 'miss' : firstTimers === total ? 'first' : counts[2] >= counts[3] ? 'hard' : 'easy', summit: summitSubject(subject) && summitReady(seen) });
     const out = host.querySelector('#back');
     out.onclick = () => goBack();
     out.focus({ preventScroll: true });
-    if(play) host.querySelector('#play').onclick = () => { contentDir(false); openMatchGame({ subject, cards: seen, onExit: goBack }); };   // العنوان واللغة يُشتقّان من البطاقات
+    if(play) host.querySelector('#play').onclick = () => { contentDir(false); playGame(subject, seen, goBack); };   // العنوان واللغة يُشتقّان من البطاقات
 
     /* 🆕 b261 · نجمةُ الكلمات — بعد الرسم، فالختامُ لا ينتظرها؛ وما لم يكتمل من كتبٍ اليوم لا يُرسم له شيء */
     (async () => {
