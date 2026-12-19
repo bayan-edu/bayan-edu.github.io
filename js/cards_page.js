@@ -78,7 +78,8 @@ const IC = {
   turn: line('<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
   undo: line('<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>'),
   half: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/>'),
-  star: '<svg class="fc-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6-2.6 6.9-2.6-6.9L2.5 12l6.9-2.6z"/></svg>'
+  // b328 · تكتمل دائرة «بصعوبة» عند سهولة التذكّر، فالنجمة قد توحي بمكافأة على اختيار الزرّ.
+  full: line('<circle cx="12" cy="12" r="8.5" fill="currentColor"/>')
 };
 const SKY = '<div class="lp-sky" aria-hidden="true"><i data-kind="quiz"></i><i data-kind="deck"></i><i data-kind="video"></i></div>';
 
@@ -238,7 +239,7 @@ function backHTML(c, draft, T){
       ${c._ex ? `<p class="fc-ex" dir="${dirOf(c._ex)}"><span class="lp-sr">${T.ex}: </span>${esc(c._ex)}</p>` : ''}`, cardImg(c.image, c.front, T === L_.en))}
     </div></div>
     <div class="fc-judge" role="group" aria-label="${T.judge}">
-      ${[[1, IC.undo, T.g1], [2, IC.half, T.g2], [3, IC.star, T.g3]].map(([g, ic, t]) => {
+      ${[[1, IC.undo, T.g1], [2, IC.half, T.g2], [3, IC.full, T.g3]].map(([g, ic, t]) => {
         const iv = g === 1 ? T.again : c._iv?.[g] > 0 ? when(c._iv[g], T === L_.en) : '';
         return `<button type="button" data-g="${g}"><span class="fc-g">${ic}<span>${t}</span></span>${iv ? `<small class="fc-iv">${iv}</small>` : ''}<kbd class="fc-key" aria-hidden="true">${g}</kbd></button>`; }).join('')}</div>
     <form class="fc-miss" hidden><label for="fcWay">${T.way}</label>
