@@ -1775,6 +1775,10 @@ html.pv-lock{overflow:hidden}
    ⚠️ وفي الحاسوب وحده: الفأرةُ تصيب ٣٦px، واللمسُ يحتاج ما كان — فالجوّال يبقى على قيم الكتلة أعلاه.
    ⚠️ و‎line-height‎ للبحث لازم: ‎input‎ العامّةُ ١٫٩، وهي ما كان يرفعه إلى ٤١px لا حشوُه. */
 @media(min-width:1001px){
+  /* b327 · الفراغ بعد آخر زرّ داخل عمود التحرير، فيمتدّ مجال التصاق الفهرس
+     إلى نهاية الصفحة. كان الفراغ خارج الشبكة يدفع الفهرس تحت الترويسة. */
+  body:has(.eq > .eq-list){padding-bottom:0}
+  .eq > .eq-main{padding-bottom:var(--page-bottom)}
   .eq-list{padding:9px;gap:7px}
   .eq-top{gap:6px}
   .eq-new{padding:6px 11px;font-size:var(--fs-meta)}

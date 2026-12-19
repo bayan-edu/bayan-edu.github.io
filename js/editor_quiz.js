@@ -4566,9 +4566,14 @@ function toggleNode(key, el){
 function fitList(){
   const box = app?.querySelector('.eq-list');
   if(!box) return;
-  box.style.maxHeight = listSticks()
-    ? Math.max(240, Math.floor(innerHeight - box.getBoundingClientRect().top - 10)) + 'px'
-    : '';
+  if(!listSticks()){ box.style.maxHeight = ''; return; }
+  /* b327 · عند نهاية الشبكة يدفع المتصفّح الشريط اللاصق إلى أعلى.
+     قياسُ رأس الشريط نفسه كان يزيد ارتفاعه مع كلّ دفعة تمرير فيرتفع أكثر،
+     حتى يتّسع لكلّ الأسئلة ويزول التمرير الداخلي. نأخذ بداية الشبكة وحدّ
+     الالتصاق من CSS، وكلاهما مستقلّ عن ارتفاع الشريط. */
+  const top = Math.max(box.parentElement.getBoundingClientRect().top,
+                       parseFloat(getComputedStyle(box).top));
+  box.style.maxHeight = Math.max(240, Math.floor(innerHeight - top - 10)) + 'px';
 }
 addEventListener('scroll', fitList, { passive: true });
 addEventListener('resize', fitList);
