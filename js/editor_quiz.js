@@ -283,7 +283,7 @@ const emptyCard = () => `<div class="card" style="text-align:center;padding:34px
   <div class="rev-q">لا أسئلة بعد</div>
   <div class="line">البداية بستّة أسئلة اختيار من متعدد — وهو الحدّ الذي تبقى معه عتبة ٦٥٪ ذات معنى.</div>
   <div class="nav" style="justify-content:center;margin-top:16px">
-    <button class="btn primary" id="add0">＋ إضافة أوّل سؤال</button>
+    <button class="btn primary" id="add0" aria-controls="addmenu" aria-expanded="false">＋ إضافة أوّل سؤال</button>
     <button class="btn ghost" id="imp0">⇪ استيراد اختبار</button>
   </div>
 </div>`;
@@ -2603,7 +2603,9 @@ async function addQuestion(kind){
     speaking:{ id:null, kind:'speaking', body:'', answered:0, model:'', options:[] }
   };
   Z.questions.push(blank[kind] || blank.mcq);
-  cur = Z.questions.length - 1; dirty = true; render();
+  // b326 · حركة الانتقال الباقية من السؤال الأوّل تطوي قائمة الثاني إن أعاد المعلّم فتحها سريعاً.
+  cur = Z.questions.length - 1; dirty = true; render('keep');
+  focusMain('instant');
 }
 
 /* ═══════════ الترتيب ═══════════
@@ -4412,6 +4414,30 @@ function listBody(){
   return body || '<div class="eq-none">لا سؤال يطابق البحث أو الفلتر</div>';
 }
 
+/* b326 · في سطرٍ واحد لا يتّسع المكان لشرح الفرق بين «من متعدّد» و«متعدّد».
+   لذلك سُمّي الخياران بعدد الإجابات، وبقي الشرح عند الوقوف على النوع. */
+function addMenu(){
+  const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const item = (kind, mark, label, hint) =>
+    `<button type="button" data-k="${kind}" title="${hint}">${mark}${label}</button>`;
+  return `<div class="addmenu" id="addmenu" role="group" aria-label="نوع السؤال" hidden>
+    <div class="addmenu-list">
+      ${item('mcq', icon('target'), 'اختيار إجابة واحدة', 'إجابة واحدة صحيحة')}
+      ${item('msq', line('M3 6l2 2 4-5M12 6h9M3 16l2 2 4-5M12 16h9'), 'اختيار عدّة إجابات', 'أكثر من إجابة صحيحة')}
+      ${item('gap', icon('edit'), 'إكمال الناقص', 'يكتب الطالب الإجابة')}
+      ${item('cloze', line('M3 5h18M6 11h12M9 16l3 3 3-3'), 'إكمال من قائمة', 'يختار من كلمات مُعطاة')}
+      ${item('matching', line('M3 7h18l-4-4M21 17H3l4 4'), 'المزاوجة', 'لكلّ بند درجة')}
+      ${item('ordering', line('M7 20V4L3 8M7 4l4 4M17 4v16l-4-4M17 20l4-4'), 'الترتيب', 'لكلّ رابطٍ صحيح درجة')}
+      ${item('sentence', line('M4 5h16M4 19h16M3 9h18v6H3z'), 'اختيار الجملة', 'ينقر الطالب جملةً في النصّ المشترك')}
+      ${item('judge', line('M12 3v17M7 20h10M3 6h18M6 6l-4 9q4 4 8 0zM18 6l-4 9q4 4 8 0z'), 'حكم ودليله', 'حكمٌ يُختار، ثمّ جملةٌ تدلّ عليه')}
+      ${item('essay', icon('worksheet'), 'مقالي قصير', 'يصحّحه المعلّم')}
+      ${item('speaking', MIC_ICON, 'شفهي', 'يجيب الطالب بصوته')}
+    </div>
+    <button type="button" class="addmenu-more"><span></span>${icon('chev')}</button>
+  </div>`;
+}
+
 function listHead(){
   const st = stats();
   const fb = (k, label, n, cls) => `<button class="eq-fb ${cls || ''} ${LS.f===k?'on':''}"
@@ -4438,25 +4464,13 @@ function listHead(){
         <div class="eq-h"><b>الأسئلة ${AR(st.n)}</b>${st.slots !== st.n
           ? `<span>${N(st.slots,'خانة','خانتان','خانات','خانة')}</span>` : ''}</div>
         <div class="eq-adds">
-          <button class="eq-new" id="addq">
+          <button class="eq-new" id="addq" aria-controls="addmenu" aria-expanded="false">
             <span class="eq-new-p">＋</span><span>سؤال جديد</span>
             <span class="eq-new-c">▾</span></button>
           <button class="eq-ab ico" id="imp" title="استيراد وتصدير">⇪</button>
         </div>
       </div>
-      <div class="addmenu" id="addmenu" hidden>
-        <button data-k="mcq"><i>◉</i><div><b>اختيار من متعدد</b><span>إجابة واحدة صحيحة</span></div></button>
-        <button data-k="msq"><i>☑</i><div><b>اختيار متعدّد</b><span>أكثر من إجابة صحيحة</span></div></button>
-        <button data-k="gap"><i>✎</i><div><b>إكمال الناقص</b><span>يكتب الطالب الإجابة</span></div></button>
-        <button data-k="cloze"><i>⇢</i><div><b>إكمال من قائمة</b><span>يختار من كلمات مُعطاة</span></div></button>
-        <button data-k="matching"><i>⇄</i><div><b>المزاوجة</b><span>لكلّ بند درجة</span></div></button>
-        <button data-k="sentence"><i>❝</i><div><b>اختيار الجملة</b><span>ينقر الطالب جملةً في النصّ المشترك</span></div></button>
-        <button data-k="judge"><i>⚖</i><div><b>حكم ودليله</b><span>حكمٌ يُختار، ثمّ جملةٌ تدلّ عليه</span></div></button>
-        <button data-k="ordering"><i>⇅</i><div><b>الترتيب</b><span>لكلّ رابطٍ صحيح درجة</span></div></button>
-        <hr>
-        <button data-k="essay"><i>¶</i><div><b>مقالي قصير</b><span>يصحّحه المعلّم</span></div></button>
-        <button data-k="speaking"><i>${MIC_ICON}</i><div><b>شفهي</b><span>يجيب الطالب بصوته</span></div></button>
-      </div>
+      ${addMenu()}
 
       <input class="eq-sr" id="lsq" value="${esc(LS.q)}"
              placeholder="بحث في النصّ · أو رقم ثمّ Enter">
@@ -4595,38 +4609,103 @@ function wireHead(box){
   const cl = box.querySelector("#lclr");
   if(cl) cl.onclick = () => setFilter(LS.f);     // نقضٌ لنفسه ⇒ 'all'
 
-  const am = box.querySelector("#addmenu");
+  wireAddMenu(box.querySelector("#addmenu"));
+  box.querySelector("#imp").onclick = importBox;
+  const i0 = document.getElementById("imp0");      // في البطاقة الفارغة وسط الشاشة
+  if(i0) i0.onclick = importBox;
+}
+
+function closeAddMenu(am, restore = false){
+  am.hidden = true;
+  const trigger = document.getElementById(am.dataset.trigger);
+  trigger?.setAttribute('aria-expanded', 'false');
+  if(restore) trigger?.focus({ preventScroll:true });
+}
+
+function wireAddMenu(am){
+  const list = am.querySelector('.addmenu-list');
+  const items = [...list.querySelectorAll('[data-k]')];
+  const more = am.querySelector('.addmenu-more');
+  const label = more.querySelector('span');
+  // الصفّ المقطوع لا يُعَدّ ظاهراً. يتغيّر العدد مع اللمس وقِصر الشاشة والتكبير.
+  function updateMore(){
+    const bottom = list.getBoundingClientRect().bottom;
+    const n = items.filter(el => el.getBoundingClientRect().bottom > bottom + 1).length;
+    const text = n ? N(n,'خيار آخر','خياران آخران','خيارات أخرى','خيارًا آخر') : 'العودة للأعلى';
+    if(label.textContent !== text) label.textContent = text;
+    more.classList.toggle('back', !n);
+  }
+  list.onscroll = updateMore;
+  more.onclick = () => {
+    list.scrollTo({ top:more.classList.contains('back') ? 0 : list.scrollTop + list.clientHeight,
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+
   /* زنادان لقائمةٍ واحدة: زرّ الشريط، وزرّ البطاقة الفارغة وسط
      الشاشة. فالموضع وسيطٌ لا ثابت. */
-  const openMenu = an => {
-    if(!am.hidden){ am.hidden = true; return; }
+  const openMenu = (an, keyboard) => {
+    if(!am.hidden) return closeAddMenu(am);
+    am.dataset.trigger = an.id;
+    am.dataset.pageY = scrollY;
+    an.setAttribute('aria-expanded','true');
+    am.style.maxHeight = '';
     am.hidden = false;                     // يُقاس بعد الإظهار: المخفيّ بلا مقاس
+    list.scrollTop = 0;
     const r = an.getBoundingClientRect(), w = am.offsetWidth, h = am.offsetHeight;
     /* ⚠️ وتُحاذى بالحافّة **الموافقة لاتّجاه الصفحة**: محاذاة يسارٍ
        ثابتة كانت تُخرج القائمة من تحت الزرّ في صفحةٍ من اليمين. */
     const rtl  = getComputedStyle(document.documentElement).direction === 'rtl';
     const want = rtl ? r.right - w : r.left;
-    am.style.left = Math.max(8, Math.min(want, innerWidth - w - 8)) + 'px';
     /* ⚠️ وتُقلب فوق الزرّ إذا ضاق ما تحته، ولا تُقصّ إلى أعلاه:
        القصُّ كان يُجلسها **على الزرّ نفسه** فتحجب ما نُقر عليه. */
-    const down = r.bottom + 6, up = r.top - 6 - h;
-    am.style.top = (down + h <= innerHeight - 8 ? down
-                  : up >= 8                     ? up
-                  : Math.max(8, innerHeight - h - 8)) + 'px';
+    /* b326 · يبدأ الحيّز بعد الترويسة وشريط الأدوات الملتصق، لا عند صفر النافذة.
+       وإذا ضاق الجانبان نقصت صفوف القائمة وبقي زرّ المزيد في متناول اليد. */
+    const tb = app.querySelector('.eq-tb');
+    const top = Math.max(document.getElementById('bar').getBoundingClientRect().bottom,
+      getComputedStyle(tb).position === 'sticky' ? tb.getBoundingClientRect().bottom : 0) + 6;
+    const bottom = innerHeight - 8;
+    const down = Math.max(top, r.bottom + 6), below = bottom - down, above = r.top - 6 - top;
+    const up = below < h && above > below;
+    const room = up ? above : below;
+    const row = items[0].offsetHeight, frame = h - list.clientHeight;
+    // في الهاتف الأفقي قد لا يبقى إلا سطر واحد. نستعير الحيّز بجانب الزرّ إن اتّسع.
+    const side = r.left >= w + 14 ? r.left - w - 6 : r.right + w + 14 <= innerWidth ? r.right + 6 : null;
+    const beside = room < frame + 3 * row && side !== null;
+    const tight = beside || room < frame + row;
+    am.style.left = (beside ? side : Math.max(8, Math.min(want, innerWidth - w - 8))) + 'px';
+    const space = tight ? bottom - top : room;
+    // لا نقطع سطراً في آخر القائمة، فتبدأ الدفعة التالية بأوّل خيار لم يُرَ.
+    const rows = Math.floor((space - frame) / row);
+    am.style.maxHeight = Math.max(0, rows > 0 ? frame + rows * row : space) + 'px';
+    am.style.top = (tight ? Math.max(top, Math.min(r.top, bottom - am.offsetHeight))
+                  : up ? r.top - 6 - am.offsetHeight : down) + 'px';
+    updateMore();
+    if(keyboard) items[0].focus({preventScroll:true});
   };
 
-  const ab = box.querySelector("#addq");
-  ab.onclick = e => { e.stopPropagation(); openMenu(ab); };
-  const a0 = document.getElementById("add0");      // في البطاقة الفارغة وسط الشاشة
-  if(a0) a0.onclick = e => { e.stopPropagation(); openMenu(a0); };
-
-  am.querySelectorAll("[data-k]").forEach(el =>
-    el.onclick = () => { am.hidden = true; addQuestion(el.dataset.k); });
-
+  for(const btn of app.querySelectorAll('#addq, #add0')){
+    btn.setAttribute('aria-expanded','false');
+    btn.onclick = e => { e.stopPropagation(); openMenu(btn, e.detail === 0); };
+    btn.onkeydown = e => {
+      if(e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      if(am.hidden) openMenu(btn, true);
+      else items[0].focus();
+    };
+  }
+  am.onkeydown = e => {
+    const i = items.indexOf(e.target);
+    const next = {ArrowDown:i+1, ArrowUp:i<0 ? items.length-1 : i-1, Home:0, End:items.length-1}[e.key];
+    if(!Number.isInteger(next)) return;
+    e.preventDefault();
+    const el = items[Math.max(0, Math.min(items.length-1, next))];
+    el.focus({preventScroll:true});
+    const a = el.getBoundingClientRect(), b = list.getBoundingClientRect();
+    if(a.top < b.top) list.scrollTop += a.top - b.top;
+    else if(a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom;
+  };
+  items.forEach(el => el.onclick = () => { closeAddMenu(am, true); addQuestion(el.dataset.k); });
   shutMenuOnce();
-  box.querySelector("#imp").onclick = importBox;
-  const i0 = document.getElementById("imp0");      // في البطاقة الفارغة وسط الشاشة
-  if(i0) i0.onclick = importBox;
 }
 
 function wireBody(body){
@@ -4732,11 +4811,24 @@ function shutMenuOnce(){
   const shut = e => {
     const am = document.getElementById("addmenu");
     if(!am || am.hidden) return;
-    if(e?.target?.closest?.('#addq, #add0')) return;
-    am.hidden = true;
+    if(e.type === 'keydown'){
+      if(e.key !== 'Escape') return;
+      e.preventDefault();
+      return closeAddMenu(am, true);
+    }
+    // التمرير داخل الأنواع ونقرة «المزيد» لا يغيّران موضع الزناد.
+    if(e.target?.closest?.('#addq, #add0, #addmenu')) return;
+    // قد يصل حدث إظهار زرّ البطاقة بالتمرير بعد نقره، وموضع الصفحة لم يتغيّر منذ الفتح.
+    if(e.type === 'scroll'){
+      if(e.target === document && scrollY === Number(am.dataset.pageY)) return;
+      if(e.target !== document && !e.target.contains(document.getElementById(am.dataset.trigger))) return;
+    }
+    closeAddMenu(am);
   };
   addEventListener('scroll', shut, true);
   addEventListener('resize', shut);
+  document.addEventListener('keydown', shut);
+  document.addEventListener('focusin', shut);
   // نقرةٌ خارج القائمة تطويها — وإلا بقيت مفتوحةً تحجب ما تحتها
   document.addEventListener('click', shut, { capture:true });
 }
@@ -4753,8 +4845,8 @@ function setFilter(k){
 /* الوجهة بطاقةُ التحرير لا رأس الصفحة.
    والإزاحة تحت الشريط في CSS (.eq-main{scroll-margin-top}) — فعلوّ الشريط
    شأنُ CSS، ورقمٌ في جافاسكربت يصف مقاساً في CSS ينكسر صامتاً حين يتغيّر. */
-function focusMain(){
-  document.getElementById("main")?.scrollIntoView({ behavior:'smooth', block:'start' });
+function focusMain(behavior = 'smooth'){
+  document.getElementById("main")?.scrollIntoView({ behavior, block:'start' });
 }
 
 /* ═══════════ مقارنة نسخ الخانة ═══════════

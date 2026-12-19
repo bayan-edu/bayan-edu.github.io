@@ -1208,7 +1208,9 @@ html.pv-lock{overflow:hidden}
       أوّل قياسٍ لا غير — **ولا يُنقل منه رقمٌ إلى موضعٍ آخر.**
       🆕 b214 · و٥٦ منذ دخل العنوانُ الشريط (كانت ٥٨).
    ══════════════════════════════════════════════════════════ */
-.eq-sc{--eqbar:57px;--eqtb:56px}
+/* b326 · وطول الحزام بموجته داخل القياس الذي يكتبه ensureDrawer.
+   الثابت القديم كان يُخفي رأس فهرس الأسئلة وزرّ الإضافة عند الالتصاق. */
+.eq-sc{--eqbar:var(--topbar-h,57px);--eqtb:56px}
 
 /* 🆕 b214 · صفُّ العنوان يدخل الشريط — طلبُ المالك (٥ نوفمبر): «استغلال المساحة الفارغة المقابلة للعنوان».
    🔴 قيس عند ١٢٨٠×٧٢٠: الترويسةُ ٦٣px فيها كلمتان وفراغٌ بعرض الصفحة، وتحتها شريطٌ يعصر تسعةَ عناصر في
@@ -1674,21 +1676,34 @@ html.pv-lock{overflow:hidden}
 .eq-ab.ico{flex:0 0 44px;padding:0;font-size:1.05rem;
   display:flex;align-items:center;justify-content:center}
 
-.addmenu{position:fixed;z-index:200;
-         min-width:270px;max-width:min(320px,84vw);padding:8px;
+.eq-new[aria-expanded="true"] .eq-new-c{transform:rotate(180deg)}
+/* b326 · ستّة أسطر على الأكثر. التذييل خارج موضع التمرير ليبقى
+   عدد الخيارات الباقية مرئيّاً حتى حين لا يرسم النظام شريط التمرير. */
+.addmenu{position:fixed;z-index:200;--row:max(33px,2.05rem);
+         width:min(12.5rem,calc(100vw - 16px));padding:5px;
          border-radius:16px;background:var(--surface-2);
          border:1px solid var(--accent-line);
          box-shadow:0 12px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.06)}
-.addmenu button{display:flex;align-items:flex-start;gap:12px;
-                width:100%;padding:11px 14px;border:0;border-radius:11px;
-                background:transparent;color:inherit;cursor:pointer;text-align:start}
-.addmenu button:hover:not(:disabled){background:var(--accent-soft)}
-.addmenu button:disabled{opacity:.4;cursor:default}
-.addmenu i{flex:0 0 22px;font-style:normal;font-size:1.05rem;
-           line-height:1.4;opacity:.85}
-.addmenu b{display:block;font-size:var(--fs-ui);font-weight:700}
-.addmenu span{display:block;font-size:.8em;opacity:.62;margin-top:1px}
-.addmenu hr{border:0;border-top:1px solid var(--accent-line);margin:6px 10px}
+.addmenu:not([hidden]){display:flex;flex-direction:column}
+.addmenu-list{max-height:calc(6 * var(--row));overflow-y:auto;overscroll-behavior:contain;
+              scrollbar-width:thin;scrollbar-color:var(--accent-edge) var(--fill-soft)}
+.addmenu button{display:flex;align-items:center;gap:9px;width:100%;min-height:var(--row);
+                padding:3px 9px;border:0;border-radius:10px;background:transparent;
+                color:var(--text);cursor:pointer;text-align:start;
+                font:700 var(--fs-meta)/1.45 'Almarai',sans-serif}
+.addmenu button[data-k="essay"]{border-top:1px solid var(--line)}
+.addmenu button svg{flex:0 0 16px;width:16px;height:16px;color:var(--text-muted)}
+.addmenu button:hover,.addmenu button:focus-visible{color:var(--accent);background:var(--accent-soft)}
+.addmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.addmenu .addmenu-more{flex:none;justify-content:center;gap:5px;margin-top:3px;
+  min-height:28px;color:var(--accent);font-size:var(--fs-tag);
+  border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+.addmenu .addmenu-more svg,.addmenu button:is(:hover,:focus-visible) svg{color:inherit}
+.addmenu .addmenu-more.back svg{transform:rotate(180deg)}
+@media(pointer:coarse){
+  .addmenu{--row:max(44px,2.05rem)}
+  .addmenu .addmenu-more{min-height:44px}
+}
 
 /* شارة الفلتر الفعّال — الحالة تسكن حيث ينظر المستخدم، ولو كان الزناد بعيداً */
 .eq-chipf{display:flex;align-items:center;gap:6px;width:100%;cursor:pointer;
