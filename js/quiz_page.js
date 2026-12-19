@@ -10,7 +10,7 @@
       مستمعاتُ quiz.js وmatch_dnd.js تعيش عليها، والتدرّبُ (practice.js) يرسم بها شكلَه القائم. فلا يُنسخ منها شيءٌ هنا،
       والطينُ كلُّه في screens.css تحت ‎.qz‎.
    ══════════════════════════════════════════════════════════ */
-import { esc, escA, AR, media, pgMedia, srcOf, mmss } from './ui.js';
+import { esc, escA, AR, media, pgMedia, srcOf, mmss, G } from './ui.js';
 import { questionText, questionBody, kindLabel } from './render_q.js';
 
 /* ألفاظُ الشريط والصفحة بلسانَيها. وألفاظُ الأزرار والتنبيه في `PT_AR/PT_EN` (quiz.js) حيث كانت. */
@@ -119,3 +119,42 @@ export function wireSheet(){
 }
 /* واتّسعت الشاشةُ واللوحُ مفتوح ⇒ يعود عموداً، ولا تبقى الأسئلةُ معطّلةً وراءه */
 addEventListener('resize', () => { if(matchMedia(WIDE).matches) sheetTo(false, false); });
+
+/* 🆕 b324 · نصوصُ المسجِّل في السؤال الشفهيّ (`mountAnswer` · recorder.js) — هنا لا في quiz.js: المشغّلُ ومعاينةُ المؤلّف
+   يقرآنها معاً، فيُجرّب المؤلّفُ ما يلمسه طالبُه. وأخواتُها في القراءة الجهريّة (`readAr` · student.js): ما اشتركا فيه بلفظه.
+   والخطابُ المباشر وحده بـ`G()` — دعوةُ الاستماع قبل الاعتماد؛ والباقي اسمٌ أو مصدرٌ أو ماضٍ. و`g` صيغةُ الطالب (`gram_gender`)،
+   وفي المعاينة لا صيغة ⇒ المحايدة. */
+export const spkT = (en, g) => en ? {
+  start: 'Start recording', stop: 'Stop', recording: 'Recording',
+  privacy: 'Recording starts only when you press the button, and is deleted within 7 days.', privacyLink: 'Privacy policy',
+  review: 'Listen to your answer, then keep it.',
+  preview: 'In the preview, the recording plays here and is not sent.',
+  keep: 'Keep this recording', retry: 'Try again', again: 'Record again', old: 'Keep the earlier one',
+  kept: 'Your recording is saved as your answer.',
+  denied: 'Microphone access is blocked. You can allow it in your browser settings.',
+  nomic: 'No microphone was found on this device.',
+  micfail: 'The microphone could not start.',
+  noRec: 'This browser cannot record sound. You can open the quiz in another browser.',
+  short: 'The recording is too short.',
+  max: 'The recording reached three minutes and stopped.',
+  tooBig: 'The file is larger than allowed.',
+  badType: 'This browser records in a format we cannot accept.',
+  fail: 'The recording was not saved', net: 'The connection may be the problem.'
+} : {
+  start: 'بدء التسجيل', stop: 'إيقاف', recording: 'التسجيل يعمل',
+  privacy: 'لا يبدأ التسجيل إلا بضغطك، ويُحذف خلال ٧\u00a0أيام.', privacyLink: 'سياسة الخصوصية',   // مسافةٌ لا تنكسر: الرقمُ ومعدودُه في سطرٍ واحد على الهاتف
+  review: G(g, 'استمع إلى إجابتك، ثم اعتمدها.', 'استمعي إلى إجابتك، ثم اعتمديها.',
+                                 'الإجابة جاهزة للاستماع قبل اعتمادها.'),
+  preview: 'في المعاينة يُسمع التسجيل هنا ولا يُرسل.',
+  keep: 'اعتماد التسجيل', retry: 'إعادة المحاولة', again: 'إعادة التسجيل', old: 'إبقاء السابق',
+  kept: 'اعتُمد تسجيلك إجابة لهذا السؤال.',
+  denied: 'لم يُسمح باستعمال الميكروفون. يمكنك السماح به من إعدادات المتصفح.',
+  nomic: 'لا يوجد ميكروفون في هذا الجهاز.',
+  micfail: 'تعذّر تشغيل الميكروفون.',
+  noRec: 'هذا المتصفح لا يسجّل الصوت. يمكنك فتح الاختبار في متصفح آخر.',
+  short: 'التسجيل قصير جداً.',
+  max: 'بلغ التسجيل ثلاث دقائق، فتوقّف.',
+  tooBig: 'الملف أكبر من المسموح.',
+  badType: 'صيغة التسجيل غير مقبولة في هذا المتصفح.',
+  fail: 'لم يُعتمد التسجيل', net: 'ربما تكون المشكلة في الاتصال.'
+};

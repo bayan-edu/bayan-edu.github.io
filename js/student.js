@@ -781,7 +781,7 @@ export async function loadMentors(subj, switching){
     ${top}
     ${errBox(eMentor,'قائمة المعلمين')}
     ${/* 🔁 b295 · الشرحُ فقرةٌ محايدة تحت العنوان — وكان ‎.warnbox‎ كهرمانيّاً: تعريفٌ لا تنبيه */''}
-    <p class="sx-lead">الانضمام إلى معلم يعني أنه سيتابع تقدّمك في هذه المادة، ويصحّح إجاباتك المقالية، ويجيب عن أسئلتك.</p>
+    <p class="sx-lead">الانضمام إلى معلم يعني أنه سيتابع تقدّمك في هذه المادة، ويصحّح إجاباتك المقالية والشفهية، ويجيب عن أسئلتك.</p>
     ${mentors.length ? `<div class="sx-mgrid">${mentors.map(card).join("")}</div>` : ''}
     <button type="button" class="sx-card sx-mentor is-self" data-t="">
       <span class="sx-m-h"><span class="sx-m-n">المتابعة الذاتية</span></span>
@@ -1932,7 +1932,7 @@ export async function loadFeedback(){
       <p class="sx-meta">
         <span>${new Date(f.submitted_at).toLocaleDateString('ar-EG')}</span>
         <span>اختيار <bdi>${AR(f.score)}/${AR(f.total)}</bdi> (${AR(f.pct)}٪)</span>
-        ${f.essay_score != null ? `<span>مقالي: ${AR(f.essay_score)}</span>` : ''}
+        ${f.essay_score != null ? `<span>تقدير معلمك: ${AR(f.essay_score)}</span>` : ''}
       </p>
       <p class="sx-fb-b" dir="auto">${esc(f.teacher_comment).replace(/\n/g,"<br>")}</p>
     </article>`;

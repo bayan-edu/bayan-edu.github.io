@@ -4400,6 +4400,38 @@ body:has(.qz-run) #bar{background:color-mix(in srgb,var(--page) 30%,transparent)
 .qz .qz-ans:has(>textarea.essay){justify-content:flex-start}
 .qz .qz-ans>textarea.essay{flex:1}
 
+/* ── 🆕 b324 · الصوت: السؤالُ الشفهيّ (`mountAnswer` · recorder.js · sql/435) ──
+   لوحُ الكتابة نفسُه (`tile`) لأنّه موضعُ الإجابة كمربّع المقال، وفي وسطه زرُّ الميكروفون طينيّاً بلون «التالي» (`go`):
+   هو الفعلُ الأوّل في البطاقة. وفي التسجيل يتنفّس حولَه طوقٌ ونقطةُ القراءة الجهريّة تومض — والحركةُ تسقط لمن طلب السكون.
+   والخطأُ بعائلة التنبيه (`warn`) كما في القراءة الجهريّة، والاعتمادُ بعائلة الصواب (`ok`) — ولا لونَ جديد. */
+.qz .qz-ans>.spk{flex:1}
+.qz .spk-in{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px;border:2px solid var(--tile-bd);border-radius:20px;
+  background:var(--tile);box-shadow:inset 0 2px 6px rgba(23,25,35,.05);text-align:center}
+.qz .spk-mic{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:10px 26px 11px 22px;border:0;border-radius:999px;cursor:pointer;
+  background:var(--go);color:#fff;font:inherit;font-size:1.02rem;font-weight:700;line-height:1.4;
+  box-shadow:0 5px 0 var(--go-deep),0 12px 22px -8px var(--go-glow);transition:transform .16s var(--lp-spring)}
+.qz .spk-mic svg{width:24px;height:24px;flex:none}
+.qz .spk-mic:hover{transform:translateY(-1px)}
+.qz .spk-mic:active{transform:translateY(3px)}
+.qz .spk-mic[disabled]{opacity:.65;cursor:progress;transform:none}
+.qz .spk-mic.on{animation:spk-ring 1.6s ease-out infinite}
+@keyframes spk-ring{0%{box-shadow:0 5px 0 var(--go-deep),0 0 0 0 var(--go-glow)}
+  70%,100%{box-shadow:0 5px 0 var(--go-deep),0 0 0 16px transparent}}
+.qz .spk-live{display:flex;align-items:center;gap:10px;font-size:1rem}
+.qz .spk-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--accent);animation:spk-blink 1.2s ease-in-out infinite}
+@keyframes spk-blink{50%{opacity:.3}}
+.qz .spk-clock{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-muted)}
+.qz .spk-note{margin:0;color:var(--text-muted);font-size:.88rem;line-height:1.7}
+.qz .spk-note a{color:inherit;text-underline-offset:3px}
+.qz .spk-say{margin:0;font-weight:600}
+.qz .spk-ok{margin:0;font-weight:700;color:var(--ok)}
+.qz .spk-err{margin:0;padding:10px 14px;border:1px solid var(--warn-line);border-radius:14px;background:var(--warn-soft);color:var(--warn-text);
+  font-size:.95rem;line-height:1.7}
+.qz .spk-audio{display:block;width:min(100%,460px);margin-inline:auto}
+.qz .qz-et .spk-audio{margin:6px 0 0}
+.qz .spk-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+@media (prefers-reduced-motion:reduce){ .qz .spk-mic.on,.qz .spk-dot{animation:none} }
+
 /* ── التمهيدُ (التسكين) · الانتظارُ · وما ينتظر صاحبَه ── */
 .qz .pl-note{max-width:1040px;margin:8px auto 0;background:var(--paper);border-color:var(--stone-bd);border-radius:18px}
 .qz>.status{padding-top:22vh;font-size:1.05rem;font-weight:600}

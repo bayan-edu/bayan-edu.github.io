@@ -13,7 +13,8 @@ export const KIND_LABEL = {
   sentence:'اختيار الجملة',          // 🆕 b241 · 208
   judge:'حكم ودليله',                // 🆕 b242 · 209
   ordering:'الترتيب',                // 🆕 b243 · 210
-  essay:'مقالي قصير'
+  essay:'مقالي قصير',
+  speaking:'شفهي'                    // 🆕 b323 · 435 — يُجاب بتسجيلٍ صوتيّ، ويضع المعلّمُ درجته
 };
 
 /* ── 🆕 b142 · لسانٌ ثانٍ لما يقرؤه الطالب ─────────────────────────
@@ -41,7 +42,8 @@ export const KIND_LABEL_EN = {
   sentence:'Choose the sentence',
   judge:'Judgment and evidence',
   ordering:'Put in order',
-  essay:'Short written answer'
+  essay:'Short written answer',
+  speaking:'Short spoken answer'
 };
 
 export const kindLabel = (k, en) =>
@@ -58,6 +60,7 @@ const T_AR = {
   slotX:  n => `إزالة مقابل البند ${AR(n)}`,
   gapSR:  n => `الفراغ ${AR(n)}`,
   essay:  'إجابتك كاملة…',                 // 🆕 b288 · كان «السلسلة السببية كاملة…» — عبارةُ سؤالِ علومٍ تُقرأ تحت كلِّ سؤالٍ مقاليّ
+  speak:  'الإجابة بالصوت',                // 🆕 b324 · موضعُ المسجِّل قبل أن يُركَّب (رأسُ فرع `speaking` في questionBody)
   snt:    'تُختار الجملة بالضغط عليها في النص',
   sntPart:'تُختار الجملة بالضغط عليها في الجزء المظلّل',               // 🆕 b255 · نطاقُ السؤال جزءٌ من النصّ (ق٢٠)
   sntNone:'لا جملة مختارة بعد',
@@ -78,6 +81,7 @@ const T_EN = {
   slotX:  n => `Remove the match for item ${n}`,
   gapSR:  n => `Gap ${n}`,
   essay:  'Write your answer in full…',
+  speak:  'Answer in your own voice',
   snt:    'Tap the sentence in the passage',
   sntPart:'Tap the sentence in the shaded part of the passage',
   sntNone:'No sentence chosen yet',
@@ -376,6 +380,11 @@ export function questionBody(q, opts = {}){
         <p class="mq-live sr-only" aria-live="polite" role="status"></p>
       </div>`;
   }
+
+  /* 🆕 b324 · الشفهيّ (435): موضعُ المسجِّل — يركّبه فيه المشغّلُ (quiz.js) ومعاينةُ المؤلّف (`mountAnswer` · recorder.js).
+     وما يُرسم هنا سطرٌ لمن لا يركّبه، لا مربّعُ كتابة: سؤالٌ جوابُه صوتٌ لا يُكتب فيه. */
+  if(q.kind === 'speaking')
+    return `<div class="spk" data-spk-q="${esc(q.id ?? '')}"><p class="spk-note">${esc(T.speak)}</p></div>`;
 
   return `<textarea class="essay" placeholder="${esc(T.essay)}"
             ${ro ? 'disabled' : ''}>${esc(opts.essay || '')}</textarea>`;

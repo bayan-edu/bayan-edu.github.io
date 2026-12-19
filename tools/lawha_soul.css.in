@@ -134,6 +134,15 @@ body:has(#bar .lw-title) .sx .sx-top>.sx-crumb{display:inline-flex;align-items:c
   font-size:.92rem;font-weight:700;line-height:1.5;color:var(--text)}
 body:has(#bar .lw-title) .sx .sx-top>.sx-crumb::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--brand-teal)}
 .sx:has(.sx-mentor) .sx-lead{max-width:none;margin-top:0}
+/* ── 🆕 b322 · ورأسُ شريط المحرّر (`cmdHead` · محرّرُ الاختبار وتركيبُ النموذج): الحزامُ يقول «اختبار الدرس»،
+      فكان الرأسُ تحته يقولها ثانيةً ثمّ اسمَ الدرس باهتاً (طلبُ المالك بالصورة: «العنوان يتكرر»).
+      ⇒ عنوانُه يُخفى بصرياً كغيره (`h1` باقٍ لقارئ الشاشة)، واسمُ الدرس يصعد إلى موضعه بجوار سهم الرجوع:
+      الحزامُ يقول ما الشاشة، والرأسُ يقول أيُّ درس. والشرطُ حزامٌ **فيه نصّ** لا حزامٌ قائم —
+      فلا يُخفى عنوانٌ لا يقوله شيءٌ آخر. وبلا درس (المحطّة) يبقى السهمُ وحده ولا يحجز العمودُ عرضَه. ── */
+body:has(#bar .lw-t:not(:empty)) .eq-tb .eq-ttl{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+body:has(#bar .lw-t:not(:empty)) .eq-tb .eq-lsn{font-size:var(--fs-read);font-weight:800;line-height:1.35;color:var(--text)}
+body:has(#bar .lw-t:not(:empty)) .eq-tb .eq-id:not(:has(.eq-lsn)){min-width:0}
 
 @media (max-width:700px){
   .hm .hm-sec,.ls .ls-tray,.fc .fc-boxes{padding:14px 12px 14px;border-radius:22px}

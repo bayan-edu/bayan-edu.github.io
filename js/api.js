@@ -351,6 +351,9 @@ export const trackUses = key => db.rpc('track_uses', { p_track: key });
    الزرّ، و`start_reading` ليُصدر المسار — فلا زرٌّ يُردّ طلبُه. */
 export const myReading    = id => db.rpc('my_reading', { p_item: id });
 export const startReading = (id, mime) => db.rpc('start_reading', { p_item: id, p_mime: mime });
+/* 🆕 b324 · وإجابةُ السؤال الشفهيّ (435): مسارُها من `start_recording` — وحارسُها هناك: سؤالٌ شفهيّ متاحٌ للطالب،
+   وخمسةُ تسجيلاتٍ للسؤال في اليوم. ومعرّفُ التسجيل يُرسل مع الإجابة (`rec`)، وتتحقّق `submit_attempt` أنّه رُفع. */
+export const startRecording = (qid, mime) => db.rpc('start_recording', { p_question: qid, p_mime: mime });
 /* الرفعُ إلى مخزن Supabase الخاصّ لا إلى R2: صوتُ الطالب يبقى خلف RLS ويُحذف
    خلال أسبوع (قرارُ «ما يسكن أين»). والمسارُ صدر من `start_reading`، وحارسُ
    المخزن (`recording_upload_ok`) لا يقبل غيرَه. upsert:false كسائر الرفع. */
@@ -415,8 +418,14 @@ export const attemptsToGrade = () =>
 export const attempt = id =>
   db.from('attempts').select('*,profiles!attempts_user_id_fkey(full_name),quizzes(title)').eq('id', id).single();
 
+/* 🆕 b325 · و`meta` معها: إجابةُ السؤال الشفهيّ معرّفُ تسجيلها (`meta.rec` · 435) — ويقرؤها المعلّمُ بسياسة `answers` نفسِها */
 export const attemptAnswers = id =>
-  db.from('answers').select('essay_text,questions(body,kind,position)').eq('attempt_id', id);
+  db.from('answers').select('essay_text,meta,questions(body,kind,position)').eq('attempt_id', id);
+
+/* 🆕 b325 · تسجيلاتُ الإجابات الشفهيّة بمعرّفاتها — `recordings_read` تعطي المعلّمَ ما لطلاب مادّته وحدها.
+   و`deleted_at` لما مرّ عليه الكنّاس: الصفُّ باقٍ والملفُّ زال، فالشاشةُ تقول ذلك بدل مشغّلٍ معطّل. */
+export const recordingsByIds = ids =>
+  db.from('recordings').select('id,path,created_at,deleted_at').in('id', ids);
 
 export const saveGrade = (id, essayScore, comment, graderId) =>
   db.from('attempts').update({

@@ -56,6 +56,8 @@ import { app, bar, head, toast, esc, escA, fmt, AR, pgMedia, srcOf,
            دالّةُ العدد والمعدود باسمٍ آخر، ولا يُعاد تسميةُ المحلّية:
            هي في أربعة عشر موضعاً وتلك في موضعٍ واحد. */
         N as عدد, pushView, joinList, quizName } from './ui.js';
+/* 🆕 b324 · مسجِّلُ السؤال الشفهيّ (435) — وحدةُ القراءة الجهريّة نفسُها، ونصوصُه من quiz_page.js (`spkT`) */
+import { mountAnswer } from './recorder.js';
 import { loadList, loadLessons, openLessonAt, isLibrary } from './student.js';
 /* `kindLabel` لا `KIND_LABEL`: اسمُ النمط صار يتبع لسانَ الورقة
    (render_q.js · b142)، والخريطةُ الخام لم يبقَ لها قارئٌ هنا. */
@@ -64,7 +66,7 @@ import { questionText, questionBody, kindLabel, paperIsEnglish, gapCount,
 import { wireMatching } from './match_dnd.js';
 /* 🆕 b288 · الرسمُ وحده في quiz_page.js (ويرسم به المؤلّفُ معاينتَه) — والإجاباتُ والزمنُ والمسودّةُ والتسليمُ باقيةٌ هنا */
 import { SKY, hudHTML, clockText, qCard, sheetHTML, pillHTML, footHTML, clayHTML, waitHTML, noteHTML,
-         WIDE, sheetTo, wireSheet } from './quiz_page.js';
+         WIDE, sheetTo, wireSheet, spkT } from './quiz_page.js';
 import { BACK } from './lesson_page.js';
 
 /* مشتقّاتُ عرضٍ لا حالةَ محاولة — تُبنى كلُّها من S.quiz و S.ans عند
@@ -90,7 +92,7 @@ let A = null, N = null, pages = null;
    ⇒ تحت انعدام البيّنة يُختار الطرف الذي خطؤه أرخص.               */
 
 export const COST = {
-  q:  { mcq: 75, msq: 150, essay: 300 },                  // ثانيةً لكل سؤال
+  q:  { mcq: 75, msq: 150, essay: 300, speaking: 240 },   // ثانيةً لكل سؤال · 🆕 b324 الشفهيّ: تفكيرٌ وتسجيلٌ واستماعٌ وإعادةٌ إن لزمت
   pair: 60,      // ثانيةً لكلّ بندٍ في المزاوجة — البندُ قرارٌ بدرجته
   pg: { text: 240, image: 120, audio: 300, video: 300 },  // مرّةً لكل نصّ
   media: 90,     // وسيطٌ ملحقٌ بالسؤال نفسه (audio/video في السؤال)
@@ -213,6 +215,7 @@ function begin(data, meta, draft){
                                    seq:[],                                       // 🆕 b243 · ترتيبُ الطالب (210)
                                    txt:Array(gapCount(q.body)||1).fill(""),
                                    pairs:{},                                     // 112 · { مفتاح البند: مفتاح المقابل }
+                                   rec:null, recPath:"",                         // 🆕 b324 · التسجيلُ المعتمَد ومسارُه (435)
                                    essay:"", sec:0, chg:0 }));
   if(draft) restore(draft.ans);
 
@@ -338,7 +341,7 @@ function leftOf(d){ return Math.min(d.total, d.total - Math.floor((Date.now() - 
 
 function answered(a){
   return a.o !== null || a.j !== null || a.os.length > 0 || a.seq.length > 0
-      || a.txt.some(v => v) || Object.keys(a.pairs).length > 0 || !!a.essay;
+      || a.txt.some(v => v) || Object.keys(a.pairs).length > 0 || !!a.essay || a.rec !== null;
 }
 
 /* كلُّ تبديلٍ في الإجابات يمرّ من هنا (`onAns` في `renderPage`) — والكتابةُ تتأخّر لحظةً لئلّا تُكتب مع كلّ حرفٍ في المقال. */
@@ -705,6 +708,7 @@ function mountStation(data){
   S.ans = data.questions.map(q=>({ q:q.id, kind:q.kind, o:null, os:[], j:null, seq:[],
                                    txt:Array(q.gaps||1).fill(""),
                                    pairs:{},                                     // 112 · { مفتاح البند: مفتاح المقابل }
+                                   rec:null, recPath:"",                         // 🆕 b324 · شكلٌ واحد للإجابة — والتسكينُ لا شفهيَّ فيه (435)
                                    essay:"", sec:0, chg:0 }));
   A = new Map(S.ans.map(a => [a.q, a]));
   N = new Map(data.questions.map((q,i) => [q.id, i+1]));
@@ -854,6 +858,8 @@ function blankQ(q){
        /* 114 · و«إكمال من قائمة» كالمزاوجة: كائنٌ فارغ ⇒ لم يُسنَد شيء */
        : (a.kind==='matching' || a.kind==='cloze')
            ? Object.values(a.pairs).every(v => !v)
+       /* 🆕 b324 · والشفهيُّ بما اعتُمد: تسجيلٌ سُمع ولم يُعتمد لم يُرسل — فالتنبيهُ يصدق إذ يقول «بلا إجابة» */
+       : a.kind==='speaking' ? a.rec === null
        :                  !a.essay.trim();
 }
 
@@ -1246,6 +1252,21 @@ function renderPage(){
     if(last) finish(false); else { S.p++; saveNow(); renderPage(); }
   };
 
+  /* 🆕 b324 · السؤالُ الشفهيّ (435): المسجِّلُ في موضعه من البطاقة (`.spk` · render_q.js) — والإجابةُ ما اعتُمد.
+     🔑 و`rec` معرّفُ التسجيل يُرسل مع الإجابة، و`recPath` ليُسمع المعتمَدُ بعد استئناف المسودّة. وتغييرُه يمرّ بما يمرّ به
+        كلُّ تبديل (`onAns`): التنبيهُ والقراءةُ والمسودّة — من فرعٍ لا يُطلقه نقرٌ ولا كتابة. */
+  qs.filter(q => q.kind === 'speaking').forEach(q => {
+    const host = app.querySelector(`.qcard[data-q="${q.id}"] .spk`), a = A.get(q.id);
+    if(!host || !a) return;
+    mountAnswer(host, {
+      qid: q.id, t: spkT(EN, S.prof?.gram_gender), num: EN ? String : AR, maxSec: 180, privacyUrl: '/privacy.html', toast,
+      saved: a.rec !== null ? { id: a.rec, path: a.recPath } : null,
+      api: { start: api.startRecording, upload: api.uploadRecording, url: api.recordingUrl },
+      onStart: () => credit(q.id),
+      onChange: onAns(r => { credit(q.id); if(a.rec !== null) a.chg++; a.rec = r.id; a.recPath = r.path; })
+    });
+  });
+
   paintFoot(); settle();
 }
 
@@ -1270,6 +1291,8 @@ async function finish(auto){
     : a.kind==='gap' ? { q:a.q, txt:a.txt.map(v=>v.trim()), sec:a.sec, chg:a.chg }
     : (a.kind==='matching' || a.kind==='cloze')
                      ? { q:a.q, pairs:a.pairs, sec:a.sec, chg:a.chg }
+    /* 🆕 b324 · الشفهيُّ معرّفُ تسجيله المعتمَد (435): `submit_attempt` تتحقّق أنّه لصاحبه ولسؤاله وأنّه رُفع، وإلّا فلا إجابة */
+    : a.kind==='speaking' ? { q:a.q, rec:a.rec, sec:a.sec }
     :                  { q:a.q, essay:a.essay, sec:a.sec });
 
   /* 🔒 في الجلسة: لا مراجعة ولا درجة — المحطّة التالية تُركَّب مكانها.
@@ -1498,7 +1521,9 @@ function renderResult(){
 
   /* ⚠️ والمراجعةُ قد لا تصل: اختبارٌ إعدادُه «لا تُعرض النتيجة» (`reveal = never`) تردّ القاعدةُ عنه رقمَ المحاولة وحده —
      وكانت الصفحةُ تسقط عنده بيضاء (`r.review` غائبة). */
-  const auto = (r.review || []).filter(x => x.kind !== 'essay');
+  /* 🆕 b324 · والشفهيُّ كالمقاليّ: لا يُصحَّح آليّاً، فمكانُه «بانتظار تصحيح معلمك» لا «للمراجعة» (435) */
+  const byTeacher = x => x.kind === 'essay' || x.kind === 'speaking';
+  const auto = (r.review || []).filter(x => !byTeacher(x));
   const pair = (mine, right) => `<div class="qz-pair"><div class="mine">إجابتك: <b><bdi>${mine || 'بلا إجابة'}</bdi></b></div>${
     right === null ? '' : `<div class="true">الصحيحة: <b><bdi>${right || '—'}</bdi></b></div>`}</div>`;
   const card = (x, n) => {
@@ -1642,10 +1667,15 @@ function renderResult(){
       ? `<section class="qz-again"><h2 class="qz-h">ما تكرّر معك اليوم</h2>${rows.join("")}</section>`
       : '';
   })();
-  const ess = (r.review || []).filter(x=>x.kind==='essay').map(x=>`
+  /* 🆕 b324 · والشفهيُّ يُسمع تسجيلُه بجوار النموذج — والمقارنةُ هنا أذنٌ بنصّ: يسمع نفسَه ويقرأ ما كان يُنتظر.
+     والمشغّلُ بلا مصدرٍ حتى يصل الرابطُ الموقَّع (`spkSrc` بعد الرسم): المخزنُ خاصّ، وحارسُه يعطي الرابطَ صاحبَه ومعلّمَه.
+     ⚠️ و`recording` فارغٌ لتسجيلٍ لم يُعتمد أو حُذف بعد أيامه — فـ«بلا إجابة» كالمقاليّ الفارغ. */
+  const ess = (r.review || []).filter(byTeacher).map(x=>`
     <article class="qz-essay">
       <h3 class="qz-rq"><span dir="auto">${fmt(x.body)}</span></h3>
-      <div class="qz-et"><strong>إجابتك</strong><div dir="auto">${x.essay ? esc(x.essay).replace(/\n/g,"<br>") : 'بلا إجابة'}</div></div>
+      <div class="qz-et"><strong>إجابتك</strong>${x.kind === 'speaking'
+        ? (x.recording ? `<audio class="spk-audio" controls preload="metadata" data-rec-path="${esc(x.recording)}"></audio>` : '<div>بلا إجابة</div>')
+        : `<div dir="auto">${x.essay ? esc(x.essay).replace(/\n/g,"<br>") : 'بلا إجابة'}</div>`}</div>
       ${x.model ? `<div class="qz-et model"><strong>الإجابة النموذجية للمقارنة</strong><div dir="auto">${fmt(x.model)}</div></div>` : ''}
     </article>`).join("");
 
@@ -1690,8 +1720,20 @@ function renderResult(){
     else loadList();
   };
   scrollTop();
+  spkSrc();
   listenText(r);
   paintStars();    // 🆕 b257 · بعد الرسم: النجومُ تطير إلى خاناتٍ قائمة، والمراجعةُ التشخيصيّة تحتها كما هي
+}
+
+/* 🆕 b324 · صوتُ الإجابات الشفهيّة في النتيجة: رابطٌ موقَّعٌ لكلّ تسجيل (ساعةٌ واحدة · `recordingUrl`).
+   ورابطٌ تعذّر ⇒ سطرٌ يقوله مكانَ مشغّلٍ صامت لا يُدرى أفارغٌ هو أم معطّل. */
+function spkSrc(){
+  app.querySelectorAll('audio[data-rec-path]').forEach(async el => {
+    const { data } = await api.recordingUrl(el.dataset.recPath).catch(() => ({}));
+    if(!el.isConnected) return;
+    if(data?.signedUrl) el.src = data.signedUrl;
+    else el.outerHTML = '<div class="spk-err">تعذّر تحميل التسجيل. ربما تكون المشكلة في الاتصال.</div>';
+  });
 }
 
 /* 🆕 b220 · نصُّ الاستماع بعد التسليم (200 ② · مختبر الصوتيّات ٣) — خيارُ المعلّم في إعدادات الاختبار، والافتراضُ «لا يُكشف»

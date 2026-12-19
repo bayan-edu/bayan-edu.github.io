@@ -100,7 +100,7 @@ export function practiceLinkBox({ kind, source, title, note, en = false }){
 
 
 /* ═══════════ ناتجُ التوليد ═══════════
-   ⚠️ والمقاليُّ المستبعَد يُقال عددُه هنا لا في سجلٍّ يُقرأ بعد شهر:
+   ⚠️ والمقاليُّ والشفهيُّ المستبعَدان (`skipped_essay` يعدّهما معاً منذ 435) يُقال عددُهما هنا لا في سجلٍّ يُقرأ بعد شهر:
       المعلّم ولّد رابطاً ظنَّه كاملاً، والنقصُ يُرى أو يُصدَّق. */
 const result = (d, en = false) => en ? `
   <div class="rev ok">
@@ -108,8 +108,8 @@ const result = (d, en = false) => en ? `
     <div class="line">${d.kind === 'cards' ? enN(d.count, 'card', 'cards') : enN(d.count, 'question', 'questions')} ·
       valid until ${esc(when(d.expires_at, true))}</div>
     ${d.skipped_essay > 0 ? `<div class="line" style="margin-top:6px">
-      ⚠️ ${enN(d.skipped_essay, 'essay question was', 'essay questions were')} left out: nothing marks them
-      automatically, and no one reads an anonymous visitor's answer.</div>` : ''}
+      ⚠️ ${enN(d.skipped_essay, 'essay or spoken question was', 'essay or spoken questions were')} left out: nothing marks them
+      automatically, and no one reads or hears an anonymous visitor's answer.</div>` : ''}
     <input id="pl_u" dir="ltr" readonly value="${esc(practiceUrl(d.token))}"
            style="margin-top:10px">
     <div class="nav" style="margin-top:10px">
@@ -123,8 +123,8 @@ const result = (d, en = false) => en ? `
       : N(d.count,'سؤال','سؤالان','أسئلة','سؤالاً')} ·
       صالح حتى ${esc(when(d.expires_at))}</div>
     ${d.skipped_essay > 0 ? `<div class="line" style="margin-top:6px">
-      ⚠️ استُبعد ${N(d.skipped_essay,'سؤال مقالي','سؤالان مقاليان','أسئلة مقالية','سؤالاً مقالياً')} — لا مصحِّح آليّاً له،
-      ولا يقرأ أحد إجابة زائر مجهول.</div>` : ''}
+      ⚠️ استُبعدت الأسئلة المقالية والشفهية (${AR(d.skipped_essay)}): لا مصحِّح آليّاً لها،
+      ولا يقرأ أحد إجابة زائر مجهول ولا يسمعها.</div>` : ''}
     <input id="pl_u" dir="ltr" readonly value="${esc(practiceUrl(d.token))}"
            style="margin-top:10px">
     <div class="nav" style="margin-top:10px">

@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════
    بيان — teacher.js
-   لوحة المعلم: التصحيح المقالي · القراءات الجهرية (ومعها التحليلُ الآليّ) · رسائل الطلاب · اختيار الموادّ
+   لوحة المعلم: التصحيح المقالي والشفهي · القراءات الجهرية (ومعها التحليلُ الآليّ) · رسائل الطلاب · اختيار الموادّ
 
    ⚠️ عزل بيانات المعلمين مضمون في RLS عبر teaches()،
       لا في هذه الواجهة. لا تعتمد على تصفية الواجهة أماناً.
@@ -39,7 +39,7 @@ const say = (id, msg, tone = '') => { const el = document.getElementById(id);
 /* ═══════════ ① التصحيح ═══════════ */
 
 /* 🔁 الوصفُ يقول ما تعرضه الشاشةُ كلُّه: كان «الإجابات المقالية…» وحدها، والشاشةُ فيها اختبارُ المستوى والقراءاتُ الجهريّة معها */
-const DESK_SUB = 'ما ينتظرك من الطلاب: اختبار المستوى، والإجابات المقالية، والقراءات الجهرية';
+const DESK_SUB = 'ما ينتظرك من الطلاب: اختبار المستوى، والإجابات المقالية والشفهية، والقراءات الجهرية';   // 🔁 b325 · والشفهية (435)
 
 export async function loadTeacher(){
   nav('grade'); head("لوحة المعلم — "+S.prof.full_name, DESK_SUB);
@@ -73,7 +73,7 @@ export async function loadTeacher(){
     ${errBox(error,'قائمة التصحيح')}
     <div class="tx-stats">
       ${stat('اختبار المستوى', pl?.error ? null : plList.length, 'txPl')}
-      ${stat('مقالي بانتظار التصحيح', error ? null : wait.length, 'txEs')}
+      ${stat('بانتظار التصحيح', error ? null : wait.length, 'txEs')}
       ${stat('قراءات تنتظر الاستماع', rd?.error ? null : rdWait, 'txRd')}
     </div>
     ${placementHtml(pl)}
@@ -182,21 +182,23 @@ const PLAY  = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true
 const PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
 const RATES = [1, 1.25, 1.5];
 
-const playerHtml = src => `<div class="tx-player" id="txP">
-    <audio id="txA" preload="metadata" src="${escA(src)}"></audio>
-    <button class="tx-play" type="button" id="txPlay" aria-label="تشغيل التسجيل">${PLAY}</button>
+/* 🆕 b325 · و`k` لاحقةُ المعرّفات: في المحاولة الواحدة قد يكون أكثرُ من سؤالٍ شفهيّ، ولكلٍّ مشغّلُه.
+   والقراءةُ الجهريّة بلا لاحقة كما كانت. */
+const playerHtml = (src, k = '') => `<div class="tx-player" id="txP${k}">
+    <audio id="txA${k}" preload="metadata" src="${escA(src)}"></audio>
+    <button class="tx-play" type="button" id="txPlay${k}" aria-label="تشغيل التسجيل">${PLAY}</button>
     <div class="tx-pt">
-      <input class="tx-seek" type="range" id="txSeek" min="0" max="0" step="0.1" value="0" aria-label="موضع الصوت" disabled>
-      <div class="tx-times"><span id="txNow">${AR('0:00')}</span><span id="txDur">—</span></div>
+      <input class="tx-seek" type="range" id="txSeek${k}" min="0" max="0" step="0.1" value="0" aria-label="موضع الصوت" disabled>
+      <div class="tx-times"><span id="txNow${k}">${AR('0:00')}</span><span id="txDur${k}">—</span></div>
     </div>
-    <button class="tx-rate" type="button" id="txRate" aria-label="سرعة التشغيل ١×">١×</button>
+    <button class="tx-rate" type="button" id="txRate${k}" aria-label="سرعة التشغيل ١×">١×</button>
   </div>`;
 
-function bindPlayer(){
-  const au = document.getElementById('txA');
+function bindPlayer(k = ''){
+  const au = document.getElementById('txA' + k);
   if(!au) return;
-  const box = document.getElementById('txP'), btn = document.getElementById('txPlay'), seek = document.getElementById('txSeek'),
-        now = document.getElementById('txNow'), dur = document.getElementById('txDur'), rate = document.getElementById('txRate');
+  const box = document.getElementById('txP' + k), btn = document.getElementById('txPlay' + k), seek = document.getElementById('txSeek' + k),
+        now = document.getElementById('txNow' + k), dur = document.getElementById('txDur' + k), rate = document.getElementById('txRate' + k);
   let ri = 0, held = false;
   const setDur = () => {
     if(!Number.isFinite(au.duration) || au.duration <= 0) return;
@@ -208,7 +210,9 @@ function bindPlayer(){
     now.textContent = AR(mmss(Math.floor(au.currentTime)));
     if(!held) seek.value = au.currentTime;
   });
-  au.addEventListener('play',  () => { btn.innerHTML = PAUSE; btn.setAttribute('aria-label', 'إيقاف مؤقت'); box.classList.add('is-on'); });
+  au.addEventListener('play',  () => { btn.innerHTML = PAUSE; btn.setAttribute('aria-label', 'إيقاف مؤقت'); box.classList.add('is-on');
+    /* 🆕 b325 · صوتٌ واحدٌ في كلّ لحظة: تشغيلُ إجابةٍ شفهيّة يوقف أختَها في المحاولة نفسِها */
+    document.querySelectorAll('.tx-player audio').forEach(x => { if(x !== au) x.pause(); }); });
   au.addEventListener('pause', () => { btn.innerHTML = PLAY;  btn.setAttribute('aria-label', 'تشغيل التسجيل'); box.classList.remove('is-on'); });
   au.addEventListener('ended', setDur);
   au.addEventListener('error', () => { box.outerHTML = '<p class="tx-gone" role="status">تعذّر تحميل الصوت</p>'; });
@@ -416,27 +420,55 @@ export async function openGrade(id){
     + errBox(e1 || {message:'لم تُوجد المحاولة'}, 'فتح المحاولة') + '</div>';
     document.getElementById("bk").onclick = loadTeacher; return; }
 
-  const essays = (ans||[]).filter(x=>x.questions?.kind==='essay')
+  /* 🆕 b325 · والشفهيُّ مع المقاليّ (435): كلاهما يقدّره المعلّمُ بدرجةٍ واحدة (`essay_score`)، وبترتيب الأسئلة.
+     وجوابُ الشفهيّ معرّفُ تسجيله (`meta.rec`) ⇒ يُجلب صفُّه (المسارُ وتاريخُه) ثمّ رابطٌ موقَّعٌ لكلّ حيّ. */
+  const essays = (ans||[]).filter(x=>x.questions?.kind==='essay' || x.questions?.kind==='speaking')
     .sort((x,y)=>x.questions.position-y.questions.position);
+  const hasE = essays.some(x => x.questions.kind === 'essay'), hasS = essays.some(x => x.questions.kind === 'speaking');
+  const kinds = hasE && hasS ? 'المقالية والشفهية' : hasS ? 'الشفهية' : 'المقالية';
 
-  head("تصحيح مقالي", a.profiles?.full_name);
+  const recIds = essays.map(x => x.questions.kind === 'speaking' ? Number(x.meta?.rec) : NaN).filter(Number.isFinite);
+  const { data: recs, error: e3 } = recIds.length ? await api.recordingsByIds(recIds) : { data: [] };
+  const recOf = new Map((recs || []).map(r => [r.id, r]));
+  const urlOf = new Map();
+  await Promise.all((recs || []).filter(r => !r.deleted_at).map(async r => {
+    const { data: u } = await api.recordingUrl(r.path).catch(() => ({}));
+    if(u?.signedUrl) urlOf.set(r.id, u.signedUrl);
+  }));
+
+  /* إجابةُ السؤال الشفهيّ: مشغّلُ القراءة الجهريّة نفسُه وما بقي قبل حذف الصوت (`leftLabel`) — كهرمانيٌّ في يومه الأخير.
+     ⚠️ وثلاثُ حالٍ بلا مشغّل تُقال بأسمائها: لم يُعتمد تسجيل · حذفه الكنّاسُ بعد أيامه · صفٌّ أو رابطٌ تعذّر.
+     📐 وتُكتب بـ`tx-none` لا `tx-gone`: هي داخل مربّع الإجابة، و`tx-gone` مربّعٌ ثانٍ فيه (رُئي على الهاتف).
+     والصفُّ الغائب ليس «حُذف»: الكنّاسُ يكتب `deleted_at` ولا يمحو الصفّ — فغيابُه حجبٌ أو خطأ، لا مرورُ أيام. */
+  const voiceHtml = (e, i) => {
+    const r = recOf.get(Number(e.meta?.rec));
+    if(!e.meta?.rec) return '<p class="tx-none">— لم يُسجَّل —</p>';
+    if(!r) return '<p class="tx-none">تعذّر تحميل الصوت</p>';
+    if(r.deleted_at) return '<p class="tx-none">حُذف الصوت بعد خمسة أيام من تسجيله.</p>';
+    const src = urlOf.get(r.id);
+    if(!src) return '<p class="tx-none">تعذّر تحميل الصوت</p>';
+    return `${playerHtml(src, '-' + i)}<p class="tx-left${leftUrgent(r.created_at) ? ' och' : ''}">${leftLabel(r.created_at)}</p>`;
+  };
+
+  head("تصحيح " + (hasE && hasS ? 'مقالي وشفهي' : hasS ? 'شفهي' : 'مقالي'), a.profiles?.full_name);
   /* 📐 المنضدةُ نفسُها: الإجاباتُ تُقرأ يميناً، والدرجةُ والملاحظةُ يساراً ثابتتين معها */
   app.innerHTML = `<div class="tx tx-wide">
     ${back('قائمة التصحيح')}
     <p class="tx-ctx"><bdi>${esc(a.quizzes?.title||'')}</bdi> · ${new Date(a.submitted_at).toLocaleString('ar-EG')}
       <span class="tx-tag">اختيار من متعدد: ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪)</span></p>
-    ${errBox(e2,'الإجابات المقالية')}
+    ${errBox(e2,'الإجابات ' + kinds)}${errBox(e3,'تسجيلات الإجابات')}
     <div class="tx-bench">
       <div class="tx-main">
-        ${essays.map(e=>`
+        ${essays.map((e, i)=>`
           <article class="tx-card tx-pad tx-q">
-            <div class="tx-qb">${fmt(e.questions.body)}</div>
-            <div class="tx-ans" dir="auto">${answerHtml(e.essay_text)}</div>
+            <div class="tx-qb" dir="auto">${fmt(e.questions.body)}</div>${/* 🔁 b325 · dir=auto: سؤالٌ إنجليزيّ كانت نقطتُه تنقلب إلى أوّله */''}
+            ${e.questions.kind === 'speaking' ? `<div class="tx-ans">${voiceHtml(e, i)}</div>`
+              : `<div class="tx-ans" dir="auto">${answerHtml(e.essay_text)}</div>`}
           </article>`).join("")}
       </div>
       <aside class="tx-side tx-stick">
         <form class="tx-card tx-pad tx-form" id="txGrade" novalidate>
-          <label class="tx-lb" for="es">درجة الأسئلة المقالية</label>
+          <label class="tx-lb" for="es">درجة الأسئلة ${kinds}</label>
           <input class="tx-in tx-score" type="text" id="es" inputmode="decimal" autocomplete="off"
                  value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">
           <label class="tx-lb" for="fb">ملاحظاتك للطالب</label>
@@ -463,6 +495,7 @@ export async function openGrade(id){
     refreshCounts();               // نقص المنتظِر ⇒ ينقص الجرس
     loadTeacher();
   };
+  essays.forEach((e, i) => { if(e.questions.kind === 'speaking') bindPlayer('-' + i); });   // 🆕 b325
   scrollTop();
 }
 

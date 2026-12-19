@@ -51,11 +51,12 @@ import { openItems, backToLesson, backLabel } from './editor_items.js';
 import { questionText, KIND_LABEL, kindLabel, paperIsEnglish,
          gapCount, orderingUnit } from './render_q.js';
 import { wireMatching } from './match_dnd.js';
-import { SKY, hudHTML, qCard as studentCard, sheetHTML, pillHTML, footHTML, clayHTML, wireSheet } from './quiz_page.js';   // 🆕 b288 · بطاقةُ الطالب بعينها في المعاينة
+import { SKY, hudHTML, qCard as studentCard, sheetHTML, pillHTML, footHTML, clayHTML, wireSheet, spkT } from './quiz_page.js';   // 🆕 b288 · بطاقةُ الطالب بعينها في المعاينة
 import { practiceLinkBox } from './practice_links.js';
 import { splitSentences, expandKinds } from './sentences.js';   // 🆕 b244 · قاعدةُ التقسيم وصيغُ ق١٦ المختصرة
 import { openBanks, openForm } from './editor_banks.js';
 import { TRANSCRIPT } from './audio_lines.js';
+import { MIC_ICON, mountAnswer } from './recorder.js';   // 🆕 b323 · أيقونةُ «شفهي» في قائمة «سؤال جديد» — جيرانُها رموزٌ أحاديّة اللون، والإيموجي يُرسم فيها باهتاً
 
 let Z    = null;   // الاختبار المحمَّل
 let cur  = 0;      // فهرس السؤال المعروض
@@ -574,8 +575,11 @@ function qCard(q){
         <textarea id="qe" placeholder="${EP}"
           ${locked?'disabled':''}>${esc(q.explanation||'')}</textarea>
       ` : `
+        ${q.kind === 'speaking' ? `<div class="eq-hint" style="display:block;margin-top:14px;line-height:1.85">
+          يسجّل الطالب إجابته بصوته، فيسمعها معلّمه ويضع درجتها.
+          ويُحذف التسجيل بعد خمسة أيام، وتبقى الدرجة والملاحظات.</div>` : ''}
         <label class="fl" style="margin-top:16px">الإجابة النموذجية — يقارن بها الطالب نفسه *</label>
-        <textarea id="qm" style="min-height:130px"
+        <textarea id="qm" dir="auto" style="min-height:130px"
           ${locked?'disabled':''}>${esc(q.model||'')}</textarea>
       `}
     </div>
@@ -1455,6 +1459,8 @@ function pairForm(q){
 
   /* بلا خيارات لا بصمة ⇒ لا يُقال «مطابق» ولا «مختلف» بل «لا فحص» */
   const noFpWith = x => !(q.options || []).length || !(x.options || []).length;
+  /* 🆕 b323 · واسمُ ما لا خيارات له يتبع نمطَه: المرشّحون من نمط السؤال نفسه، والشفهيُّ لا يُسمّى «مقاليّاً» (435) */
+  const freeW = q.kind === 'speaking' ? 'شفهيّ' : 'مقاليّ';
 
   const row = x => {
     const his  = fp(x).join(' · ');
@@ -1487,7 +1493,7 @@ function pairForm(q){
       <div class="eq-brow" style="margin-top:7px">
         ${(x.options || []).filter(o => o.dx)
             .map(o => `<span class="chip">${esc(dxName(o.dx))}</span>`).join('')
-          || `<span class="eq-bs">${noFp ? 'مقاليّ — بلا خيارات' : 'بلا أكواد'}</span>`}
+          || `<span class="eq-bs">${noFp ? `${freeW} — بلا خيارات` : 'بلا أكواد'}</span>`}
       </div>
     </button>`;
   };
@@ -1500,7 +1506,7 @@ function pairForm(q){
         فيسحب البنك واحداً منهما في كل اختبار.</div>
       <div class="line" style="margin-bottom:6px">
         فخاخ هذا السؤال: ${fp(q).map(c => `<span class="chip">${esc(dxName(c))}</span>`).join(' ')
-          || ((q.options||[]).length ? '—' : '<b>مقاليّ — لا بصمة تُفحص</b>')}
+          || ((q.options||[]).length ? '—' : `<b>${freeW} — لا بصمة تُفحص</b>`)}
         ${pgName(q.passage_id) ? ` · 📖 ${esc(pgName(q.passage_id))}` : ''}</div>
       <div class="eq-bs" style="margin-bottom:14px">
         المرشّحون مرتَّبون: قسمُك أولاً · ثم تطابق الفخاخ · ثم من كان تحت نصّ آخر —
@@ -1524,7 +1530,7 @@ function pairForm(q){
     const x = (Z.questions || []).find(y => y.id === +el.dataset.pair);
     const noFp = noFpWith(x);
     const msg = noFp
-      ? "لا فحص آليّ للمقاليّ — التكافؤ إعلان منك.\n\n" +
+      ? `لا فحص آليّ لل${freeW} — التكافؤ إعلان منك.\n\n` +
         "أمتقاربان في الجنس والطول والألفة عند طالب هذا الصف؟\n\nأتقرن؟"
       : "الفخاخ غير متطابقة — النسختان لا تقيسان الشيء نفسه.\n\n" +
         "الاقتران ممكن، لكن صحّح الخيارات بعده.\n\nأتقرن؟";
@@ -2592,7 +2598,9 @@ async function addQuestion(kind){
     /* 🆕 b243 · 210 · ثلاثة بنودٍ تُكتب بترتيبها الصحيح — وهو المفتاح */
     ordering:{ id:null, kind:'ordering', body:'', answered:0, explanation:'',
                options: [0,1,2].map(() => ({ label:null, body:'', correct:false, dx:null })) },
-    essay: { id:null, kind:'essay', body:'', answered:0, model:'', options:[] }
+    essay: { id:null, kind:'essay', body:'', answered:0, model:'', options:[] },
+    /* 🆕 b323 · 435 · الشفهيُّ قالبُه المقاليّ: إجابةٌ نموذجيّة ولا خيارات — والجوابُ تسجيلٌ يرفعه الطالب */
+    speaking:{ id:null, kind:'speaking', body:'', answered:0, model:'', options:[] }
   };
   Z.questions.push(blank[kind] || blank.mcq);
   cur = Z.questions.length - 1; dirty = true; render();
@@ -2834,6 +2842,13 @@ function pvDraw(keep){
      فما يجرّبه المؤلّف هو ما سيلمسه الطالب لا محاكاةً له. */
   wireMatching(app);
 
+  /* 🆕 b324 · والشفهيُّ كذلك: المسجِّلُ نفسُه بنصوص الطالب — **بلا رفع** (لا `api`): يُسجَّل ويُسمع على جهاز المؤلّف ولا يُرسل شيء،
+     فلا يأكل من حدّ التسجيل اليوميّ ولا يُكتب تسجيلٌ لمعلّمٍ في جدول الطلاب. والصيغةُ المحايدة: المعاينةُ لا طالبَ فيها. */
+  if(q.kind === 'speaking'){
+    const host = app.querySelector('.qcard .spk');
+    if(host) mountAnswer(host, { qid: q.id, t: spkT(pvEn, null), num: pvEn ? String : AR, maxSec: 180, toast });
+  }
+
   if(q.kind === 'ordering') app.querySelector('.qcard').addEventListener('click', e => {
     const b = e.target.closest('[data-ord]'); if(!b) return;
     const v = +b.dataset.ord, i = pvSeq.indexOf(v);
@@ -2979,8 +2994,9 @@ function parseImport(txt){
         q._obj = obByCode.get(obRaw);
     }
 
-    if(kind === 'essay'){
-      if(!String(q.model || '').trim()) out.issues.push(`س${n}: مقالي بلا إجابة نموذجية`);
+    if(kind === 'essay' || kind === 'speaking'){   // 🆕 b323 · والشفهيُّ كالمقاليّ (435)
+      if(!String(q.model || '').trim())
+        out.issues.push(`س${n}: ${kind === 'speaking' ? 'شفهي' : 'مقالي'} بلا إجابة نموذجية`);
       return;
     }
 
@@ -3238,9 +3254,11 @@ function parseImport(txt){
 
     /* والفخاخ تحذيرٌ لا حجب: قد يقرن المؤلّف ثم يصحّح الخيارات.
        ⚠️ والمقاليّ بلا بصمة — فلا يُقال «متطابقة» عمّا لم يُفحص. */
-    const essay = arr.every(a => (a.q.kind || 'mcq') === 'essay');
+    /* 🆕 b323 · والشفهيُّ مثلُه (435) — والمختلطةُ رُدّت فوقه، فالخانةُ هنا من نمطٍ واحد */
+    const k0 = arr[0]?.q.kind || 'mcq';
+    const essay = (k0 === 'essay' || k0 === 'speaking') && arr.every(a => (a.q.kind || 'mcq') === k0);
     if(essay){
-      out.warns.push(`خانة "${v}": مقالية${at} — لا فحص آليّ، والتكافؤ إعلان منك`);
+      out.warns.push(`خانة "${v}": ${k0 === 'speaking' ? 'شفهية' : 'مقالية'}${at} — لا فحص آليّ، والتكافؤ إعلان منك`);
     } else {
       const fps = arr.map(a => [...new Set((a.q.options || [])
         .map(o => o.dx).filter(Boolean))].sort().join(' · '));
@@ -3296,7 +3314,7 @@ function exportQuiz(){
       const r = refOf(q.passage_id); if(r) o.passage = r;
       // قبل رجوع المقاليّ: فللمقاليِّ هدفٌ كما لغيره
       const oc = obCode.get(String(q.objective_id)); if(oc) o.objective = oc;
-      if(q.kind === 'essay'){ o.model = q.model || null; return o; }
+      if(q.kind === 'essay' || q.kind === 'speaking'){ o.model = q.model || null; return o; }   // 🆕 b323 · 435
       o.explanation = q.explanation || null;
       if(q.difficulty) o.difficulty = q.difficulty;
 
@@ -3983,7 +4001,8 @@ function kindChips(){
        + chip('sentence', 'اختيار الجملة',   r.sentence || 0)        // 🆕 b241 · 208
        + chip('judge',    'حكم ودليله',      r.judge || 0)           // 🆕 b242 · 209
        + chip('ordering', 'ترتيب',           r.ordering || 0)        // 🆕 b243 · 210
-       + chip('essay',    'مقالي',           r.essay || 0);
+       + chip('essay',    'مقالي',           r.essay || 0)
+       + chip('speaking', 'شفهي',            kindStat('speaking').n);   // 🆕 b323 · 435 — محلّيٌّ كالإكمال: quiz_readiness لا تُرجعه
 }
 
 /* ما يحول دون الاكتمال — بعرض الصفحة، فيُقرأ سطراً لا عموداً */
@@ -4179,7 +4198,7 @@ const NOSEC   = '— بلا قسم —';
    في شارة الفلتر. و«gap» سقط سهواً فكان يُكتب بحروفه اللاتينية. */
 const F_LABEL = { mcq:'◉ اختيار من متعدد', msq:'☑ اختيار متعدّد الإجابات',
                   matching:'⇄ المزاوجة', gap:'✎ إكمال الناقص',
-                  cloze:'⇢ إكمال من قائمة', essay:'✍️ مقالي',
+                  cloze:'⇢ إكمال من قائمة', essay:'✍️ مقالي', speaking:'🎙️ شفهي',   // 🆕 b323 · 435
                   /* 🔴 b243 · و`sentence` و`judge` سقطا هنا في b241 وb242 — بالعطل نفسِه الذي يصفه رأسُ هذه الخريطة:
                      شارتاهما في عدّاد الأنماط، ونقرُ إحداهما كان يُخفي الأسئلةَ كلَّها ويكتب المفتاحَ خاماً */
                   sentence:'❝ اختيار الجملة', judge:'⚖ حكم ودليله', ordering:'⇅ الترتيب' };
@@ -4260,7 +4279,7 @@ function nodes(idxs){
   return out;
 }
 
-const kIcon = k => k === 'essay' ? '✍️' : k === 'msq' ? '☑'
+const kIcon = k => k === 'essay' ? '✍️' : k === 'speaking' ? '🎙️' : k === 'msq' ? '☑'
                  : k === 'matching' ? '⇄' : k === 'gap' ? '✎'
                  : k === 'cloze' ? '⇢' : k === 'sentence' ? '❝' : k === 'judge' ? '⚖'
                  : k === 'ordering' ? '⇅' : '◉';
@@ -4436,6 +4455,7 @@ function listHead(){
         <button data-k="ordering"><i>⇅</i><div><b>الترتيب</b><span>لكلّ رابطٍ صحيح درجة</span></div></button>
         <hr>
         <button data-k="essay"><i>¶</i><div><b>مقالي قصير</b><span>يصحّحه المعلّم</span></div></button>
+        <button data-k="speaking"><i>${MIC_ICON}</i><div><b>شفهي</b><span>يجيب الطالب بصوته</span></div></button>
       </div>
 
       <input class="eq-sr" id="lsq" value="${esc(LS.q)}"
