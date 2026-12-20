@@ -13,9 +13,9 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
-import { openSummit, summitReady, summitSubject } from './card_game_summit.js';
+import { openSummit, gameOf, gameReady, GAME_NAME } from './card_game_summit.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
-import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm, SUMMIT } from './cards_page.js';
+import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
 import { subjectArt, notReady } from './student.js';
 
 
@@ -26,12 +26,13 @@ const pools = new Map();
 
 /* 🆕 b320 · أيُّ لعبة؟ — موادُّ الإنجليزيّة لها The Summit (card_game_summit.js) بقرار المالك ١٩ ديسمبر، وغيرُها «كلمة × معنى»
    حتى تُصنع نسختُها العربيّة. ومادّةٌ إنجليزيّة لا تبلغ بطاقاتُها أربعَ كلماتٍ في جملها **تعود إلى «كلمة × معنى»** —
-   فلا يختفي زرٌّ كان يعمل أمس لأنّ اللعبة الجديدة أضيقُ شرطاً */
+   فلا يختفي زرٌّ كان يعمل أمس لأنّ اللعبة الجديدة أضيقُ شرطاً.
+   🆕 b330 · **وبقيّةُ الموادّ لها «القمّة»** — النسخةُ العربيّة (`games/qimma`)، بالقاعدة نفسها: ما لا يبلغ أربعاً يعود إلى «كلمة × معنى». */
 function playable(s, cards){
-  return (summitSubject(s) && summitReady(cards)) || (cards || []).length >= 4;
+  return gameReady(s, cards) || (cards || []).length >= 4;
 }
 function playGame(s, cards, onExit){
-  if(summitSubject(s) && summitReady(cards)) openSummit({ subject: s, cards, onExit });
+  if(gameReady(s, cards)) openSummit({ subject: s, cards, onExit });
   else openMatchGame({ subject: s, cards, onExit });
 }
 
@@ -85,16 +86,17 @@ export async function loadFlashcards(){
   for(const s of [...subjects].sort((a, b) => b.due - a.due)){
     if(!pools.has(s.id)){
       /* 🆕 b320 · The Summit اثنتا عشرة جملة: فيُطلب لها ضعفُها، ليبقى للّعبة ما تختار منه بعد إسقاط ما لا جملةَ فيه تحمل كلمتَه */
-      const { data, error } = await api.practiceCards(s.id, summitSubject(s) ? 24 : undefined).then(r => r, e => ({ error: e }));
+      const { data, error } = await api.practiceCards(s.id, gameOf(s) ? 24 : undefined).then(r => r, e => ({ error: e }));
       if(error) continue;
       pools.set(s.id, eligible(data || []));
     }
     if(!page.isConnected) return;
     if(!playable(s, pools.get(s.id))) continue;
     const b = page.querySelector(`[data-s="${s.id}"] [data-play]`);
-    if(summitSubject(s) && summitReady(pools.get(s.id))){
-      b.querySelector('span').textContent = SUMMIT;
-      b.setAttribute('aria-label', `${SUMMIT}: ${s.name}`);
+    if(gameReady(s, pools.get(s.id))){
+      const name = GAME_NAME[gameOf(s)];
+      b.querySelector('span').textContent = name;
+      b.setAttribute('aria-label', `${name}: ${s.name}`);
     }
     b.hidden = false;
     b.onclick = () => { const cards = pools.get(s.id); pools.delete(s.id); playGame(s, cards, loadFlashcards); };
@@ -211,7 +213,7 @@ export function openSession(subject, opts = {}){
     /* أقربُ عودةٍ من بين ما عُرف، وما دون نصف يومٍ لا يُقال: «بعد ١٠ دقائق» في ختام جلسةٍ لا تُعاد الآن خبرٌ بلا نفع */
     const near = Math.min(...[...soon.values()].filter(x => x >= 43200));
     host.innerHTML = doneHTML({ en, n: total, play, lesson: !!opts.back, counts, soon: Number.isFinite(near) ? near : 0,
-      line: counts[1] > 0 ? 'miss' : firstTimers === total ? 'first' : counts[2] >= counts[3] ? 'hard' : 'easy', summit: summitSubject(subject) && summitReady(seen) });
+      line: counts[1] > 0 ? 'miss' : firstTimers === total ? 'first' : counts[2] >= counts[3] ? 'hard' : 'easy', game: gameReady(subject, seen) ? GAME_NAME[gameOf(subject)] : '' });
     const out = host.querySelector('#back');
     out.onclick = () => goBack();
     out.focus({ preventScroll: true });

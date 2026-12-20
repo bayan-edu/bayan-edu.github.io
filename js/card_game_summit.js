@@ -35,6 +35,14 @@ const INPUT_KEY = 'bayan-summit-input';
 /* موادُّ هذه اللعبة: موادُّ الإنجليزيّة (`enSubject` · ui.js). والمكتبةُ (`sk_read`) ليست منها. */
 export const summitSubject = subj => enSubject(subj);
 
+/* 🆕 b330 · **«القمّة» — النسخةُ العربيّة لبقيّة الموادّ** (`games/qimma/index.html`) — قرارُ المالك (٢٠ ديسمبر): «المثال ثم المعنى».
+   كلُّ مادّةٍ غيرِ إنجليزيّة لها «القمّة»، والمكتبةُ الإنجليزيّة (`sk_read`) لا لعبةَ جملٍ لها: بطاقاتُها إنجليزيّة ولا تُدرَّس هنا.
+   والعقدُ مع الصفحة واحد (`INPUT_KEY` و`bayan-summit-exit`)، فالإطارُ واحدٌ والصفحةُ صفحتان. */
+export const qimmaSubject = subj => !!subj && !enSubject(subj) && subj.code !== 'sk_read';
+export const gameOf = subj => summitSubject(subj) ? 'summit' : qimmaSubject(subj) ? 'qimma' : null;
+export const GAME_NAME = { summit: 'The Summit', qimma: 'القمّة' };
+const GAME_SRC  = { summit: '/games/summit/index.html', qimma: '/games/qimma/index.html' };
+
 /* الكلمةُ بلا نوعها: «ruin (v)» ⇒ «ruin» */
 const termOf = front => String(front || '').replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -102,10 +110,96 @@ export function summitDeck(cards){
 
 export const summitReady = cards => summitDeck(cards).length >= MIN_DECK;
 
+
+/* ═══════════ 🆕 b330 · رزمةُ «القمّة»: المثالُ ثمّ المعنى ═══════════
+
+   🔑 **والقياسُ هو الذي فرض «ثمّ المعنى»:** في عيّنةٍ من ١٢٠ بطاقةً عربيّة (٢٠ ديسمبر) ١٧ فقط في أمثلتها جملةٌ تحمل المصطلح
+      — لغتي ١٠ من ٢٤، والكيمياء صفرٌ من ٢٦ — لأنّ حقلَ المثال في الموادّ العلميّة شروحٌ معنونة («الفارق عن أقرب ملتبس:»
+      «تطبيق مباشر:») لا جملٌ. ⇒ جملةٌ تحمل المصطلح أوّلاً، فإن لم تكن **فالمعنى نفسُه سؤال**: «____: تفاعلٌ يضمّ…»، ويُخفى
+      المصطلحُ إن ورد في معناه — وإلّا كشف جوابَه.
+
+   🔤 **ومطابقةُ العربيّة أوسعُ من حروفها:** حركاتٌ وتطويل، وألفٌ بصورها، وياءٌ وألفٌ مقصورة، وتاءٌ مربوطةٌ تصير «تـ» مع الضمير،
+      وسوابقُ تلتصق (و ف ب ك ل، وال) ولواحقُ (ها هم ات ين ون ان). ⇒ يُبنى لكلّ كلمةٍ نمطٌ على النصّ **بحركاته** ليقع الفراغُ
+      على الكلمة كما كُتبت، و`form` هي ما وقع عليه بحرفه. */
+const AR_DIA = '[\\u064B-\\u0652\\u0670\\u0640]*';
+const AR_LETTER = '[\\u0621-\\u064A]';
+const stripAr = t => String(t || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+function arChar(ch, last){
+  if('اأإآٱ'.includes(ch)) return '[اأإآٱ]';
+  if('يى'.includes(ch))    return '[يى]';
+  if(last && 'ةه'.includes(ch)) return '[ةهت]';
+  if('ةه'.includes(ch))    return '[ةه]';
+  return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function arWordRx(w){
+  let core = stripAr(w);
+  core = core.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '');
+  if(core.length < 2) return null;
+  const body = [...core].map((ch, i, a) => arChar(ch, i === a.length - 1) + AR_DIA).join('');
+  return '(?:[وف]' + AR_DIA + ')?(?:[بكل]' + AR_DIA + ')?(?:ا' + AR_DIA + 'ل' + AR_DIA + ')?' + body +
+         '(?:ها|هما|هم|هن|ه|ك|ي|ات|ين|ون|ان|تان|تين|ية|يات)?' + AR_DIA;
+}
+function arPhraseRx(term){
+  const parts = term.split(/\s+/).filter(Boolean).map(arWordRx);
+  if(!parts.length || parts.some(x => !x)) return null;
+  return new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652])(' + parts.join('\\s+') + ')(?!' + AR_LETTER + ')');
+}
+/* شرحٌ لا مثال: عنوانٌ قصيرٌ ثمّ نقطتان («الفارق عن أقرب ملتبس: …»)، أو سطرٌ يفتتحه فعلُ الشرح نفسه
+   («يفترق عن…» «تختلف عن…» «تجسيد محسوس…» «محذور شائع…») ولو طال عنوانه. والمعنونُ بالسياق
+   («قوله تعالى في…:» «قول الشاعر…:») يبقى: هو تعريفُ الشاهد لا شرحُه. */
+const AR_LABEL = /^[^:：]{2,32}[:：]|^(?:و?ال)?(?:فارق|فرق|يفترق|تفترق|يختلف|تختلف|تجسيد|تطبيق|أثر|محذور|شاهده|عبرة|تنبيه|دلالة|مأزق)/;
+
+function arGapped(example, rx){
+  const t = String(example || '').trim();
+  if(!t || t.length > 260 || AR_LABEL.test(t) || dirOf(t) !== 'rtl') return null;
+  if(t.includes('{gap}')) return null;
+  const m = t.match(rx);
+  if(!m) return null;
+  const at = m.index + m[1].length, form = m[2];
+  /* وإن تكرّر المصطلحُ في الجملة سُتر ما بعد الفراغ بـ«…» — وإلّا قرأ الطالبُ الجوابَ بجواره */
+  const rest = t.slice(at + form.length).replace(new RegExp(rx.source, 'g'), (all, pre) => pre + '…');
+  const text = t.slice(0, at) + '{gap}' + rest;
+  if(text.replace('{gap}', ' ').split(/\s+/).filter(w => /[\u0621-\u064A]/.test(w)).length < 2) return null;
+  return { text, form };
+}
+
+/* المعنى سؤالاً: الشطرُ العربيّ من الظهر بلا ملحقه، والمصطلحُ إن ورد فيه يُستر بـ«…» */
+function arMeaning(back, rx){
+  const [body] = backMeta(back);
+  const parts = String(body || '').split(/\s*·\s*|\n/).map(x => x.trim()).filter(Boolean);
+  let m = parts.filter(p => dirOf(p) === 'rtl').join('، ') || parts.join('، ');
+  if(!m) return '';
+  if(rx) m = m.replace(new RegExp(rx.source, 'g'), (all, pre) => pre + '…');
+  return m.length > 220 ? '' : m;
+}
+
+export function qimmaDeck(cards){
+  const by = new Map();
+  for(const c of cards || []){
+    if(/\{\{\s*\}\}/.test(c.front || '')) continue;
+    const word = termOf(c.front);
+    if(!word || dirOf(word) !== 'rtl' || word.length > 60) continue;
+    const rx = arPhraseRx(word);
+    let sentences = rx ? examples(c.note).map(x => arGapped(x, rx)).filter(Boolean) : [];
+    const def = arMeaning(c.back, rx);
+    if(!sentences.length && def) sentences = [{ text: '{gap}: ' + def, form: word }];
+    if(!sentences.length) continue;
+    const k = stripAr(word);
+    const had = by.get(k);
+    if(had){ for(const x of sentences) if(!had.sentences.some(y => y.text === x.text)) had.sentences.push(x); continue; }
+    by.set(k, { id: c.id, word, def: def || '', sentences });
+  }
+  return [...by.values()];
+}
+
+export const deckFor  = (subj, cards) => gameOf(subj) === 'qimma' ? qimmaDeck(cards) : summitDeck(cards);
+export const gameReady = (subj, cards) => !!gameOf(subj) && deckFor(subj, cards).length >= MIN_DECK;
+
 /* ═══════════ الإطار ═══════════ */
 
 export function openSummit({ subject, cards, onExit }){
-  const deck = summitDeck(cards);
+  const game = gameOf(subject) || 'summit';
+  const deck = deckFor(subject, cards);
   try{
     sessionStorage.setItem(INPUT_KEY, JSON.stringify({ subject: subject?.id ?? null, deck }));
   }catch(e){ /* تصفّحٌ خاصٌّ يمنع التخزين ⇒ تفتح اللعبةُ رزمتَها المدمجة، وهذا أهونُ من شاشةٍ فارغة */ }
@@ -115,9 +209,9 @@ export function openSummit({ subject, cards, onExit }){
   wrap.className = 'summit-wrap';
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-modal', 'true');
-  wrap.setAttribute('aria-label', 'The Summit');
-  wrap.innerHTML = `<iframe class="summit-f" title="The Summit" allow="autoplay"
-    src="/games/summit/index.html?v=${encodeURIComponent(BUILD)}"></iframe>`;
+  wrap.setAttribute('aria-label', GAME_NAME[game]);
+  wrap.innerHTML = `<iframe class="summit-f" title="${GAME_NAME[game]}" allow="autoplay"
+    src="${GAME_SRC[game]}?v=${encodeURIComponent(BUILD)}"></iframe>`;
   document.body.appendChild(wrap);
   document.documentElement.classList.add('summit-open');
   const frame = wrap.querySelector('iframe');

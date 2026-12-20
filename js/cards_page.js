@@ -99,7 +99,7 @@ export function ringHTML(done, due){
     <span class="fc-ring-n"><b>${AR(done)}</b><small>${T.of(all)}</small></span><span class="lp-sr">${T.ring(done, all)}</span>`;
 }
 
-export const SUMMIT = 'The Summit';   // 🆕 b320 · اسمُ لعبة موادّ الإنجليزيّة — علمٌ لا يُترجَم
+/* 🆕 b330 · واسمُ اللعبة يأتي من card_game_summit.js (`GAME_NAME`): The Summit علمٌ لا يُترجَم، و«القمّة» لبقيّة الموادّ */
 
 const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-quiet" ${attr} aria-label="${escA(say)}">${ic}<span>${text}</span></button>`;
 
@@ -417,7 +417,7 @@ export const doneHTML = o => { const T = cardWords(o.en), k = o.counts || {};
     ${o.soon > 0 ? `<p class="fc-soon">${T.soon} <b>${when(o.soon, o.en)}</b></p>` : ''}
     <div class="nj-box" id="njWords" hidden></div>
     <div class="fc-done-a"><button type="button" class="fc-btn" id="back">${o.lesson ? T.backLesson : T.back}</button>${
-      o.play ? `<button type="button" class="fc-quiet" id="play"><span>${o.summit ? SUMMIT : T.play}</span></button>` : ''}</div>
+      o.play ? `<button type="button" class="fc-quiet" id="play"><span>${o.game || T.play}</span></button>` : ''}</div>
   </section>`; };
 
 /* ═══════════ إضافةُ كلمة ═══════════ */
