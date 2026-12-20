@@ -306,6 +306,15 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 .ls .ls-tray.fold .ls-ut{margin-block-end:0}
 .ls .ls-tray.fold{padding-block-end:16px}
 @media (prefers-reduced-motion:reduce){.ls .ls-fold,.ls .ls-chev{transition:none}}
+
+/* ── 🆕 b329 · عنوانُ الفصل الدراسيّ: فوق صوانيه لا داخلها، أكبرُ من عنوان الوحدة وبخطٍّ تحته، ويُطوى مثلها ── */
+.ls .ls-th{margin:24px 2px 14px;padding-block-end:8px;border-block-end:1px solid var(--lw-line);font-family:inherit;font-weight:800;
+  font-size:1.3rem;line-height:1.5;color:var(--lw-text)}
+.ls .ls-next+.ls-term .ls-th,.ls .ls-lv+.ls-term .ls-th{margin-top:18px}
+.ls .ls-term.fold>.ls-th .ls-chev{transform:rotate(90deg)}
+.ls .ls-term.fold>.ls-th .ls-chev:dir(ltr){transform:rotate(-90deg)}
+.ls .ls-term.fold>.ls-th .ls-cnt{visibility:visible}
+.ls .ls-tbody[hidden]{display:none}
 .hm .hm-ph{margin-bottom:14px}
 .sx .sx-sec>.sx-sh{padding-bottom:0;border-bottom:0}
 
@@ -348,6 +357,17 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 .ls .ls-br button,.tx .tx-segb{min-height:42px;padding:6px 18px;border:1px solid var(--lw-line);border-radius:99px;background:var(--lw-card);
   color:var(--lw-text);font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .ls .ls-br button[aria-pressed="true"],.tx .tx-segb[aria-pressed="true"]{border-color:transparent;background:var(--lw-act-t);color:var(--lw-act);font-weight:800}
+/* 🆕 b329 · والفصلُ الدراسيّ مقطعٌ في مسارٍ واحد لا حبوبٌ متفرّقة: فوق سطر الفروع وبهيئةٍ غيرِ هيئته، فلا يُقرأ السطران قائمةً واحدة.
+   والمختارُ بطاقةٌ بيضاءُ مرفوعةٌ في المسار — ونصُّه بلون الفعل كمختار الفروع. */
+.ls .ls-tm{display:flex;width:fit-content;max-width:100%;gap:4px;padding:4px;margin:0 0 12px;border:1px solid var(--lw-line);border-radius:99px;background:var(--lw-chip)}
+.ls .ls-tm button{min-height:38px;padding:5px 16px;border:0;background:none;box-shadow:none;color:var(--lw-mut)}
+.ls .ls-tm button[aria-pressed="true"]{background:var(--lw-card);color:var(--lw-act);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.ls .ls-tm button::after{inset:-4px 0}
+/* وعلى الهاتف ثلاثةُ أعمدةٍ متساوية والنصُّ يلتفّ سطرين — كان الثالثُ يُقصّ عند ٣٧٥ فلا يُرى أنّ بعده خياراً */
+@media (max-width:560px){
+  .ls .ls-tm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border-radius:18px}
+  .ls .ls-tm button{min-height:44px;padding:4px 6px;border-radius:14px;white-space:normal;line-height:1.35}
+}
 .tx .tx-seg{gap:8px;padding:0;border:0;background:none}
 .tx .tx-filters .tx-in{border-radius:99px;border-color:var(--lw-line);box-shadow:0 1px 2px rgba(16,24,40,.04);padding-inline:18px}
 

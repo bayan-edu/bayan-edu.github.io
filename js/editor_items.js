@@ -14,6 +14,7 @@ import { app, head, toast, esc, escA, AR, N, errBox, nav, setWide, scrollTop, sr
          videoOf, VIDEO_HOSTS, ICONS, KINDS, KINDS_EN, icon, authorLang, enAuthor, contentDir } from './ui.js';
 import { attachUpload, insertLine } from './upload.js';
 import { openCourse, courseTags, removeLesson } from './editor.js';
+import { termOf } from './lessons_page.js';
 import { openCards } from './editor_cards.js';
 import { strandsOf, strandSelect, clearStrands } from './editor_strands.js';
 import { bookLook, bookEnd } from './student.js';
@@ -193,6 +194,9 @@ function render(){
   const cards = Number(L.cards || 0), pass = L.pass_mark ?? 65;
   const unit = UNITS.find(u => String(u.id) === String(L.unit_id));
   const req  = OTHERS.find(l => String(l.id) === String(L.requires_id));
+  /* 🆕 b329 · الفصلُ الدراسيّ (436): فعليٌّ في الغلاف، ومختارٌ في التفاصيل — «مثل الوحدة» أو فصلٌ يخالفها (`set_lesson_term`) */
+  const TERM = [tr('في الفصلين', 'Both terms'), tr('الفصل الدراسي الأول', 'Term 1'), tr('الفصل الدراسي الثاني', 'Term 2')];
+  const lt = termOf(L), own = L.term_own == null ? 0 : termOf({ term: L.term_own });
 
   /* الجاهزيّةُ بحكم «دروس المقرَّر» نفسِه (`editor.js` · `ready`): ما تردّه القاعدةُ عند النشر أوّلاً، ثمّ ما يُكمل الدرس */
   const MUST = tr('شرط للنشر', 'Needed to publish'), FULL = tr('لاكتمال الدرس', 'To complete the lesson');
@@ -210,6 +214,7 @@ function render(){
         ${L.strand ? `<span class="ld-pill">${icon('strands')}<bdi>${esc(L.strand.name)}</bdi></span>`
           : STRANDS.length ? (cur ? `<button type="button" class="ld-pill is-gap" data-go="st">${tr('بلا فرع · شرط للنشر', 'No strand · Needed to publish')}</button>`
                                   : `<span class="ld-pill is-gap">${tr('بلا فرع', 'No strand')}</span>`) : ''}
+        ${lt ? `<span class="ld-pill">${icon('calendar')}${TERM[lt]}</span>` : ''}
       </div>
       <h1 class="ld-title" dir="auto">${esc(L.title)}</h1>
       <div class="ld-facts">
@@ -305,6 +310,9 @@ function render(){
         ${String(L.unit_id) === String(u.id) ? 'selected' : ''}>${esc(u.title)}</option>`).join('')}</select>
       ${STRANDS.length ? `<label class="fl" for="st">${tr('فرع المادة', 'Subject strand')}</label>${
         strandSelect(STRANDS, L.strand?.id).replace('— الفرع —', tr('— الفرع —', '— Strand —'))}` : ''}
+      <label class="fl" for="tm">${tr('الفصل الدراسي', 'Term')}</label>
+      <select id="tm"><option value=""${own ? '' : ' selected'}>${tr('مثل الوحدة', 'Same as the unit')}${unit ? ` · ${TERM[termOf(unit)]}` : ''}</option>${
+        [1, 2].map(x => `<option value="${x}"${own === x ? ' selected' : ''}>${TERM[x]}</option>`).join('')}</select>
       <label class="fl" for="su">${tr('ملخّص', 'Summary')} <span class="ld-opt">${tr('للتأليف، ولا يراه الطالب', 'For authors. Students don’t see it')}</span></label>
       <textarea id="su" dir="auto">${esc(L.summary || '')}</textarea>
       <div class="ld-2">
@@ -398,10 +406,18 @@ async function saveDetails(btn){
   const ti = v("ti");
   if(!ti){ toast(tr("عنوان الدرس مطلوب", "The lesson needs a title")); document.getElementById("ti").focus(); return; }
   btn.disabled = true;
-  const ok = await saveLesson({
-    title: ti, unitId: v("un") ? Number(v("un")) : null, summary: v("su"),
+  const L0 = ROW || ctx.lesson, un = v("un") ? Number(v("un")) : null;
+  let ok = await saveLesson({
+    title: ti, unitId: un, summary: v("su"),
     position: num(v("po")) || 0, requires: v("rq") ? Number(v("rq")) : null,
     passMark: num(v("pm")) || 65, strand: v("st") ? Number(v("st")) : null });
+  /* 🆕 b329 · والفصلُ بعد الدرس لا معه: `set_lesson_term` تقيسه على وحدة الدرس، فإن نُقل الدرسُ قِيس على وحدته الجديدة.
+     ويُرسل إن تغيّر أو تغيّرت الوحدة — فدرسٌ نُقل إلى وحدةٍ من فصله يعود «مثل الوحدة» ولا يبقى وسمُه مكرَّراً. */
+  const tm = v("tm") ? Number(v("tm")) : null;
+  if(ok && (tm !== (L0.term_own ?? null) || String(un ?? '') !== String(L0.unit_id ?? ''))){
+    const { data, error } = await api.setLessonTerm(L0.id, tm);
+    if(error || !data?.ok){ toast(error?.message || data?.error); ok = false; }
+  }
   btn.disabled = false;
   if(ok){ toast(tr("حُفظت التفاصيل", "Details saved")); openItems(ctx.course, { ...(ROW || ctx.lesson), title: ti }); }
 }

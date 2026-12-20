@@ -1043,6 +1043,24 @@ export async function loadLessons(subj){
      فالفرعُ يتبع المادّة (ثابتُ ③). */
   let pick = null;
 
+  /* 🆕 b329 · الفصلُ الدراسيّ (436) — قرارُ المالك (٢٠ ديسمبر) بعد القياس: لا يُسأل الطالبُ عن الفصل عند الدخول (القائمةُ كلُّها
+     عشراتُ الكيلوبايتات، ومحتوى الدرس يُحمَّل عند فتحه)، بل **يرى فصلَ درسه التالي تلقائياً**، و«العام كاملاً» والفصلُ الآخر بنقرة.
+     🔑 **والشريطُ لا يظهر إلا إذا كان في المادّة الفصلان معاً** — فصلٌ واحدٌ ومعه «في الفصلين» لا يُصفّى بشيء.
+     🔑 **والمعروضُ في فصلٍ: دروسُه ودروسُ الفصلين** (بلا فصل ⇐ في الفصلين). والتصفيةُ عرضٌ لا حجب: درسُ الأول يبقى مفتوحاً في الثاني.
+     🔑 **ويُحفظ الاختيارُ لكلّ مادّةٍ مع فصل التالي يومَ اختير:** إن انتقل التالي إلى الفصل الآخر عاد التلقائيُّ — فلا يبقى
+        طالبٌ في الفصل الثاني على «الفصل الدراسي الأول» الذي اختاره قبل أشهر، والتالي مخفيٌّ عنه.
+     📌 والوجهُ السابقُ بلا تالٍ ⇐ «العام كاملاً» ما لم يختر غيره. */
+  const TERM_KEY = `bayan.term.${subj.id}${subj.past ? '.past' : ''}`;
+  const tset = new Set(S.lessons.map(LS.termOf)), terms = tset.has(1) && tset.has(2);
+  const autoTerm = () => { const nx = nextOf(subj, S.lessons); return nx ? LS.termOf(nx) : 0; };
+  let tpick = 0;
+  if(terms){
+    const a = autoTerm(); let s = null;
+    try{ s = JSON.parse(localStorage.getItem(TERM_KEY) || 'null'); }catch(e){}
+    tpick = s && s.at === a && [0, 1, 2].includes(s.t) ? s.t : a;
+  }
+  const inTerm = l => !tpick || [tpick, 0].includes(LS.termOf(l));
+
   /* 🆕 b285 · والرسمُ كلُّه في lessons_page.js: التالي بطاقةٌ كبيرة، ثمّ الوحداتُ صوانيَ. وما حُكم به من قبلُ باقٍ هناك:
      الملخّصُ للمؤلّف وحده (b139) · والمصادرُ أيقوناتٌ اسمُها عند التمرير والتركيز (b146) تفتح مصدرَها (b149) · والبطاقاتُ منها وعددُها
      يصل مع الدرس (b148 · `165`) · والاختبارُ آخرَها. */
@@ -1051,7 +1069,8 @@ export async function loadLessons(subj){
     en, subject: subj.name, place: subj.past ? 'صفوف سابقة' : subj.my_level,
     /* ولا تقدّمَ في الوجه السابق: مراجعةٌ لا مسار (b173) */
     done, total: subj.past ? 0 : S.lessons.length,
-    mentor: subj.mentor_name, mentorG: subj.mentor_g, stream: strm ? { label: subj.stream_label, name: strm.name } : null, strands
+    mentor: subj.mentor_name, mentorG: subj.mentor_g, stream: strm ? { label: subj.stream_label, name: strm.name } : null, strands,
+    terms, term: tpick
   });
   const img = subjectArt(subj);
   const list = document.getElementById("lsnlist");
@@ -1064,8 +1083,7 @@ export async function loadLessons(subj){
   const folds = () => { try{ return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); }catch(e){ return new Set(); } };
 
   function paint(){
-    const ls = pick==null ? S.lessons
-                          : S.lessons.filter(l=>strandsOf(l).has(pick));
+    const ls = S.lessons.filter(l => inTerm(l) && (pick == null || strandsOf(l).has(pick)));
 
     /* 🆕 b175 · «التالي» — أوّلُ درسٍ في المعروض لم يُنجَز ولم يُقفَل.
        🔑 **من المعروض لا من الكلّ:** من صفّى بفرعٍ يسأل «من أين في هذا الفرع؟»،
@@ -1079,12 +1097,13 @@ export async function loadLessons(subj){
     list.innerHTML = LS.listHTML(ls, nx, { en, past: !!subj.past, total: S.lessons.length, strands, art: img, folded: folds() });
 
     /* 🆕 b315 · طيُّ الوحدة: يُحفظ لكلّ مادّةٍ في هذا الجهاز، فيعود الطالبُ إلى ما تركه مطويّاً.
-       ⚠️ ولا إعادةَ رسمٍ عند الطيّ — يُقلب `hidden` وحده، فيبقى التركيزُ على الزرّ. */
+       ⚠️ ولا إعادةَ رسمٍ عند الطيّ — يُقلب `hidden` وحده، فيبقى التركيزُ على الزرّ.
+       🆕 b329 · وعنوانُ الفصل الدراسيّ يُطوى بالطريقة نفسِها (`.ls-term`) وفي الحافظة نفسِها. */
     list.querySelectorAll('.ls-fold').forEach(b => b.onclick = () => {
       const open = b.getAttribute('aria-expanded') !== 'true', f = folds();
       b.setAttribute('aria-expanded', String(open));
       document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
-      b.closest('.ls-tray').classList.toggle('fold', !open);
+      b.closest('.ls-tray, .ls-term').classList.toggle('fold', !open);
       open ? f.delete(b.dataset.fold) : f.add(b.dataset.fold);
       try{ localStorage.setItem(FOLD_KEY, JSON.stringify([...f])); }catch(e){}
     });
@@ -1139,6 +1158,15 @@ export async function loadLessons(subj){
   }
 
   bindSubjTop(subj);
+
+  /* 🆕 b329 · والفصلُ مثلُ الفرع: سطرُ أزرارٍ، ويُحفظ ما اختير (التعليلُ عند `TERM_KEY`) */
+  const tb = app.querySelectorAll('.ls-tm [data-t]');
+  tb.forEach(b => b.onclick = () => {
+    tpick = Number(b.dataset.t);
+    tb.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    try{ localStorage.setItem(TERM_KEY, JSON.stringify({ t: tpick, at: autoTerm() })); }catch(e){}
+    paint();
+  });
 
   /* 🆕 b285 · والفروعُ أزرارٌ في سطرٍ واحدٍ لا منسدلة: تُرى كلُّها وتُختار بضغطةٍ لا بضغطتين */
   const br = app.querySelectorAll('.ls-br [data-b]');

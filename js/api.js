@@ -695,6 +695,11 @@ export const saveUnit = o => db.rpc('save_unit', {
   p_id: o.id ?? null, p_course: o.course,
   p_title: o.title, p_position: o.position ?? 0 });
 
+/* 🆕 b329 · الفصلُ الدراسيّ (436): على الوحدة، وعلى الدرس إن خالف وحدتَه. دالّتان لا معاملٌ في `saveUnit`/`saveLesson` —
+   تُنادَيان من مواضعَ شتّى، ونداءٌ لا يمرّر الفصلَ كان سيمحوه. والقيمة 1 · 2 · null (للوحدة «في الفصلين»، وللدرس «مثل الوحدة»). */
+export const setUnitTerm   = (id, term) => db.rpc('set_unit_term',   { p_unit: id,   p_term: term ?? null });
+export const setLessonTerm = (id, term) => db.rpc('set_lesson_term', { p_lesson: id, p_term: term ?? null });
+
 /* 🆕 b195 · الوحدةُ العابرة (184): يستعيرها مقرَّرٌ آخر بسطرٍ لا بنسخة، وتُحرَّر في بيتها وحده.
    والاستعارةُ القائمة يُنقل موضعُها بالنداء نفسه — `link_unit` تحدّث السطرَ ولا تكرّره،
    وبلا موضعٍ تضعها بعد آخر وحدة. */

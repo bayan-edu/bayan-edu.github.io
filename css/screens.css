@@ -5792,6 +5792,28 @@ body:has(.ax){--page:#F4F5F7}
 .cp-ubar .btn{flex:0 0 auto;min-height:32px;padding:0 12px}
 .cp-ubar select{width:auto;min-height:32px}
 
+/* ── 🆕 b329 · الفصلُ الدراسيّ (436): قائمةٌ صغيرةٌ في سطر وصف الوحدة، وعنوانُ فصلٍ شريطٌ يُطوى فوق وحداته ──
+   الشريطُ درجةٌ فوق رأس الوحدة: خلفيّةٌ هادئةٌ بلون الفعل وحدٌّ منه، والسهمُ يدور نحو اتجاه القراءة حين يُطوى. */
+.cp-uterm{display:inline-flex;align-items:center;gap:5px;color:var(--text-muted)}
+.cp-uterm .ic{width:15px;height:15px;flex:none}
+.cp-uterm select{width:auto;min-height:30px;padding:2px 8px;border-radius:999px;font-size:var(--fs-meta);line-height:1.5;
+  color:var(--text-muted);background:transparent;border-color:transparent;transition:border-color .15s,background-color .15s}
+.cp-uterm select:hover,.cp-uterm select:focus{color:var(--text);background:var(--fill-soft);border-color:var(--line-strong)}
+.cp-term{margin-bottom:10px}
+.cp-th{margin:4px 0 18px;font-family:'Almarai';font-weight:800;font-size:1.35rem;line-height:1.4;color:var(--text)}
+.cp-th button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;
+  border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-line);cursor:pointer;transition:border-color .15s}
+.cp-th button:hover{border-color:var(--accent)}
+.cp-th button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cp-th .ic{flex:none;width:22px;height:22px;color:var(--accent);transition:transform .2s ease}
+.cp-term.shut .cp-th .ic{transform:rotate(90deg)}
+.cp-term.shut .cp-th .ic:dir(ltr){transform:rotate(-90deg)}
+.cp-tcnt{margin-inline-start:auto;font-family:inherit;font-size:var(--fs-meta);font-weight:700;color:var(--text-muted);white-space:nowrap;visibility:hidden}
+.cp-term.shut .cp-tcnt{visibility:visible}
+.cp-tbody[hidden]{display:none}
+.cp-term.shut .cp-th{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){.cp-th .ic{transition:none}}
+
 .cp-lessons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 /* 🆕 b307 · **البطاقةُ قائمةٌ على الصفحة لا مرسومةٌ عليها** — المالك (١٥ ديسمبر): «تباين البطاقات مع الخلفية ضعيف».
    قِيس على لقطته: البطاقة/الصفحة ١٫٠٩ · الحدّ/الصفحة ١٫٣٧ · ولا ظلَّ إلّا عند المرور. وقرارُ b61 (رأسُ base.css) أن ينتقل
@@ -5879,6 +5901,7 @@ button.cp-fact:hover{color:var(--accent)}
   .cp-atti{padding:10px 12px;gap:8px}
   .cp-attic{display:none}
   .cp-utitle{font-size:1.1rem}
+  .cp-th{font-size:1.15rem}
   .cp-lesson{grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px}
   .cp-num{width:32px;height:32px;font-size:.9rem;border-radius:8px}
   .cp-open{display:none}

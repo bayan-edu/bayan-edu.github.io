@@ -21,7 +21,7 @@ import { openObjectives } from './editor_objectives.js';
 import { openBanks } from './editor_banks.js';
 import { openQuizImport, openCardsImport, openMapImport, openIndexImport,
          openTextsImport, openBankImport } from './editor_import.js';
-import { toneOf } from './lessons_page.js';
+import { toneOf, termOf } from './lessons_page.js';
 
 /* شجرة التأليف تُحمَّل مرة وتُخزَّن — لا تتغيّر أثناء الجلسة */
 async function tree(){
@@ -591,7 +591,7 @@ export const cmdHead = (id, backTo, sub) => {
    📌 **والشرطان من القاعدة لا من الظنّ** (`publish_lesson` · قُرئت حيّةً ١٤ ديسمبر): اختبارٌ مُدرَجٌ، وفرعٌ إن
       كان للمادّة فروع. والمصدرُ والبطاقاتُ «لاكتمال الدرس» لا شرطٌ — فلا يُقال للمؤلّف ما لا تقوله القاعدة.
    ⚠️ **والمستعارُ خارج الحساب:** درسُه يُحرَّر في بيت وحدته (184)، فنقصُه لا يُكمَل من هنا ولا يُعدّ عليه. */
-const CP = { course: null, filter: 'all', q: '', closed: new Set() };
+const CP = { course: null, filter: 'all', q: '', closed: new Set(), term: 0, tclosed: new Set() };
 
 const lessonsWordAr = n => !n ? '' : n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً');
 const unitsGen    = n => n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : N(n, 'وحدة', 'وحدتان', 'وحدات', 'وحدة');
@@ -641,7 +641,19 @@ export async function openCourse(course){
   const group = uid => lessons.filter(l => String(l.unit_id ?? '') === String(uid ?? ''));
 
   /* المرشِّحُ والبحثُ والطيُّ للمقرَّر الواحد: فتحُ مقرَّرٍ آخر يبدأ من الكلّ */
-  if(CP.course !== course.id){ CP.course = course.id; CP.filter = 'all'; CP.q = ''; CP.closed = new Set(); }
+  if(CP.course !== course.id){ CP.course = course.id; CP.filter = 'all'; CP.q = ''; CP.closed = new Set(); CP.term = 0; CP.tclosed = new Set(); }
+
+  /* 🆕 b329 · الفصلُ الدراسيّ (436) — قرارُ المالك (٢٠ ديسمبر): في المحرّر أزرارُ الطالب نفسُها، **والبدءُ على «العام كاملاً»** لأنّ
+     المؤلّفَ يعمل على السنة كلِّها، **وعنوانُ الفصل يُطوى** حيث ظهر.
+     🔑 **الفصلُ يُختار في رأس الوحدة** (`set_unit_term`)، **والدرسُ المخالفُ وحدتَه في صفحته** (`set_lesson_term` · editor_items.js)
+        وعليه هنا وسمٌ بفصله — فالوحدةُ المقسومةُ (القصّة) صينيّةٌ واحدةٌ يُرى فيها ما خالفها.
+     🔑 **والعناوينُ بفصل الوحدة لا الدرس:** هنا يؤلَّف، فالوحدةُ لا تنقسم صينيّتين. وتحت مرشِّح فصلٍ تقع الوحدةُ التي ظهرت بدروسٍ
+        خالفتها تحت الفصل المختار — لا تحت فصلها، فلا يقول العنوانُ غيرَ ما تحته.
+     📌 والمرشِّحُ والطيُّ ذاكرةُ الجلسة لا الجهاز، كطيّ الوحدات هنا (`CP.closed`). */
+  const TERM   = [tr('في الفصلين', 'Both terms'), tr('الفصل الدراسي الأول', 'Term 1'), tr('الفصل الدراسي الثاني', 'Term 2')];
+  const inTerm = l => !CP.term || [CP.term, 0].includes(termOf(l));
+  const ugroup = u => { const t = termOf(u); return CP.term && t && t !== CP.term ? CP.term : t; };
+  const hasTerms = units.some(u => termOf(u)) || lessons.some(l => termOf(l));
 
   const res   = l => (l.items || []).filter(i => i.kind !== 'quiz');
   const ready = l => ({
@@ -667,6 +679,7 @@ export async function openCourse(course){
 
   const matches = l => {
     const f = CP.filter, g = GAPS.find(x => x.k === f);
+    if(!inTerm(l)) return false;
     if(f !== 'all' && l.borrowed) return false;
     if(f === 'gaps' && full(l)) return false;
     if(f === 'draft' && l.published) return false;
@@ -705,6 +718,10 @@ export async function openCourse(course){
     if(strands.length) f.push(l.strand
       ? fact(cur ? `data-l="${l.id}"` : null, icon('strands'), `<bdi>${esc(l.strand.name)}</bdi>`)
       : cur ? gapBtn(`data-l="${l.id}"`, tr('تحديد الفرع', 'Set the strand')) : gapTxt(tr('بلا فرع', 'No strand')));
+
+    /* 🆕 b329 · والدرسُ الذي خالف فصلَ وحدته يقول فصلَه — وحده: الموافقُ يقوله رأسُ الوحدة.
+       ويُقاس الخلافُ بالفصلين لا بوجود `term_own`: الدالّتان لا تحفظان فصلاً يساوي فصلَ الوحدة، والوسمُ لا يتّكئ على ذلك. */
+    if(l.term_own != null && termOf(l) !== termOf(byId(units, l.unit_id))) f.push(fact(cur ? `data-l="${l.id}"` : null, icon('calendar'), TERM[termOf(l)]));
 
     if(r.cards) f.push(fact(l.borrowed ? null : `data-ed-deck="${l.id}"`, icon('cards'),
         cnt(l.cards, ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'], ['card', 'cards'])));
@@ -750,9 +767,25 @@ export async function openCourse(course){
   const ib = (attrs, ic, label) => `<button type="button" class="ed-ui" ${attrs}
       aria-label="${label}" title="${label}">${icon(ic)}</button>`;
 
-  const block = (u, ui) => {
-    const all = group(u?.id ?? null), vis = all.filter(matches);
-    if(filtering() && !vis.length) return '';
+  /* 🆕 b329 · ما تعرضه الوحدةُ، أو `null` إن غابت. وتحت مرشِّح الفصل تغيب الوحدةُ التي لا يبقى من دروسها شيء،
+     والفارغةُ تبقى إن كانت من الفصل المختار أو من الفصلين — فيُضاف إليها درسُه الأول. */
+  const view = u => {
+    const all = group(u?.id ?? null), vis = all.filter(matches), t = termOf(u);
+    const hide = filtering() ? !vis.length : CP.term ? (all.length ? !vis.length : !!t && t !== CP.term) : false;
+    return hide ? null : { all, vis };
+  };
+
+  /* فصلُ الوحدة في سطر وصفها: قائمةٌ لفريق الإشراف في وحدةٍ من بيتها، ونصٌّ لغيرهم وللمستعارة (فصلُها يُختار في بيتها) */
+  const termCtl = u => {
+    if(!u) return '';
+    const t = termOf(u);
+    if(!course.curate || u.borrowed) return t ? `<span class="cp-uterm">${icon('calendar')}${TERM[t]}</span>` : '';
+    return `<label class="cp-uterm">${icon('calendar')}<select data-uterm="${u.id}" aria-label="${tr('الفصل الدراسي للوحدة', 'Unit term')}">${
+      [1, 2, 0].map(x => `<option value="${x || ''}"${x === t ? ' selected' : ''}>${TERM[x]}</option>`).join('')}</select></label>`;
+  };
+
+  const block = (u, ui, v, H = 'h2') => {
+    const { all, vis } = v;
     const key = String(u?.id ?? 'none'), shut = CP.closed.has(key) && !filtering();
     const gaps = all.filter(l => !l.borrowed && !full(l)).length;
     const toPub = course.curate ? all.filter(l => !l.borrowed && !l.published && canPub(l)).length : 0;
@@ -765,10 +798,10 @@ export async function openCourse(course){
       <header class="cp-uhead">
         <div class="cp-uhd">
           <div class="cp-ukick">${u ? tr(`الوحدة ${AR(ui + 1)}`, `Unit ${ui + 1}`) : tr('خارج الوحدات', 'Outside units')}</div>
-          <h2 class="cp-utitle" dir="auto">${esc(u ? u.title : tr('دروس بلا وحدة', 'Lessons with no unit'))}</h2>
+          <${H} class="cp-utitle" dir="auto">${esc(u ? u.title : tr('دروس بلا وحدة', 'Lessons with no unit'))}</${H}>
           <div class="cp-umeta">${meter(all)}<span>${lessonsWord(all.length) || tr('لا دروس', 'No lessons')}</span>${
             all.length ? (gaps ? `<span class="warn">${tr(`${AR(gaps)} للاستكمال`, `${gaps} need work`)}</span>`
-                               : `<span>${tr('مكتملة', 'Complete')}</span>`) : ''}</div>
+                               : `<span>${tr('مكتملة', 'Complete')}</span>`) : ''}${termCtl(u)}</div>
         </div>
         <div class="cp-utools">
           ${toPub ? `<button type="button" class="btn ghost cp-pubr" data-pubr="${key}">${icon('publish')}<span>${tr(`نشر الجاهز (${AR(toPub)})`, `Publish ready (${toPub})`)}</span></button>` : ''}
@@ -784,11 +817,24 @@ export async function openCourse(course){
     </section>`;
   };
   const showNone = group(null).length || !units.length;
+  /* 🆕 b329 · والوحداتُ تحت عناوين فصولها إن جمع المعروضُ فصلين فأكثر: الأوّل ثمّ الثاني ثمّ «في الفصلين»،
+     وكلُّ عنوانٍ يُطوى (`CP.tclosed`) — وعند البحث يُفتح الكلّ كطيّ الوحدات. */
   const unitsHtml = () => {
-    const html = units.map((u, i) => block(u, i)).join('') + (showNone ? block(null, units.length) : '');
+    const rows = units.map((u, i) => ({ u, i })).concat(showNone ? [{ u: null, i: units.length }] : [])
+      .map(x => ({ ...x, v: view(x.u), g: ugroup(x.u) })).filter(x => x.v);
+    const gs = [1, 2, 0].filter(t => rows.some(x => x.g === t));
+    const html = gs.length < 2 ? rows.map(x => block(x.u, x.i, x.v)).join('') : gs.map(t => {
+      const rs = rows.filter(x => x.g === t), shut = CP.tclosed.has(t) && !filtering();
+      const c = rs.reduce((a, x) => a + x.v.vis.length, 0);
+      return `<section class="cp-term${shut ? ' shut' : ''}">
+        <h2 class="cp-th"><button type="button" data-tfold="${t}" aria-expanded="${!shut}" aria-controls="cpt-${t}">${icon('chev')}<span>${TERM[t]}</span>
+          <span class="cp-tcnt">${lessonsWord(c) || tr('لا دروس', 'No lessons')}</span></button></h2>
+        <div class="cp-tbody" id="cpt-${t}"${shut ? ' hidden' : ''}>${rs.map(x => block(x.u, x.i, x.v, 'h3')).join('')}</div>
+      </section>`;
+    }).join('');
     return (CP.filter !== 'all' ? `<div class="cp-note"><span>${tr('المعروض', 'Showing')}: ${FILTERS[CP.filter]}</span>
         <button type="button" class="btn ghost" data-filter="all">${tr('عرض الكل', 'Show all')}</button></div>` : '')
-      + (html || `<div class="cp-empty">${tr('لا دروس تطابق البحث', 'No lessons match your search')}</div>`);
+      + (html || `<div class="cp-empty">${CP.q.trim() ? tr('لا دروس تطابق البحث', 'No lessons match your search') : tr('لا دروس هنا', 'No lessons here')}</div>`);
   };
 
   /* ── ① ② ③ الرأسُ والانتباهُ والخريطة ── */
@@ -863,6 +909,11 @@ export async function openCourse(course){
           ${units.map((u, i) => `<button type="button" class="cp-nav cp-ulink" data-jump="${u.id}">
             <span class="cp-ultop"><span class="cp-ulname" dir="auto">${esc(u.title)}</span><span class="cp-navn">${n0(i + 1)}</span></span>
             ${meter(group(u.id))}</button>`).join('')}</div></div>` : ''}
+        ${hasTerms ? `<div class="cp-sblock"><div class="cp-stitle">${tr('الفصل الدراسي', 'Term')}</div><div class="cp-navs">
+          ${[0, 1, 2].map(t => `<button type="button" class="cp-nav${CP.term === t ? ' on' : ''}" data-tpick="${t}" aria-pressed="${CP.term === t}">
+            <span>${t ? TERM[t] : tr('العام كاملاً', 'Whole year')}</span><span class="cp-navn">${
+            n0(t ? lessons.filter(l => [t, 0].includes(termOf(l))).length : lessons.length)}</span></button>`).join('')}
+        </div></div>` : ''}
         ${total ? `<div class="cp-sblock"><div class="cp-stitle">${tr('عرض الدروس', 'Show lessons')}</div><div class="cp-navs">
           ${nav1('all', tr('الكل', 'All'), lessons.length)}
           ${nav1('gaps', tr('يحتاج استكمالاً', 'Needs work'), total - done, true)}
@@ -911,9 +962,26 @@ export async function openCourse(course){
         CP.filter = d.toggle !== undefined && CP.filter === d.filter ? 'all' : d.filter;
         const y = window.scrollY; paint(); window.scrollTo(0, y); return;
       }
+      /* 🆕 b329 · الفصل: مرشِّحٌ يُعيد الرسم، وعنوانُه يُطوى في مكانه */
+      if(d.tpick !== undefined){
+        CP.term = Number(d.tpick) || 0;
+        const y = window.scrollY; paint(); window.scrollTo(0, y); return;
+      }
+      if(d.tfold !== undefined){
+        const tf = Number(d.tfold) || 0;
+        CP.tclosed.has(tf) ? CP.tclosed.delete(tf) : CP.tclosed.add(tf);
+        const shut = CP.tclosed.has(tf);
+        el.closest('.cp-term').classList.toggle('shut', shut);
+        document.getElementById('cpt-' + tf).hidden = shut;
+        el.setAttribute('aria-expanded', String(!shut));
+        return;
+      }
       if(d.jump){
         CP.closed.delete(String(d.jump));
-        const sec = document.getElementById('cpu-' + d.jump);
+        /* ووحدةٌ أخفاها مرشِّحُ الفصل يُعاد لها «العامُ كاملاً»، وعنوانُ فصلها المطويُّ يُفتح */
+        if(!document.getElementById('cpu-' + d.jump) && CP.term){ CP.term = 0; paint(); }
+        const sec = document.getElementById('cpu-' + d.jump), ts = sec?.closest('.cp-term');
+        if(ts?.classList.contains('shut')) ts.querySelector('[data-tfold]').click();
         if(sec){ sec.classList.remove('shut'); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         return;
       }
@@ -942,11 +1010,23 @@ export async function openCourse(course){
       if(d.uren) return rename(d.uren);
       if(d.umv) return move(el, d.umv, d.d);
     };
-    app.querySelectorAll("[data-upos]").forEach(el => el.onchange = async () => {
-      el.disabled = true;
-      if(await placeUnit(course, el.dataset.upos, el.value || null)) toast(tr("نُقلت الوحدة", "Unit moved"));
-      reopenCourse(course.id);
-    });
+    /* 🆕 b329 · والقوائمُ مفوَّضةٌ كالنقر: البحثُ يُعيد رسمَ الوحدات (`cpUnits`)، فقائمةٌ رُبطت وحدها كانت تفقد ربطَها بعده */
+    document.getElementById("cp").onchange = async e => {
+      const el = e.target;
+      if(el.dataset.upos){
+        el.disabled = true;
+        if(await placeUnit(course, el.dataset.upos, el.value || null)) toast(tr("نُقلت الوحدة", "Unit moved"));
+        return reopenCourse(course.id);
+      }
+      if(el.dataset.uterm){
+        el.disabled = true;
+        const uid = el.dataset.uterm, { data, error } = await api.setUnitTerm(Number(uid), el.value ? Number(el.value) : null);
+        if(error || !data?.ok){ el.disabled = false; toast(error?.message || data?.error); return; }
+        toast(tr("حُفظ فصل الوحدة", "Unit term saved"));
+        await reopenCourse(course.id);
+        unitBack(uid, '[data-uterm]');
+      }
+    };
   };
 
   /* أيقونةُ المصدر تفتح مصدرَها (b150 · b195 · b228 — التعليلُ في سجلّ تلك النسخ) */
