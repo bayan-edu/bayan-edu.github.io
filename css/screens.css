@@ -5799,6 +5799,9 @@ body:has(.ax){--page:#F4F5F7}
 .cp-uterm select{width:auto;min-height:30px;padding:2px 8px;border-radius:999px;font-size:var(--fs-meta);line-height:1.5;
   color:var(--text-muted);background:transparent;border-color:transparent;transition:border-color .15s,background-color .15s}
 .cp-uterm select:hover,.cp-uterm select:focus{color:var(--text);background:var(--fill-soft);border-color:var(--line-strong)}
+/* 🆕 b331 · جزءُ الوحدة المقسومة يقول أين بقيّتُها: نصٌّ هادئٌ كجيرانه في السطر، لا شارةٌ تنافس «للاستكمال».
+   وبلا نقطةٍ فاصلة: السطرُ يلتفّ عند ضيقه، فتبدأ النقطةُ سطراً وحدها. */
+.cp-upart{white-space:nowrap}
 .cp-term{margin-bottom:10px}
 .cp-th{margin:4px 0 18px;font-family:'Almarai';font-weight:800;font-size:1.35rem;line-height:1.4;color:var(--text)}
 .cp-th button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;
