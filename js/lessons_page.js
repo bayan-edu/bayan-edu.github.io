@@ -25,7 +25,8 @@ const L_ = {
         after: t => `Opens after: ${t}`, level: v => `Opens when you reach: ${v}`, shut: 'This lesson isn’t available yet',
         none: 'No lessons in this subject yet', bare: 'No lessons in this branch',
         count: n => n === 1 ? '1 lesson' : `${n} lessons`,
-        termBar: 'Term', year: 'Whole year', term: ['Both terms', 'Term 1', 'Term 2'] },
+        termBar: 'Term', year: 'Whole year', term: ['Both terms', 'Term 1', 'Term 2'],
+        lvl: 'Your level', lvlAria: 'Change level' },
   ar: { back: 'رجوع للمواد', all: 'كلّ الفروع', branch: 'الفرع', next: 'التالي', start: 'بدء الدرس', go: 'متابعة الدرس',
         done: p => p == null ? 'أُنجز' : `أُنجز ${AR(p)}٪`, prog: (a, b) => `أُنجز ${AR(a)} من ${AR(b)}`,
         who: (n, g) => `${G(g, 'معلمك: أ.', 'معلمتك: أ.', 'أ.')} <bdi>${esc(n)}</bdi>`,
@@ -33,7 +34,8 @@ const L_ = {
         after: t => `يُفتح بعد: ${t}`, level: v => `يُفتح عند الوصول إلى: ${v}`, shut: 'هذا الدرس غير متاح بعد',
         none: 'لا توجد دروس في هذه المادة بعد', bare: 'لا دروس في هذا الفرع',
         count: n => n === 1 ? 'درس واحد' : N(n, 'درس', 'درسان', 'دروس', 'درساً'),
-        termBar: 'الفصل الدراسي', year: 'العام كاملاً', term: ['في الفصلين', 'الفصل الدراسي الأول', 'الفصل الدراسي الثاني'] }
+        termBar: 'الفصل الدراسي', year: 'العام كاملاً', term: ['في الفصلين', 'الفصل الدراسي الأول', 'الفصل الدراسي الثاني'],
+        lvl: 'مستواك', lvlAria: 'تغيير المستوى' }
 };
 const L = en => L_[en ? 'en' : 'ar'];
 
@@ -192,7 +194,9 @@ export function listHTML(ls, next, o){
 }
 
 /* p: { en, subject, place المستوى أو «صفوف سابقة», done, total (بلا عدّادٍ ما لم يُنجَز شيء: «٠ من ١٧» رقمٌ لا يقول شيئاً), mentor, mentorG, stream: { label, name } أو null, strands,
-        terms: true إن كان في المادّة الفصلان معاً (🆕 b329) · term المختار: 0 العام كاملاً · 1 · 2 } */
+        terms: true إن كان في المادّة الفصلان معاً (🆕 b329) · term المختار: 0 العام كاملاً · 1 · 2,
+        level: 🆕 b332 · اسمُ المستوى حيث يُختار (439 · spec-exam-path.md §٢·٥) ⇐ «مستواك: … · تغيير» بجوار المعلّم، والمعرّفُ `lvl`.
+               والمنادي يُفرغ `place` حينها: المستوى لا يُقال مرّتين في رأسٍ واحد } */
 export function pageHTML(p){
   const T = L(p.en), st = p.strands || [];
   const tb = (t, label) => `<button type="button" data-t="${t}" aria-pressed="${(p.term || 0) === t}">${label}</button>`;
@@ -206,6 +210,7 @@ export function pageHTML(p){
         ${p.place ? `<span class="lp-subj"><bdi>${esc(p.place)}</bdi></span>` : ''}
         <div class="ls-side">
           ${p.done && p.total ? `<span class="ls-prog"><i aria-hidden="true"><b style="inline-size:${Math.round(p.done / p.total * 100)}%"></b></i>${T.prog(p.done, p.total)}</span>` : ''}
+          ${p.level ? `<span class="ls-who"><span>${T.lvl}: <bdi>${esc(p.level)}</bdi></span>${sw('lvl', T.turn, T.lvlAria)}</span>` : ''}
           ${p.stream ? `<span class="ls-who"><span>${esc(p.stream.label)}: <bdi>${esc(p.stream.name)}</bdi></span>${sw('strm', T.turn, `${T.turn}: ${p.stream.label}`)}</span>` : ''}
           <span class="ls-who">${p.mentor ? `<span>${T.who(p.mentor, p.mentorG)}</span>${sw('mnt', T.swap, T.swapAria)}` : sw('mnt', T.join)}</span>
         </div>

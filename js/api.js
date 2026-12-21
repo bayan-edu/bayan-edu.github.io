@@ -534,6 +534,11 @@ export const deleteRoute = id => db.rpc('delete_route', { p_id: id });
 export const placementStart  = t => db.rpc('placement_start', { p_tool: t });
 export const placementSubmit = (sid, ans, sec) =>
   db.rpc('placement_submit', { p_session: sid, p_answers: ans, p_duration: sec });
+/* 🆕 b332 · بابُ التسكين قبل الجلسة، واختيارُ المستوى (439 · spec-exam-path.md).
+   `placement_door` تقرأ ولا تكتب: لا تُنشئ جلسةً لمن تخطّى. و`choose_my_level` مصدرُها `self` ثابتٌ في القاعدة —
+   و`set_my_level` تبقى مغلقةً عن الطالب، فالمنادي فيها يختار المصدر. */
+export const placementDoor = s => db.rpc('placement_door', { p_subject: s });
+export const chooseMyLevel = (s, l) => db.rpc('choose_my_level', { p_subject: s, p_level: l });
 /* 🆕 b246 · جلساتٌ تنتظر المعلّم (213 · قرارُ المالك: الجرس) — الموقوفةُ تُستأنف، ومن انتهى عند R1 يُطّلع عليه.
    والحارسُ في القاعدة (`placement_watches`): معلّمُ الطالب في مادّة الأداة، والمديرُ لمن لا معلّمَ له. */
 export const placementAlerts = () => db.rpc('placement_alerts');

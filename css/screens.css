@@ -722,6 +722,10 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
   padding:10px 13px;line-height:1.85}
 .pl-do b{font-family:'Almarai';font-weight:800}
 .pl-card .pl-why{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.8}
+/* 🆕 b332 · «مستواك الآن» (spec-exam-path.md §٢·٣): سطرُ الاختبار وزرُّه في صفٍّ واحد — «بجانبه إعادة الاختبار» —
+   والزرُّ بقدر نصّه: `button.btn` يمدّه `flex:1`، فكان وحده في صفّه شريطاً بعرض الشاشة يزاحم بطاقاتِ الاختيار. */
+.lv-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.lv-foot .btn{flex:0 0 auto;padding:9px 16px}
 .pl-note{background:var(--fill-soft);border:1px solid var(--line);border-radius:var(--r);
   padding:12px 15px;margin-bottom:14px}
 .pl-note b{display:block;font-family:'Almarai';font-weight:800;margin-bottom:2px}

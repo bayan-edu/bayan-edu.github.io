@@ -58,7 +58,7 @@ import { app, bar, head, toast, esc, escA, fmt, AR, pgMedia, srcOf,
         N as عدد, pushView, joinList, quizName } from './ui.js';
 /* 🆕 b324 · مسجِّلُ السؤال الشفهيّ (435) — وحدةُ القراءة الجهريّة نفسُها، ونصوصُه من quiz_page.js (`spkT`) */
 import { mountAnswer } from './recorder.js';
-import { loadList, loadLessons, openLessonAt, isLibrary } from './student.js';
+import { loadList, loadLessons, openLessonAt, isLibrary, showLevelChoice, reenterSubject } from './student.js';
 /* `kindLabel` لا `KIND_LABEL`: اسمُ النمط صار يتبع لسانَ الورقة
    (render_q.js · b142)، والخريطةُ الخام لم يبقَ لها قارئٌ هنا. */
 import { questionText, questionBody, kindLabel, paperIsEnglish, gapCount,
@@ -553,7 +553,11 @@ const PT_AR = {
   back:      'العودة إلى المواد',
   levelP:    'مستواك المبدئيّ:',
   /* «التسكينُ نقطةُ بداية لا حكم» (ق١٧ ⑧) — والرفوفُ اسمُ المكتبة عند الطالب (library.js) */
-  levelPS:   'بداية لا حكم، ورفوفك صارت على هذا المستوى.'
+  levelPS:   'بداية لا حكم، ورفوفك صارت على هذا المستوى.',
+  /* 🆕 b332 · النتيجةُ توصيةٌ حيث يُفتح الاختيار (ق٤ · spec-exam-path.md §٢·٤) — نصُّ الوثيقة بحرفه، والزرّان مصدران */
+  rec:       'ننصح بالبدء من:',
+  here:      'البدء من هذا المستوى',
+  other:     'اختيار مستوى آخر'
 };
 
 const PT_EN = {
@@ -599,7 +603,10 @@ const PT_EN = {
   pausedS:   'Your teacher has been told and will reopen it for you.',
   back:      'Back to subjects',
   levelP:    'Your starting level:',
-  levelPS:   'A starting point, not a verdict. Your shelves now match it.'
+  levelPS:   'A starting point, not a verdict. Your shelves now match it.',
+  rec:       'We recommend starting at:',
+  here:      'Start at this level',
+  other:     'Choose another level'
 };
 
 /* `PL` غائبةٌ في الاختبار العاديّ ⇒ العربية دائماً، فلا يتبدّل فيه شيء. */
@@ -665,21 +672,41 @@ export function showPlacementAdult(subject, go){
    📌 والنصُّ محايدٌ بلا `G()`: «دروسك» فاعلٌ لا مخاطَب، و«توقّفت» ماضٍ مخاطبٌ لا يُشكَل (§٤). */
 const PL_TIME = '<li><b>الوقت:</b> أقسام قصيرة متتابعة، ولكل قسم وقته يظهر في أعلى الشاشة.</li>';
 const PL_EXIT = '<li><b>الخروج:</b> متاح في أي وقت، والعودة إلى القسم الذي توقفت عنده.</li>';
-export function showPlacementIntro(subject, go){
+
+/* 🆕 b332 · **وقتُ الاختبار كلِّه حين يُعرف مسارُه** (439 · spec-exam-path.md §٢·٢): `placement_door` تُرجع هيكلَ محطّات أقصرِ مسار،
+      و`budget()` نفسُها تُجمع عليه — فالرقمُ في التمهيد هو ما تعدّه الساعاتُ واحدةً بعد واحدة، لا عمودُ `quizzes.minutes`
+      (قِيس على IELTS: العمودُ ٣٠ دقيقة، والساعاتُ ٦٥).
+   🔑 **و«نحو» و«قد يزيد» صادقتان لا تحوّط:** الأقصرُ قسمان، والتوجيهُ قد يضيف قسماً حدّيّاً. والتكيّفيّةُ (213) بلا هيكل ⇐ سطرُ b313 كما هو.
+   ⚠️ ولا يُذكر عددُ الأسئلة — حكمُ b142 باقٍ (أعلاه ②). */
+function planMinutes(door){
+  const st = door?.stations;
+  if(!Array.isArray(st) || !st.length) return 0;
+  return Math.round(st.reduce((s, q) => s + budget(q), 0) / 60);
+}
+
+/* 🆕 b332 · **التمهيدُ ينصح ولا يُلزم حيث يُفتح الاختيار** (ق١–ق٣ · `subjects.level_choice` — IELTS وحدها اليوم):
+      التوصيةُ نصُّ القرار بحرفه، و«تخطّي الاختبار» زرٌّ ثانٍ يفتح «مستواك الآن» (`skip` من student.js).
+   📌 **وحيث لا اختيار** (المكتبة) يبقى سطرُ b313 «يحدّد هذا الاختبار مستواك»: هناك الاختبارُ هو الباب، فلا يُنصح بما لا بديلَ له.
+   📌 والنصُّ محايدٌ بلا `G()`: «يدلّك» كافٌ لا تُشكَل، والزرّان مصدران (§٤). */
+export function showPlacementIntro(subject, go, door = null, skip = null){
+  const m = planMinutes(door), choice = !!(door?.choice && skip);
   head(PT_AR.title(subject?.name || ''), '');
   bar.innerHTML = '';
   app.innerHTML = `
     <div class="card pl-card">
       <div class="pl-h">قبل البدء</div>
-      <p>يحدّد هذا الاختبار مستواك، فتبدأ دروسك من حيث يناسبك.</p>
+      <p>${choice ? 'يدلّك هذا الاختبار على المستوى الذي يناسبك، لذا ننصح بأدائه.'
+                  : 'يحدّد هذا الاختبار مستواك، فتبدأ دروسك من حيث يناسبك.'}</p>
       <ul class="pl-do">
-        ${PL_TIME}
+        ${m ? `<li><b>الوقت:</b> نحو ${عدد(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}، وقد يزيد إن احتاج الاختبار قسماً آخر. ولكل قسم وقته في أعلى الشاشة.</li>` : PL_TIME}
         <li><b>الإجابة:</b> ترك السؤال فارغاً أفضل من التخمين.</li>
         ${PL_EXIT}
       </ul>
-      <div class="nav"><button class="btn primary" id="plgo">البدء</button></div>
+      <div class="nav"><button class="btn primary" id="plgo">البدء</button>${
+        choice ? '<button class="btn" id="plskip">تخطّي الاختبار</button>' : ''}</div>
     </div>`;
   document.getElementById('plgo').onclick = go;
+  if(choice) document.getElementById('plskip').onclick = skip;
 }
 
 export function showPlacementPaused(subject){
@@ -1326,6 +1353,11 @@ async function finish(auto){
        من المنصّة. */
     const n = data.stations || 0, sub = PL.subject;
     PL = null;
+    /* 🆕 b332 · **والنتيجةُ توصيةٌ حيث يُفتح الاختيار** (ق٤): الموصى به محفوظٌ قبل هذه الشاشة (`placement_submit` كما هي) — فمن
+          أغلقها وجد مستواه — و«اختيار مستوى آخر» يفتح «مستواك الآن» والموصى به موسوم. و`door` من التمهيد (`startPlacement`).
+       🔑 **و«البدء من هذا المستوى» يدخل المادّة لا الرئيسة:** الزرُّ يعِد بالبدء، فيبلغ الدروسَ (`reenterSubject` · بعد البوّابات الباقية).
+       📌 والمكتبةُ (والتكيّفيّةُ كلُّها) على حالها: لا اختيارَ فيها بعد، والمستوى المبدئيُّ سطرُه كما هو. */
+    const choice = !!sub?.door?.choice && !data.provisional;
     /* 🆕 b246 · والترويسةُ تُعاد بلا سطرها الثاني — كان سطرُ آخر صفحةٍ («أسئلة نصّ واحد…») يبقى فوق النتيجة (قِيس في المختبر) */
     head(T.title(sub?.name || ''), '');
     /* 🆕 b246 · والمستوى المبدئيّ (213 · ق١٠ ④): اسمُه يقول إنّه بداية، وسطرُه يقول معناها — لا «حُدِّد بعد ٣ أقسام» وحده.
@@ -1334,14 +1366,20 @@ async function finish(auto){
       <div class="card" style="text-align:center;padding:34px;max-width:520px;margin:0 auto">
         <div class="rev-q">${data.provisional
           ? `${esc(T.levelP)} <bdi>${esc(data.level || '')}</bdi>`
+          : choice ? `${esc(T.rec)} <bdi>${esc(data.level || '')}</bdi>`
           : esc(T.level(data.level || ''))}</div>
         <div class="line" style="margin-top:10px">${data.provisional ? esc(T.levelPS) : EN
           ? `Set after ${n} section${n === 1 ? '' : 's'}. Your lessons now match your level.`
           : `حُدِّد بعد ${عدد(n,'قسم','قسمين','أقسام','قسماً')}. ودروسك صارت على مقاسك.`}</div>
-        <div class="nav" style="margin-top:22px">
-          <button class="btn primary" id="plgo">${esc(T.go)}</button></div>
+        <div class="nav" style="margin-top:22px${choice ? ';justify-content:center;flex-wrap:wrap' : ''}">
+          <button class="btn primary" id="plgo">${esc(choice ? T.here : T.go)}</button>${
+          choice ? `<button class="btn" id="plother">${esc(T.other)}</button>` : ''}</div>
       </div>`;
-    document.getElementById("plgo").onclick = () => { paperDir(false); loadList(); };
+    document.getElementById("plgo").onclick = choice
+      ? () => { paperDir(false); reenterSubject(sub.id); }
+      : () => { paperDir(false); loadList(); };
+    if(choice) document.getElementById("plother").onclick = () => {
+      paperDir(false); showLevelChoice(sub, { back: () => reenterSubject(sub.id) }); };
     return;
   }
 

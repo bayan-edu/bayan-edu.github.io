@@ -956,6 +956,8 @@ function bindSubjTop(subj){
   document.getElementById("mnt").onclick = ()=>loadMentors(subj, true);
   const sb = document.getElementById("strm");             // 🆕 b194
   if(sb) sb.onclick = () => askStream(subj);
+  const lv = document.getElementById("lvl");              // 🆕 b332 · «مستواك: … · تغيير»
+  if(lv) lv.onclick = () => showLevelChoice(subj, { back: () => loadLessons(subj) });
 }
 
 export async function loadLessons(subj){
@@ -997,8 +999,15 @@ export async function loadLessons(subj){
   const extra = lib ? Promise.all([import('./library.js'), api.listStrands(subj.id),
                                    asks ? api.myBirthdate().then(r => r, () => ({})) : null]) : null;
 
+  /* 🆕 b332 · **وبابُ المستوى معها لا بعدها** حيث للمادّة اختبارُ تحديد مستوى وللطالب مستوًى فيها (439 · spec-exam-path.md §٢·٥):
+        `door.choice` يقول أيُكتب «مستواك: … · تغيير» — والعلامةُ من القاعدة (`subjects.level_choice`) لا من رمز المادّة هنا.
+     📌 والمكتبةُ لا تبلغ هذا السطر (لها رفوفُها وشريطُها)، والوجهُ السابقُ بلا مستوى (b173). وفشلُ البابِ يُسقط السطرَ وحده. */
+  const doorP = !lib && !subj.past && subj.tool && subj.my_level
+    ? api.placementDoor(subj.id).then(r => r.data?.ok ? r.data : null, () => null) : null;
+
   const { data, error } = await lessonsOf(subj);                 // 🆕 b267 · والمكتبةُ من لقطتها
   if(error){ app.innerHTML = `<div class="err"><b>${en ? 'Couldn’t load the lessons' : 'تعذّر التحميل'}</b>${esc(error.message)}</div>`; return; }
+  const pickLevel = !!(doorP && (await doorP)?.choice);
   /* 🆕 b173 · دروسُ الوجه وحده — التعليلُ عند `pastOf` في رأس الملفّ */
   S.lessons = (data || []).filter(inView(subj));
   rememberSubject(subj, nextOf(subj));            // 🆕 b176 · والتالي معها — التعليلُ عند rememberSubject
@@ -1066,7 +1075,8 @@ export async function loadLessons(subj){
      يصل مع الدرس (b148 · `165`) · والاختبارُ آخرَها. */
   const strm = streamOf(subj), done = S.lessons.filter(l => l.done).length;
   app.innerHTML = LS.pageHTML({
-    en, subject: subj.name, place: subj.past ? 'صفوف سابقة' : subj.my_level,
+    en, subject: subj.name, place: subj.past ? 'صفوف سابقة' : pickLevel ? null : subj.my_level,
+    level: pickLevel ? subj.my_level : null,
     /* ولا تقدّمَ في الوجه السابق: مراجعةٌ لا مسار (b173) */
     done, total: subj.past ? 0 : S.lessons.length,
     mentor: subj.mentor_name, mentorG: subj.mentor_g, stream: strm ? { label: subj.stream_label, name: strm.name } : null, strands,
@@ -2067,11 +2077,30 @@ function renderChat(msgs, error, said = ''){
   if(msgs.length) scrollBottom();
 }
 
-/* اختبار تحديد المستوى — أداةٌ قائمة بذاتها، لا درسَ لها ولا مقرَّر */
+/* اختبار تحديد المستوى — أداةٌ قائمة بذاتها، لا درسَ لها ولا مقرَّر.
+   🆕 b332 · **البابُ يُقرأ قبل الجلسة** (439 · spec-exam-path.md §٢·١): `placement_start` تُنشئ الجلسةَ عند أوّل نداء، والتمهيدُ كان
+      بعدها — فمن تخطّى بقيت له جلسةٌ مفتوحة. ⇒ حيث يُفتح الاختيارُ (`door.choice`) يُعرض التمهيدُ **أوّلاً**، والجلسةُ عند «البدء».
+   🔑 **وما سوى ذلك على مسلكه حرفاً** (المكتبة · M1 · الموقوفة · تاريخُ الميلاد): البابُ يُضيف إلى تمهيدها وقتاً إن عُرف، ولا يغيّر ترتيبها.
+   ⚠️ **وفشلُ الباب لا يحجب الاختبار:** يُمضى في المسلك القديم بلا وقتٍ ولا تخطٍّ — فالاختبارُ أهمُّ من شاشته.
+   📌 و`x.door` يحمله إلى شاشة النتيجة (quiz.js): هناك يُسأل «أيُعرض اختيارُ مستوًى آخر؟» بلا نداءٍ ثانٍ. */
 async function startPlacement(x){
   if(!x.tool){ toast("اختبار تحديد المستوى قيد الإعداد"); return; }
   /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js. */
   waiting('screen');
+  const door = await api.placementDoor(x.id).then(r => r.data?.ok ? r.data : null, () => null);
+  x.door = door;
+  if(door?.choice && !door.open){
+    const { showPlacementIntro } = await import('./quiz.js');
+    return showPlacementIntro(x, () => beginPlacement(x, true), door,
+                              () => showLevelChoice(x, { back: () => startPlacement(x) }));
+  }
+  return beginPlacement(x, false);
+}
+
+/* الجلسةُ نفسُها — `introDone`: رأى التمهيدَ قبلها (الباب أعلاه)، فلا يُعاد عليه */
+async function beginPlacement(x, introDone){
+  if(introDone) waiting('screen');
+  const door = x.door;
   const { data, error } = await api.placementStart(x.tool);
   if(error){ app.innerHTML = errBox(error.message, 'تحديد المستوى'); return; }
   /* 🆕 b246 · بلا تاريخ ميلادٍ لا طبقةَ ولا بنك (213) ⇒ إلى الملفّ حيث يُكتب، لا إلى المواد حيث يعود السؤالُ نفسُه */
@@ -2082,8 +2111,84 @@ async function startPlacement(x){
   const go = () => startPlacementQuiz(data.session, data.quiz, x, data.resumed, data.stage);
   /* 🆕 b313 · وما سوى M1 تسبقه شاشةُ تمهيدٍ للطالب نفسِه — للجلسة الجديدة وحدها، والتعليلُ عند `showPlacementIntro` */
   if(data.tier === 'M1' && data.stage === 'practice') showPlacementAdult(x, go);
-  else if(!data.resumed) showPlacementIntro(x, go);
+  else if(!data.resumed && !introDone) showPlacementIntro(x, go, door);
   else go();
+}
+
+/* ═══════════ 🆕 b332 · «مستواك الآن» — اختيارُ المستوى (439 · spec-exam-path.md §٢·٣) ═══════════
+   تُفتح من ثلاثة: «تخطّي الاختبار» في التمهيد · «اختيار مستوى آخر» في النتيجة · «تغيير» في رأس دروس المادّة.
+   وعلى نسق شاشة الشُّعبة (`askStream`): بطاقةٌ لكلّ خيار، والحاليُّ معلَّم، والاختيارُ نقرةٌ تحفظ.
+   🔑 **البابُ يُقرأ هنا من جديد لا يُحمل:** شاشةُ النتيجة تأتي بعد أن تغيّر المستوى، ورأسُ الدروس قد يُفتح بعد أيّام — فالمستوى
+      الحاليُّ والموصى به و«البداية» (ق٥) من القاعدة الآن، لا من نداءٍ مضى.
+   🔑 **وما فوق الحاليّ معطَّلٌ بعد البداية** (`can_raise` · ق٥)، ويُقال لماذا في سطرٍ تحته، وبجانبه «إعادة الاختبار».
+      والقاعدةُ تحرس الحكمَ نفسَه (`choose_my_level`) — فالتعطيلُ هنا إخبارٌ لا حارس.
+   📌 «توصية الاختبار» وسمٌ لا ترتيب: النطاقاتُ بترتيبها، والموصى به حيث يقع منها.
+   📌 والنصُّ محايدٌ بلا `G()`: «مستواك» اسمٌ بالكاف، و«شئت» ماضٍ مخاطبٌ لا يُشكَل، والأزرارُ مصادر (§٤). */
+export async function showLevelChoice(subj, { back } = {}){
+  S.subj = subj;
+  nav('subjects', `/subjects/${subj.id}`);
+  head('مستواك الآن', '');
+  app.innerHTML = skeleton('rows');
+  const { data:d, error } = await api.placementDoor(subj.id).then(r => r, e => ({ error: e }));
+  if(error || !d?.ok){ app.innerHTML = errBox(error?.message || d?.error || 'تعذّر التحميل', 'مستواك الآن'); return; }
+  if(!d.choice){ toast('اختيار المستوى غير متاح في هذه المادة'); return back ? back() : loadList(); }
+
+  const my = d.my?.id, rec = d.recommended?.id, cur = d.my?.rank;
+  const shut = lv => cur != null && !d.can_raise && lv.rank > cur;
+  app.innerHTML = `
+    <div class="crumb-row">
+      <div class="crumb" id="bk">→ رجوع</div>
+      <span class="crumb-at">${esc(subj.name)}</span>
+    </div>
+    ${(d.levels || []).map(lv => `<div class="mentor${lv.id === my ? ' cur' : ''}${shut(lv) ? ' full' : ''}" data-lv="${lv.id}"
+        role="button" tabindex="0"${shut(lv) ? ' aria-disabled="true"' : ''}>
+        <div class="m-n"><bdi>${esc(lv.name)}</bdi>${
+          lv.id === my  ? ' <span class="badge on">مستواك الحالي</span>' : ''}${
+          lv.id === rec ? ' <span class="badge">توصية الاختبار</span>' : ''}</div>
+      </div>`).join('')}
+    <div class="line lv-foot"><span>${cur != null && !d.can_raise
+      ? 'الانتقال إلى مستوى أعلى يكون بالترقية أو بإعادة الاختبار.'
+      : 'اختبار تحديد المستوى متاح لك متى شئت.'}</span>
+      <button class="btn" id="lvtest">${my ? 'إعادة الاختبار' : 'أداء الاختبار'}</button></div>`;
+
+  document.getElementById('bk').onclick = () => back ? back() : loadList();
+  /* الاختبارُ من هنا يمرّ بالباب نفسِه: تمهيدٌ ثمّ جلسة — لا جلسةٌ تُفتح بنقرةٍ لم تقرأ وقتَها */
+  document.getElementById('lvtest').onclick = () => startPlacement(subj);
+
+  /* ⚠️ نقرةٌ واحدةٌ تحفظ، والثانيةُ قبل الردّ لا تُرسل نداءً آخر (`busy`) — كشاشة الشُّعبة */
+  let busy = false;
+  const all = () => app.querySelectorAll('[data-lv]');
+  all().forEach(el => {
+    const choose = async () => {
+      const id = Number(el.dataset.lv), lv = (d.levels || []).find(v => v.id === id);
+      if(!lv || shut(lv)) return toast('الانتقال إلى مستوى أعلى يكون بالترقية أو بإعادة الاختبار');
+      if(id === my) return reenterSubject(subj.id);          // المستوى نفسُه ⇒ لا نداء، والدروسُ مباشرة
+      if(busy) return;
+      busy = true;
+      all().forEach(o => o.setAttribute('aria-disabled', 'true'));
+      const { data:r, error:e } = await api.chooseMyLevel(subj.id, id);
+      if(e || !r?.ok){
+        busy = false;
+        all().forEach(o => { if(!o.classList.contains('full')) o.removeAttribute('aria-disabled'); });
+        toast('تعذّر حفظ المستوى — ' + (e?.message || r?.error || '')); return;
+      }
+      toast('حُفظ مستواك: \u2068' + (r.level || lv.name) + '\u2069');   // عزلٌ: الاسمُ إنجليزيٌّ في جملةٍ عربيّة (440)
+      return reenterSubject(subj.id);
+    };
+    el.onclick   = choose;
+    el.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); choose(); } };
+  });
+  scrollTop();
+}
+
+/* المستوى يغيّر دروسَ المادّة وحالَها (`needs_placement` · `my_level`) ⇒ القائمةُ تُقرأ من جديد ثمّ البوّاباتُ الباقية،
+   كما بعد الشُّعبة. وتُصدَّر لشاشة النتيجة (quiz.js): «البدء من هذا المستوى» يدخل المادّةَ لا الرئيسة. */
+export async function reenterSubject(id){
+  const { data, error } = await api.listSubjects();
+  if(error) return loadList();
+  S.subjects = data || [];
+  const x = S.subjects.find(v => String(v.id) === String(id));
+  return x ? enterSubject(x, true) : loadList();
 }
 
 /* ═══════════ بطاقات الدرس — مصدرٌ ثابت لا فعلٌ يقع مرّة ═══════════ */
