@@ -251,7 +251,7 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
    ──────────────────────────────────────────────────────────
    🔑 ثلاثُ طبقاتٍ لا غير، وكلُّ شاشةٍ تُبنى منها:
       ① اللوحة (`--lw-panel`): زجاجٌ أبيضُ فوق الخلفية، حوافُّه ٢٤ وظلُّه كحليٌّ خفيف — تحمل قسماً.
-      ② البلاطة (`--lw-tile`): كريميٌّ دافئٌ بخطٍّ شعريّ وحوافّ ١٦ — تحمل شيئاً واحداً يُفتح.
+      ② البلاطة (`--lw-tile`): أزرقُ جليديّ بخطٍّ رفيع وحوافّ ١٦ — تحمل شيئاً واحداً يُفتح.
          واللونُ في الأيقونة ووسمِ النوع لا في الأرضيّة: فسيفساءُ الألوان تُتعب العين وتُسقط المعنى.
       ③ البطل: تدرّجٌ فيروزيٌّ بحافّةٍ سفلى — موضعٌ واحدٌ في الشاشة يقول «من هنا تبدأ».
    🔑 ورأسُ القسم واحد: عنوانٌ ثخينٌ قبله شَرطةٌ فيروزيّة (زينة).
@@ -264,13 +264,16 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
    ══════════════════════════════════════════════════════════ */
 :root{--lw-panel:rgba(255,255,255,.84);--lw-panel-bd:rgba(214,223,236,.75);
   --lw-panel-sh:0 1px 2px rgba(13,52,94,.04),0 14px 34px -14px rgba(13,52,94,.16);
-  --lw-tile:#FBF8F3;--lw-tile-bd:#ECE3D6;--lw-tile-bd-h:#DCCDB8;--lw-tile-sh:0 1px 2px rgba(70,50,20,.04);--lw-tile-lift:0 10px 22px -12px rgba(70,50,20,.22);
+  /* b339 · اختار المالك الأزرق الجليدي بدل الكريمي ليتّسق مع الحزام، ويبقى الفيروزيّ للمتابعة. */
+  --lw-tile:#EDF4FC;--lw-tile-bd:#CBDCED;--lw-tile-bd-h:#8AB2DF;--lw-tile-ink:var(--brand-navy);
+  --lw-tile-sh:0 2px 4px rgba(13,52,94,.04);--lw-tile-lift:0 10px 22px -12px rgba(13,52,94,.25);
   --lw-sq:#FFFFFF;--lw-mark:var(--brand-teal);
   --lw-hero:linear-gradient(100deg,#ECFAFB 0%,#D6F2F4 55%,#C2EAEE 100%);--lw-hero-bd:#BFE5E9;--lw-hero-edge:#86D3D8;--lw-hero-ink:#0B6461;
   --lw-empty:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2218%22%20fill%3D%22%23E1F3F2%22%2F%3E%3Cg%20transform%3D%22translate%2816%2016%29%22%20fill%3D%22none%22%20stroke%3D%22%2323807D%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%2012h-6l-2%203h-4l-2-3H2%22%2F%3E%3Cpath%20d%3D%22M5.45%205.11%202%2012v6a2%202%200%200%200%202%202h16a2%202%200%200%200%202-2v-6l-3.45-6.89A2%202%200%200%200%2016.76%204H7.24a2%202%200%200%200-1.79%201.11z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
 :root[data-theme="dark"]{--lw-panel:rgba(21,27,38,.84);--lw-panel-bd:rgba(255,255,255,.06);
   --lw-panel-sh:0 1px 2px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.55);
-  --lw-tile:#1B212D;--lw-tile-bd:#2A3242;--lw-tile-bd-h:#3B4659;--lw-tile-sh:none;--lw-tile-lift:0 10px 22px -12px rgba(0,0,0,.6);
+  --lw-tile:#1B212D;--lw-tile-bd:#2A3242;--lw-tile-bd-h:#3B4659;--lw-tile-ink:var(--lw-text);
+  --lw-tile-sh:none;--lw-tile-lift:0 10px 22px -12px rgba(0,0,0,.6);
   --lw-sq:#242C3A;
   --lw-hero:linear-gradient(100deg,#11343A 0%,#0F2C33 60%,#0E252D 100%);--lw-hero-bd:#1E4A50;--lw-hero-edge:#2B8A8F;--lw-hero-ink:#86DADD;
   --lw-empty:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2218%22%20fill%3D%22%2312302F%22%2F%3E%3Cg%20transform%3D%22translate%2816%2016%29%22%20fill%3D%22none%22%20stroke%3D%22%2372CFCB%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%2012h-6l-2%203h-4l-2-3H2%22%2F%3E%3Cpath%20d%3D%22M5.45%205.11%202%2012v6a2%202%200%200%200%202%202h16a2%202%200%200%200%202-2v-6l-3.45-6.89A2%202%200%200%200%2016.76%204H7.24a2%202%200%200%200-1.79%201.11z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
@@ -322,14 +325,34 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 .hm .hm-cell,.hm .hm-door,.ls .ls-card:not(.locked),.fc .fc-box{
   background:var(--lw-tile)!important;border:1px solid var(--lw-tile-bd)!important;border-radius:16px!important;box-shadow:var(--lw-tile-sh)!important}
 .hm button.hm-cell:hover,.hm .hm-door:hover,.ls .ls-card:not(.locked):not(.done):hover,.fc .fc-box:hover{border-color:var(--lw-tile-bd-h)!important;box-shadow:var(--lw-tile-lift)!important}
+.hm .hm-nm,.hm .hm-dt,.ls .ls-card:not(.locked) .ls-name,.fc .fc-box .fc-bn>bdi{color:var(--lw-tile-ink)}
+/* الدرس يرتفع أصلاً في screens.css. وفي المراجعة الأزرار وحدها تُنقر، فيبقى صفّ المادّة ثابتاً. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .hm :is(button.hm-cell,.hm-door){transition:transform .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease)}
+  .hm :is(button.hm-cell,.hm-door):hover{transform:translateY(-2px)}
+}
 /* والشرائطُ الجانبيّة (b313) تسقط: البلاطةُ تسمّي نفسَها بأيقونتها لا بحافّتها */
 .hm .hm-cell::before{display:none}
 .hm .hm-cell .hm-tile{width:84px;height:84px;border-radius:22px;background:var(--lw-sq);box-shadow:0 1px 2px rgba(13,52,94,.06)}
 .hm .hm-cell .hm-tile img{width:70px;height:70px}
 .hm .hm-grid{gap:12px}
+/* b339 · اختبار واحد في صفّ مع عنوانه حتى لا يبقى ثلثا القسم فارغين. وفي الضيّق يعود العنوان فوقه. */
+.hm .hm-exam-row .hm-grid{grid-template-columns:minmax(0,1fr)}
+.hm .hm-exam-row .hm-cell{min-height:68px;padding:8px 14px;gap:14px}
+.hm .hm-exam-row .hm-cell .hm-tile{width:50px;height:50px;border-radius:16px}
+.hm .hm-exam-row .hm-cell .hm-tile img{width:44px;height:44px}
+.hm .hm-exam-row .hm-tile b{font-size:1.55rem}
+.hm .hm-exam-row .hm-tx{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.hm .hm-exam-row .hm-st{min-width:0;overflow-wrap:anywhere}
+.hm .hm-exam-row .hm-bar{flex-basis:110px}
+.hm .hm-exam-row .hm-cell::after{content:"";flex:none;width:9px;height:9px;border:solid var(--lw-act);border-width:0 0 2px 2px;transform:rotate(45deg)}
+@container hmin (min-width:560px){
+  .hm .hm-exam-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px;padding-block:14px}
+  .hm .hm-exam-row .hm-ph{margin:0}
+}
 .fc .fc-box .fc-art{box-sizing:content-box;width:30px;height:30px;padding:6px;border-radius:13px;background:var(--lw-sq);box-shadow:0 1px 2px rgba(13,52,94,.06)}
 
-/* بطاقاتُ الدروس: الأرضيّةُ كريميّةٌ واحدة، ولونُ النوع في وسمه وأيقونته (`--t-ink`) */
+/* بطاقاتُ الدروس: الأرضيّةُ موحّدة، ولونُ النوع في وسمه وأيقونته (`--t-ink`) */
 .ls .ls-grid{gap:12px}
 .ls .ls-card{min-height:78px;padding:8px 12px;border-block-end-width:1px;transition:transform .22s var(--lp-spring),box-shadow .2s,border-color .2s}
 .ls .ls-card .ls-open::after{inset:-1px;border-radius:16px}

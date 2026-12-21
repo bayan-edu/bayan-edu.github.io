@@ -59,7 +59,12 @@ function cell(c){
    وذاتُ الشُّعب «قيد الإعداد» بابٌ إلى شاشة الاختيار (b197) فتبقى بطاقة */
 const cells = l => { const open = l.filter(c => !c.shut); return open.length ? `<div class="hm-grid">${open.map(cell).join('')}</div>` : ''; };
 const soon  = l => { const shut = l.filter(c => c.shut); return shut.length ? `<p class="hm-foot">${CLOCK}<span>قيد الإعداد: ${shut.map(c => `<bdi>${esc(c.name)}</bdi>`).join('، ')}</span></p>` : ''; };
-const group = (id, t, l, sum) => !l.length ? '' : `<section class="hm-sec" aria-labelledby="${id}"><header class="hm-ph"><h2 id="${id}">${t}</h2>${sum || ''}</header>${cells(l)}${soon(l)}</section>`;
+function group(id, t, l, sum){
+  if(!l.length) return '';
+  // يبقى «قيد الإعداد» تحت عنوانه، حتى لو كان الاختبار الوحيد في القائمة.
+  const row = id === 'hmExams' && l.length === 1 && !l[0].shut;
+  return `<section class="hm-sec${row ? ' hm-exam-row' : ''}" aria-labelledby="${id}"><header class="hm-ph"><h2 id="${id}">${t}</h2>${sum || ''}</header>${cells(l)}${soon(l)}</section>`;
+}
 
 /* r: { done, total } — مجموعُ موادّ الصفّ تحته، وهو «الإنجاز» في الأداء بعينه (`179` · b184). ولا يُكتب قبل أوّل درس: «٠ من ١٦٢» رقمٌ لا يقول شيئاً */
 const progress = r => !r?.done ? '' : `<p class="hm-sum">${bar(r.done / r.total)}<span>أُنجز ${outOf(r.done, r.total)}</span></p>`;
