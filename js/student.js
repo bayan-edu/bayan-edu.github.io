@@ -2191,12 +2191,13 @@ export async function showLevelChoice(subj, { back } = {}){
 
 /* المستوى يغيّر دروسَ المادّة وحالَها (`needs_placement` · `my_level`) ⇒ القائمةُ تُقرأ من جديد ثمّ البوّاباتُ الباقية،
    كما بعد الشُّعبة. وتُصدَّر لشاشة النتيجة (quiz.js): «البدء من هذا المستوى» يدخل المادّةَ لا الرئيسة. */
-export async function reenterSubject(id){
+/* 🆕 b336 · و`orElse` لما لا يراه الطالب: رابطُ الاختبار يفتح ملفَّه عند قرص الاختبار بدل الرئيسة (auth.js · `openExamLink`) */
+export async function reenterSubject(id, orElse = loadList){
   const { data, error } = await api.listSubjects();
   if(error) return loadList();
   S.subjects = data || [];
   const x = S.subjects.find(v => String(v.id) === String(id));
-  return x ? enterSubject(x, true) : loadList();
+  return x ? enterSubject(x, true) : orElse();
 }
 
 /* ═══════════ بطاقات الدرس — مصدرٌ ثابت لا فعلٌ يقع مرّة ═══════════ */

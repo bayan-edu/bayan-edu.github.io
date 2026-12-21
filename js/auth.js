@@ -10,7 +10,7 @@ import { S } from './state.js';
 import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
          mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
-         openAddress, registerDeep, watchAddress } from './ui.js';
+         openAddress, registerDeep, watchAddress, addressKey } from './ui.js';
 import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
 import { openEditor } from './editor.js';
@@ -713,7 +713,13 @@ function landing(home){
 
 export async function boot(){
   const { data:{ user } } = await api.currentUser();
-  if(!user){ renderGate(); return; }
+  if(!user){
+    /* 🆕 b336 · زائرُ رابط الاختبار (/ielts …) يُستقبَل بالتسجيل لا بالدخول: طالباً، و«أستعد لاختبار» مختارةً ومعها اختبارُه.
+       ومرّةً واحدة (`linkGate`): من انتقل بعدها إلى «دخول» أو خرج لا يُعاد إلى التسجيل. والتعليلُ عند `LINK` */
+    const x = linkGate ? await LINK : null;
+    if(x){ linkGate = false; S.gate = 'register'; S.role = 'student'; S.rolePicked = true; draft.st = { k: 'exam', ex: [String(x.id)] }; }
+    renderGate(); return;
+  }
   S.user = user;
 
   const { data:p, error:eProf } = await api.myProfile(user.id);
@@ -823,6 +829,45 @@ export async function boot(){
 /* 🆕 b334 · الاختبارُ الذي يُوصَل إليه بعد التسجيل — تكتبه شاشةُ الصفّ أو ختمُ أوّل دخول، و`boot` تستهلكه */
 let landOn = null;
 
+/* ═══════════ 🆕 b336 · رابطُ الاختبار: bayanclass.com/ielts · /step · /qudurat (٣·٤ · 445) ═══════════
+
+   🔑 **والاسمُ من القاعدة** (`subjects.slug` عبر `signup_subjects`، المفتوحةِ للزائر): لا يُكتب هنا اسمُ اختبارٍ ولا رقمُ مادّة (ق٩)،
+      واختبارٌ جديدٌ يُعطى رابطَه هناك. **ويُقرأ للمادّة المعلَّمة وحدها** (`exam`).
+   🔑 **ثلاثةُ مسالكَ وكلُّها أبوابٌ قائمة، لا شاشةَ جديدة:**
+      ① زائرٌ بلا حساب ⇐ التسجيلُ طالباً، و«أستعد لاختبار» مختارةً ومعها اختبارُه (`boot`) — ثمّ يجري كما جرى في b334:
+         القائمةُ تعبر في بيانات الحساب، وأوّلُ دخولٍ بعد التفعيل يوصله إليه (ق١٠). 🔴 **فالرابطُ لا يعبر رسالةَ التفعيل**
+         (تفتح جذرَ الموقع — قِيس ٢١ ديسمبر)، **والذي يعبر اختيارُه في النموذج.**
+      ② داخلٌ بـGoogle ⇐ يعود إلى العنوان نفسه (`redirectTo`)، فشاشةُ «خطوة أخيرة» تُفتح على الاختبار نفسِه (`renderGradePicker`).
+      ③ طالبٌ له حساب ⇐ بابُ الاختبار إن كان يراه (`reenterSubject`)، وإلّا فملفُّه عند قرص الاختبار: **يضيفه بنقرةٍ وحفظ —
+         والرابطُ لا يكتب في قائمته شيئاً**: نقرةٌ على رابطٍ في رسالةٍ ليست قراراً. والمعلّمُ والمديرُ إلى بيتهما (حارسُ القسم `keyAllowed`).
+   ⚠️ **ولا يزاحم عنواناً قائماً:** يُقرأ الاسمُ حين لا يسمّي العنوانُ قسماً (`addressKey`)، فـ/subjects · /profile … أولى منه أبداً.
+   📌 وعنوانٌ مجهول (/foo) يجري كما كان: البوّابةُ للزائر، والبيتُ وعنوانُه «/» لصاحب الحساب. */
+let LINK = Promise.resolve(null);    // { id, name, slug } للاختبار الذي يسمّيه العنوان — يُقرأ مرّةً عند الفتح (`start`)
+let linkGate = true;
+
+/* الاسمُ في العنوان إن كان مقطعاً واحداً لا يسمّي قسماً — قبل أن يُسجَّل نمطُه */
+function linkSlug(){
+  const m = /^\/([a-z][a-z0-9-]{1,30})$/.exec(location.pathname.replace(/\/+$/, ''));
+  return m && !addressKey() ? m[1] : null;
+}
+
+const linkKeep = async () => { const x = await LINK; return x ? { k: 'exam', ex: [String(x.id)] } : undefined; };
+
+/* ③ — وتُسجَّل نمطاً عميقاً (`registerDeep`)، فتمرّ بحارس القسم وبـ`landing` كما يمرّ رابطُ المادّة */
+async function openExamLink(){
+  const x = await LINK;
+  if(!x){ history.replaceState(null, '', '/'); return loadList(); }
+  return reenterSubject(x.id, async () => {
+    await loadProfile();
+    const pill = document.querySelector(`#pfExams [data-id="${x.id}"]`);
+    if(!pill) return;
+    toast(`يمكنك إضافة ${x.name} إلى اختباراتك من هنا`);
+    pill.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    pill.classList.remove('ask'); void pill.offsetWidth; pill.classList.add('ask');
+    pill.focus({ preventScroll: true });
+  });
+}
+
 /* ═══════════ ②-ب نسخةٌ جديدة من سياسة الخصوصية (b240) ═══════════
 
    🔑 **تعرض ما تغيّر قبل المربّع** (`POLICY_CHANGES`): «وافقت» على نصٍّ لم يُعرض جديدُه إقرارٌ مبهم — وهو ما يمنعه
@@ -882,7 +927,7 @@ export function renderGradePicker(msg){
     <div class="nav"><button class="btn primary" id="go">حفظ ومتابعة</button></div>
     <div class="nav"><button class="btn ghost" id="out">خروج</button></div>`;
 
-  fillStudy();
+  linkKeep().then(fillStudy);     // 🆕 b336 · ومن جاء برابط اختبارٍ (②) تُفتح على اختباره — والتعليلُ عند `LINK`
   let savedBd = '';
   api.myBirthdate().then(r => {
     const d = r?.data?.birth_date, f = document.getElementById("bd");
@@ -1170,6 +1215,12 @@ export function start(){
      عليهما برابطٍ كما لا يُلتفّ ببحث. */
   /* 🆕 b173 · والوجهُ السابقُ للمادّة عنوانُه — دروسُ الصفوف التي مضت.
      ورابطُ الدرس واحدٌ للوجهين: openLessonAt تعرف وجهَه من وسم القاعدة. */
+  /* 🆕 b336 · ورابطُ الاختبار (/ielts …) — يُقرأ اسمُه قبل أن يُسجَّل نمطُه، ونمطُه الاسمُ نفسُه لا كلُّ مقطع. والتعليلُ عند `LINK` */
+  const slug = linkSlug();
+  if(slug){
+    LINK = api.signupSubjects().then(({ data }) => (data || []).find(x => x.exam && x.slug === slug) || null, () => null);
+    registerDeep([{ re: new RegExp('^/' + slug + '$'), key: 'subjects', open: openExamLink }]);
+  }
   registerDeep([
     { re: /^\/subjects\/(\d+)\/lessons\/(\d+)$/, key: 'subjects', open: (s, l) => openLessonAt(s, l) },
     { re: /^\/subjects\/(\d+)\/past$/,           key: 'subjects', open: s => openLessonAt(s, null, true) },
