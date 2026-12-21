@@ -79,13 +79,16 @@ export const onAuthChange   = cb                => db.auth.onAuthStateChange(cb)
 /* 🆕 b240 · و`birth_date` تعبر الفجوة كأخواتها (207 · ق٦) — والمحفِّزُ لم يُمسّ لها كما لم يُمسّ للصيغة.
    ⚠️ **ولا تبقى هناك:** `sealBirth` تختمها عند أوّل دخولٍ ثمّ تمحوها من بيانات الحساب — فالتاريخُ لا يسكن موضعين،
       ولا يسافر في رمز الجلسة. */
-export const signUp = (email, password, fullName, klass, scaleId, levelId, policyVersion, gramGender, birthDate) =>
+/* 🆕 b334 · و«اختباراتي» تعبر الفجوة كأخواتها (444 · ق١١): من نقر «أستعد لاختبار» يحمل حسابُه معرّفاتِ اختباراته،
+   و`sealExams` تختمها عند أوّل دخولٍ ثمّ تمحوها. 🔴 **ولا تعبر في الرابط:** رابطُ التفعيل يعود إلى جذر الموقع (قِيس ٢١ ديسمبر). */
+export const signUp = (email, password, fullName, klass, scaleId, levelId, policyVersion, gramGender, birthDate, exams) =>
   db.auth.signUp({ email, password,
     options:{ data:{ full_name: fullName, klass,
                      scale_id: scaleId, level_id: levelId,
                      policy_version: policyVersion,
                      gram_gender: gramGender || null,
-                     birth_date: birthDate || null } } });
+                     birth_date: birthDate || null,
+                     exams: exams?.length ? exams : null } } });
 
 /* 🆕 b90 · تسجيلُ المعلّم يقف هنا عند الاسم: بقيّةُ حقوله تحتاج قائمةَ
    المواد، و`p_subjects_read` تشترط `auth.uid() is not null` ⇒ لا تُقرأ
@@ -187,6 +190,22 @@ export const sealBirth = async meta => {
   if(error) return error;
   await db.auth.updateUser({ data: { birth_date: null } }).catch(() => null);
   return null;
+};
+
+/* 🆕 b334 · «اختباراتي» (444) — الكاتبُ الوحيد `set_my_exams`: تستبدل القائمةَ كلَّها، وللطالب وحده وللموادّ المعلَّمة وحدها.
+   ⇒ { ok, exams: [{ id, name }] } أو { ok: false, error } */
+export const setMyExams = ids => db.rpc('set_my_exams', { p_subjects: ids });
+
+/* وختمُها من البيانات الوصفية بحكم `sealBirth`: تُختم ثمّ تُمحى — **فمن غيّر قائمتَه بعدُ لا تُردّ عليه في الدخول التالي**.
+   وما ردّته الدالّة (مادّةٌ لم تعد اختباراً · حسابُ غيرِ طالب) يُمحى كذلك، وعطلُ الاتصال يُبقيها لتُختم في الدخول التالي.
+   ⇒ القائمةُ إن خُتمت الآن، وإلّا `null` — و`boot` تبني عليها الوصولَ (ق١٠) */
+export const sealExams = async meta => {
+  const ids = Array.isArray(meta?.exams) ? meta.exams.map(Number).filter(Boolean) : [];
+  if(!ids.length) return null;
+  const { data, error } = await setMyExams(ids);
+  if(error) return null;
+  await db.auth.updateUser({ data: { exams: null } }).catch(() => null);
+  return data?.ok ? data.exams || [] : null;
 };
 
 /* 🆕 b173 · والمساراتُ معها — يقرؤها «ملفّي» وبطاقةُ «مسارك» في الرئيسة.

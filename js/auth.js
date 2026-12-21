@@ -11,7 +11,7 @@ import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
          mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
          openAddress, registerDeep, watchAddress } from './ui.js';
-import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt } from './student.js';
+import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
 import { openEditor } from './editor.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -103,15 +103,9 @@ export function renderGate(msg){
       <label class="fl" style="margin-top:16px">تاريخ ميلادك</label>
       ${dateField('bd', draft.bd || '')}
       <p class="small">تُختار به كتب المكتبة المناسبة لعمرك، ولا يراه معلمك.</p>
-      <label class="fl" style="margin-top:16px">المنهج الدراسي</label>
-      <select id="cur"><option value="">— المنهج —</option></select>
-      <div id="grwrap">
-        <label class="fl" style="margin-top:14px">صفّك</label>
-        <select id="gr" disabled><option value="">— يُختار المنهج أولاً —</option></select>
-      </div>
-      <p class="small" id="grnote">يحدّدان المواد التي تظهر لك، ويمكنك تغييرهما لاحقاً</p>
-      <label class="fl" style="margin-top:16px">مدرستك <span style="opacity:.6">(اختياري)</span></label>
-      <input type="text" id="kl" value="${esc(draft.kl||'')}" placeholder="مثال: مدرسة النيل الثانوية">`:''}
+      ${studyFields(`
+        <label class="fl" style="margin-top:16px">مدرستك <span style="opacity:.6">(اختياري)</span></label>
+        <input type="text" id="kl" value="${esc(draft.kl||'')}" placeholder="مثال: مدرسة النيل الثانوية">`)}`:''}
     </div>
     ${/* 🆕 b91 · الموافقة شرطُ تسجيلٍ لا شرطُ دخول: من دخل فقد وافق
           يوم سجّل. وعرضُها عند كلّ دخولٍ يُعلّم النقرَ بلا قراءة. */''}
@@ -180,7 +174,7 @@ export function renderGate(msg){
   };
 
   if(reg && S.role === 'teacher') fillSubjects(app, draft.t?.subject);
-  else if(reg)                    fillGrades();
+  else if(reg)                    fillStudy(draft.st);
 
   /* 🆕 b110 · والتركيزُ يتبع ما انفتح: البريدُ معطَّلٌ قبل اختيار الدور،
      وإنزالُ التركيز على معطَّلٍ يُسقطه إلى أوّل الصفحة بلا خبر. */
@@ -242,28 +236,84 @@ function askGram(){
 let draft = {};
 function keepDraft(){
   const g = id => document.getElementById(id)?.value ?? undefined;
-  draft = { em: g('em'), nm: g('nm'), kl: g('kl'), bd: g('bd'),
+  /* 🆕 b334 · وما جاء لأجله يعبر نموذجَ المعلّم ذهاباً وإياباً: هناك لا بطاقات، فيبقى ما حُفظ قبله */
+  draft = { em: g('em'), nm: g('nm'), kl: g('kl'), bd: g('bd'), st: keepStudy() ?? draft.st,
             t: { fullName: g('rf_nm'), school: g('rf_sc'),
                  subject: g('rf_sb'), years: g('rf_yr'), note: g('rf_nt') } };
 }
 
-/* قوائم المناهج والصفوف */
-async function fillGrades(){
+/* ═══════════ «ما جئت لأجله»: بطاقتان قبل المنهج (b334 · ق١١ · 444) ═══════════
+
+   🔑 **بطاقتان تُنقر إحداهما، ثمّ ما يخصّها وحده:** «أدرس منهجاً مدرسياً» ⇐ «منهجك» ثمّ «صفّك» كما كانا ·
+      «أستعد لاختبار» ⇐ «الاختبار» اختيارٌ متعدّد. وكانت منسدلةً واحدة تخلط منهجاً («البكالوريا المصرية»)
+      بصفةٍ («جامعي») بغرضٍ («أخرى»)، فلم يجد من جاء لـIELTS نفسَه فيها.
+   🔑 **ولا يُكتب في الشيفرة أيُّ منهجٍ أين:** ما له صفوفٌ منهجٌ مدرسيّ، وما لا صفوفَ له منهجُ «أستعد لاختبار»
+      (`444`: المنصّةُ لا تُدخل أحداً بلا منهج، فصار منهجاً بلا صفوف). والاختباراتُ من علامة المادّة (`subjects.exam` · ق٩)
+      عبر `signup_subjects` — **فالقائمةُ تُدار من القاعدة لا من هنا**.
+   ⚠️ **ولا تظهر البطاقةُ الثانية إلّا ومعها ما تعرضه:** منهجٌ بلا صفوف **و**اختبارٌ معلَّم. وإلّا فالمنهجُ المدرسيّ وحده
+      بلا بطاقات — فواجهةٌ تسبق `444` (أو قاعدةٌ بلا اختبارات) لا تعرض بطاقةً فارغة.
+   📌 وصيغتا البطاقتين للمتكلّم، فتصلحان للطالب والطالبة بلا `G()`.
+   📌 والمكوّنُ واحدٌ لشاشتين: البوّابة وشاشةُ من دخل بـGoogle (`renderGradePicker`) — ونسختان تتفارقان. */
+let STUDY = null;    // { school: [المناهج ذات الصفوف], examScale, exams: [{id,name}] } — يُجلب مرّةً في الجلسة
+
+function studyFields(schoolExtra = ''){
+  return `
+      <div id="sk" class="sk-cards" role="group" aria-label="ما جئت لأجله" hidden>
+        <button type="button" class="sk-card" data-k="school" aria-pressed="false">
+          <b>أدرس منهجاً مدرسياً</b><span id="sk_s1"></span></button>
+        <button type="button" class="sk-card" data-k="exam" aria-pressed="false">
+          <b>أستعد لاختبار</b><span id="sk_s2"></span></button>
+      </div>
+      <div id="sk_school" hidden>
+        <label class="fl" style="margin-top:16px" for="cur">منهجك</label>
+        <select id="cur"><option value="">— المنهج —</option></select>
+        <div id="grwrap">
+          <label class="fl" style="margin-top:14px" for="gr">صفّك</label>
+          <select id="gr" disabled><option value="">— يُختار المنهج أولاً —</option></select>
+        </div>
+        <p class="small" id="grnote">يحدّدان المواد التي تظهر لك، ويمكنك تغييرهما لاحقاً</p>
+        ${schoolExtra}
+      </div>
+      <div id="sk_exam" hidden>
+        <label class="fl" style="margin-top:16px">الاختبار</label>
+        <div id="exs" class="sk-exams" role="group" aria-label="الاختبار"></div>
+        <p class="small">يمكنك اختيار أكثر من اختبار.</p>
+      </div>`;
+}
+
+/* 📌 وما اختير يعبر إعادةَ الرسم (تبديلُ الدور) — كالبريد والاسم في `draft` */
+function keepStudy(){
+  const box = document.getElementById('sk'); if(!box) return undefined;
+  return { k: box.querySelector('[aria-pressed="true"]')?.dataset.k || null,
+           ex: [...document.querySelectorAll('#exs [aria-pressed="true"]')].map(b => b.dataset.id),
+           cur: document.getElementById('cur')?.value || '', gr: document.getElementById('gr')?.value || '' };
+}
+
+async function fillStudy(keep){
   const cs = document.getElementById("cur"), gs = document.getElementById("gr");
   if(!cs || !gs) return;
 
-  if(!S.scales.length){
-    const { data, error } = await api.academicScales();
-    if(error){ toast("تعذّر تحميل المناهج"); return; }
-    S.scales = data || [];
+  if(!STUDY){
+    if(!S.scales.length){
+      const { data, error } = await api.academicScales();
+      if(error){ toast("تعذّر تحميل المناهج"); return; }
+      S.scales = data || [];
+    }
+    const { data: subs } = await api.signupSubjects();    // ولا يُردّ لأجلها شيء: بلا اختباراتٍ تبقى البطاقةُ الأولى وحدها
+    STUDY = { school:    S.scales.filter(sc => (sc.levels || []).length),
+              examScale: S.scales.find(sc => !(sc.levels || []).length) || null,
+              exams:     (subs || []).filter(x => x.exam) };
   }
-  if(!S.scales.length){ toast("لا توجد مناهج مُعدّة بعد"); return; }
+  if(!document.body.contains(cs)) return;                  // رُسمت الشاشةُ ثانيةً قبل أن يصل الجواب
+  if(!STUDY.school.length && !STUDY.exams.length){ toast("لا توجد مناهج مُعدّة بعد"); return; }
+
+  const both = STUDY.school.length && STUDY.examScale && STUDY.exams.length;
+  const box = document.getElementById('sk');
 
   // تجميع حسب البلد حين تتعدد
   const byCountry = {};
-  S.scales.forEach(sc => (byCountry[sc.country||'مناهج'] ||= []).push(sc));
+  STUDY.school.forEach(sc => (byCountry[sc.country||'مناهج'] ||= []).push(sc));
   const many = Object.keys(byCountry).length > 1;
-
   Object.keys(byCountry).forEach(c=>{
     const target = many ? document.createElement('optgroup') : cs;
     if(many) target.label = c;
@@ -275,35 +325,70 @@ async function fillGrades(){
     if(many) cs.appendChild(target);
   });
 
-  // منهج واحد فقط؟ اختره تلقائياً
-  if(S.scales.length===1){ cs.value = S.scales[0].id; fillLevels(); }
+  /* سطرُ كلّ بطاقةٍ من القاعدة: أسماءُ المناهج المدرسيّة، وأسماءُ الاختبارات — فيعرف كلٌّ بطاقتَه قبل أن ينقر */
+  document.getElementById('sk_s1').textContent = STUDY.school.map(sc => sc.name).join('، ');
+  document.getElementById('sk_s2').innerHTML   = STUDY.exams.map(x => `<bdi>${esc(x.name)}</bdi>`).join('، ');
+  document.getElementById('exs').innerHTML = STUDY.exams.map(x =>
+    `<button type="button" data-id="${x.id}" aria-pressed="false"><bdi>${esc(x.name)}</bdi></button>`).join('');   // والزرُّ عربيُّ الاتّجاه: علامةُ ✔ في أوّله لكلّ اسم
 
+  const pick = k => {
+    box.querySelectorAll('.sk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    document.getElementById('sk_school').hidden = k !== 'school';
+    document.getElementById('sk_exam').hidden   = k !== 'exam';
+  };
+  box.querySelectorAll('.sk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
+  document.querySelectorAll('#exs button').forEach(b => b.onclick = () =>
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+
+  box.hidden = !both;
   cs.onchange = fillLevels;
 
+  // ما عبر إعادةَ الرسم يُعاد، وإلّا فمنهجٌ مدرسيٌّ واحد يُختار تلقائياً
+  if(keep?.cur) cs.value = keep.cur;
+  else if(STUDY.school.length === 1) cs.value = STUDY.school[0].id;
+  fillLevels();
+  if(keep?.gr) gs.value = keep.gr;
+  (keep?.ex || []).forEach(id => document.querySelector(`#exs [data-id="${id}"]`)?.setAttribute('aria-pressed', 'true'));
+  if(!both) pick('school');
+  else if(keep?.k) pick(keep.k);
+
   function fillLevels(){
-    const sc   = S.scales.find(x=>String(x.id)===cs.value);
-    const wrap = document.getElementById("grwrap"), note = document.getElementById("grnote");
+    const sc = STUDY.school.find(x=>String(x.id)===cs.value);
     gs.innerHTML = '<option value="">— صفّك —</option>';
     gs.disabled  = !sc;
-
-    const lv = (sc && sc.levels) || [];
-    // مناهج بلا صفوف (جامعي · أخرى) → مسار المهارات مباشرة
-    if(sc && !lv.length){
-      wrap.style.display = 'none';
-      note.textContent = 'ستظهر لك موادّ المهارات — بلا ارتباط بصف دراسي';
-      gs.value = sc.id + '|';
-      return;
-    }
-    wrap.style.display = '';
-    /* 🆕 b179 · «،» وواوٌ تصل الجملتين — لا «·» تُقرأ صفراً (joinList · ui.js). ونصُّها في الوسم أعلاه نفسُه */
-    note.textContent = 'يحدّدان المواد التي تظهر لك، ويمكنك تغييرهما لاحقاً';
     if(!sc) return;
-    lv.sort((a,b)=>a.rank-b.rank).forEach(l=>{
+    [...sc.levels].sort((a,b)=>a.rank-b.rank).forEach(l=>{
       const o = document.createElement('option');
       o.value = `${sc.id}|${l.id}`; o.textContent = l.name;
       gs.appendChild(o);
     });
   }
+}
+
+/* ⇒ { ok, scaleId, levelId, exams, kind } أو { ok: false, msg, at } — وفحصُه بحسب البطاقة: الصفُّ للمدرسيّ، واختبارٌ للثاني */
+function readStudy(){
+  const k = document.querySelector('#sk [aria-pressed="true"]')?.dataset.k;
+  if(k === 'exam'){
+    const exams = [...document.querySelectorAll('#exs [aria-pressed="true"]')].map(b => Number(b.dataset.id));
+    return exams.length ? { ok: true, kind: 'exam', scaleId: STUDY.examScale.id, levelId: null, exams }
+                        : { ok: false, msg: 'الاختبار مطلوب', at: '#exs' };
+  }
+  if(k === 'school'){
+    const g = document.getElementById('gr')?.value || '';
+    if(!g) return { ok: false, msg: 'صفّك الدراسي مطلوب', at: document.getElementById('cur')?.value ? '#gr' : '#cur' };
+    const [sc, lv] = g.split('|');
+    return { ok: true, kind: 'school', scaleId: Number(sc), levelId: lv ? Number(lv) : null, exams: [] };
+  }
+  return { ok: false, msg: 'يُختار أحد الخيارين: منهج مدرسي أو اختبار', at: '#sk' };
+}
+
+/* ونداءٌ على ما نقص بعلّة `askGram`: موضعُه وسطَ النموذج، ومن نقر «إنشاء الحساب» في أسفله لا يراه */
+function askStudy(r){
+  toast(r.msg);
+  const el = document.querySelector(r.at); if(!el) return;
+  el.scrollIntoView({ behavior:'smooth', block:'center' });
+  el.classList.remove('ask'); void el.offsetWidth; el.classList.add('ask');
+  (el.matches('select') ? el : el.querySelector('button'))?.focus({ preventScroll:true });
 }
 
 async function submitGate(){
@@ -327,23 +412,21 @@ async function submitGate(){
   if(reg && S.role === 'teacher') return submitTeacherGate(em, pw);
 
   const nm = (document.getElementById("nm")||{}).value || "";
-  const kl = (document.getElementById("kl")||{}).value || "";
-  const g  = (document.getElementById("gr")||{}).value || "";
   const bd = (document.getElementById("bd")||{}).value || "";
   if(reg && !nm.trim()){ toast("الاسم مطلوب — وهو ما يظهر في التقارير"); return; }
-  if(reg && !g){ toast("صفّك الدراسي مطلوب"); return; }
   /* 🆕 b240 · إجباريٌّ بحارس القاعدة نفسِه (`birthProblem` · ui.js) — ويُردّ قبل أن يُنشأ الحساب: بلا جلسةٍ يُختم
      عند أوّل دخول، وتاريخٌ يردّه الحارسُ يومئذٍ يضيع بصمت */
   const bdErr = reg ? birthProblem(bd) : null;
   if(bdErr){ toast(bdErr); focusDateField('bd'); return; }
-
-  const [gsc, glv] = g ? g.split('|') : [null, null];
-  const scaleId = gsc ? Number(gsc) : null;
-  const levelId = glv ? Number(glv) : null;
+  /* 🆕 b334 · وما جاء لأجله بعد الميلاد — بترتيب الشاشة (ق١١). ومدرستُه للبطاقة الأولى وحدها: حقلُها فيها */
+  const st = reg ? readStudy() : null;
+  if(st && !st.ok){ askStudy(st); return; }
+  const kl = st?.kind === 'school' ? (document.getElementById("kl")||{}).value || "" : "";
+  const scaleId = st?.scaleId ?? null, levelId = st?.levelId ?? null;
 
   gateWait("جار التحقق…");
   const r = reg
-    ? await api.signUp(em, pw, nm.trim(), kl.trim(), scaleId, levelId, POLICY_VERSION, S.gramG, bd || null)
+    ? await api.signUp(em, pw, nm.trim(), kl.trim(), scaleId, levelId, POLICY_VERSION, S.gramG, bd || null, st.exams)
     : await api.signIn(em, pw);
 
   if(r.error){ renderGate(translate(r.error.message)); return; }
@@ -433,7 +516,7 @@ export function renderCompleteProfile(msg){
       <div style="margin-top:14px">${roleTabs(S.role, S.rolePicked)}</div>
       <div class="line">${S.role === 'teacher'
         ? 'نسألك بعدها عن مادّتك ومدرستك، وتظهر لطلابك في «اختيار معلمك».'
-        : 'نسألك بعدها عن منهجك وصفّك، وهما يحدّدان الموادّ التي تظهر لك.'}</div>
+        : 'نسألك بعدها عن منهجك وصفّك أو عن اختبارك، لتظهر لك موادّك.'}</div>
 
       ${/* 🆕 b110 · **والشاشتان على قاعدةٍ واحدة:** الدورُ يقفل ما بعده،
             والصيغةُ **مفصولةٌ عنه بسطرٍ ناطق** لا ملاصقة. ولولا الفصلُ
@@ -726,8 +809,19 @@ export async function boot(){
     if(!S.prof.scale_id) return renderGradePicker();
   }
 
+  /* 🆕 b334 · و«اختباراتي» بالمسلك نفسِه (444): تُختم عند أوّل دخولٍ ثمّ تُمحى من بيانات الحساب (`sealExams`).
+     🔑 **ومن اختار اختباراً واحداً يصله مباشرةً (ق١٠):** IELTS ⇐ تمهيدُ تحديد المستوى · STEP ⇐ دروسها · القدرات ⇐ شعبتُها —
+        وكلُّها بابُ المادّة نفسُه (`reenterSubject`)، فلا تفرّعَ هنا باسم اختبار. **وأكثرُ من واحد ⇐ الرئيسة.**
+     📌 ومرّةً واحدة: البيتُ في الدخول التالي هو البيت (`landOn` تُستهلك). والعنوانُ إن سمّى شيئاً أولى (`landing`). */
+  const ex = await api.sealExams(meta);
+  if(ex?.length === 1) landOn = ex[0].id;
+  if(landOn){ const id = landOn; landOn = null; return landing(() => reenterSubject(id)); }
+
   landing(loadList);
 }
+
+/* 🆕 b334 · الاختبارُ الذي يُوصَل إليه بعد التسجيل — تكتبه شاشةُ الصفّ أو ختمُ أوّل دخول، و`boot` تستهلكه */
+let landOn = null;
 
 /* ═══════════ ②-ب نسخةٌ جديدة من سياسة الخصوصية (b240) ═══════════
 
@@ -772,20 +866,13 @@ export function renderPolicyUpdate(){
 
 export function renderGradePicker(msg){
   bar.innerHTML = "";
-  head("صفّك الدراسي", S.prof.full_name);
+  /* 🆕 b334 · «خطوة أخيرة» لا «صفّك الدراسي»: صار في الشاشة من لا صفَّ له (ق١١) — والبطاقتان نفسُهما (`studyFields`) */
+  head("خطوة أخيرة", S.prof.full_name);
   app.innerHTML = `
     ${msg?`<div class="err"><b>تنبيه</b>${esc(msg)}</div>`:''}
     <div class="card">
-      <div class="line" style="color:var(--text);margin-bottom:15px">
-        لم يُحفظ منهجك بعد — ويُختار الآن لتظهر لك موادّ صفّك.
-      </div>
-      <label class="fl">المنهج الدراسي</label>
-      <select id="cur"><option value="">— المنهج —</option></select>
-      <div id="grwrap">
-        <label class="fl" style="margin-top:14px">صفّك</label>
-        <select id="gr" disabled><option value="">— يُختار المنهج أولاً —</option></select>
-      </div>
-      <p class="small" id="grnote">يمكنك تغييرهما لاحقاً</p>
+      <div class="line" style="color:var(--text)">بقي أن نعرف ما جئت لأجله، لتظهر لك موادّك.</div>
+      ${studyFields()}
       ${/* 🆕 b240 · وتاريخُ الميلاد إجباريٌّ هنا كما في البوّابة — وهذه شاشةُ من سجّل بـGoogle: لم يرَ حقلَ البوّابة قطّ.
             ويُملأ بالمحفوظ إن وُجد (من ختم التسجيل)، فلا يُسأل مرّتين عمّا قاله. */''}
       <label class="fl" style="margin-top:16px">تاريخ ميلادك</label>
@@ -795,7 +882,7 @@ export function renderGradePicker(msg){
     <div class="nav"><button class="btn primary" id="go">حفظ ومتابعة</button></div>
     <div class="nav"><button class="btn ghost" id="out">خروج</button></div>`;
 
-  fillGrades();
+  fillStudy();
   let savedBd = '';
   api.myBirthdate().then(r => {
     const d = r?.data?.birth_date, f = document.getElementById("bd");
@@ -803,8 +890,8 @@ export function renderGradePicker(msg){
   }, () => null);
   document.getElementById("out").onclick = signOut;
   document.getElementById("go").onclick  = async ()=>{
-    const g = (document.getElementById("gr")||{}).value || "";
-    if(!g){ toast("صفّك الدراسي مطلوب"); return; }
+    const st = readStudy();
+    if(!st.ok){ askStudy(st); return; }
     const bd = (document.getElementById("bd")||{}).value || "";
     const bdErr = birthProblem(bd);
     if(bdErr){ toast(bdErr); focusDateField('bd'); return; }
@@ -813,11 +900,20 @@ export function renderGradePicker(msg){
       if(eb || !b?.ok){ toast(eb?.message || b?.error || "تعذّر حفظ تاريخ الميلاد"); return; }
       savedBd = bd;
     }
-    const [sc, lv] = g.split('|');
-    const { data:r, error } = await api.setMyGrade(Number(sc), lv ? Number(lv) : null);
+    /* 🆕 b334 · الاختباراتُ **قبل** المنهج: منهجٌ حُفظ يُخرج صاحبَه من هذه الشاشة في الدخول التالي، فلو سقطت القائمةُ
+       بعده لبقي على «أستعد لاختبار» بلا اختبار ولا شاشةٍ تسأله. وبالترتيب هذا يعود إليها حتى تُحفظ القائمة */
+    let exams = [];
+    if(st.kind === 'exam'){
+      const { data:e, error:ee } = await api.setMyExams(st.exams);
+      if(ee || !e?.ok){ renderGradePicker(ee?.message || e?.error || "تعذّر حفظ الاختبارات"); return; }
+      exams = e.exams || [];
+    }
+    const { data:r, error } = await api.setMyGrade(st.scaleId, st.levelId);
     if(error){ renderGradePicker(error.message); return; }
     if(!r.ok){ renderGradePicker(r.error); return; }
-    toast("حُفظ صفّك: " + (r.level || r.scale));
+    toast(st.kind === 'exam' ? "حُفظت اختباراتك: " + exams.map(x => x.name).join('، ')
+                             : "حُفظ صفّك: " + (r.level || r.scale));
+    if(exams.length === 1) landOn = exams[0].id;    // ق١٠ — و`boot` تستهلكه
     boot();
   };
 }
@@ -826,6 +922,7 @@ export async function signOut(){
   await api.signOutSession();
   S.user = null;
   S.counts = {};        // وإلا ورث الداخلُ التالي أرقام من خرج
+  landOn = null;        // 🆕 b334 · وما بقي من وجهة الداخل السابق لا يرثه التالي
   S.gate = "login";
   renderGate();
 }

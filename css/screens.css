@@ -115,6 +115,29 @@ body.gate{padding-bottom:0}
   color:var(--text-muted);font-size:var(--fs-tag)}
 .gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line)}
 
+/* 🆕 b334 · بطاقتا «ما جئت لأجله» (ق١١ · `studyFields` في auth.js) — في البوّابة وشاشةِ من دخل بـGoogle.
+   🔑 **بطاقتان لا زرّا دور:** زرّا الدور في رأس البوّابة بـ`.btn`، فلو لبستها هاتان لقُرئت الأربعةُ إخوةً — وهي العلّةُ
+      التي فرّقت الدورَ عن الصيغة في `b110`. فهنا عنوانٌ وسطرٌ خافتٌ من القاعدة، والمختارةُ بإطار الفعل وتعبئته.
+   📌 والاختباراتُ أقراصٌ تُنقر ولا مربّعاتٌ تُعلَّم: عددُها قليل، والمختارُ يُرى من بعيد. */
+.sk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:20px}
+.sk-cards[hidden],#sk_school[hidden],#sk_exam[hidden]{display:none}
+.sk-card{display:grid;gap:5px;align-content:start;text-align:start;padding:14px 16px;border-radius:14px;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);color:var(--text);font:inherit;
+  transition:border-color .15s,background .15s,box-shadow .15s}
+.sk-card b{font-family:'Almarai';font-weight:800;font-size:var(--fs-read)}
+.sk-card span{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
+.sk-card:hover{border-color:var(--accent-edge)}
+.sk-card[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-fill)}
+.sk-card[aria-pressed="true"] b{color:var(--accent)}
+.sk-card:focus-visible,.sk-exams button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sk-exams{display:flex;flex-wrap:wrap;gap:8px}
+.sk-exams button{padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-family:'Almarai';font-weight:700;
+  font-size:var(--fs-ui);background:var(--surface);border:1.5px solid var(--line);color:var(--text);
+  transition:border-color .15s,background .15s}
+.sk-exams button:hover{border-color:var(--accent-edge)}
+.sk-exams button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-fill);color:var(--accent)}
+.sk-exams button[aria-pressed="true"]::before{content:"✔";margin-inline-end:6px;font-size:.85em}
+
 /* 🆕 b91 · مربّعُ الموافقة على سياسة الخصوصية.
    ⚠️ width:auto لازمة: input في base.css عرضُها ١٠٠٪، ومربّعُ اختيارٍ
       بعرض النموذج يُقرأ حقلَ كتابةٍ فارغاً لا مربّعاً يُنقَر.
