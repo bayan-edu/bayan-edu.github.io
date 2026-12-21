@@ -84,18 +84,20 @@ const ask = paths => `<section class="hm-ask"><div class="hm-atx"><h2 class="hm-
 
 const h1 = hi => `<h1 class="hm-hi"><bdi>${esc(hi)}</bdi></h1>`;
 
-/* p: { hi, hero أو null, due, notes, paths, ring, grade · skills · past } — وكلُّ مجموعةٍ بطاقاتٌ بشكل `cell` أعلاه، والمكتملُ في آخر مجموعته */
+/* p: { hi, hero أو null, due, notes, paths, ring, exams · grade · skills · past } — وكلُّ مجموعةٍ بطاقاتٌ بشكل `cell` أعلاه، والمكتملُ في آخر مجموعته.
+   🆕 b335 · و«اختباراتي» أوّلُ المجموعات (ق٨): ما جاء المتعلّمُ لأجله يُرى قبل غيره — وياؤها ياءُ جارتيها («موادّ صفّي» · «مهاراتي») */
 export function homeHTML(p){
   const d = doors(p), top = (p.hero ? hero(p.hero) : '') + (d.length ? `<div class="hm-doors">${d.join('')}</div>` : '');
   return `<div class="lp hm"><div class="hm-in">
     ${h1(p.hi)}
     ${top ? `<div class="hm-top${p.hero && d.length ? ' both' : ''}">${top}</div>` : ''}
     ${p.paths.length ? ask(p.paths) : ''}
+    ${group('hmExams', 'اختباراتي', p.exams || [])}
     ${group('hmGrade', 'موادّ صفّي', p.grade, progress(p.ring))}
     ${group('hmSkills', 'مهاراتي', p.skills)}
     ${p.past.length ? `<section class="hm-sec"><h2 class="hm-fh"><button type="button" class="hm-fold" id="pastHdr" aria-expanded="false" aria-controls="pastBox"><span>موادّ صفوف سابقة</span>${DOWN}</button></h2>
       <div id="pastBox" hidden>${cells(p.past)}</div></section>` : ''}
-    ${!p.grade.length && !p.skills.length && !p.past.length ? `<section class="hm-sec hm-none"><span class="hm-tile" aria-hidden="true">${CLOCK}</span>
+    ${!(p.exams || []).length && !p.grade.length && !p.skills.length && !p.past.length ? `<section class="hm-sec hm-none"><span class="hm-tile" aria-hidden="true">${CLOCK}</span>
       <h2>لا توجد مواد متاحة بعد</h2><p>موادّ صفّك وتدريبات المهارات قيد الإعداد، وستظهر هنا فور جهوزها.</p></section>` : ''}
   </div></div>`;
 }

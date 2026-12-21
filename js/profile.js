@@ -2,7 +2,7 @@
    بيان — profile.js  ·  الملفّ الشخصيّ — للطالب وللمعلّم
 
    ثلاثةُ أقسام: **البيانات الشخصية** · القسمُ الخاصُّ بالدور · **الحساب**.
-     الطالب:  الاسم · الصفّ والمسار · الصورة   ‖  تعلّمي
+     الطالب:  الاسم · ما جاء لأجله (منهجٌ وصفٌّ ومسار، أو اختبار) · اختباراتُه · الصورة   ‖  تعلّمي
      المعلّم: الاسم · المدرسة · الخبرة · النبذة · الصورة  ‖  تدريسي
 
    🔑 **وشاشةٌ واحدةٌ تتفرّع لا شاشتان — وهذا قرارُ الملفّ الأوّل.**
@@ -61,9 +61,16 @@ export async function loadProfile(){
     Z = { teach: data || [], err: error };
   } else {
     /* 🆕 b240 · وتاريخُ الميلاد (207) — بدالّته: جدولُه لا يقرؤه غيرُ صاحبه. وفشلُه لا يحجب الشاشة: يُرسم الحقلُ فارغاً */
-    const [scRes, sbRes, bdRes] = await Promise.all([ api.academicScales(), api.listSubjects(),
-                                                      api.myBirthdate().then(r => r, () => ({})) ]);
-    Z = { scales: scRes.data || [], subjects: sbRes.data || [],
+    /* 🆕 b335 · وقائمةُ الاختبارات من علامة المادّة (`signup_subjects` · ق٩) كما في التسجيل — وفشلُها يُسقط حقلَها وحده */
+    const [scRes, sbRes, bdRes, exRes] = await Promise.all([ api.academicScales(), api.listSubjects(),
+                                                      api.myBirthdate().then(r => r, () => ({})),
+                                                      api.signupSubjects().then(r => r, () => ({})) ]);
+    const scales = scRes.data || [];
+    /* والقسمةُ قسمةُ التسجيل (b334 · `fillStudy`): ما له صفوفٌ منهجٌ مدرسيّ، وما لا صفوفَ له منهجُ «أستعد لاختبار» */
+    Z = { scales, subjects: sbRes.data || [],
+          school:    scales.filter(sc => (sc.levels || []).length),
+          examScale: scales.find(sc => !(sc.levels || []).length) || null,
+          exams:     sbRes.error ? [] : (exRes?.data || []).filter(x => x.exam),
           birth: bdRes?.data?.birth_date || '',
           err: scRes.error || sbRes.error };
   }
@@ -104,17 +111,28 @@ const fld = (lab, ctl, { note = '', wide = false, id = '', cls = '' } = {}) => `
       ${lab}${ctl}${note ? `<p class="sx-note">${note}</p>` : ''}
     </div>`;
 
+/* 🆕 b335 · أعلى منهج «أستعد لاختبار» هو؟ */
+const onExamScale = p => !!Z.examScale && String(p.scale_id) === String(Z.examScale.id);
+
 /* ═══ حقولُ البيانات — لكلّ دورٍ ما يخصّه ═══ */
 function studentFields(p){
   /* الصفّ: القيمةُ «سلّم|صفّ» كما في البوابة — صيغةٌ واحدة في الموضعين،
-     فلا تتفارق قراءتان لشيءٍ واحد. */
-  const opts = Z.scales.map(sc => `
+     فلا تتفارق قراءتان لشيءٍ واحد. 🆕 b335 · والمناهجُ المدرسيّةُ وحدها: منهجُ الاختبار بطاقةٌ لا مجموعةٌ فارغة هنا */
+  const opts = Z.school.map(sc => `
     <optgroup label="${esc(sc.name)}">
       ${(sc.levels || []).slice().sort((a,b)=>a.rank-b.rank).map(l => `
         <option value="${sc.id}|${l.id}" ${
           String(p.scale_id)===String(sc.id) && String(p.level_id)===String(l.id)
             ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
     </optgroup>`).join('');
+  /* 🆕 b335 · **ما جئت لأجله — بطاقتا التسجيل نفسُهما** (ق١١ · §٢·٦: «والتصميمُ نفسُه … وفي الملفّ»): «أدرس منهجاً مدرسياً» ⇐ الصفُّ
+        والمسار · «أستعد لاختبار» ⇐ لا صفّ. وتظهران بشرط التسجيل نفسِه: منهجٌ مدرسيّ **و**منهجٌ بلا صفوف **و**اختبارٌ معلَّم.
+     🔑 **و«اختباراتك» لكلّ طالبٍ أيّاً كانت بطاقتُه** (٣·٣): الثانويُّ يستعدّ لاختبارٍ وهو في صفّه — والمطلوبُ منها واحدٌ لبطاقة الاختبار وحدها.
+     📌 والمكوّنُ هنا لا من `auth.js`: حقولُ الملفّ شبكةٌ بقائمة صفٍّ واحدة ومسار (`.sx-form`)، وحقولُ البوّابة منهجٌ ثمّ صفّ — والمشتركُ
+        الشكلُ (`.sk-cards` · `.sk-exams` في screens.css) وقاعدةُ القسمة، وكلاهما في موضعٍ واحد. */
+  const both = Z.school.length && Z.examScale && Z.exams.length;
+  const kind = both && onExamScale(p) ? 'exam' : 'school';
+  const chosen = new Set(Z.subjects.filter(x => x.my_exam).map(x => String(x.id)));
   return `
     ${fld('<label class="sx-lab" for="pfName">اسمك كما يظهر في التقارير</label>',
           `<input type="text" id="pfName" class="sx-field" dir="auto" value="${esc(p.full_name || '')}">`, { wide: true })}
@@ -126,8 +144,16 @@ function studentFields(p){
           dateField('pfBirth', /^\d{4}-\d{2}-\d{2}$/.test(Z.birth || '') ? Z.birth : '', 'sx-field'),
           { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}
 
+    ${both ? `
+    <div id="pfKind" class="sk-cards is-wide" role="group" aria-label="ما جئت لأجله">
+      <button type="button" class="sk-card" data-k="school" aria-pressed="${kind === 'school'}">
+        <b>أدرس منهجاً مدرسياً</b><span>${esc(Z.school.map(sc => sc.name).join('، '))}</span></button>
+      <button type="button" class="sk-card" data-k="exam" aria-pressed="${kind === 'exam'}">
+        <b>أستعد لاختبار</b><span>${Z.exams.map(x => `<bdi>${esc(x.name)}</bdi>`).join('، ')}</span></button>
+    </div>` : ''}
+
     ${fld('<label class="sx-lab" for="pfGrade">صفّك الدراسيّ</label>',
-          `<select id="pfGrade" class="sx-field"><option value="">— الصفّ —</option>${opts}</select>`, { cls: 'sx-grade' })}
+          `<select id="pfGrade" class="sx-field"><option value="">— الصفّ —</option>${opts}</select>`, { cls: 'sx-grade', id: 'pfGradeWrap' })}
 
     ${/* 🆕 b173 · والمسارُ تحت الصفّ — ويظهر حين يكون لصفٍّ مختارٍ مسارات.
           🔴 كان هنا سطرٌ في «تعلّمي» يقول «الشعبة: محفوظة» بلا اسم، **ولا
@@ -141,7 +167,13 @@ function studentFields(p){
     </div>
     ${/* 🔑 والتنبيهُ يُقال قبل الحفظ لا بعده: تغييرُ الصفّ يُبدّل
           الموادَّ المعروضة، وهو أثرٌ يُفاجئ من ظنّه تصحيحَ بيان. */''}
-    <p class="sx-note is-wide">تغيير الصفّ أو المسار يُبدّل الموادّ التي تظهر لك.</p>`;
+    <p class="sx-note is-wide" id="pfGradeNote">تغيير الصفّ أو المسار يُبدّل الموادّ التي تظهر لك.</p>
+
+    ${Z.exams.length ? fld('<span class="sx-lab" id="pfExL">اختباراتك</span>',
+          `<div id="pfExams" class="sk-exams" role="group" aria-labelledby="pfExL">${Z.exams.map(x => `
+            <button type="button" data-id="${x.id}" aria-pressed="${chosen.has(String(x.id))}"><bdi>${esc(x.name)}</bdi></button>`).join('')}
+          </div>`,
+          { wide: true, note: 'تظهر أعلى صفحتك الرئيسة، ويمكنك اختيار أكثر من اختبار.' }) : ''}`;
 }
 
 /* 🆕 b173 · مساراتُ الصفّ المختار — بحكم `set_my_grade` بحرفه: مسارٌ نشطٌ في
@@ -199,16 +231,19 @@ const kv = (k, v, cls = '') => `<div class="sx-kv${cls ? ' ' + cls : ''}"><span 
 function learnCard(p){
   const subs    = Z.subjects.filter(x => x.group_key === '1_grade');
   const mentors = Z.subjects.filter(x => x.mentor_name);
+  /* 🆕 b335 · ومن على منهج الاختبار لا صفَّ له يُعدّ: سطرُه عددُ اختباراته، كما سطرُ غيره عددُ موادّ صفّه */
+  const mineN   = Z.subjects.filter(x => x.my_exam).length;
   return `
     <section class="sx-card sx-sec" aria-labelledby="pfH2">
       <h2 class="sx-sh" id="pfH2">تعلّمي</h2>
       <div class="sx-kvs">
+        ${onExamScale(p) ? kv('اختباراتك', AR(mineN)) : `
         ${kv('الصفّ الحاليّ', esc(subs[0]?.my_level || p.klass || '—'))}
         ${/* 🆕 b173 · المسارُ باسمه — وكان «الشعبة: محفوظة»: خبرٌ لا يقول شيئاً.
               وصفٌّ له مساراتٌ ولم يُختر فيه ⇒ يُقال ذلك، فالحقلُ فوقه ينتظر. */''}
         ${p.path_id ? kv('المسار', esc(pathName(p) || '—'))
           : pathsFor(p.scale_id + '|' + p.level_id).length ? kv('المسار', 'لم يُختر بعد') : ''}
-        ${kv('موادّ صفّك', AR(subs.length))}
+        ${kv('موادّ صفّك', AR(subs.length))}`}
       </div>
 
       <h3 class="sx-sub-h">من يتابعني</h3>
@@ -333,6 +368,22 @@ function wire(){
   const grade = document.getElementById('pfGrade');
   if(grade){ fillPaths(grade.value); grade.onchange = () => fillPaths(grade.value); }
 
+  /* 🆕 b335 · البطاقةُ تُظهر ما يخصّها: الصفُّ ومسارُه وسطرُه للمدرسيّ، ولا شيءَ للاختبار — والمسارُ يُعاد بناؤه من الصفّ لا يُترك على حاله */
+  const kindBox = document.getElementById('pfKind');
+  if(kindBox){
+    const pick = k => {
+      kindBox.querySelectorAll('.sk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+      const school = k === 'school';
+      ['pfGradeWrap', 'pfGradeNote'].forEach(id => { const el = document.getElementById(id); if(el) el.hidden = !school; });
+      if(school) fillPaths(grade?.value);
+      else { const w = document.getElementById('pfPathWrap'); if(w) w.hidden = true; }
+    };
+    kindBox.querySelectorAll('.sk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
+    pick(kindBox.querySelector('[aria-pressed="true"]')?.dataset.k || 'school');
+  }
+  app.querySelectorAll('#pfExams button').forEach(b => b.onclick = () =>
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+
   document.getElementById('pfSave').onclick = async e => {
     const b = e.currentTarget;
     /* 🔁 b295 · والقولُ سطرٌ بجوار الزرّ (`aria-live`) لا نافذةٌ عابرة — والخطأُ فيه كهرمانيّ (انتبه) */
@@ -340,6 +391,17 @@ function wire(){
     say('');
     const name = document.getElementById('pfName').value.trim();
     if(!name){ say('الاسم الكامل مطلوب', true); return; }
+
+    /* 🆕 b335 · ما جئت لأجله يُفحص قبل أيّ كتابة — فلا يُحفظ الاسمُ ثمّ يُردّ الباقي. والبطاقةُ تقرّر المطلوب:
+       الصفُّ للمدرسيّ، واختبارٌ واحدٌ على الأقلّ لـ«أستعد لاختبار». وبلا بطاقاتٍ فالمدرسيّ (والمعلّمُ لا يمرّ هنا) */
+    const kind  = document.querySelector('#pfKind [aria-pressed="true"]')?.dataset.k || 'school';
+    const exBox = document.getElementById('pfExams');
+    const exNow = exBox ? [...exBox.querySelectorAll('[aria-pressed="true"]')].map(x => Number(x.dataset.id)) : null;
+    if(!isTeacher()){
+      if(kind === 'exam' && !exNow?.length){ say('اختبار واحد على الأقل مطلوب', true); exBox?.querySelector('button')?.focus(); return; }
+      if(kind === 'school' && !document.getElementById('pfGrade')?.value){
+        say('صفّك الدراسي مطلوب', true); document.getElementById('pfGrade')?.focus(); return; }
+    }
 
     b.disabled = true; b.textContent = '…';
     let changed = 0;
@@ -393,7 +455,31 @@ function wire(){
        🆕 b173 · **والمسارُ معه في نداءٍ واحد** — والدالّةُ تكتبهما معاً:
           حفظُ الصفّ بلا مسارٍ يمحو المسارَ المحفوظ (api.setMyGrade). فيُرسَل
           ما في الحقل، والحقلُ يحمل المحفوظَ ما دام صالحاً للصفّ (`fillPaths`). */
-    const g = document.getElementById('pfGrade')?.value || '';
+    /* ②أ 🆕 b335 · «اختباراتك» — تُستبدل القائمةُ كلُّها (`set_my_exams`) إن تغيّرت. **وقبل المنهج:** من انتقل إلى «أستعد لاختبار»
+       ثمّ انقطع ما بين النداءين يبقى على صفّه ومعه اختباراتُه، لا على منهجٍ بلا صفوفٍ وبلا اختبار */
+    if(exNow && !isTeacher()){
+      const ids = l => [...l].sort((a, b) => a - b).join();
+      if(ids(exNow) !== ids(Z.subjects.filter(x => x.my_exam).map(x => Number(x.id)))){
+        const { data:r, error } = await api.setMyExams(exNow);
+        if(error || !r?.ok){
+          b.disabled = false; b.textContent = 'حفظ';
+          say('تعذّر حفظ اختباراتك — ' + (error?.message || r?.error || ''), true); return;
+        }
+        changed++;
+      }
+    }
+
+    /* ②ب 🆕 b335 · وإلى منهج الاختبار — بلا صفٍّ ولا مسار (`set_my_grade` تقبل الصفَّ الفارغ لمنهجٍ لا صفوفَ له) */
+    if(kind === 'exam' && Z.examScale && !onExamScale(S.prof) && !isTeacher()){
+      const { data:r, error } = await api.setMyGrade(Number(Z.examScale.id), null, null);
+      if(error || !r?.ok){
+        b.disabled = false; b.textContent = 'حفظ';
+        say('تعذّر حفظ المنهج — ' + (error?.message || r?.error || ''), true); return;
+      }
+      S.prof.scale_id = Number(Z.examScale.id); S.prof.level_id = null; S.prof.path_id = null; changed++;
+    }
+
+    const g = kind === 'exam' ? '' : (document.getElementById('pfGrade')?.value || '');
     if(g){
       const [sc, lv] = g.split('|');
       const pv  = document.getElementById('pfPathWrap')?.hidden ? ''

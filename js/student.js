@@ -375,13 +375,21 @@ export async function loadList(){
         هناك — **ولا يتسلّل أحدُ الوجهين إلى الآخر** (التعليلُ عند `pastOf`).
      📌 وترتيبُها ترتيبُ الموادّ نفسِه (`sort`) لا ترتيبُ مصدرَيها: لولاه
         تقدّمت موادُّ الصفّ على موادّ ما مضى كلِّها، فاضطرب ترتيبٌ يحفظه الطالب. */
-  const grade  = S.subjects.filter(x => x.group_key === '1_grade');
+  /* 🆕 b335 · **«اختباراتي» أعلى الرئيسة** (ق٨ · الخطوة ٣·٣ · `444`): ما وضعه المتعلّم في قائمته (`my_exam`) يُرفع من مجموعته إليها،
+        **ولا يُرى مرّتين** — فالقدراتُ التي في صفّ الثانويّ السعوديّ تخرج من «موادّ صفّي»، وSTEP وIELTS من «مهاراتي».
+     📌 وترتيبُها ترتيبُ الموادّ (`sort`) لا ترتيبُ مجموعاتها: الاختبارُ اختبارٌ أيّاً كانت مجموعتُه.
+     ⚠️ **و«الإنجاز» تحت «موادّ صفّي» يُعدّ على موادّ الصفّ كلّها، ومنها ما رُفع** (`gradeAll`): هو «الإنجاز» في الأداء بعينه
+        (`179` · b184)، ورقمان لشيءٍ واحد يتفارقان. */
+  const bySort = (a, b) => (a.sort ?? 1e9) - (b.sort ?? 1e9);
+  const mine   = S.subjects.filter(x => x.my_exam && x.group_key !== '2_past').sort(bySort);
+  const gradeAll = S.subjects.filter(x => x.group_key === '1_grade');
+  const grade  = gradeAll.filter(x => !mine.includes(x));
   const past   = S.subjects
     .filter(x => x.group_key === '2_past'
               || (x.group_key === '1_grade' && (x.lessons_review || 0) > 0))
-    .sort((a, b) => (a.sort ?? 1e9) - (b.sort ?? 1e9))
+    .sort(bySort)
     .map(pastOf);
-  const skills = S.subjects.filter(x => !['1_grade','2_past'].includes(x.group_key));
+  const skills = S.subjects.filter(x => !['1_grade','2_past'].includes(x.group_key) && !mine.includes(x));
 
   /* الوجه: صورةُ المادة المجسّمة، أو أوّلُ حرفٍ من اسمها (`tile` · home_page.js).
      🆕 b160 · وهو واحدٌ في كلّ موضعٍ تظهر فيه المادة — بطاقةُ «متابعة» والحيّةُ والمكتملةُ وموادُّ الصفوف السابقة: **والهويةُ لا تسقط
@@ -391,7 +399,7 @@ export async function loadList(){
   /* 🆕 b176 · آخرُ ما فُتح يُقرأ مرّةً — تقرؤه بطاقةُ «متابعة» وزرُّها (وزرُّها يُعيد القراءة، أدناه).
      🆕 b289 · و`first` لأوّل يوم: لا مادّةَ فُتحت ولا درسَ أُنجز ⇒ البطاقةُ الأولى وحدَها تدعو (`heroOf`). */
   const back  = lastSubject();
-  const first = !back && S.subjects.every(x => !x.lessons_done) ? grade.find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;
+  const first = !back && S.subjects.every(x => !x.lessons_done) ? [...mine, ...grade].find(x => !notReady(x) && !x.needs_stream && !x.needs_placement) : null;   // 🆕 b335 · واختبارُه قبل صفّه
   const hero  = heroOf(back, first, face);
 
   /* 🆕 b289 · المكتملةُ ما أُنجزت دروسُها كلُّها — إلّا المكتبة: كتبُها تزيد، فمن قرأها اليوم يجد فيها جديداً غداً */
@@ -423,13 +431,13 @@ export async function loadList(){
              elective: !!x.elective && !past };
   };
 
-  const sum  = k => grade.reduce((n, x) => n + (x[k] || 0), 0);
+  const sum  = k => gradeAll.reduce((n, x) => n + (x[k] || 0), 0);                  // 🆕 b335 · على الصفّ كلّه — والتعليلُ عند `mine`
   const ring = { done: sum('lessons_done'), total: sum('lessons_total') };          // 🆕 b184 · «الإنجاز» في الأداء بعينه
   const c    = S.counts || {};                                                        // 🔒 ولا نداءَ شبكةٍ لبابَي اليوم
   /* 🔁 b290 · والمكتملةُ في آخر قسمها بطاقةً كأخواتها، شريطُها تامٌّ و«مكتملة» */
   const last = l => [...l.filter(x => !over(x)), ...l.filter(over)].map(view);
   app.innerHTML = HM.homeHTML({ hi, hero, due: c.due || 0, notes: c.feedback || 0, paths, ring,
-    grade: last(grade), skills: last(skills), past: past.map(view) });
+    exams: last(mine), grade: last(grade), skills: last(skills), past: past.map(view) });
 
   app.querySelectorAll('button[data-i]').forEach(el => el.onclick = () => {
     const base = S.subjects.find(v => String(v.id) === el.dataset.i);
