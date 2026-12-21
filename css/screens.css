@@ -118,25 +118,28 @@ body.gate{padding-bottom:0}
 /* 🆕 b334 · بطاقتا «ما جئت لأجله» (ق١١ · `studyFields` في auth.js) — في البوّابة وشاشةِ من دخل بـGoogle.
    🔑 **بطاقتان لا زرّا دور:** زرّا الدور في رأس البوّابة بـ`.btn`، فلو لبستها هاتان لقُرئت الأربعةُ إخوةً — وهي العلّةُ
       التي فرّقت الدورَ عن الصيغة في `b110`. فهنا عنوانٌ وسطرٌ خافتٌ من القاعدة، والمختارةُ بإطار الفعل وتعبئته.
-   📌 والاختباراتُ أقراصٌ تُنقر ولا مربّعاتٌ تُعلَّم: عددُها قليل، والمختارُ يُرى من بعيد. */
-.sk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:20px}
-.sk-cards[hidden],#sk_school[hidden],#sk_exam[hidden]{display:none}
-.sk-card{display:grid;gap:5px;align-content:start;text-align:start;padding:14px 16px;border-radius:14px;cursor:pointer;
+   📌 والاختباراتُ أقراصٌ تُنقر ولا مربّعاتٌ تُعلَّم: عددُها قليل، والمختارُ يُرى من بعيد.
+   🔴 **🆕 b337 · والبادئةُ `stk-` لا `sk-`:** كانت `.sk-card` في `b334`–`b336`، **و`sk-` بادئةُ هياكل التحميل** — `.sk-card` بطاقتُها
+      الرماديّة (`SKEL` في ui.js) وفي base.css `pointer-events:none` عمداً، فورثتها البطاقتان: تُرسمان ولا تُنقران، في التسجيل
+      وشاشة Google والملفّ. ولم يكشفها فحصٌ نقر بـ`click()` في الشيفرة، فهو يتخطّى `pointer-events` — **فالنقرُ يُجرَّب بالفأرة.** */
+.stk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:20px}
+.stk-cards[hidden],#sk_school[hidden],#sk_exam[hidden]{display:none}
+.stk-card{display:grid;gap:5px;align-content:start;text-align:start;padding:14px 16px;border-radius:14px;cursor:pointer;
   background:var(--surface);border:1.5px solid var(--line);color:var(--text);font:inherit;
   transition:border-color .15s,background .15s,box-shadow .15s}
-.sk-card b{font-family:'Almarai';font-weight:800;font-size:var(--fs-read)}
-.sk-card span{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
-.sk-card:hover{border-color:var(--accent-edge)}
-.sk-card[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-fill)}
-.sk-card[aria-pressed="true"] b{color:var(--accent)}
-.sk-card:focus-visible,.sk-exams button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sk-exams{display:flex;flex-wrap:wrap;gap:8px}
-.sk-exams button{padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-family:'Almarai';font-weight:700;
+.stk-card b{font-family:'Almarai';font-weight:800;font-size:var(--fs-read)}
+.stk-card span{font-size:var(--fs-meta);color:var(--text-muted);line-height:1.7}
+.stk-card:hover{border-color:var(--accent-edge)}
+.stk-card[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-fill)}
+.stk-card[aria-pressed="true"] b{color:var(--accent)}
+.stk-card:focus-visible,.stk-exams button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stk-exams{display:flex;flex-wrap:wrap;gap:8px}
+.stk-exams button{padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-family:'Almarai';font-weight:700;
   font-size:var(--fs-ui);background:var(--surface);border:1.5px solid var(--line);color:var(--text);
   transition:border-color .15s,background .15s}
-.sk-exams button:hover{border-color:var(--accent-edge)}
-.sk-exams button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-fill);color:var(--accent)}
-.sk-exams button[aria-pressed="true"]::before{content:"✔";margin-inline-end:6px;font-size:.85em}
+.stk-exams button:hover{border-color:var(--accent-edge)}
+.stk-exams button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-fill);color:var(--accent)}
+.stk-exams button[aria-pressed="true"]::before{content:"✔";margin-inline-end:6px;font-size:.85em}
 
 /* 🆕 b91 · مربّعُ الموافقة على سياسة الخصوصية.
    ⚠️ width:auto لازمة: input في base.css عرضُها ١٠٠٪، ومربّعُ اختيارٍ
@@ -5114,8 +5117,8 @@ body:has(.sx){--page:#F6F7F9}
 .sx-fg .sx-note{margin-top:6px}
 .sx-form>.is-wide,.sx-form:has(#pfPathWrap[hidden]) .sx-grade{grid-column:1/-1}
 /* 🆕 b335 · بطاقتا «ما جئت لأجله» وأقراصُ «اختباراتك» بشكل التسجيل (‎.sk-*‎ أعلى الملفّ) — و‎.sx button‎ يردّ خطَّ الأقراص إلى الموروث، فيُعاد هنا */
-.sx-form .sk-cards{margin-top:0}
-.sx .sk-exams button{font-family:'Almarai';font-weight:700;font-size:var(--fs-ui)}
+.sx-form .stk-cards{margin-top:0}
+.sx .stk-exams button{font-family:'Almarai';font-weight:700;font-size:var(--fs-ui)}
 .sx-kvs{display:grid}
 .sx-kv{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem;line-height:1.6}
 .sx-kvs>.sx-kv:last-child{border-bottom:0}

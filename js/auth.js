@@ -258,10 +258,10 @@ let STUDY = null;    // { school: [المناهج ذات الصفوف], examScal
 
 function studyFields(schoolExtra = ''){
   return `
-      <div id="sk" class="sk-cards" role="group" aria-label="ما جئت لأجله" hidden>
-        <button type="button" class="sk-card" data-k="school" aria-pressed="false">
+      <div id="sk" class="stk-cards" role="group" aria-label="ما جئت لأجله" hidden>
+        <button type="button" class="stk-card" data-k="school" aria-pressed="false">
           <b>أدرس منهجاً مدرسياً</b><span id="sk_s1"></span></button>
-        <button type="button" class="sk-card" data-k="exam" aria-pressed="false">
+        <button type="button" class="stk-card" data-k="exam" aria-pressed="false">
           <b>أستعد لاختبار</b><span id="sk_s2"></span></button>
       </div>
       <div id="sk_school" hidden>
@@ -276,7 +276,7 @@ function studyFields(schoolExtra = ''){
       </div>
       <div id="sk_exam" hidden>
         <label class="fl" style="margin-top:16px">الاختبار</label>
-        <div id="exs" class="sk-exams" role="group" aria-label="الاختبار"></div>
+        <div id="exs" class="stk-exams" role="group" aria-label="الاختبار"></div>
         <p class="small">يمكنك اختيار أكثر من اختبار.</p>
       </div>`;
 }
@@ -332,11 +332,11 @@ async function fillStudy(keep){
     `<button type="button" data-id="${x.id}" aria-pressed="false"><bdi>${esc(x.name)}</bdi></button>`).join('');   // والزرُّ عربيُّ الاتّجاه: علامةُ ✔ في أوّله لكلّ اسم
 
   const pick = k => {
-    box.querySelectorAll('.sk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    box.querySelectorAll('.stk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     document.getElementById('sk_school').hidden = k !== 'school';
     document.getElementById('sk_exam').hidden   = k !== 'exam';
   };
-  box.querySelectorAll('.sk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
+  box.querySelectorAll('.stk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
   document.querySelectorAll('#exs button').forEach(b => b.onclick = () =>
     b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
 

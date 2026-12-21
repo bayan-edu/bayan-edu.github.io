@@ -129,7 +129,7 @@ function studentFields(p){
         والمسار · «أستعد لاختبار» ⇐ لا صفّ. وتظهران بشرط التسجيل نفسِه: منهجٌ مدرسيّ **و**منهجٌ بلا صفوف **و**اختبارٌ معلَّم.
      🔑 **و«اختباراتك» لكلّ طالبٍ أيّاً كانت بطاقتُه** (٣·٣): الثانويُّ يستعدّ لاختبارٍ وهو في صفّه — والمطلوبُ منها واحدٌ لبطاقة الاختبار وحدها.
      📌 والمكوّنُ هنا لا من `auth.js`: حقولُ الملفّ شبكةٌ بقائمة صفٍّ واحدة ومسار (`.sx-form`)، وحقولُ البوّابة منهجٌ ثمّ صفّ — والمشتركُ
-        الشكلُ (`.sk-cards` · `.sk-exams` في screens.css) وقاعدةُ القسمة، وكلاهما في موضعٍ واحد. */
+        الشكلُ (`.stk-cards` · `.stk-exams` في screens.css) وقاعدةُ القسمة، وكلاهما في موضعٍ واحد. */
   const both = Z.school.length && Z.examScale && Z.exams.length;
   const kind = both && onExamScale(p) ? 'exam' : 'school';
   const chosen = new Set(Z.subjects.filter(x => x.my_exam).map(x => String(x.id)));
@@ -145,10 +145,10 @@ function studentFields(p){
           { wide: true, note: 'تُختار به كتب مكتبة بيان المناسبة لعمرك، ولا يراه معلمك.' })}
 
     ${both ? `
-    <div id="pfKind" class="sk-cards is-wide" role="group" aria-label="ما جئت لأجله">
-      <button type="button" class="sk-card" data-k="school" aria-pressed="${kind === 'school'}">
+    <div id="pfKind" class="stk-cards is-wide" role="group" aria-label="ما جئت لأجله">
+      <button type="button" class="stk-card" data-k="school" aria-pressed="${kind === 'school'}">
         <b>أدرس منهجاً مدرسياً</b><span>${esc(Z.school.map(sc => sc.name).join('، '))}</span></button>
-      <button type="button" class="sk-card" data-k="exam" aria-pressed="${kind === 'exam'}">
+      <button type="button" class="stk-card" data-k="exam" aria-pressed="${kind === 'exam'}">
         <b>أستعد لاختبار</b><span>${Z.exams.map(x => `<bdi>${esc(x.name)}</bdi>`).join('، ')}</span></button>
     </div>` : ''}
 
@@ -170,7 +170,7 @@ function studentFields(p){
     <p class="sx-note is-wide" id="pfGradeNote">تغيير الصفّ أو المسار يُبدّل الموادّ التي تظهر لك.</p>
 
     ${Z.exams.length ? fld('<span class="sx-lab" id="pfExL">اختباراتك</span>',
-          `<div id="pfExams" class="sk-exams" role="group" aria-labelledby="pfExL">${Z.exams.map(x => `
+          `<div id="pfExams" class="stk-exams" role="group" aria-labelledby="pfExL">${Z.exams.map(x => `
             <button type="button" data-id="${x.id}" aria-pressed="${chosen.has(String(x.id))}"><bdi>${esc(x.name)}</bdi></button>`).join('')}
           </div>`,
           { wide: true, note: 'تظهر أعلى صفحتك الرئيسة، ويمكنك اختيار أكثر من اختبار.' }) : ''}`;
@@ -372,13 +372,13 @@ function wire(){
   const kindBox = document.getElementById('pfKind');
   if(kindBox){
     const pick = k => {
-      kindBox.querySelectorAll('.sk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+      kindBox.querySelectorAll('.stk-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
       const school = k === 'school';
       ['pfGradeWrap', 'pfGradeNote'].forEach(id => { const el = document.getElementById(id); if(el) el.hidden = !school; });
       if(school) fillPaths(grade?.value);
       else { const w = document.getElementById('pfPathWrap'); if(w) w.hidden = true; }
     };
-    kindBox.querySelectorAll('.sk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
+    kindBox.querySelectorAll('.stk-card').forEach(b => b.onclick = () => pick(b.dataset.k));
     pick(kindBox.querySelector('[aria-pressed="true"]')?.dataset.k || 'school');
   }
   app.querySelectorAll('#pfExams button').forEach(b => b.onclick = () =>
