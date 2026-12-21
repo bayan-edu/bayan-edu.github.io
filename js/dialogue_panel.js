@@ -15,7 +15,7 @@
    🎨 هيئةُ لوحة السطور (`.vp` · `.al-*`)، ولا لونَ جديد.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
-import { esc, escA, AR, N } from './ui.js';
+import { esc, escA, AR, N, plainErr } from './ui.js';
 import { clipPlayer } from './media.js';
 import * as L from './audio_lines.js';
 
@@ -58,7 +58,7 @@ export function dialoguePanel({ field = null, item = null, lesson, loadRecipe = 
   const sum = $('.vp-sum'), note = $('.vp-note'), body = $('.dg-body'), scene = $('#dgScene'), tx = $('#dgTx'),
         castBox = $('.dg-cast'), list = $('.dg-rows'), prog = $('.vp-prog');
   const btn = a => el.querySelector(`button[data-act="${a}"]`);
-  const tell = (text = '', tone = '') => { note.textContent = text; note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
+  const tell = (text = '', tone = '') => { note.textContent = plainErr(text); note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
   const player = clipPlayer();
 
   let d = blank(), busy = false, stop = false, playing = -1, timer = 0, errs = {};
@@ -146,7 +146,7 @@ export function dialoguePanel({ field = null, item = null, lesson, loadRecipe = 
       const req = part.map(k => { const l = d.lines[k], c = castOf(l.speaker);
         return { key: 'r' + k, speaker: l.speaker, text: l.text, voice: c.voice, accent: c.accent, tone: l.tone || null, prev: prevOf(k)?.text || null }; });
       const { data, error } = await api.dialogueVoices(lesson, d.scene, req);
-      if(error){ part.forEach(k => { errs[k] = error.message; }); break; }
+      if(error){ part.forEach(k => { errs[k] = plainErr(error); }); break; }
       for(const r of data?.results || []){
         const k = +String(r.key).slice(1);
         if(r.state === 'ok') Object.assign(d.lines[k], { clip: r.clip, ms: r.ms, sig: sigOf(k) });

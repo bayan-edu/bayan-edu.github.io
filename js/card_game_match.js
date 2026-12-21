@@ -28,7 +28,7 @@
    ④ لا مكتبة صوت: نغماتٌ من Web Audio.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, esc, AR, toast, scrollTop, dirOf, examples, pickExample, N } from './ui.js';
+import { app, esc, AR, toast, scrollTop, dirOf, examples, pickExample, N, plainErr } from './ui.js';
 
 const SHIELDS   = 3;
 const PER_ROUND = 5;
@@ -381,7 +381,7 @@ export function openMatchGame({ subject, cards, title, onExit }){
 
         ${board ? boardHtml(board) : ''}
         ${saveErr ? `<section class="mg-sec"><div class="mg-conf"
-           >${esc(t.failed(saveErr))}</div></section>` : ''}
+           >${esc(plainErr(t.failed(saveErr)))}</div></section>` : ''}
 
         <div class="mg-acts">
           <button class="btn primary" id="again">${esc(t.again)}</button>

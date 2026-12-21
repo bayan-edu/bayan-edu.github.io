@@ -44,7 +44,7 @@ import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, fmt, AR, errBox, nav, setWide, scrollTop, L,
                   pgMedia, srcOf, SAFE_HOSTS, optLabel, dirOf, backText, N, icon,
-         authorLang } from './ui.js';
+         authorLang, plainErr } from './ui.js';
 import { attachUpload } from './upload.js';
 import { openCourse, openTools, toolBtn, cmdHead } from './editor.js';
 import { openItems, backToLesson, backLabel } from './editor_items.js';
@@ -684,7 +684,7 @@ function objectiveRow(q, locked){
   const hint = h => ({ lab:'', ctl:`<div class="eq-hint" style="display:block">${h}</div>` });
 
   if(!OB) return { lab:'', ctl:'' };   // معاينةٌ لا تحرير — لا نداءَ أصلاً
-  if(OB.error) return hint(`⚠︎ ${esc(OB.error)} — فلا منتقيَ هدفٍ في هذا السؤال.`);
+  if(OB.error) return hint(`⚠︎ ${esc(plainErr(OB.error))} — فلا منتقيَ هدفٍ في هذا السؤال.`);
   const list = OB.objectives || [];
   const now  = list.find(o => String(o.id) === String(q.objective_id));
 
@@ -792,7 +792,7 @@ const cardBoxIn = q =>
    يتصدّر، والبقيّةُ تظهر كاملةً — فالاقتراحُ يُسرِّع ولا يحجب. */
 function cardPick(q, now){
   if(CD.err) return `<div class="eq-bar" style="border-style:dashed">
-    <div class="eq-hint" style="display:block">⚠︎ ${esc(CD.err)}</div></div>`;
+    <div class="eq-hint" style="display:block">⚠︎ ${esc(plainErr(CD.err))}</div></div>`;
   if(CD.load) return `<div class="eq-bar" style="border-style:dashed">
     <div class="status" style="padding:8px">جار تحميل بطاقات الدرس…</div></div>`;
 
@@ -3474,14 +3474,14 @@ function importBox(){
 
 async function runImport(p){
   const box = document.getElementById("ipv");
-  const say = t => { if(box) box.innerHTML = `<div class="status">${esc(t)}</div>`; };
+  const say = t => { if(box) box.innerHTML = `<div class="status">${esc(plainErr(t))}</div>`; };
 
   /* الفشل يُعرض ولا يُخفى: رسالة باقية + زرّ عودة.
      كان التوقّف يترك الشاشة عالقة على «جارٍ…» ورسالةً عابرة. */
   const stop = (where, msg, done) => {
     if(box) box.innerHTML = `
       <div class="err" style="margin-top:14px">
-        <b>توقّف الاستيراد عند ${esc(where)}</b>${esc(msg || 'خطأ غير معروف')}
+        <b>توقّف الاستيراد عند ${esc(where)}</b>${esc(plainErr(msg || 'خطأ غير معروف'))}
         ${done ? `<div class="line" style="margin-top:7px">استُورد ${AR(done)} قبل التوقّف —
           صحّح الملف واستورد الباقي وحده.</div>` : ''}
       </div>

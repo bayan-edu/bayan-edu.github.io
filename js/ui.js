@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b337";
+export const BUILD = "b338";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -447,17 +447,53 @@ export function head(t, s, hero, tag){
   syncBand();   // 🆕 b313 · عنوانُ الحزام — والتعليلُ عند `syncBand`
 }
 
+/* ── انقطاعُ الاتصال ──
+   🆕 b338 · حين لا يبلغ `fetch()` الخادمَ يرمي المتصفّحُ خطأً نصُّه من صنعه: «Failed to fetch» (Chrome · Edge) ·
+   «NetworkError when attempting to fetch resource.» (Firefox) · «Load failed» وأخواتها (Safari). وsupabase-js تمرّره
+   كما هو (الجلسة) أو تسبقه بـ«TypeError: » (القاعدة) أو تُبدله بـ«Failed to send a request to the Edge Function»
+   (الدوالّ الطرفيّة) — فكان الطالبُ يقرؤه إنجليزيّاً جافّاً تحت «تنبيه» في البوّابة (لقطةُ المالك · ٢١ ديسمبر).
+   🔑 **والعلاجُ عند المصبّ لا في المكتبة:** `errBox` و`toast` وصناديقُ البوّابة ومُخبِرو الشاشات يمرّون بـ`plainErr`،
+      والخطأُ نفسُه لا يُمسّ — مكتبةُ الجلسة تعيد المحاولة بحسب صنفه، وتبديلُ رسالته في `fetch` مُلتفٍّ يعبث بما لا نملك.
+      ويبقى الأصلُ بحرفه في الطرف (`console.warn`) لمن يشخّص.
+   📌 **والرسالةُ اثنتان:** `navigator.onLine === false` يقينُ الانقطاع، وغيرُه احتمال (شبكةٌ بلا إنترنت · نطاقٌ محجوب ·
+      خادمٌ لا يردّ) — فيُقال «ربما» كما قيلت في «ربما تكون المشكلة في الاتصال» (b105) لا جزماً يكذب أحياناً.
+   📌 **والنصُّ الخامُ وحدَه ⇒ جملةٌ تامّة** (ما وقع وما يُفعل). **وبعد سياقٍ** («تعذّر حفظ الاسم — Failed to fetch»)
+      **⇒ السببُ وحده**، فالسياقُ قال ما تعذّر. واللسانُ ما مرّره النداء، وإلّا فلسانُ ما قبله: لاتينيٌّ بلا عربيّ ⇒ إنجليزيّة.
+   ⚠️ **والمطابقةُ بالنصّ هشّة** (كما في `upMsg` · upload.js): متصفّحٌ يغيّر صياغته يعيد الخامَ — فيُرى ولا يُكذَب. */
+const NET_RX = /(?:\b(?:TypeError|FetchError|AuthRetryableFetchError)\s*:\s*)?(?:Failed to fetch|NetworkError when attempting to fetch resource|Load failed|Network request failed|The network connection was lost|The Internet connection appears to be offline|Could not connect to the server|A server with the specified hostname could not be found|Failed to send a request to the Edge Function)\.?/i;
+const NET_SAY = {
+  ar: { off: ['انقطع اتصالك بالإنترنت. يمكنك إعادة المحاولة حين يعود.', 'انقطع اتصالك بالإنترنت'],
+        on:  ['تعذّر الوصول إلى بيان، وربما تكون المشكلة في الاتصال. يمكنك إعادة المحاولة بعد قليل.', 'ربما تكون المشكلة في الاتصال'] },
+  en: { off: ['You’re offline. You can try again once you’re back online.', 'you’re offline'],
+        on:  ['Couldn’t reach Bayan. The connection may be the problem, so you can try again in a moment.', 'the connection may be the problem'] },
+};
+const netSay = lang => NET_SAY[lang === 'en' ? 'en' : 'ar'][navigator.onLine === false ? 'off' : 'on'];
+export const isNetErr = e => NET_RX.test(typeof e === 'string' ? e : e?.message || '');
+export function plainErr(m, lang){
+  const s = typeof m === 'string' ? m : String(m?.message ?? m ?? '');
+  const x = s.match(NET_RX);
+  if(!x) return s;
+  console.warn('[بيان · الاتصال]', m);
+  const before = s.slice(0, x.index).trim();
+  lang ||= before && /[A-Za-z]/.test(before) && !AR_RX.test(before) ? 'en' : 'ar';
+  const [full, cause] = netSay(lang);
+  return before ? s.slice(0, x.index) + cause + s.slice(x.index + x[0].length) : full;
+}
+
 /* ── إشعار عابر ── */
 /* 🆕 b271 · و`lang` لإشعارٍ إنجليزيّ (`'en'`): الحاويةُ يمنى في إطار المنصّة، فجملةٌ إنجليزيّةٌ فيها تُحاذى يميناً وتقفز
    نقطتُها الأخيرة إلى أقصى اليسار (فخُّ المحايد · `dirOf` أعلاه). ⚠️ ولا `dir="auto"` للجميع: إشعارٌ عربيٌّ يبدأ باسمٍ
    لاتينيّ كان سينقلب — فاللسانُ يقوله من كتب الجملة لا أوّلُ محرف. ويُردّ في كلّ نداء: الحاويةُ واحدةٌ للإشعارات كلِّها */
+/* 🆕 b338 · وكلُّ إشعارٍ يمرّ بـ`plainErr` — فـ`toast(error.message)` في عشرات المواضع تقول الاتصالَ بلا تعديلها واحداً واحداً.
+   ورسالةُ الاتصال أطولُ من إشعارٍ عابر فتبقى خمسَ ثوانٍ لا ثلاثاً. */
 export function toast(m, lang){
   const t = document.getElementById("toast");
   if(lang === 'en'){ t.dir = 'ltr'; t.lang = 'en'; }
   else { t.removeAttribute('dir'); t.removeAttribute('lang'); }
-  t.textContent = m;
+  const net = isNetErr(m);
+  t.textContent = net ? plainErr(m, lang === 'en' ? 'en' : undefined) : m;
   t.classList.add("show");
-  setTimeout(()=>t.classList.remove("show"), 2800);
+  setTimeout(()=>t.classList.remove("show"), net ? 5000 : 2800);
 }
 
 /* ── تنسيق خفيف: **غامق** _مائل_ __مسطَّر__ + رياضيات ──
@@ -1922,6 +1958,10 @@ function syncBand(){
    يُدرَج في أعلى الشاشة ولا يمسح بقيتها. */
 export function errBox(error, where){
   if(!error) return '';
+  /* 🆕 b338 · وانقطاعُ الاتصال ليس عطلاً يُبلَغ: لا رمزَ ولا تفاصيل (و`details` فيها مكدّسُ الاستدعاء كاملاً) ولا نسخة —
+     بل ما وقع وما يُفعل. والأصلُ في الطرف عند `plainErr`. */
+  if(isNetErr(error)){ console.warn('[بيان · الاتصال]', where, error);
+    return `<div class="err"><b>تعذّر: ${esc(where)}</b>${esc(netSay('ar')[0])}</div>`; }
   return `<div class="err"><b>تعذّر: ${esc(where)}</b>
     ${esc(error.message || 'خطأ غير معروف')}
     ${error.code    ? `<div class="line" style="margin-top:7px">الرمز: <b>${esc(error.code)}</b></div>` : ''}

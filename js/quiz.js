@@ -55,7 +55,7 @@ import { app, bar, head, toast, esc, escA, fmt, AR, pgMedia, srcOf,
         /* `N` محجوزةٌ هنا لخريطة أرقام الأسئلة (السطر ٦٦) — فتُستورد
            دالّةُ العدد والمعدود باسمٍ آخر، ولا يُعاد تسميةُ المحلّية:
            هي في أربعة عشر موضعاً وتلك في موضعٍ واحد. */
-        N as عدد, pushView, joinList, quizName } from './ui.js';
+        N as عدد, pushView, joinList, quizName, plainErr } from './ui.js';
 /* 🆕 b324 · مسجِّلُ السؤال الشفهيّ (435) — وحدةُ القراءة الجهريّة نفسُها، ونصوصُه من quiz_page.js (`spkT`) */
 import { mountAnswer } from './recorder.js';
 import { loadList, loadLessons, openLessonAt, isLibrary, showLevelChoice, reenterSubject } from './student.js';
@@ -1338,7 +1338,7 @@ async function finish(auto){
 
     if(error || !data?.ok){
       app.innerHTML = `<div class="err"><b>${esc(T.failed)}</b>${
-        esc(error?.message || data?.error || '')}</div>`; return; }
+        esc(plainErr(error?.message || data?.error || ''))}</div>`; return; }
 
     if(!data.done){
       /* 🆕 b246 · الجلسةُ التكيّفيّة: التمهيدُ يُعاد مرّةً بقوله، ثمّ يبدأ الاختبار — وIELTS بلا مرحلةٍ كما كان */

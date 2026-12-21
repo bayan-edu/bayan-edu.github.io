@@ -28,7 +28,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField } from './ui.js';
+import { app, head, esc, AR, errBox, nav, scrollTop, G, goRoute, icon, birthProblem, skeleton, dateField, focusDateField, plainErr } from './ui.js';
 import { renderMark } from './avatar.js';
 import { POLICY_URL } from './policy.js';
 import { openAvatarEdit } from './avatar_edit.js';
@@ -387,7 +387,7 @@ function wire(){
   document.getElementById('pfSave').onclick = async e => {
     const b = e.currentTarget;
     /* 🔁 b295 · والقولُ سطرٌ بجوار الزرّ (`aria-live`) لا نافذةٌ عابرة — والخطأُ فيه كهرمانيّ (انتبه) */
-    const say = (t, warn) => { const el = document.getElementById('pfSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+    const say = (t, warn) => { const el = document.getElementById('pfSay'); el.textContent = plainErr(t); el.classList.toggle('is-warn', !!warn); };
     say('');
     const name = document.getElementById('pfName').value.trim();
     if(!name){ say('الاسم الكامل مطلوب', true); return; }
@@ -506,7 +506,7 @@ function wire(){
 
   document.getElementById('pfPwGo').onclick = async e => {
     const inp = document.getElementById('pfPw');
-    const say = (t, warn) => { const el = document.getElementById('pfPwSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+    const say = (t, warn) => { const el = document.getElementById('pfPwSay'); el.textContent = plainErr(t); el.classList.toggle('is-warn', !!warn); };
     const pw = inp.value.trim();
     if(pw.length < 6){ say('كلمة المرور ٦ أحرف على الأقل', true); return; }
     const b = e.currentTarget; b.disabled = true; b.textContent = '…';

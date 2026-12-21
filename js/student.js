@@ -11,7 +11,7 @@ import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, icon,
          skeleton, waiting, G, N, NW, fmt, firstName,
          sayable, sayGroup, bindSay, backMeta, backText, dirOf, srcOf, videoOf, siteUrl, goRoute, levelText, contentDir,
-         enSubject } from './ui.js';
+         enSubject, plainErr } from './ui.js';
 import * as LP from './lesson_page.js';      // 🆕 b281 · رسمُ صفحة الدرس
 import * as LS from './lessons_page.js';     // 🆕 b285 · ورسمُ قائمة الدروس
 import * as HM from './home_page.js';        // 🆕 b289 · ورسمُ الرئيسة
@@ -1014,7 +1014,7 @@ export async function loadLessons(subj){
     ? api.placementDoor(subj.id).then(r => r.data?.ok ? r.data : null, () => null) : null;
 
   const { data, error } = await lessonsOf(subj);                 // 🆕 b267 · والمكتبةُ من لقطتها
-  if(error){ app.innerHTML = `<div class="err"><b>${en ? 'Couldn’t load the lessons' : 'تعذّر التحميل'}</b>${esc(error.message)}</div>`; return; }
+  if(error){ app.innerHTML = `<div class="err"><b>${en ? 'Couldn’t load the lessons' : 'تعذّر التحميل'}</b>${esc(plainErr(error, en ? 'en' : 'ar'))}</div>`; return; }
   const pickLevel = !!(doorP && (await doorP)?.choice);
   /* 🆕 b173 · دروسُ الوجه وحده — التعليلُ عند `pastOf` في رأس الملفّ */
   S.lessons = (data || []).filter(inView(subj));

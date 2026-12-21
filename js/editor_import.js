@@ -57,7 +57,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N, authorLang } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N, authorLang, plainErr } from './ui.js';
 import { openCourse } from './editor.js';
 import { previewText } from './editor_items.js';
 import { AUDIO_EXT, AUDIO_MAX_MB, audioKey } from './media.js';
@@ -549,7 +549,7 @@ const useName = (u, aud) => u.name ? aud.get(u.name)?.file.name ?? u.name : u.ke
 /* ما بقي من السطور وما تعذّر — والاسمُ لاتينيٌّ في جملةٍ عربيّة فيُعزل (`bdi`)، وإلا انقلب ما حوله */
 const linesWarn = lw => [
   ...(lw?.kept || []).map(n => `سطور <bdi dir="ltr">${esc(n)}</bdi> قائمة من قبل، فبقيت ولم تُكتب من الملف`),
-  ...(lw?.failed || []).map(f => `تعذّرت كتابة سطور <bdi dir="ltr">${esc(f.name)}</bdi>${f.why ? ` (${esc(f.why)})` : ''}
+  ...(lw?.failed || []).map(f => `تعذّرت كتابة سطور <bdi dir="ltr">${esc(f.name)}</bdi>${f.why ? ` (${esc(plainErr(f.why))})` : ''}
       — وتُكتب من «سطور المقطع» في النص المشترك`)];
 
 /* قسمُ الصوت في الخطّة: ما يُرفع، ولأيّ نصّ، وسطورُه ومواضعُها — والجافّةُ لم ترفع شيئاً. و`head` بعد الاعتماد ما وقع */
@@ -928,7 +928,7 @@ async function openImport(course, kind, back){
       payload = x.payload;
     }
     if(C.audio){
-      const say = t => { out.innerHTML = `<div class="status" style="margin-top:14px">${esc(t)}</div>`; };
+      const say = t => { out.innerHTML = `<div class="status" style="margin-top:14px">${esc(plainErr(t))}</div>`; };
       A = planAudio(payload, [...aud.values()].map(v => v.file.name), AUDIO_EXT);
       const bad = [...A.errors];
       for(const k of A.files){
@@ -960,7 +960,7 @@ async function openImport(course, kind, back){
           /* والخطّةُ باقيةٌ لم يتغيّر ما فُحص — فالإعادةُ زرٌّ هنا، لا جافّةٌ من جديد */
           /* والاسمُ والسببُ معزولان (`bdi`): «name»: R2 500 بلا عزلٍ صار تتابعاً لاتينيّاً واحداً انقلبت فيه العلامتان (كشفته لقطة) */
           out.innerHTML = `<div class="err" style="margin-top:14px"><b>توقّف الاعتماد</b>تعذّر رفع
-            <bdi dir="ltr">${esc(up.error.name)}</bdi> (<bdi>${esc(up.error.why)}</bdi>)
+            <bdi dir="ltr">${esc(up.error.name)}</bdi> (<bdi>${esc(plainErr(up.error.why))}</bdi>)
             — ولم يُكتب في القاعدة شيء، وما رُفع قبله لا يُرفع ثانيةً عند الإعادة.</div>
             <div class="nav" style="margin-top:12px"><button class="btn primary" id="go">إعادة الاعتماد</button></div>`;
           document.getElementById("go").onclick = () => run('', false);

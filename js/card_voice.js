@@ -11,7 +11,7 @@
    ⚠️ **والإنجليزيّةُ بلا هذا القسم:** يقرؤها جهازُ الطالب (`speak` في media.js)، والدالّةُ أصواتُها وتشكيلُها للعربيّة.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
-import { esc } from './ui.js';
+import { esc, plainErr } from './ui.js';
 import { mediaUrl, clipPlayer } from './media.js';
 import { VOICES, NARRATOR, isCardVoice } from './voice_rows.js';
 
@@ -70,7 +70,7 @@ export function cardVoice({ fr, back, lang, key, deck, card = null, api = realAp
     note.textContent = text;
     note.className = 'vp-note' + (tone ? ' ' + tone : '');
   }
-  const tell = (text = '', tone = '') => { msg = [text, tone]; draw(); };
+  const tell = (text = '', tone = '') => { msg = [plainErr(text), tone]; draw(); };
 
   /* النطقُ من ملفّه بجوار الصوت (كلوحة النصّ) — مرّةً، وتعذُّرُه يُقال ولا يُعاد */
   async function readSpoken(){

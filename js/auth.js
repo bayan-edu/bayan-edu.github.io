@@ -10,7 +10,7 @@ import { S } from './state.js';
 import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
          mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
-         openAddress, registerDeep, watchAddress, addressKey } from './ui.js';
+         openAddress, registerDeep, watchAddress, addressKey, plainErr } from './ui.js';
 import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
 import { openEditor } from './editor.js';
@@ -509,7 +509,7 @@ export function renderCompleteProfile(msg){
   const need = !S.prof?.policy_accepted_at;
 
   app.innerHTML = `
-    ${msg ? `<div class="err"><b>تنبيه</b>${esc(msg)}</div>` : ''}
+    ${msg ? `<div class="err"><b>تنبيه</b>${esc(plainErr(msg))}</div>` : ''}
     <div class="card">
       <div class="line" style="color:var(--text);font-size:var(--fs-read)">
         قبل أن نبدأ — من أنت في بيان؟</div>
@@ -579,7 +579,7 @@ export function renderTeacherDetails(msg){
   nav();   // 🆕 b167 · التهيئةُ بلا قسم: 'subjects' كانت تمحو الرابطَ قبل أن يُبلَغ (ui.js · PATHS)
   head("إكمال بيانات المعلّم", S.prof?.full_name || '');
   app.innerHTML = `
-    ${msg ? `<div class="err"><b>تنبيه</b>${esc(msg)}</div>` : ''}
+    ${msg ? `<div class="err"><b>تنبيه</b>${esc(plainErr(msg))}</div>` : ''}
     <div class="card">
       <div class="line">تظهر هذه البيانات لطلابك في شاشة «اختيار معلمك».</div>
       ${teacherFields({ fullName: S.prof?.full_name }, { name:false })}
@@ -617,7 +617,7 @@ export function renderVerifyAuthor(msg){
   nav();   // 🆕 b167 · التهيئةُ بلا قسم: 'subjects' كانت تمحو الرابطَ قبل أن يُبلَغ (ui.js · PATHS)
   head("بريدك", S.prof?.full_name || '');
   app.innerHTML = `
-    ${msg ? `<div class="err"><b>تنبيه</b>${esc(msg)}</div>` : ''}
+    ${msg ? `<div class="err"><b>تنبيه</b>${esc(plainErr(msg))}</div>` : ''}
     <div class="card">
       <div class="line" style="color:var(--text);font-size:var(--fs-read)">
         حسابك مفعّل كمعلّم — ويبقى <b>التأليف</b> معلّقاً على خطوة واحدة.</div>
@@ -693,7 +693,9 @@ export function translate(m){
   if(/rate limit|too many/i.test(m)) return "أكثرت من الطلب — انتظار قليل ثمّ إعادة المحاولة";
   if(/already registered/i.test(m))  return "هذا البريد مسجّل بالفعل — فالدخول لا التسجيل";
   if(/Email not confirmed/i.test(m)) return "يُفعَّل بريدك أولاً من رابط التفعيل";
-  return m;
+  /* 🆕 b338 · وانقطاعُ الاتصال («Failed to fetch» …) بكلام الناس — والتعليلُ عند `plainErr` (ui.js).
+     ⚠️ وصندوقُ البوّابة نفسُه لا يمرّ بها: كلُّ ما يبلغه يمرّ بهذه الدالّة أو نصٌّ عربيٌّ مكتوب. */
+  return plainErr(m);
 }
 
 /* ═══════════ ② الإقلاع ═══════════ */
@@ -914,7 +916,7 @@ export function renderGradePicker(msg){
   /* 🆕 b334 · «خطوة أخيرة» لا «صفّك الدراسي»: صار في الشاشة من لا صفَّ له (ق١١) — والبطاقتان نفسُهما (`studyFields`) */
   head("خطوة أخيرة", S.prof.full_name);
   app.innerHTML = `
-    ${msg?`<div class="err"><b>تنبيه</b>${esc(msg)}</div>`:''}
+    ${msg?`<div class="err"><b>تنبيه</b>${esc(plainErr(msg))}</div>`:''}
     <div class="card">
       <div class="line" style="color:var(--text)">بقي أن نعرف ما جئت لأجله، لتظهر لك موادّك.</div>
       ${studyFields()}
@@ -984,7 +986,7 @@ export function renderTeacherSignup(msg){
   bar.innerHTML = "";
   head("الانضمام كمعلم","يُفعَّل الحساب بعد مراجعة إدارية");
   app.innerHTML = `
-    ${msg?`<div class="err"><b>تنبيه</b>${esc(msg)}</div>`:''}
+    ${msg?`<div class="err"><b>تنبيه</b>${esc(plainErr(msg))}</div>`:''}
     <div class="card">
       <label class="fl">البريد الإلكتروني</label>
       <input type="email" id="em" placeholder="name@school.com" autocomplete="email">

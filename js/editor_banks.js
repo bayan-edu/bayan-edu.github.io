@@ -20,7 +20,7 @@
       `stream_weights`، وتُكتب في الخطوة ٤ — فقبلها يقول العدّادُ نسبَ النموذج وحده.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, N, plainErr } from './ui.js';
 import { openCourse, toolBtn, cmdHead } from './editor.js';
 import { openBank, openQuizPreview, quizSettings } from './editor_quiz.js';
 import { openBankImport } from './editor_import.js';
@@ -537,7 +537,7 @@ function pickPanel(){
       <select id="fmOb" class="fm-ob" aria-label="الهدف"><option value="">— الهدف —</option>${
         objs.map(([id, code]) => opt(id, code || '—', F.f.obj)).join('')}</select>
     </div>
-    ${S.error ? `<div class="ed-empty">${esc(S.error)}</div>` : ''}
+    ${S.error ? `<div class="ed-empty">${esc(plainErr(S.error))}</div>` : ''}
     <div class="fm-slots">${list.length ? list.map(slot).join('')
       : `<div class="ed-empty">${S.list.length ? 'لا خانة توافق المصفاة' : 'لا خانات في هذا البنك بعد'}</div>`}</div>
   </div>`;

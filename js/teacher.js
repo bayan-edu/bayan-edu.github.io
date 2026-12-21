@@ -12,7 +12,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, fmt, AR, mmss, bubble, errBox, nav, BUILD,
-         refreshCounts, scrollTop, scrollBottom, N } from './ui.js';
+         refreshCounts, scrollTop, scrollBottom, N, plainErr } from './ui.js';
 import { paragraphs, issueRows, noteDraft, mergeNote } from './reading_ai.js';
 
 /* ═══════════ أدواتُ الهيئة ═══════════ */
@@ -34,7 +34,7 @@ const toNum = s => {
 /* سطرُ الإفادة تحت الزرّ: حاضرٌ دائماً فارغاً، فيُعلن قارئُ الشاشة ما يُكتب فيه (`aria-live` لا يسمع عنصراً وُلد للتوّ) */
 const SAY = id => `<p class="tx-say" id="${id}" role="status" aria-live="polite"></p>`;
 const say = (id, msg, tone = '') => { const el = document.getElementById(id);
-  if(el){ el.className = 'tx-say' + (tone ? ' ' + tone : ''); el.textContent = msg || ''; } };
+  if(el){ el.className = 'tx-say' + (tone ? ' ' + tone : ''); el.textContent = plainErr(msg || ''); } };
 
 /* ═══════════ ① التصحيح ═══════════ */
 
@@ -257,7 +257,7 @@ export async function openReading(id){
         <div class="tx-card tx-pad">
           ${src ? `${playerHtml(src)}<p class="tx-left${hot ? ' och' : ''}">${leftLabel(r.at)}</p>`
                 : `<p class="tx-gone">${r.deleted ? 'حُذف الصوت بعد خمسة أيام، وتبقى ملاحظتك عند الطالب.'
-                                                  : 'تعذّر تحميل الصوت' + (urlErr ? ' — ' + esc(urlErr.message) : '')}</p>`}
+                                                  : esc(plainErr('تعذّر تحميل الصوت' + (urlErr ? ' — ' + urlErr.message : '')))}</p>`}
         </div>
         <section class="tx-card tx-pad" aria-labelledby="txTxtH">
           <h2 class="tx-h3" id="txTxtH">النص الذي قرأه</h2>
@@ -658,7 +658,7 @@ export async function loadMySubjects(){
       inp.value = AR(v);
       const st = inp.parentElement.querySelector('.tx-capst');
       const { data, error } = await api.setSubjectCapacity(Number(inp.dataset.cap), v, null);
-      if(error){ st.textContent = error.message; return; }
+      if(error){ st.textContent = plainErr(error); return; }
       /* 🔑 و116 تُرجع «هل مسّ التحديثُ صفّاً» — فالصمت لا يُصدَّق */
       if(!data){ st.textContent = "لم تُحفظ — ويُحفظ اختيار موادّك أولاً"; return; }
       st.textContent = `السعة الآن ${AR(v)}`;

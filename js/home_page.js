@@ -19,7 +19,7 @@
    ⚠️ **وهذا الملفُّ يرسم ولا يفعل:** لا نداءَ قاعدةٍ ولا فتحَ مادّةٍ هنا — الربطُ والأحكامُ في student.js (`loadList`). والعقدُ بينهما:
       `data-i` المادّة (و`data-past` وجهُها السابق) · `data-path` المسار · والمعرّفاتُ `go-resume` · `go-cards` · `go-fb` · `pastHdr` · `pastBox`.
    ══════════════════════════════════════════════════════════ */
-import { esc, escA, AR, N, NW } from './ui.js';
+import { esc, escA, AR, N, NW, plainErr } from './ui.js';
 
 const line = (d, w, c) => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const GO    = line('<path d="M15 18l-6-6 6-6"/>', 2, 'hm-ic hm-chev');
@@ -108,4 +108,4 @@ export const waitHTML = (hi, n) => `<div class="lp hm"><div class="hm-in">${h1(h
     <div class="hm-sec"><div class="hm-ph"><i class="sk-b" style="width:118px;height:24px"></i></div><div class="hm-grid">${
       '<div class="hm-cell"><i class="sk-b hm-tile"></i><span class="hm-tx"><i class="sk-b" style="width:104px;height:14px"></i><i class="sk-b" style="width:66px;height:11px"></i></span></div>'.repeat(n)}</div></div></div></div>`;
 /* وتعذّرُ الجلب في الصفحة نفسِها: بلا هذا تنقلب الأرضيّةُ والترحيبُ إلى هيئة المنصّة الأولى لحظةَ الانقطاع */
-export const failHTML = (hi, why) => `<div class="lp hm"><div class="hm-in">${h1(hi)}<div class="err" role="alert"><b>تعذّر التحميل</b>${esc(why)}</div></div></div>`;
+export const failHTML = (hi, why) => `<div class="lp hm"><div class="hm-in">${h1(hi)}<div class="err" role="alert"><b>تعذّر التحميل</b>${esc(plainErr(why))}</div></div></div>`;

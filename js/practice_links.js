@@ -11,7 +11,7 @@
       ولّد رابطاً لمسودّةٍ يجب أن يعرف أنّه جمّد مسودّة.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { toast, esc, AR, N } from './ui.js';
+import { toast, esc, AR, N, plainErr } from './ui.js';
 
 const DAYS = [
   [1,  'يوم واحد'], [7,  'أسبوع'], [14, 'أسبوعان'],
@@ -155,7 +155,7 @@ function wireCopy($, token, en = false){
 async function list($, kind, source, en = false){
   const host = $('pl_list'); if(!host) return;
   const { data, error } = await api.myPractice();
-  if(error){ host.innerHTML = `<div class="eq-hint">${esc(error.message)}</div>`; return; }
+  if(error){ host.innerHTML = `<div class="eq-hint">${esc(plainErr(error))}</div>`; return; }
 
   const mine = (data || []).filter(s =>
     s.kind === kind && String(s.source_id) === String(source));

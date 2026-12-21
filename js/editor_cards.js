@@ -24,7 +24,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
-import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, examples, sayable, sayGroup, bindSay, N, authorLang, enAuthor, contentDir } from './ui.js';
+import { app, head, toast, esc, escA, AR, errBox, nav, setWide, scrollTop, dirOf, backText, examples, sayable, sayGroup, bindSay, N, authorLang, enAuthor, contentDir, plainErr } from './ui.js';
 import { runHTML, cardStage, calmNow } from './cards_page.js';
 
 import { openCourse, courseTags, toolBtn } from './editor.js';
@@ -755,7 +755,7 @@ function runHtml(s){
   return `<div class="vp-top"><b class="vp-h">${tr('أصوات المجموعة', 'Deck audio')}</b><span class="vp-sum">${head}</span></div>
     <p class="vp-say">${tally}. ${after}</p>
     ${s.running ? `<div class="vp-acts"><button type="button" class="mf-up" id="vstop"${s.stopped ? ' disabled' : ''}>${tr('إيقاف', 'Stop')}</button></div>` : ''}
-    ${shown.map(f => `<p class="vp-rn bad"><bdi>${esc(f.front)}</bdi> — ${esc(f.error)}</p>`).join('')}
+    ${shown.map(f => `<p class="vp-rn bad"><bdi>${esc(f.front)}</bdi> — ${esc(plainErr(f.error))}</p>`).join('')}
     ${s.failed.length > shown.length && !s.running ? `<p class="vp-rn">${tr(`وغيرها ${AR(s.failed.length - shown.length)}.`, `And ${s.failed.length - shown.length} more.`)}</p>` : ''}`;
 }
 

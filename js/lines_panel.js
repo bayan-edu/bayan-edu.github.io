@@ -20,7 +20,7 @@
       ودرسٌ يكشف نصَّه يُطلع الطالبَ عليه قبل الاختبار. تنبيهٌ لا منع: القرارُ للمعلّم.
    ══════════════════════════════════════════════════════════ */
 import * as realApi from './api.js';
-import { esc, AR, N } from './ui.js';
+import { esc, AR, N, plainErr } from './ui.js';
 import { mediaUrl, isManaged } from './media.js';
 import * as L from './audio_lines.js';
 
@@ -68,7 +68,7 @@ export function linesPanel({ field = null, item = null, passage = null, api = re
   const sum = $('.vp-sum'), note = $('.vp-note:not(.al-uses)'), usesEl = $('.al-uses'), body = $('.al-body'), tx = $('.al-tx'),
         au = $('.al-au'), list = $('.al-rows'), mk = $('.al-mk'), rv = $('#alRv');
   const btn = a => el.querySelector(`button[data-act="${a}"]`);
-  const tell = (text = '', tone = '') => { note.textContent = text; note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
+  const tell = (text = '', tone = '') => { note.textContent = plainErr(text); note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
 
   const key = String(src.key || '').trim();
   if(!src.id){ tell(P ? 'تُكتب السطور بعد حفظ النص المشترك.' : 'تُكتب السطور بعد حفظ المقطع.'); return { el }; }

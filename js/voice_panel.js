@@ -24,7 +24,7 @@
 import { textSentences } from './book.js';
 import { VOICES, TONES, HELD, voiceRows, voiceBatches, tally, quoteRef, bulkRows, regenRows } from './voice_rows.js';
 import { surahName } from './quran.js';
-import { esc, escA, AR, N, toast } from './ui.js';
+import { esc, escA, AR, N, toast, plainErr } from './ui.js';
 import { clipPlayer, mediaUrl } from './media.js';
 import * as realApi from './api.js';
 
@@ -47,7 +47,7 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
     <div class="vp-rows"></div>`;
   const note = el.querySelector('.vp-note'), acts = el.querySelector('.vp-acts'), list = el.querySelector('.vp-rows');
   const allBox = el.querySelector('.vp-all');
-  const tell = (text, tone = '') => { note.textContent = text; note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
+  const tell = (text, tone = '') => { note.textContent = plainErr(text); note.className = 'vp-note' + (tone ? ' ' + tone : ''); };
 
   /* الإنجليزيّةُ بصوت الجهاز (b155) ⇒ لا لوحة */
   const showLang = () => { el.hidden = (lang?.value || 'ar') !== 'ar'; };
@@ -200,7 +200,7 @@ export function voicePanel(inp, { item = null, title = null, lang = null, api = 
       draw();
       const { data, error } = await api.generateVoices(item.id, b.sentences, b.context);
       if(error){
-        b.sentences.forEach(s => { errs[s.text] = error.message; });
+        b.sentences.forEach(s => { errs[s.text] = plainErr(error); });
         /* ما يردّ الدفعاتِ كلَّها يوقفها: لا هويّة (٤٠١) · لا صلاحية (٤٠٣) · سرٌّ لم يُضبط (٥٠٠) · Google لا يُبلَغ (٥٠٢) ·
            انقطاعٌ بلا رمز. وجملةٌ ردّها الفحصُ (٤٠٠) تخصّ دفعتَها، فتمضي البواقي */
         if(!error.status || [401, 403, 500, 502].includes(error.status)) stop = true;

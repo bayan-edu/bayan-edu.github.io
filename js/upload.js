@@ -18,6 +18,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { audioKey, imageKey, AUDIO_MAX_MB, IMG_MAX_MB } from './media.js';
+import { plainErr } from './ui.js';   // 🆕 b338 · انقطاعُ الاتصال بكلام الناس — والتعليلُ عندها
 
 
 /* 🆕 b135 · والنوعُ سطرٌ في جدول — لا ملفٌّ ثانٍ ولا دالّةٌ موازية.
@@ -48,7 +49,7 @@ function upMsg(e, maxMb){
     return `الملف أكبر من حدّ المخزن (${maxMb} م.ب)`;
   if(m.includes("mime") || m.includes("content type"))
     return "نوع الملف غير مقبول في هذا المخزن";
-  return "تعذّر الرفع — " + (e?.message || "سبب غير معروف");
+  return plainErr("تعذّر الرفع — " + (e?.message || "سبب غير معروف"));
 }
 
 function say(el, txt, bad){

@@ -14,7 +14,7 @@
       `can_curate` كإنشاء الدرس.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
-import { esc, AR, toast } from './ui.js';
+import { esc, AR, toast, plainErr } from './ui.js';
 
 /* نصُّ تنبيهات الحارس — سجلُّ المؤلّف (الهويّةُ اللغويّة §١): جملةٌ تقول الكلفة، بلا أمر */
 const PROBLEM = {
@@ -39,7 +39,7 @@ export async function mountPromotion(course, slot){
   let { data, error } = await load();
   if(!slot.isConnected) return;
   /* لا ينطبق (مادّةٌ غيرُ مدرَّجة · مقرَّرٌ بلا مستوى) أو لا صلاحية ⇒ لا لوحة. والخطأُ يُقال للمصمّم سطراً لا يحجب */
-  if(error){ slot.innerHTML = `<div class="warnbox">تعذر تحميل شرط الترقية: ${esc(error.message || '')}</div>`; return; }
+  if(error){ slot.innerHTML = `<div class="warnbox">${esc(plainErr('تعذر تحميل شرط الترقية: ' + (error.message || '')))}</div>`; return; }
   if(!data?.ok || !data.applicable){ slot.remove(); return; }
   paint(data);
 

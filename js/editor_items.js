@@ -11,7 +11,7 @@
 import * as api from './api.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, N, errBox, nav, setWide, scrollTop, srcOf, SAFE_HOSTS,
-         videoOf, VIDEO_HOSTS, ICONS, KINDS, KINDS_EN, icon, authorLang, enAuthor, contentDir } from './ui.js';
+         videoOf, VIDEO_HOSTS, ICONS, KINDS, KINDS_EN, icon, authorLang, enAuthor, contentDir, plainErr } from './ui.js';
 import { attachUpload, insertLine } from './upload.js';
 import { openCourse, courseTags, removeLesson } from './editor.js';
 import { termOf } from './lessons_page.js';
@@ -851,7 +851,7 @@ function attachVideo(id){
   const [open, ok] = wrap.querySelectorAll("button");
   const row = wrap.querySelector(".mf-row"), url = wrap.querySelector(".mf-url");
   const note = wrap.querySelector(".mf-note");
-  const say = (t, bad) => { note.textContent = t; note.className = "mf-note" + (bad ? " bad" : ""); };
+  const say = (t, bad) => { note.textContent = plainErr(t); note.className = "mf-note" + (bad ? " bad" : ""); };
   let sel = null;
 
   open.onclick = () => {

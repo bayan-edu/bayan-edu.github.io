@@ -20,7 +20,7 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { app, bar, head, toast, esc, fmt, AR, media, pgMedia, srcOf,
-         scrollTop, backText, N, joinList, dirOf } from './ui.js';
+         scrollTop, backText, N, joinList, dirOf, isNetErr, plainErr } from './ui.js';
 import { questionText, questionBody, KIND_LABEL,
          sentenceText, sentencesOf, sentencePart, judgments, orderingUnit } from './render_q.js';   // 🆕 b245 · أنماطُ ق١٦ (211) · b255 sentencePart
 import { wireMatching } from './match_dnd.js';
@@ -55,9 +55,10 @@ export async function openPractice(token){
 function fail(msg){
   head("جلسة تدرّب", "");
   app.innerHTML = `
-    <div class="err"><b>تعذّر فتح الجلسة</b>${esc(msg)}</div>
-    <p class="hint">ولعلّ الرابط صحيح — فيُطلب من معلّمك رابط جديد،
-      إذ روابط التدرّب لها مدّة تنتهي.</p>`;
+    <div class="err"><b>تعذّر فتح الجلسة</b>${esc(plainErr(msg))}</div>
+    ${/* 🆕 b338 · وانقطاعُ الاتصال لا يُحال فيه على رابطٍ جديد: الرابطُ لم يُقرأ أصلاً */''}
+    ${isNetErr(msg) ? '' : `<p class="hint">ولعلّ الرابط صحيح — فيُطلب من معلّمك رابط جديد،
+      إذ روابط التدرّب لها مدّة تنتهي.</p>`}`;
 }
 
 
