@@ -4768,6 +4768,9 @@ body:has(.pm){--page:#F6F7F9}
 .pm h1{font-size:1.5rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
 .pm-line{font-size:.97rem;line-height:1.6;color:var(--soft)}
 .pm-line b,.pm-stat b{font-weight:700;color:var(--ink-deep)}
+/* 🆕 b333 · سطرُ المستوى ومصدرِه (443) — للمعلّم، في سطرٍ وحده تحت العنوان: بجوار الاسم يُقرأ لقباً */
+.pm-lv{flex-basis:100%}
+.pm-lv b{white-space:nowrap}   /* اسمُ المستوى لا ينكسر على الهاتف: «Band» في سطرٍ و«4.5–5.5» في الذي يليه (قِيس على ٣٧٥) */
 .pm-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:.92rem;line-height:1.6;color:var(--text-muted)}
 .pm-stat b{font-size:1.22rem}
 .pm .pm-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px 4px 16px;border:1px solid var(--tag);border-radius:99px;background:var(--surface);font-weight:600;font-size:.9rem;color:var(--act);transition:border-color .18s var(--ease),background .18s var(--ease)}

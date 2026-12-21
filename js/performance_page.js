@@ -172,6 +172,30 @@ const stats = (o, cp) => { const none = o.mastery == null;
 
 const pill = (attr, t) => `<button type="button" class="pm-pill" ${attr}>${BACK}${t}</button>`;
 
+/* 🆕 b333 · **مستوى الطالب ومن أين جاء — للمعلّم** (443 · spec-exam-path.md ق٦: «المعلّمُ يرى السطرين: نتيجةَ الاختبار، وما اختاره المتعلّم»).
+      قِيس قبلها: لا شاشةَ معلّمٍ كانت تعرض المستوى، ومنذ b332 يختار طالبُ IELTS مستواه بنفسه.
+   🔑 **جملةٌ واحدة لا سطران حين يتّفقان** (④ أعلاه: لا شيءَ يُقال مرّتين): «من نتيجة الاختبار» تقول السطرين معاً.
+      وحين يختلفان يُقالان في الجملة نفسها، والمقارنةُ بالمعرّف (`level_id` · `test_id`) لا بالاسم.
+   📌 والمصدرُ اسمٌ لا خطاب (§٤ من الهويّة اللغويّة): «باختيار الطالب» تصحّ للطالبة والطالب في سجلّ المعلّم.
+   📌 وللمعلّم وحده: الطالبُ يرى مستواه في صفحة مادّته («مستواك · تغيير» · b332)، و«باختيار الطالب» بصيغة الغائب لا تخاطبه. */
+const LV_SRC = { test: 'من نتيجة الاختبار', self: 'باختيار الطالب', teacher: 'بتعيين المعلم', promotion: 'بالترقية',
+                 provisional: 'مبدئيّاً', profile: 'من بيانات التسجيل' };
+function levelLines(ls, sub){
+  if(!Array.isArray(ls) || !ls.length) return '';
+  const b = s => `<b>${bdi(s)}</b>`;
+  return ls.map(x => {
+    const at = x.test_at ? ` في ${dayMon(x.test_at)}` : '', how = LV_SRC[x.source] || '';
+    const t = x.level_id == null
+        ? `أوصى الاختبار${at} بمستوى ${b(x.test)}، ولا مستوى محفوظ بعد`
+      : x.source === 'test' && (x.test_id == null || x.test_id === x.level_id)
+        ? `المستوى ${b(x.level)} من نتيجة الاختبار${at}`
+      : `المستوى ${b(x.level)}${how ? ' ' + how : ''}` + (x.test_id == null
+          ? (x.source === 'self' ? '، دون اختبار تحديد المستوى' : '')
+          : x.test_id === x.level_id ? `، وهو ما أوصى به الاختبار${at}` : `، وأوصى الاختبار${at} بمستوى ${b(x.test)}`);
+    return `<p class="pm-line pm-lv">${sub ? '' : `${bdi(x.subject)}: `}${t}</p>`;
+  }).join('');
+}
+
 /* ═══════════ الخطوةُ التالية ═══════════
    أضعفُ ما لم يبلغ حدَّ النجاح، وإلّا فأوّلُ المفتوح، وإلّا فلا شيءَ ينتظر. وتحتها الجبهةُ وحدها لا الباقي كلُّه:
    🎓 درسٌ مقفلٌ خلف سلسلةٍ لم تُستوفَ يُقال عدداً **مع سببه** — رقمٌ بلا سببٍ يُقرأ حجباً، وبسببه يُقرأ طريقاً (96).
@@ -323,7 +347,7 @@ export function pageHTML(p){
   return `<div class="lp pm"><div class="pm-in">
     <header class="pm-head"><div class="pm-ttl">${me ? '' : `<button type="button" class="pm-pill" id="bk">${BACK}تحليل الأداء</button>`}<h1>${names.map(bdi).join('، ')}</h1>
         ${br ? pill('data-br=""', 'كلّ الفروع') : sub ? pill('data-s=""', 'كلّ المواد') : ''}
-        ${headLine(tr, me, br || sub).replace(/^(?=.)(.*)$/s, '<p class="pm-line">$1</p>')}</div>${stats(o, d.completion || {})}</header>
+        ${headLine(tr, me, br || sub).replace(/^(?=.)(.*)$/s, '<p class="pm-line">$1</p>')}${me ? '' : levelLines(d.levels, sub)}</div>${stats(o, d.completion || {})}</header>
     <div class="pm-hero">${stage(d, p, strands)}${stepCard(d, p)}</div>
     ${strip(p)}
     ${opts.length ? `<div class="pm-low">${errors(p.dx, p)}${tries(d, p)}</div>` : ''}
