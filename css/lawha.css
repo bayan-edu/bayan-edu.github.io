@@ -350,7 +350,7 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
   .hm .hm-exam-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px;padding-block:14px}
   .hm .hm-exam-row .hm-ph{margin:0}
 }
-.fc .fc-box .fc-art{box-sizing:content-box;width:30px;height:30px;padding:6px;border-radius:13px;background:var(--lw-sq);box-shadow:0 1px 2px rgba(13,52,94,.06)}
+.fc .fc-box .fc-art{box-sizing:content-box;width:40px;height:40px;padding:4px;border-radius:15px;background:var(--lw-sq);box-shadow:0 1px 3px rgba(13,52,94,.07)}
 
 /* بطاقاتُ الدروس: الأرضيّةُ موحّدة، ولونُ النوع في وسمه وأيقونته (`--t-ink`) */
 .ls .ls-grid{gap:12px}
@@ -407,7 +407,7 @@ body:not(.gate)::before{display:block!important;content:"";position:fixed;inset:
 :root[data-theme="dark"] .sx .sx-empty>svg{background:#12302F;color:#72CFCB}
 
 /* ── العنوانُ لا يتكرّر تحت الحزام ── */
-body:has(#bar .lw-title) :is(.sx .sx-top:not(:has(.sx-back,.sx-crumb)),.fc .fc-t,.pm .pm-ttl:not(:has(#bk))>h1){
+body:has(#bar .lw-title) :is(.sx .sx-top:not(:has(.sx-back,.sx-crumb)),.fc .fc-head .fc-t,.pm .pm-ttl:not(:has(#bk))>h1){
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .fc .fc-k{font-size:1rem;font-weight:700;color:var(--lw-mut)}
 /* ── 🆕 b317 · وشاشةُ المخرج (اختيار المعلم): الحزامُ يسمّيها، فعنوانُها يُخفى بصرياً كغيرها،

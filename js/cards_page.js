@@ -24,8 +24,9 @@ import { syl } from './word_track.js';
 import { mediaUrl } from './media.js';
 
 const L_ = {
-  ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا بطاقات اليوم', rest: 'لا شيء اليوم', empty: 'لا مواد بعد',
-        count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'حركة أقل',
+  ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا توجد بطاقات للمراجعة اليوم', rest: 'بقية المواد', empty: 'لا مواد بعد',
+        count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'تقليل الحركة',
+        word: 'الكلمة أو المصطلح', meaning: 'معناها', ifNew: '(إن كانت جديدة)', save: 'إضافة', sets: 'أو من مجموعات', added: 'عندك', selected: 'إضافة المختار',
         left: n => n === 1 ? 'البطاقة الأخيرة' : n === 2 ? 'بقيت بطاقتان' : `بقيت ${AR(n)}`,
         faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', toQ: 'العودة للسؤال', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
         mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
@@ -35,6 +36,8 @@ const L_ = {
         due: 'للمراجعة', week: 'ما يعود في الأيام السبعة القادمة', back_in: 'تعود', soon: 'أقرب بطاقة تعود', again: 'تعود بعد قليل',
         ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, of: t => `من ${AR(t)}` },
   en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
+        count: n => `${n} ${Number(n) === 1 ? 'card' : 'cards'}`, start: 'Start',
+        word: 'Word or term', meaning: 'Meaning', ifNew: '(for a new word)', save: 'Add', sets: 'Or choose a deck from', added: 'Already added', selected: 'Add selected cards',
         left: n => n === 1 ? 'Last card' : `${n} left`,
         faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
         mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
@@ -62,7 +65,7 @@ export function when(sec, en){
    ولا تُستورد من هناك: ملفُّ المكتبة كلُّه لا يُحمَّل لأجل رمزٍ واحد */
 export const cardsEn = subj => enSubject(subj) || subj?.code === 'sk_read';
 
-/* «حركة أقل»: إعدادُ النظام قيمةٌ ابتدائية، والاختيارُ اليدويّ يعلوه ويُحفظ (b63) — ومفتاحُه في آخر «تذكّرها» لا فوق كلّ بطاقة.
+/* «تقليل الحركة»: إعدادُ النظام قيمةٌ ابتدائية، والاختيارُ اليدويّ يعلوه ويُحفظ (b63) — ومفتاحُه في رأس «تذكّرها» لا فوق كلّ بطاقة.
    و`localStorage` يرمي في التصفّح الخاصّ: فلولا `try` لسقطت الجلسةُ كلُّها لأجل قراءةٍ فاشلة */
 export function calmNow(){
   let v = null;
@@ -73,6 +76,7 @@ export function setCalm(on){ try{ localStorage.setItem('bf-calm', on ? '1' : '0'
 
 const line = (d, w = 2.2) => `<svg class="fc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+  calendar: line('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-12 5 2 2 4-4"/>', 1.8),
   plus: line('<path d="M12 5v14M5 12h14"/>'),
   go:   line('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('fc-ic', 'fc-ic lp-flip'),          // إلى الأمام: يساراً في العربيّة ويميناً في الإنجليزيّة
   turn: line('<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
@@ -87,7 +91,11 @@ const SKY = '<div class="lp-sky" aria-hidden="true"><i data-kind="quiz"></i><i d
 
 /* الهيكلُ قبل الوصول: رأسُ الصفحة في موضعه، فلا يقفز شيءٌ حين تصل المواد */
 export const homeShell = inner => `<div class="lp fc">${SKY}
-  <header class="fc-head"><div class="fc-head-t"><h1 class="fc-t">${L_.ar.title}</h1><p class="fc-k" id="fcK"></p></div><span class="fc-ring" id="fcRing" hidden></span></header>
+  <header class="fc-head">
+    <div class="fc-head-t"><h1 class="fc-t">${L_.ar.title}</h1><p class="fc-k" role="status">${IC.calendar}<span id="fcK"></span></p></div>
+    <span class="fc-ring" id="fcRing" hidden></span>
+    <label class="fc-calm"><input type="checkbox" role="switch" id="fcCalm"${calmNow() ? ' checked' : ''}><i aria-hidden="true"></i><span>${L_.ar.calm}</span></label>
+  </header>
   <div id="fcBody">${inner}</div></div>`;
 
 /* 🆕 b306 · حلقةُ اليوم في رأس الصفحة: ما راجعه اليوم ممّا كان له اليوم (`cards_forecast.today` + المستحقّ الآن). لونُها كحليُّ الهويّة لا
@@ -103,34 +111,45 @@ export function ringHTML(done, due){
 
 const quiet = (attr, text, say, ic = '') => `<button type="button" class="fc-quiet" ${attr} aria-label="${escA(say)}">${ic}<span>${text}</span></button>`;
 
-/* s: { id, name, due, art صورةُ المادّة أو '' }
-   📌 وما لا بطاقاتَ له اليوم صناديقُ مغلقةٌ تحت عنوانٍ واحد يقول ذلك مرّةً — لا سطراً في كلّ صندوق.
+/* s: { id, code, name, due, art صورةُ المادّة أو '' }
+   b340 · المستحقّ أوّلاً بصرف النظر عن اللغة. وبقيّة المواد قائمتان بلا عنوانين بطلب المالك.
+   الاتجاه للصفّ بأكمله حتى يبقى الاسم بجوار صورته، واللغة من رمز المادّة كما في الجلسة.
    📌 و«كلمة × معنى» مخفيّةٌ حتى تُعرف أهليّتُها (flashcards.js): لا يُعرض زرٌّ يعتذر عند الضغط */
-export function homeHTML(subjects, calm, cast = new Map()){
+export function homeHTML(subjects, cast = new Map()){
   const T = L_.ar, due = subjects.filter(s => s.due > 0), rest = subjects.filter(s => !(s.due > 0));
   /* 🆕 b320 · وفي موادّ الإنجليزيّة قد تكون اللعبةُ The Summit — واسمُها يُكتب حين تُعرف أهليّتُها (`playLabel` · flashcards.js) */
-  const acts = s => `<div class="fc-acts">${quiet('data-add', T.add, `${T.add}: ${s.name}`, IC.plus)}${
-    quiet('data-play hidden', T.play, `${T.play}: ${s.name}`)}</div>`;
-  const art = (s, n) => s.art ? `<img class="fc-art" src="${escA(s.art)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">` : '';
+  const acts = (s, w) => `<div class="fc-acts">${quiet('data-add', w.add, `${w.add}: ${s.name}`, IC.plus)}${
+    quiet('data-play hidden', w.play, `${w.play}: ${s.name}`)}</div>`;
+  const art = (s, n) => s.art ? `<img class="fc-art" src="${escA(s.art)}" alt="" width="${n}" height="${n}" loading="lazy" decoding="async">`
+    : `<span class="fc-art fc-initial" aria-hidden="true">${esc(([...s.name.trim().replace(/^ال(?=\S{2})/, '')][0] || '').toUpperCase())}</span>`;
   /* 🆕 b306 · ما يعود في الأيام السبعة: عمودٌ لكلّ يوم، والغدُ بفيروزيّ الهويّة لأنّه أقربُها. يُرسم حين يعود شيءٌ فقط — سبعةُ أصفارٍ رسمٌ بلا خبر */
-  const week = s => { const d = cast.get(s.id)?.days; if(!d || !d.some(x => x > 0)) return '';
-    const top = Math.max(...d), day = i => i === 0 ? 'غداً' : `بعد ${N(i + 1, 'يوم', 'يومين', 'أيام', 'يوماً')}`;
-    return `<div class="fc-week"><span class="fc-week-k">${T.week}</span><ol class="fc-bars">${d.map((x, i) =>
-      `<li${i === 0 ? ' class="next"' : ''} title="${escA(`${day(i)}: ${AR(x)}`)}"><i style="--v:${x ? Math.max(.12, x / top) : 0}"></i><span class="lp-sr">${day(i)}: ${AR(x)}</span></li>`).join('')}</ol></div>`; };
-  const later = s => { const t = cast.get(s.id)?.next_due; if(!t) return '';
-    const sec = (new Date(t) - Date.now()) / 1000; return sec > 0 ? `<span class="fc-later">${T.back_in} ${when(sec)}</span>` : ''; };
+  const week = (s, en) => { const d = cast.get(s.id)?.days; if(!d || !d.some(x => x > 0)) return '';
+    const top = Math.max(...d), label = (i, x) => en
+      ? `${i ? `In ${i + 1} days` : 'Tomorrow'}: ${x}`
+      : `${i ? `بعد ${N(i + 1, 'يوم', 'يومين', 'أيام', 'يوماً')}` : 'غداً'}: ${AR(x)}`;
+    return `<div class="fc-week"><span class="fc-week-k">${cardWords(en).week}</span><ol class="fc-bars">${d.map((x, i) =>
+      `<li${i === 0 ? ' class="next"' : ''} title="${escA(label(i, x))}"><i style="--v:${x ? Math.max(.12, x / top) : 0}"></i><span class="lp-sr">${esc(label(i, x))}</span></li>`).join('')}</ol></div>`; };
+  const later = (s, en) => { const t = cast.get(s.id)?.next_due; if(!t) return '';
+    const sec = (new Date(t) - Date.now()) / 1000; return sec > 0 ? `<span class="fc-later">${cardWords(en).back_in} ${when(sec, en)}</span>` : ''; };
   /* البطاقةُ كلُّها زرُّ البدء: الرقمُ الكبيرُ ما ينتظره اليوم، وتحته ما يعود في الأسبوع، ثمّ «إضافة كلمة» و«كلمة × معنى» في ذيلها */
-  const deck = s => `<li class="fc-deck" data-s="${escA(s.id)}">
-      <button type="button" class="fc-go" data-start aria-label="${escA(`${T.start}: ${s.name}، ${T.count(s.due)}`)}">
+  const locale = en => en ? 'lang="en" dir="ltr"' : 'lang="ar" dir="rtl"';
+  const deck = s => {
+    const en = cardsEn(s), w = cardWords(en);
+    return `<li class="fc-deck" data-s="${escA(s.id)}" ${locale(en)}>
+      <button type="button" class="fc-go" data-start aria-label="${escA(`${w.start}: ${s.name}${en ? ', ' : '، '}${w.count(s.due)}`)}">
         <span class="fc-top"><span class="fc-row">${art(s, 36)}<span class="fc-name"><bdi>${esc(s.name)}</bdi></span></span>
-          <span class="fc-due"><b>${AR(s.due)}</b><span>${T.due}</span><span class="fc-btn">${T.start}${IC.go}</span></span></span>
-      </button>${week(s)}${acts(s)}
+          <span class="fc-due"><b>${en ? Number(s.due) : AR(s.due)}</b><span>${w.due}</span><span class="fc-btn">${w.start}${IC.go}</span></span></span>
+      </button>${week(s, en)}${acts(s, w)}
     </li>`;
-  const box = s => `<li class="fc-box" data-s="${escA(s.id)}">${art(s, 32)}
-      <span class="fc-bn"><bdi>${esc(s.name)}</bdi>${later(s)}</span>${acts(s)}</li>`;
+  };
+  const boxes = en => {
+    const list = rest.filter(s => cardsEn(s) === en);
+    return list.length ? `<ul class="fc-boxes" ${locale(en)}>${list.map(s =>
+      `<li class="fc-box" data-s="${escA(s.id)}">${art(s, 40)}
+       <span class="fc-bn"><bdi>${esc(s.name)}</bdi>${later(s, en)}</span>${acts(s, cardWords(en))}</li>`).join('')}</ul>` : '';
+  };
   return `${due.length ? `<ul class="fc-decks" data-n="${due.length}">${due.map(deck).join('')}</ul>` : ''}
-    ${rest.length ? `${due.length ? `<h2 class="fc-k fc-rest">${T.rest}</h2>` : ''}<ul class="fc-boxes">${rest.map(box).join('')}</ul>` : ''}
-    <label class="fc-calm"><input type="checkbox" role="switch" id="fcCalm"${calm ? ' checked' : ''}><i aria-hidden="true"></i><span>${T.calm}</span></label>`;
+    ${rest.length ? `${due.length ? `<h2 class="fc-k fc-rest">${T.rest}</h2>` : ''}<div class="fc-groups">${boxes(false)}${boxes(true)}</div>` : ''}`;
 }
 export const homeLine = subjects => !subjects.length ? '' : subjects.some(s => s.due > 0) ? L_.ar.today : L_.ar.none;
 
@@ -421,23 +440,26 @@ export const doneHTML = o => { const T = cardWords(o.en), k = o.counts || {};
   </section>`; };
 
 /* ═══════════ إضافةُ كلمة ═══════════ */
-export const subHTML = (title, name, inner) => `<div class="lp fc fc-sub">${SKY}
-  <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${L_.ar.back}</span></button>
+export const subHTML = (title, name, inner, en) => `<div class="lp fc fc-sub" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}">${SKY}
+  <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${cardWords(en).back}</span></button>
     <h1 class="fc-t"><bdi>${esc(title)}</bdi></h1>${name ? `<span class="lp-subj"><bdi>${esc(name)}</bdi></span>` : ''}</header>${inner}</div>`;
 
 /* 📌 و`bdi` حول اسم المادّة في الجملة لا `dir`: اسمٌ أجنبيٌّ في جوف جملةٍ عربيّة ينتهي بمحايدٍ فتُرحَّل علامتُه عنه (b172) */
-export const addHTML = (subject, decks) => subHTML(L_.ar.add, subject.name, `
-  <form class="fc-form" id="fcAdd"><label for="fr">الكلمة أو المصطلح</label><input type="text" id="fr" dir="auto" autocomplete="off">
-    <label for="bk2">معناها <span>(إن كانت جديدة)</span></label><textarea id="bk2" dir="auto" rows="2"></textarea>
-    <div class="fc-form-a"><button class="fc-btn" id="sv">إضافة</button><p id="out" role="status"></p></div></form>
-  ${decks.length ? `<h2 class="fc-k fc-rest">أو من مجموعات <bdi>${esc(subject.name)}</bdi></h2>
-    <ul class="fc-sets">${decks.map(d => `<li><button type="button" data-deck="${escA(d.id)}"><span><bdi>${esc(d.title)}</bdi></span><span class="fc-n">${L_.ar.count(d.cards)}</span></button></li>`).join('')}</ul>` : ''}`);
+export function addHTML(subject, decks){
+  const en = cardsEn(subject), T = cardWords(en);
+  return subHTML(T.add, subject.name, `
+  <form class="fc-form" id="fcAdd"><label for="fr">${T.word}</label><input type="text" id="fr" dir="auto" autocomplete="off">
+    <label for="bk2">${T.meaning} <span>${T.ifNew}</span></label><textarea id="bk2" dir="auto" rows="2"></textarea>
+    <div class="fc-form-a"><button class="fc-btn" id="sv">${T.save}</button><p id="out" role="status"></p></div></form>
+  ${decks.length ? `<h2 class="fc-k fc-rest">${T.sets} <bdi>${esc(subject.name)}</bdi></h2>
+    <ul class="fc-sets">${decks.map(d => `<li><button type="button" data-deck="${escA(d.id)}"><span><bdi>${esc(d.title)}</bdi></span><span class="fc-n">${T.count(d.cards)}</span></button></li>`).join('')}</ul>` : ''}`, en);
+}
 
-export const browseHTML = (deck, cards) => subHTML(deck.title, '', `
+export const browseHTML = (deck, cards, en) => subHTML(deck.title, '', `
   <div class="fc-pick">${cards.map(c => `<label class="pick-row"><input type="checkbox" data-c="${escA(c.id)}"${c.mine ? ' checked disabled' : ''}>
       <span class="pick-txt"><span class="pick-f" dir="${dirOf(c.front)}">${esc(c.front)}</span><span class="pick-b" dir="${dirOf(c.back)}">${esc(backText(c.back))}</span></span>
-      ${c.mine ? '<span class="fc-n">عندك</span>' : ''}</label>`).join('')}</div>
-  <div class="fc-stick"><button type="button" class="fc-btn" id="sub">إضافة المختار</button></div>`);
+      ${c.mine ? `<span class="fc-n">${cardWords(en).added}</span>` : ''}</label>`).join('')}</div>
+  <div class="fc-stick"><button type="button" class="fc-btn" id="sub">${cardWords(en).selected}</button></div>`, en);
 
 /* 🆕 b305 · **أين يقع كلُّ مقطعٍ في الملفّ الصوتيّ** — ليتماشى الضوءُ مع الصوت (طلبُ المالك، التعليلُ عند `qText`).
    `beats`: يُجلب الملفُّ ويُفكّ (‎OfflineAudioContext‎ · لا يُسمع ولا يحتاج إيماءة) ⇒ علوُّه بالديسيبل كلَّ ١٠ م.ث، مرّةً لكلّ ملفّ.
