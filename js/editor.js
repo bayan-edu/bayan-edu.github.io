@@ -626,6 +626,14 @@ export async function openCourse(course){
   const lessonsWord = v => !v ? '' : EN ? cnt(v, [], ['lesson', 'lessons']) : lessonsWordAr(v);
   const studentsWord = v => EN ? cnt(v, [], ['student', 'students']) : v === 1 ? 'طالب واحد' : N(v, 'طالب', 'طالبان', 'طلاب', 'طالباً');
 
+  /* 🆕 b341 · **ولوحةُ شرط الترقية في المكتبة وحدها** — المالك على صورة مقرَّرٍ من IELTS (٢٢ ديسمبر): «هذه البطاقة العربية خاصة
+     بمكتبة بيان، لماذا تظهر في ielts؟». القاعدةُ تقول «ينطبق» لكلّ مادّةٍ تدرّجُها بالمستوى (205 ⑦: المكتبتان وIELTS)، لكنّ ما يقرأ
+     الشرطَ عند الطالب — ما أنجز والمنارةُ (`paintProgress` · library.js) — في رفوف المكتبة وحدها، ولا شيءَ ينادي `promote_level`
+     في غيرها: فشرطٌ يُكتب في IELTS لا يرقّي أحداً، ولوحتُه وعدٌ صامت. والمكتبةُ تُعرف بجنسها (`family = 'reading'` · حكمُ 216)
+     كبابَي المعاينة والمراجعة في شاشة المقرّرات.
+     📌 **وإن بُني لطالب IELTS ما يقرأ الشرط** فلوحتُه هناك سطرٌ واحدٌ بالإنجليزيّة لا هذه البطاقة — قيدُ المالك في الرسالة نفسها. */
+  const promo = course.curate && s.family === 'reading';
+
   /* 🔓 b172 · و`head()` تكتب بـ`textContent`، فلا تهريبَ هنا (التعليلُ القديم في سجلّ b186). */
   const n = Number(course.students) || 0;
   const tags = await courseTags(course);
@@ -935,7 +943,7 @@ export async function openCourse(course){
       </div>` : ''}
     </section>
 
-    ${course.curate ? '<div id="edPromo"></div>' : ''}
+    ${promo ? '<div id="edPromo"></div>' : ''}
 
     ${att.length ? `<section class="cp-att" aria-label="${tr('ما ينتظر الاستكمال', 'What still needs work')}">
       <div class="cp-atth">${tr('ما ينتظر الاستكمال', 'What still needs work')} <small>· ${lessonsWord(total - done)} ${tr('من', 'of')} ${n0(total)}</small></div>
