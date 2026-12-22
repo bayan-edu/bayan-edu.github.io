@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عبور النهر — تركيب السرعات</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لعبور قاربٍ نهراً يجري تيّاره نحو الشرق. يحرّك الطالب سرعة القارب وسرعة التيّار وزاوية المقدّمة، ويتوقّع قبل الانطلاق، ثم يرى المسار ومثلّث السرعات وزمن العبور والانجراف. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس تركيب السرعات في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «عبور النهر» · فيزياء الصف الثاني الثانوي · الدرس 1-1 متجهات السرعة والسرعة النسبية (lesson 443)
+  الأهداف: VEL.ADD · VEL.CROSS (وجزءٌ من VEL.RESOLVE). أمّا VEL.REL (المطر والقطار) فلها محاكاتها.
+  مبنيّةٌ على القالب المشترك sims/kit/ (المهمّات والصوت والعقد مع بيان)، ونصوصُها من river-crossing-voice/script.js.
+  الأرقام غربيّة والوحدات لاتينيّة كما في كتاب المادّة واختبار الدرس (8.0 m/s · 53°). الشرق +x، والشمال عبر النهر.
+  θ زاوية المقدّمة مع الضفّة مقيسةً من جهة المنبع (الغرب): 90° عموديّة، وأقلّ منها ميلٌ عكس التيّار.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+:root{--q1:#0D345E;--q2:#2E9C99;--q3:#B07A1E}
+.scene{background:#9CC9C9}
+#tri{display:block;width:100%;height:auto;max-height:200px}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="river-crossing-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var W = 120, TOPY = 40, BOTY = 196, H = 236;
+var K = (BOTY - TOPY) / W;            // بكسل لكلّ متر — مقياسٌ واحد للمحورين فتصدق الزوايا
+var TIME_SCALE = 10;                  // ثانيةٌ حقيقيّة = 10 ثوانٍ في النهر، ثابتةٌ لكلّ المحاولات فتُقارَن المُدَد
+var TOL = 3;                          // سماحة الوصول إلى المرسى المقابل بالمتر
+var NS = 'http://www.w3.org/2000/svg';
+var rad = function(d){ return d * Math.PI / 180; }, deg = function(r){ return r * 180 / Math.PI; };
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function fv(x){ return x % 1 === 0 ? String(x) : f1(x); }
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function phys(p){
+  var vx = p.vc - p.vb * Math.cos(rad(p.th)), vy = p.vb * Math.sin(rad(p.th)), t = W / vy;
+  return { vx: vx, vy: vy, v: Math.hypot(vx, vy), ang: deg(Math.atan2(vy, vx)), t: t, drift: vx * t };
+}
+function driftText(d){
+  if (Math.abs(d) < 0.05) return { v: '0.0 m', s: 'وصل إلى المقابل تماماً' };
+  return { v: f1(Math.abs(d)) + ' m', s: d > 0 ? 'مع التيّار (شرقاً)' : 'عكس التيّار (غرباً)' };
+}
+
+/* ── المشهد: نهرٌ من الأعلى ─────────────────────────────── */
+var map, G = {}, VBW = 600, CAM0 = -100, camX = -100, pos = { x: 0, y: 0 }, path = [[0, 0]], simT = 0, moving = false;
+var ripples = [], glints = [];
+var DEFS = '<defs>' +
+  '<linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7D8D6"/><stop offset=".18" stop-color="#86C6C6"/><stop offset=".5" stop-color="#6BB3B8"/><stop offset=".82" stop-color="#86C6C6"/><stop offset="1" stop-color="#A7D8D6"/></linearGradient>' +
+  '<linearGradient id="grassN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93BE7E"/><stop offset="1" stop-color="#A9CB8E"/></linearGradient>' +
+  '<linearGradient id="grassS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9CB8E"/><stop offset="1" stop-color="#93BE7E"/></linearGradient>' +
+  '<radialGradient id="tree" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#8DBB72"/><stop offset=".7" stop-color="#5E954F"/><stop offset="1" stop-color="#4C7F42"/></radialGradient>' +
+  '<linearGradient id="hull" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E6ECF2"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE4EC"/></linearGradient>' +
+  '<linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A57C52"/><stop offset="1" stop-color="#C39A6B"/></linearGradient>' +
+  '<filter id="shd" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.6" flood-color="#0B3B3C" flood-opacity=".35"/></filter>' +
+  '<marker id="m-aim" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0D345E" opacity=".6"/></marker>' +
+  '<marker id="m-cur" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F7A77"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  map = el('svg', { viewBox: '0 0 600 ' + H, role: 'img', 'aria-label': 'نهرٌ يجري نحو الشرق، وقاربٌ يعبره من الضفّة الجنوبية إلى الشمالية' }, box);
+  map.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: 2000, height: TOPY, fill: 'url(#grassN)' }, map);
+  el('rect', { x: 0, y: TOPY - 7, width: 2000, height: 7, fill: '#E8DDBE' }, map);
+  el('rect', { x: 0, y: BOTY, width: 2000, height: H - BOTY, fill: 'url(#grassS)' }, map);
+  el('rect', { x: 0, y: BOTY, width: 2000, height: 7, fill: '#E8DDBE' }, map);
+  el('rect', { x: 0, y: TOPY, width: 2000, height: BOTY - TOPY, fill: 'url(#wat)' }, map);
+  el('rect', { x: 0, y: TOPY, width: 2000, height: 3, fill: '#fff', opacity: .35 }, map);
+  el('rect', { x: 0, y: BOTY - 3, width: 2000, height: 3, fill: '#fff', opacity: .35 }, map);
+  ['ripples', 'glints', 'flora', 'ticks', 'docks', 'trail', 'aim', 'landing', 'wake', 'boat', 'labels'].forEach(function(k){ G[k] = el('g', { id: 'g-' + k }, map); });
+  G.trail.innerHTML = '<polyline id="trailL" fill="none" stroke="#B07A1E" stroke-width="2.6" stroke-dasharray="2 5" stroke-linecap="round"/>';
+  G.aim.innerHTML = '<line id="aimL" stroke="#0D345E" stroke-width="1.6" stroke-dasharray="5 5" opacity=".55" marker-end="url(#m-aim)"/><text id="aimT" font-size="10.5" fill="#0D345E" text-anchor="middle" stroke="#DDF1F0" stroke-width="3" paint-order="stroke" stroke-linejoin="round">حيث تشير المقدّمة</text>';
+  G.boat.innerHTML = '<g filter="url(#shd)"><path d="M0,-17 C6,-11 8,-3 8,10 Q8,14 4,15 L-4,15 Q-8,14 -8,10 C-8,-3 -6,-11 0,-17 z" fill="url(#hull)" stroke="#0D345E" stroke-width="1.6"/>' +
+    '<path d="M0,-12 C4,-7 5,-1 5,8 L-5,8 C-5,-1 -4,-7 0,-12 z" fill="none" stroke="#9FB2C4" stroke-width=".9"/>' +
+    '<line x1="-5.5" y1="-2" x2="5.5" y2="-2" stroke="#7D93A8" stroke-width="1.4"/><line x1="-6" y1="5" x2="6" y2="5" stroke="#7D93A8" stroke-width="1.4"/>' +
+    '<rect x="-3" y="12" width="6" height="7" rx="1.6" fill="#0D345E"/><circle cx="0" cy="-13.5" r="1.3" fill="#B07A1E"/></g>';
+  G.labels.innerHTML = '<g id="curPill" transform="translate(588,' + (H - 16) + ')"><rect x="-128" y="-10" width="128" height="20" rx="10" fill="#fff" opacity=".85"/>' +
+    '<line x1="-30" y1="0" x2="-9" y2="0" stroke="#1F7A77" stroke-width="1.8" marker-end="url(#m-cur)"/><text x="-36" y="4" font-size="11" fill="#1F7A77" text-anchor="start">التيّار نحو الشرق</text></g>';
+  for (var i = 0; i < 20; i++){
+    var r = { x: Math.random() * 640 - 20, y: TOPY + 10 + Math.random() * (BOTY - TOPY - 20), w: 12 + Math.random() * 14, k: .5 + Math.random() * .5 };
+    r.el = el('path', { fill: 'none', stroke: '#E9F7F6', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: (.35 + .35 * r.k).toFixed(2) }, G.ripples);
+    ripples.push(r);
+  }
+  for (var j = 0; j < 9; j++){
+    var g = { x: Math.random() * 600, y: TOPY + 14 + Math.random() * (BOTY - TOPY - 28), ph: Math.random() * 6 };
+    g.el = el('ellipse', { rx: 2.6, ry: .9, fill: '#fff' }, G.glints); glints.push(g);
+  }
+}
+function layoutMap(){
+  var w = map.getBoundingClientRect().width || 600;
+  VBW = w < 520 ? 380 : 600; CAM0 = VBW === 600 ? -100 : -55;
+  map.setAttribute('viewBox', '0 0 ' + VBW + ' ' + H);
+  document.getElementById('curPill').setAttribute('transform', 'translate(' + (VBW - 8) + ',' + (H - 16) + ')');
+}
+function px(xm){ return (xm - camX) * K; }
+function py(ym){ return BOTY - ym * K; }
+function hash(n){ var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+function drawWorld(){
+  /* الأشجار والقصب والعلامات تتبع العالم، فتُحسّ الحركةُ حين تنزلق الكاميرا */
+  var f = G.flora; f.textContent = '';
+  var a = Math.floor(camX / 25) - 1, b = Math.ceil((camX + VBW / K) / 25) + 1;
+  for (var i = a; i <= b; i++){
+    var x = i * 25 + hash(i) * 14;
+    if (Math.abs(x) > 14 && hash(i + .3) > .35) el('circle', { cx: px(x), cy: 8 + hash(i + .9) * 14, r: 7 + hash(i + .7) * 6, fill: 'url(#tree)' }, f);
+    if (Math.abs(x + 9) > 14 && hash(i + 1.3) > .45) el('circle', { cx: px(x + 9), cy: H - 8 - hash(i + 2.7) * 10, r: 7 + hash(i + 2.1) * 6, fill: 'url(#tree)' }, f);
+    if (hash(i + 3.1) > .5){ var rx = px(x + 4); el('path', { d: 'M' + rx + ',' + (BOTY + 2) + ' l-2,-7 M' + (rx + 2) + ',' + (BOTY + 2) + ' l0,-9 M' + (rx + 4) + ',' + (BOTY + 2) + ' l2,-6', stroke: '#5E8A4D', 'stroke-width': 1.2, 'stroke-linecap': 'round' }, f); }
+    if (hash(i + 4.7) > .55){ var rx2 = px(x + 12); el('path', { d: 'M' + rx2 + ',' + (TOPY - 1) + ' l-2,6 M' + (rx2 + 2) + ',' + (TOPY - 1) + ' l0,8 M' + (rx2 + 4) + ',' + (TOPY - 1) + ' l2,5', stroke: '#5E8A4D', 'stroke-width': 1.2, 'stroke-linecap': 'round' }, f); }
+  }
+  var t = G.ticks; t.textContent = '';
+  var s = Math.ceil(camX / 20) * 20, e = camX + VBW / K;
+  for (var x2 = s; x2 <= e; x2 += 20){
+    var X = px(x2);
+    el('line', { x1: X, y1: TOPY - 7, x2: X, y2: TOPY - 2, stroke: '#8E8166', 'stroke-width': 1.2 }, t);
+    if (x2 % 40 === 0 && x2 !== 0){
+      el('rect', { x: X - 17, y: TOPY - 21, width: 34, height: 13, rx: 6.5, fill: '#fff', opacity: .8 }, t);
+      el('text', { x: X, y: TOPY - 11.5, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'middle', direction: 'ltr' }, t).textContent = (x2 > 0 ? '+' : '−') + Math.abs(x2) + ' m';
+    }
+  }
+  var d = G.docks; d.textContent = '';
+  var x0 = px(0);
+  [[BOTY - 12, BOTY + 4], [TOPY - 4, TOPY + 12]].forEach(function(p){
+    el('rect', { x: x0 - 7, y: p[0], width: 14, height: p[1] - p[0], rx: 1.5, fill: 'url(#wood)', stroke: '#7E5B37', 'stroke-width': .8 }, d);
+    for (var yy = p[0] + 3; yy < p[1]; yy += 3.2) el('line', { x1: x0 - 7, y1: yy, x2: x0 + 7, y2: yy, stroke: '#8B6740', 'stroke-width': .6 }, d);
+  });
+  el('line', { x1: x0 + 4, y1: TOPY - 4, x2: x0 + 4, y2: TOPY - 22, stroke: '#4B4136', 'stroke-width': 1.3 }, d);
+  el('path', { d: 'M' + (x0 + 4) + ',' + (TOPY - 22) + ' l12,3.5 l-12,3.5 z', fill: '#0D345E' }, d);
+  el('rect', { x: x0 - 44, y: 3, width: 88, height: 16, rx: 8, fill: '#fff', opacity: .88 }, d);
+  el('text', { x: x0, y: 15, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, d).textContent = 'المرسى المقابل';
+  el('rect', { x: x0 - 36, y: H - 19, width: 72, height: 15, rx: 7.5, fill: '#fff', opacity: .88 }, d);
+  el('text', { x: x0, y: H - 8, 'font-size': 10, fill: '#2C2C2A', 'text-anchor': 'middle' }, d).textContent = 'نقطة البداية';
+}
+function moveWater(dxPx, t, vc){
+  ripples.forEach(function(r){
+    r.x += dxPx * (0.7 + 0.6 * r.k); if (r.x > VBW + 30) r.x -= VBW + 60; if (r.x < -40) r.x += VBW + 60;
+    var amp = 1.4 + vc * .35;
+    r.el.setAttribute('d', 'M' + r.x.toFixed(1) + ',' + r.y.toFixed(1) + ' q' + (r.w / 4).toFixed(1) + ',' + (-amp).toFixed(1) + ' ' + (r.w / 2).toFixed(1) + ',0 t' + (r.w / 2).toFixed(1) + ',0');
+  });
+  glints.forEach(function(g){
+    g.x += dxPx * .8; if (g.x > VBW + 10) g.x -= VBW + 20;
+    g.el.setAttribute('cx', g.x.toFixed(1)); g.el.setAttribute('cy', g.y.toFixed(1)); g.el.setAttribute('opacity', (0.15 + 0.45 * Math.max(0, Math.sin(t / 700 + g.ph))).toFixed(2));
+  });
+}
+function placeBoat(a){
+  var S = a.S, X = px(pos.x), Y = py(pos.y);
+  var hx = -Math.cos(rad(S.th)), hy = -Math.sin(rad(S.th));
+  G.boat.setAttribute('transform', 'translate(' + X + ',' + Y + ') rotate(' + deg(Math.atan2(hx, -hy)) + ')');
+  document.getElementById('trailL').setAttribute('points', path.map(function(p){ return px(p[0]).toFixed(1) + ',' + py(p[1]).toFixed(1); }).join(' '));
+  var show = pos.y < W - 1, aim = document.getElementById('aimL'), aimT = document.getElementById('aimT');
+  aim.style.display = aimT.style.display = show ? '' : 'none';
+  if (show){
+    var k = (W - pos.y) / Math.sin(rad(S.th)), ex = pos.x - Math.cos(rad(S.th)) * k;
+    aim.setAttribute('x1', X + hx * 20); aim.setAttribute('y1', Y + hy * 20); aim.setAttribute('x2', px(ex)); aim.setAttribute('y2', py(W) + 6);
+    aimT.setAttribute('x', Math.max(55, Math.min(VBW - 55, px(ex)))); aimT.setAttribute('y', TOPY + 30);
+  }
+  var w = G.wake; w.textContent = '';
+  if (moving){
+    var bx = X - hx * 16, by = Y - hy * 16, ang = Math.atan2(-hy, -hx);
+    [-.42, .42].forEach(function(s){
+      el('line', { x1: bx, y1: by, x2: bx + Math.cos(ang + s) * 26, y2: by + Math.sin(ang + s) * 26, stroke: '#F4FBFB', 'stroke-width': 1.8, 'stroke-linecap': 'round', opacity: .8 }, w);
+    });
+  }
+  a.hud.innerHTML = '<span>t = ' + f1(simT) + ' s</span><span>' + Math.min(W, Math.round(pos.y)) + ' / ' + W + ' m</span>';
+}
+function follow(){
+  var X = px(pos.x);
+  if (X > VBW - 100){ camX += (X - VBW + 100) / K; drawWorld(); }
+  else if (X < 70){ camX -= (70 - X) / K; drawWorld(); }
+}
+function markLanding(r){
+  var g = G.landing; g.textContent = '';
+  if (!r || Math.abs(r.drift) < 0.5) return;
+  var X = px(r.drift), X0 = px(0), y = TOPY + 6, mx = (X0 + X) / 2;
+  el('line', { x1: X0, y1: y, x2: X, y2: y, stroke: '#B07A1E', 'stroke-width': 2 }, g);
+  el('line', { x1: X, y1: y - 5, x2: X, y2: y + 5, stroke: '#B07A1E', 'stroke-width': 2 }, g);
+  el('line', { x1: X0, y1: y - 5, x2: X0, y2: y + 5, stroke: '#B07A1E', 'stroke-width': 2 }, g);
+  el('rect', { x: mx - 24, y: y + 4, width: 48, height: 15, rx: 7.5, fill: '#fff', opacity: .92 }, g);
+  el('text', { x: mx, y: y + 15, 'font-size': 10.5, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle', direction: 'ltr' }, g).textContent = f1(Math.abs(r.drift)) + ' m';
+}
+function resetBoat(a){ pos = { x: 0, y: 0 }; path = [[0, 0]]; simT = 0; camX = CAM0; moving = false; drawWorld(); placeBoat(a); markLanding(null); }
+
+/* ── مثلّث السرعات والقراءات ──────────────────────────────── */
+function drawTri(a){
+  var S = a.S, svg = document.getElementById('tri'); svg.textContent = '';
+  var ph = a.phase(), hide = !ph.lab && !ph.quiz && (!ph.pred || (ph.key === 'm1' && !ph.solved));
+  var oy = 158;
+  var ux = -S.vb * Math.cos(rad(S.th)), uy = S.vb * Math.sin(rad(S.th));
+  var span = Math.max(0, ux, ux + S.vc) - Math.min(0, ux, ux + S.vc), s = Math.min(24, 136 / Math.max(uy, .1), 200 / Math.max(span, .1));
+  var ox = 130 - s * (Math.min(0, ux, ux + S.vc) + Math.max(0, ux, ux + S.vc)) / 2;
+  var bx = ux * s, by = -uy * s, cx = S.vc * s;
+  var gr = el('g', { stroke: '#EEECE8', 'stroke-width': 1 }, svg);
+  for (var gx = ((ox % s) + s) % s; gx < 260; gx += s) el('line', { x1: gx, y1: 8, x2: gx, y2: oy }, gr);
+  for (var gy = oy; gy > 8; gy -= s) el('line', { x1: 4, y1: gy, x2: 256, y2: gy }, gr);
+  el('line', { x1: 4, y1: oy, x2: 256, y2: oy, stroke: '#BCB7B1', 'stroke-width': 1.2 }, svg);
+  el('text', { x: 254, y: oy + 13, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'start' }, svg).textContent = 'اتّجاه الضفّة';
+  var defs = el('defs', {}, svg);
+  [['t1', '#0D345E'], ['t2', '#2E9C99'], ['t3', '#B07A1E']].forEach(function(m){
+    var mk = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', fill: m[1] }, mk);
+  });
+  var r = 20, a0 = Math.PI, a1 = Math.PI - rad(S.th), mid = (a0 + a1) / 2;
+  el('path', { d: 'M' + (ox + r * Math.cos(a0)) + ',' + (oy - r * Math.sin(a0)) + ' A' + r + ',' + r + ' 0 0 1 ' + (ox + r * Math.cos(a1)) + ',' + (oy - r * Math.sin(a1)), fill: 'none', stroke: '#0D345E', 'stroke-width': 1 }, svg);
+  el('text', { x: ox + (r + 9) * Math.cos(mid), y: oy - (r + 9) * Math.sin(mid) + 4, 'font-size': 11, fill: '#0D345E', 'text-anchor': 'middle' }, svg).textContent = 'θ';
+  if (Math.abs(S.th - 90) < .5 && S.vc > 0) el('path', { d: 'M' + (ox + bx) + ',' + (oy + by + 8) + ' h8 v-8', fill: 'none', stroke: '#8A8378', 'stroke-width': 1 }, svg);
+  if (!hide){
+    var P = phys(S);
+    el('line', { x1: ox, y1: oy, x2: ox + bx + cx, y2: oy + by, stroke: '#F3E3C2', 'stroke-width': 9, 'stroke-linecap': 'round' }, svg);
+    el('line', { x1: ox, y1: oy, x2: ox + bx + cx, y2: oy + by, stroke: '#B07A1E', 'stroke-width': 4, 'marker-end': 'url(#t3)' }, svg);
+    el('text', { x: ox + (bx + cx) / 2 + 8, y: oy + by / 2 + 16, 'font-size': 11, fill: '#8A5E12', 'font-weight': 700, 'text-anchor': 'end' }, svg).textContent = 'المحصّلة ' + f1(P.v);
+  }
+  el('line', { x1: ox, y1: oy, x2: ox + bx, y2: oy + by, stroke: '#0D345E', 'stroke-width': 3, 'marker-end': 'url(#t1)' }, svg);
+  if (S.vc > 0) el('line', { x1: ox + bx, y1: oy + by, x2: ox + bx + cx, y2: oy + by, stroke: '#2E9C99', 'stroke-width': 3, 'stroke-dasharray': '6 4', 'marker-end': 'url(#t2)' }, svg);
+  el('text', { x: ox + bx / 2 - 7, y: oy + by / 2, 'font-size': 11, fill: '#0D345E', 'text-anchor': 'start' }, svg).textContent = 'القارب ' + fv(S.vb);
+  if (S.vc > 0) el('text', { x: ox + bx + cx / 2, y: oy + by - 7, 'font-size': 11, fill: '#1F7A77', 'text-anchor': 'middle' }, svg).textContent = 'التيّار ' + fv(S.vc);
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var P = phys(a.S), L = a.last();
+  setRead('r-p', f1(P.vy) + ' m/s', 'عموديّة على الضفّة');
+  if (L){
+    var d = driftText(L.drift);
+    setRead('r-v', f1(L.v) + ' m/s', 'بزاوية <span class="ltr">' + f1(L.ang) + '°</span> مع الضفّة من جهة الشرق');
+    setRead('r-t', f1(L.t) + ' s'); setRead('r-d', d.v, d.s);
+  } else {
+    setRead('r-v', '—', 'تظهر بعد الانطلاق', true); setRead('r-t', '—', 'يظهر بعد الانطلاق', true); setRead('r-d', '—', 'يظهر بعد الانطلاق', true);
+  }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><linearGradient id="aw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7D8D6"/><stop offset=".5" stop-color="#6BB3B8"/><stop offset="1" stop-color="#A7D8D6"/></linearGradient></defs>' +
+  '<rect width="460" height="150" fill="#A9CB8E"/><rect y="26" width="460" height="98" fill="url(#aw)"/><rect y="21" width="460" height="5" fill="#E8DDBE"/><rect y="124" width="460" height="5" fill="#E8DDBE"/>' +
+  '<circle cx="40" cy="10" r="12" fill="#5E954F"/><circle cx="300" cy="8" r="10" fill="#5E954F"/><circle cx="410" cy="142" r="12" fill="#5E954F"/><circle cx="90" cy="143" r="9" fill="#5E954F"/>' +
+  '<path d="M140,118 L250,32" stroke="#B07A1E" stroke-width="2.6" stroke-dasharray="2 5" stroke-linecap="round" fill="none"/>' +
+  '<path d="M140,118 L140,40" stroke="#0D345E" stroke-width="1.6" stroke-dasharray="5 5" opacity=".5"/>' +
+  '<g transform="translate(206,66) rotate(52)"><path d="M0,-15 C5,-9 7,-2 7,9 Q7,12 3,13 L-3,13 Q-7,12 -7,9 C-7,-2 -5,-9 0,-15 z" fill="#fff" stroke="#0D345E" stroke-width="1.6"/><rect x="-2.6" y="10" width="5.2" height="6" rx="1.4" fill="#0D345E"/></g>' +
+  '<rect x="133" y="118" width="14" height="14" fill="#B8936A"/><rect x="133" y="12" width="14" height="14" fill="#B8936A"/><path d="M144,12 l0,-10 l11,3 l-11,3" fill="#0D345E"/>' +
+  '<path d="M330,100 q8,-3 16,0 t16,0 M60,60 q8,-3 16,0 t16,0 M360,50 q8,-3 16,0 t16,0" stroke="#E9F7F6" stroke-width="1.4" fill="none"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><path d="M12 3c2.2 2 3 4.6 3 8H9c0-3.4.8-6 3-8z"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'عبور النهر', sub: 'تركيب السرعات', icon: ICON, art: ART,
+  voice: window.RC_VOICE, voiceBase: 'river-crossing-voice/', intro: 'intro',
+  stageLabel: 'النهر من الأعلى', runLabel: 'الانطلاق', resetLabel: 'إعادة القارب',
+  state: { vb: 4, vc: 3, th: 90 },
+  knobs: [
+    { id: 'vb', label: 'سرعة القارب في الماء الساكن', color: '#0D345E', min: 2, max: 8, step: .5, fmt: function(v){ return fv(v) + ' m/s'; }, say: function(v){ return fv(v) + ' متر في الثانية'; } },
+    { id: 'vc', label: 'سرعة التيّار', color: '#2E9C99', min: 0, max: 6, step: .5, fmt: function(v){ return fv(v) + ' m/s'; }, say: function(v){ return fv(v) + ' متر في الثانية'; } },
+    { id: 'th', label: 'زاوية المقدّمة مع الضفّة', color: '#B07A1E', min: 30, max: 150, step: 1, fmt: function(v){ return v + '°'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(v){ return v === 90 ? 'عموديّة على الضفّة' : (v < 90 ? 'تميل ' + (90 - v) + '° نحو المنبع (عكس التيّار)' : 'تميل ' + (v - 90) + '° مع التيّار'); } }
+  ],
+  logCols: [
+    { h: 'القارب', f: function(r){ return fv(r.vb) + ' m/s'; } }, { h: 'التيّار', f: function(r){ return fv(r.vc) + ' m/s'; } },
+    { h: 'θ', f: function(r){ return r.th + '°'; } }, { h: 'الزمن', f: function(r){ return f1(r.t) + ' s'; } },
+    { h: 'الانجراف', f: function(r){ return Math.abs(r.drift) < .05 ? '0.0 m' : f1(Math.abs(r.drift)) + ' m ' + (r.drift > 0 ? '→' : '←'); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 المقدّمة إلى الأمام', title: 'المقدّمة نحو الضفّة المقابلة', setup: { vb: 4, vc: 3, th: 90 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'sum', t: '⟦7 m/s⟧، مجموع السرعتين' }, { k: 'ok', t: '⟦5 m/s⟧' }, { k: 'own', t: '⟦4 m/s⟧، سرعته في الماء نفسها' } ],
+      why: { sum: 'm1_sum', own: 'm1_own', ok: 'm1_ok' },
+      check: function(A){ return A.filter(function(r){ return r.vb === 4 && r.vc === 3 && r.th === 90; })[0]; },
+      result: function(r){ return BayanSim.math('السرعة بالنسبة إلى الأرض ⟦' + f1(r.v) + ' m/s⟧، ووصل القارب بعد ⟦' + f1(r.drift) + ' m⟧ مع التيّار.'); } },
+    { key: 'm2', chip: '2 التيّار يشتدّ', title: 'التيّار يشتدّ', setup: { vb: 4, vc: 3, th: 90 }, free: ['vc'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'longer', t: 'يطول، فالتيّار يدفع القارب بعيداً' }, { k: 'shorter', t: 'يقصر، فالسرعة المحصّلة أكبر' }, { k: 'ok', t: 'لا يتغيّر' } ],
+      why: { longer: 'm2_longer', shorter: 'm2_shorter', ok: 'm2_ok' },
+      check: function(A){
+        var a = A.filter(function(r){ return r.vb === 4 && r.th === 90 && r.vc === 3; })[0], b = A.filter(function(r){ return r.vb === 4 && r.th === 90 && r.vc !== 3; })[0];
+        return a && b ? { a: a, b: b } : null; },
+      result: function(p){ return BayanSim.math('بتيّار ⟦' + fv(p.a.vc) + ' m/s⟧: الزمن ⟦' + f1(p.a.t) + ' s⟧ والانجراف ⟦' + f1(p.a.drift) + ' m⟧.<br>وبتيّار ⟦' + fv(p.b.vc) + ' m/s⟧: الزمن ⟦' + f1(p.b.t) + ' s⟧ والانجراف ⟦' + f1(p.b.drift) + ' m⟧.'); } },
+    { key: 'm3', chip: '3 إلى المرسى المقابل', title: 'إلى المرسى المقابل تماماً', setup: { vb: 4, vc: 2, th: 90 }, free: ['th'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'up', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'perp', t: 'عموديّة على الضفّة، نحو المرسى مباشرة' }, { k: 'up', t: 'مائلة نحو المنبع، عكس التيّار' }, { k: 'down', t: 'مائلة مع التيّار' } ],
+      why: { perp: 'm3_perp', down: 'm3_down', up: [] }, tail: 'm3_why',
+      check: function(A){ return A.filter(function(r){ return r.vb === 4 && r.vc === 2 && Math.abs(r.drift) <= TOL; })[0]; },
+      miss: function(r){
+        if (!r || r.vb !== 4 || r.vc !== 2) return null;
+        var k = r.drift > TOL ? 'm3_more' : 'm3_less';
+        return { clip: k, html: api.T(k) + ' ' + BayanSim.math('⟦(' + f1(Math.abs(r.drift)) + ' m)⟧') };
+      },
+      result: function(r){ return BayanSim.math('وصل القارب إلى المرسى بزاوية ⟦' + r.th + '°⟧ مع الضفّة، في ⟦' + f1(r.t) + ' s⟧ بدل ⟦30 s⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'نهرٌ عرضه ⟦90 m⟧ وتيّاره ⟦1.5 m/s⟧، وقاربٌ سرعته في الماء الساكن ⟦3 m/s⟧ مقدّمته عموديّة على الضفّة. أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'يعبر النهر في ⟦30 s⟧' },
+            { k: 'b', ok: false, t: 'يعبر النهر في ⟦26.8 s⟧', why: 'هذا عرض النهر مقسوماً على السرعة المحصّلة ⟦3.35 m/s⟧. والزمن يُحسب من مركّبة العبور وحدها: ⟦90 ÷ 3 = 30 s⟧.' },
+            { k: 'c', ok: true, t: 'ينجرف ⟦45 m⟧ مع التيّار' },
+            { k: 'd', ok: false, t: 'لو تضاعف التيّار لطال زمن العبور', why: 'التيّار موازٍ للضفّة، فمضاعفته تضاعف الانجراف ولا تغيّر الزمن.' } ],
+    summary: [ 'سرعتان متعامدتان تُركّبان رأساً إلى ذيل، والمحصّلة وتر المثلّث: ⟦v = √(v₁² + v₂²)⟧، لا مجموعهما.',
+               'زمن العبور من المركّبة العموديّة على الضفّة وحدها: ⟦t = W ÷ (v sin θ)⟧. والتيّار يغيّر الانجراف لا الزمن.',
+               'للوصول إلى المقابل تماماً تميل المقدّمة نحو المنبع حتّى ⟦v(القارب) cos θ = v(التيّار)⟧، ويطول الزمن.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'تيّارٌ أسرع من القارب: هل يصل إلى المقابل بأيّ زاوية؟', 'أيّ زاوية تعطي أقصر زمن عبور؟', 'مقدّمةٌ مائلة مع التيّار: ما الذي يتغيّر في الزمن والانجراف؟' ],
+    note: function(a){
+      var S = a.S, L = a.last();
+      if (S.vc >= S.vb) return { clip: 'lab_fast', html: ' ' + BayanSim.math('(⟦' + fv(S.vc) + ' m/s⟧ مقابل ⟦' + fv(S.vb) + ' m/s⟧)') };
+      if (L && Math.abs(L.drift) <= TOL) return { html: BayanSim.math('وصل إلى المقابل، وزاوية ذلك تحقّق ⟦cos θ = ' + fv(S.vc) + ' ÷ ' + fv(S.vb) + '⟧.') };
+      return { html: 'أقصر زمن حين تكون المقدّمة عموديّة على الضفّة، فتكون مركّبة العبور كلّ سرعة القارب.' };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>مثلّث السرعات (m/s)</h3><svg id="tri" viewBox="0 0 260 176" role="img" aria-label="متّجه سرعة القارب ثم متّجه التيّار رأساً إلى ذيل، والمحصّلة من بداية الأوّل إلى نهاية الثاني"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-v"><div class="k">السرعة المحصّلة v</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">زمن العبور t</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-d"><div class="k">الانجراف</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">مركّبة العبور v⊥</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div><div id="logslot"></div></div></div>';
+    a.mountLog(document.getElementById('logslot'));
+    layoutMap();
+    var rs = 0;
+    window.addEventListener('resize', function(){ clearTimeout(rs); rs = setTimeout(function(){
+      var o = VBW; layoutMap();
+      if (o !== VBW && !a.phase().running){ resetBoat(a); var L = a.last(); if (L){ path = [[0, 0], [L.drift, W]]; pos = { x: L.drift, y: W }; follow(); placeBoat(a); markLanding(L); } }
+    }, 150); });
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced) moveWater(a.S.vc * dt * K * (moving ? TIME_SCALE : 2), ts, a.S.vc);
+      requestAnimationFrame(idle);
+    })(0);
+    moveWater(0, 0, 3);
+  },
+  reset: function(a){ resetBoat(a); },
+  change: function(a){ if (!moving) placeBoat(a); drawTri(a); drawReads(a); },
+  run: function(a){
+    return new Promise(function(done){
+      resetBoat(a);
+      var S = a.S, P = phys(S), cfg = { vb: S.vb, vc: S.vc, th: S.th }, lastTs = 0, speed = BayanSim.reduced ? TIME_SCALE * 3 : TIME_SCALE;
+      moving = true;
+      function step(ts){
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(.05, (ts - lastTs) / 1000) * speed; lastTs = ts;
+        simT = Math.min(P.t, simT + dt); pos = { x: P.vx * simT, y: P.vy * simT }; path.push([pos.x, pos.y]);
+        follow(); placeBoat(a);
+        if (simT < P.t){ requestAnimationFrame(step); return; }
+        moving = false; placeBoat(a);
+        var r = { vb: cfg.vb, vc: cfg.vc, th: cfg.th, t: P.t, drift: P.drift, v: P.v, ang: P.ang };
+        markLanding(r);
+        a.live.textContent = 'وصل القارب بعد ' + f1(P.t) + ' ثانية، ' + driftText(P.drift).v + ' ' + driftText(P.drift).s;
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
