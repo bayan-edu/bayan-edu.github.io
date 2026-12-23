@@ -3985,9 +3985,6 @@ button.fc-btn:disabled{opacity:.6;cursor:default}
 .fc-ring-n{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .fc-ring-n b{font-size:1.05rem;font-weight:700;color:var(--fc-navy)}
 .fc-ring-n small{font-size:.66rem;color:var(--text-muted)}
-/* 🆕 b319 · عنوانُ الحلقة بجوارها من جهة النصّ (يمينَها في العربيّة) — مطلقٌ فلا يغيّر مقاسَ الرأس ولا يزحزح عنوانَه */
-.fc-ring-k{position:absolute;top:50%;inset-inline-end:calc(100% + 10px);transform:translateY(-50%);white-space:nowrap;
-  font-size:.9rem;font-weight:600;color:var(--text-muted)}
 
 /* ── الموادُّ التي لها اليوم: بطاقةٌ لكلّ مادّة ── */
 .fc .fc-rest{margin:26px 2px 10px}
