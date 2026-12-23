@@ -406,6 +406,14 @@ export const submitAttemptOnce = (key, quizId, answers, durationSec, auto, signa
   return signal ? q.abortSignal(signal) : q;
 };
 
+/* 🆕 b343 · تجربةُ الاختبار لمن يحرّره (463): الأسئلةُ والنتيجةُ كما يراهما الطالب، والقاعدةُ تنقض ما كُتب فلا يُسجَّل شيء.
+   و`turn` ترتيبُ الإعادة: كلُّ واحدةٍ بصيغها كما تتبدّل للطالب بين محاولاته. */
+export const tryQuiz = (quizId, turn) => db.rpc('try_quiz', { p_quiz: quizId, p_turn: turn });
+export const tryAttempt = (quizId, answers, durationSec, auto, signal) => {
+  const q = db.rpc('try_attempt', { p_quiz: quizId, p_answers: answers, p_duration: durationSec, p_auto: auto });
+  return signal ? q.abortSignal(signal) : q;
+};
+
 
 /* ═══════════ ⑥ الملاحظات والتصحيح ═══════════ */
 

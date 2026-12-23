@@ -55,7 +55,7 @@ import { app, bar, head, toast, esc, escA, fmt, AR, pgMedia, srcOf,
         /* `N` محجوزةٌ هنا لخريطة أرقام الأسئلة (السطر ٦٦) — فتُستورد
            دالّةُ العدد والمعدود باسمٍ آخر، ولا يُعاد تسميةُ المحلّية:
            هي في أربعة عشر موضعاً وتلك في موضعٍ واحد. */
-        N as عدد, pushView, joinList, quizName, plainErr } from './ui.js';
+        N as عدد, pushView, joinList, quizName, plainErr, setWide } from './ui.js';
 /* 🆕 b324 · مسجِّلُ السؤال الشفهيّ (435) — وحدةُ القراءة الجهريّة نفسُها، ونصوصُه من quiz_page.js (`spkT`) */
 import { mountAnswer } from './recorder.js';
 import { loadList, loadLessons, openLessonAt, isLibrary, showLevelChoice, reenterSubject } from './student.js';
@@ -66,7 +66,7 @@ import { questionText, questionBody, kindLabel, paperIsEnglish, gapCount,
 import { wireMatching } from './match_dnd.js';
 /* 🆕 b288 · الرسمُ وحده في quiz_page.js (ويرسم به المؤلّفُ معاينتَه) — والإجاباتُ والزمنُ والمسودّةُ والتسليمُ باقيةٌ هنا */
 import { SKY, hudHTML, clockText, qCard, sheetHTML, pillHTML, footHTML, clayHTML, waitHTML, noteHTML,
-         WIDE, sheetTo, wireSheet, spkT } from './quiz_page.js';
+         WIDE, sheetTo, wireSheet, spkT, trialHTML } from './quiz_page.js';
 import { BACK } from './lesson_page.js';
 
 /* مشتقّاتُ عرضٍ لا حالةَ محاولة — تُبنى كلُّها من S.quiz و S.ans عند
@@ -179,6 +179,7 @@ function leavePage(){
 /* ═══════════ ③ بدء الاختبار ═══════════ */
 
 export async function startQuiz(meta){
+  dropTrial();      // 🆕 b343 · تجربةٌ غادرها صاحبُها من قائمة المنصّة لا تبقى ساعتُها تعدّ فوق اختبارٍ حقيقيّ
   /* 🆕 b139 · الترويسةُ تُمسح مع وضع الهيكل — انظر `waiting` في ui.js. */
   waiting('screen');
   /* 🆕 b142 · حارسٌ لا زينة: اتجاهُ ورقة التسكين سمةٌ على `body`، ومسلكُ
@@ -230,9 +231,9 @@ function begin(data, meta, draft){
   S.total = draft ? draft.total : budget(data);
   S.t0    = draft ? draft.t0    : Date.now();
   S.left  = draft ? leftOf(draft) : S.total;
-  S.key   = draft ? draft.key   : newKey();    // 🆕 b265 · مفتاحُ هذه المحاولة: يولد معها ويُرسل مع كلّ تسليمٍ لها — انظر «التسليمُ الذي لا يضيع»
+  S.key   = draft ? draft.key   : (TR ? 'trial:' : '') + newKey();    // 🆕 b265 · مفتاحُ هذه المحاولة: يولد معها ويُرسل مع كلّ تسليمٍ لها — انظر «التسليمُ الذي لا يضيع»
   mark = Date.now(); touched = null;           // وما غابه الطالبُ لا يُنسَب إلى سؤال
-  sig = sigOf(data); stored = !!draft; drafting = true;
+  sig = sigOf(data); stored = !!draft; drafting = !TR;      // 🆕 b343 · والتجربةُ لا مسودّةَ لها
   enter = draft ? 'rest' : 'first';
 
   starsBefore();   // 🆕 b257 · صورةُ النجوم قبل المحاولة — انظر paintStars
@@ -241,6 +242,7 @@ function begin(data, meta, draft){
   clearInterval(S.tick);
   if(S.left <= 0){ timeUp(); return; }         // 🆕 b266 · انتهى وقتُها وصاحبُها غائب ⇒ تُسلَّم كما لو انتهى وهو حاضر
   S.tick = setInterval(()=>{
+    if(TR && !document.getElementById('clock')){ dropTrial(); return; }    // 🆕 b343 · غادر الشاشةَ ⇒ لا تُسلَّم فوق غيرها
     S.left--; paintClock();
     if(S.left<=0) timeUp();
   }, 1000);
@@ -250,6 +252,59 @@ function begin(data, meta, draft){
 
 /* 🆕 b288 · وبلا توستٍ: سطرُ الانتظار نفسُه يقولها، وصفحةُ النتيجة تُبقيها («سُلّم تلقائياً») — وكانت تُقال ثلاثاً. */
 function timeUp(){ clearInterval(S.tick); finish(true); }
+
+/* ═══════════ 🆕 b343 · التجربةُ الكاملة — لمن يحرّر الاختبار (463) ═══════════
+
+   كان المعلّمُ يكتب السؤالَ ثمّ يدخل بحساب طالبٍ ليرى الدرجةَ والتغذيةَ الراجعة، فيصير السؤالُ «مُجاباً عنه» ولا يُصلَح
+   إلا بحذفه بإجاباته (459). وحكمُ المالك (٢٣ ديسمبر): المعاينةُ تجربةُ طالبٍ كاملة، بشرط ألّا يُسجَّل شيء.
+
+   🔑 **والشاشةُ شاشةُ الطالب نفسُها لا نسخةٌ منها:** `begin` و`renderPage` و`finish` و`renderResult` كما هي، و`TR` علمٌ يبدّل
+      أربعةً: مصدرَ الأسئلة والتصحيح (`try_quiz` · `try_attempt`)، والمسودّةَ والنجومَ (لا شيءَ منهما)، وشريطَ التجربة،
+      ووِجهةَ الخروج. فما يُصلَح للطالب يُصلَح هنا بلا يدٍ ثانية.
+   🔒 **ولا طريقَ من التجربة إلى التسليم الحقيقيّ:** `job.trial` تُثبَّت مع الحمولة لا تُقرأ من `TR` وقتَ الإرسال، ومفتاحُها
+      `trial:…` ليس `uuid` ⇒ `submit_attempt_once` تردّه لو بلغها.
+   🔑 **والساعةُ تقف مع الخروج** (`dropTrial`): ساعةٌ تُترك تعدّ تُسلّم عند الصفر فوق الشاشة التي ذهب إليها صاحبُها.
+   🔑 **و«تجربة كاملة» تعود إلى الصيغ التي كانت، و«إعادة الاختبار» وحدها تبدّلها:** من رأى خطأً فأصلحه يعود إلى سؤاله هو
+      لا إلى صيغةٍ أخرى من خانته.
+   ⚠️ **ولا «أتممت هذا الدرس» ولا «فُتح لك الآن» هنا:** لم يُسجَّل ما يُتمّ درساً. والشفهيُّ يُسمع ولا يُرفع، والنتيجةُ تقول ذلك. */
+let TR = null;                       // { quiz, turn, en, back } — والاختبارُ العاديُّ والتسكينُ بلا `TR`
+const TURNS = new Map();             // اختبار ← آخرُ دورةٍ عُرضت له في هذه الجلسة
+
+/* `o`: { quiz · en: لسانُ صفحة الطالب كما في المعاينة · from: الزرُّ المنقور · back: إلى أين يعود } */
+export async function startTrial(o){ return runTrial(o, TURNS.get(o.quiz) || 0); }
+
+async function runTrial(o, turn){
+  const { data, error } = await api.tryQuiz(o.quiz, turn).then(x => x, e => ({ error: e }));
+  if(!o.from?.isConnected) return;                        // غادر وهو ينتظر — فلا تُفرض عليه
+  if(error){ toast(plainErr(error.message)); return; }
+  if(!data?.questions?.length){ toast('لا أسئلة محفوظة في هذا الاختبار بعد'); return; }
+  dropTrial();
+  TURNS.set(o.quiz, turn);
+  PL = null;
+  TR = { quiz: o.quiz, en: !!o.en, back: o.back, turn };
+  setWide(false);                                         // المحرّرُ أعرض، والطالبُ يراه بعرضه
+  begin(data, {}, null);
+}
+
+function dropTrial(){
+  if(!TR) return;
+  TR = null; S.key = null; drafting = false; sendRun++;
+  clearInterval(S.tick);
+}
+
+function endTrial(){
+  const back = TR?.back;
+  dropTrial();
+  app.onclick = null; app.oninput = null;
+  back?.();
+}
+
+/* الشريطُ العلويّ يُكتب من هنا في الاختبار: شريطُ التجربة فوق الساعة، وبلا تجربةٍ هو ما كان */
+function setBar(html){
+  bar.innerHTML = (TR ? trialHTML() : '') + html;
+  wireTrial();
+}
+function wireTrial(){ const x = document.getElementById('trEnd'); if(x) x.onclick = endTrial; }
 
 /* ═══════════ ③-ب المسودّة — b266 (الخطوةُ الرابعة من «التسليم الذي لا يضيع») ═══════════
 
@@ -617,17 +672,18 @@ const PT_EN = {
    🔑 **والاتجاهُ على المحتوى لا على `body`** (`contentDir` · ui.js): `paperDir` تقلب الشريطَ والدرج، والمالكُ أبقاهما عربيّين هنا. */
 /* ⚠️ **والاختبارُ من كتابٍ فُتح لا من مادّةٍ بقيت في الذاكرة:** `S.subj` تبقى على آخر مادّةٍ دُخلت، واختبارٌ يُفتح من البحث أو
       «المتابعة» لا يمرّ بشاشة مادّته — فلولا هذا لخرج اختبارُ الرياضيّات بالإنجليزيّة وبنجوم المكتبة. ⇒ الاختبارُ في الكتاب المفتوح نفسِه. */
-const quizInLesson = () => !!S.quiz && (S.lesson?.items || []).some(i => String(i.quiz_id) === String(S.quiz.id));
+const quizInLesson = () => !TR && !!S.quiz && (S.lesson?.items || []).some(i => String(i.quiz_id) === String(S.quiz.id));
 const libEN = () => !PL && S.subj?.code === 'sk_read' && quizInLesson();
 /* 🆕 b288 · **وموادُّ الإنجليزيّة معها** (المرحلةُ الثانية من قرار ٩ ديسمبر: «ابدأ في English, STEP, English Lab, IELTS … مع بقاء
    شريط المنصّة والتشخيص بالعربية كما في المكتبة»): صفحاتُ الأسئلة وبطاقتا الانتظار ورأسُ النتيجة بالإنجليزيّة يساراً، والمراجعةُ عربيّة.
    🔑 و`libEN` تبقى لما يخصّ المكتبةَ وحدها من الألفاظ (الرفوف · الكتاب · النجوم)، و`pageEN` للّسان والاتّجاه.
    ⚠️ وبالحارس نفسِه (`quizInLesson`): `S.subj` تبقى على آخر مادّةٍ دُخلت، فلا يخرج اختبارُ الرياضيّات بالإنجليزيّة. */
-const pageEN = () => libEN() || (!PL && enSubject(S.subj) && quizInLesson());
+const pageEN = () => TR ? TR.en : libEN() || (!PL && enSubject(S.subj) && quizInLesson());
 const PT = () => (PL?.en || pageEN()) ? PT_EN : PT_AR;
 
 /* 🆕 b246 · و`stage` من الجلسة التكيّفيّة (213): «تمهيد» يكتب بطاقتَه فوق سؤاليه، ومحطّاتُ IELTS بلا مرحلة كما كانت */
 export function startPlacementQuiz(session, quiz, subject, resumed, stage){
+  dropTrial();
   PL = { session, subject, en: paperIsEnglish(quiz), stage: stage || null, retry: false };
   paperDir(PL.en);
   if(resumed) toast(PT().resumed);
@@ -886,7 +942,7 @@ function blankQ(q){
        : (a.kind==='matching' || a.kind==='cloze')
            ? Object.values(a.pairs).every(v => !v)
        /* 🆕 b324 · والشفهيُّ بما اعتُمد: تسجيلٌ سُمع ولم يُعتمد لم يُرسل — فالتنبيهُ يصدق إذ يقول «بلا إجابة» */
-       : a.kind==='speaking' ? a.rec === null
+       : a.kind==='speaking' ? (TR ? !a.tried : a.rec === null)           // 🆕 b343 · وفي التجربة ما سُجّل: لا يُرفع فلا يُعتمد
        :                  !a.essay.trim();
 }
 
@@ -935,7 +991,7 @@ function renderPage(){
     const l = many ? `<bdi>${num(a)}–${num(z)}</bdi>` : num(a);
     return { label: PL ? l : `${l} / ${T.num(tot)}`, part: PL ? null : N.get(z.id) / tot };       /* بلا مقام في الجلسة */
   };
-  bar.innerHTML = hudHTML({ ...hud(), left: Math.max(0, S.left), en: EN });
+  setBar(hudHTML({ ...hud(), left: Math.max(0, S.left), en: EN }));
 
   /* المقطع الصوتي يخرج من بطاقة النصّ إلى شريطٍ ملتصق: الصفحة
      طويلة، وزرُّ الإعادة يجب أن يبقى في المتناول — فالإعادة غير
@@ -1286,10 +1342,12 @@ function renderPage(){
     const host = app.querySelector(`.qcard[data-q="${q.id}"] .spk`), a = A.get(q.id);
     if(!host || !a) return;
     mountAnswer(host, {
-      qid: q.id, t: spkT(EN, S.prof?.gram_gender), num: EN ? String : AR, maxSec: 180, privacyUrl: '/privacy.html', toast,
+      qid: q.id, t: TR ? { ...spkT(EN, null), preview: EN ? 'In this trial, the recording plays here and is not sent.'
+                                                          : 'في التجربة يُسمع التسجيل هنا ولا يُرسل.' } : spkT(EN, S.prof?.gram_gender),
+      num: EN ? String : AR, maxSec: 180, privacyUrl: '/privacy.html', toast,
       saved: a.rec !== null ? { id: a.rec, path: a.recPath } : null,
-      api: { start: api.startRecording, upload: api.uploadRecording, url: api.recordingUrl },
-      onStart: () => credit(q.id),
+      api: TR ? null : { start: api.startRecording, upload: api.uploadRecording, url: api.recordingUrl },
+      onStart: () => { credit(q.id); if(TR){ a.tried = true; syncWarn(); } },
       onChange: onAns(r => { credit(q.id); if(a.rec !== null) a.chg++; a.rec = r.id; a.recPath = r.path; })
     });
   });
@@ -1307,7 +1365,7 @@ async function finish(auto){
      وهنا لا يُنتظر محتوى بل **حكم**. والطالبُ الذي سلّم للتوّ يسأل
      «ماذا يجري الآن؟» لا «أين سيقع النصّ؟» — فـ«جارٍ التصحيح» جوابٌ،
      وقضبانٌ رماديةٌ تمحوه. ⇒ الشبح للتحميل، والنصُّ للمعالجة. */
-  app.innerHTML = waitHTML(auto && !PL ? PT().auto : PT().marking); bar.innerHTML = "";
+  app.innerHTML = waitHTML(auto && !PL ? PT().auto : PT().marking); setBar('');
 
     const payload = S.ans.map(a =>
       (a.kind==='mcq' || a.kind==='sentence')                          // 🆕 b241 · الجملةُ خيارٌ كالاختيار
@@ -1387,10 +1445,10 @@ async function finish(auto){
      🆕 b266 · والتسليمُ الآليّ لا يزيد على ميزانيّته: محاولةٌ انتهى وقتُها وصاحبُها غائب تُسلَّم حين يعود — بعد ساعةٍ أو
         بعد أيّام — ومدّةُ حلّها ما أُتيح لها لا ما غابه. */
   const secs = Math.round((Date.now()-S.t0)/1000);
-  const job = { key: S.key, quiz: S.quiz.id, payload, secs: auto ? Math.min(secs, S.total) : secs, auto };
+  const job = { key: S.key, quiz: S.quiz.id, payload, secs: auto ? Math.min(secs, S.total) : secs, auto, trial: !!TR };
   /* 🆕 b266 · **ويُكتب قبل أن يُرسَل** (③-ب): الحمولةُ والأسئلةُ التي قُدّمت — فإن أُغلقت الصفحةُ والنداءُ في الطريق،
      أو والبطاقةُ قائمة، أُرسل بمفتاحه عند فتح الاختبار من جديد. وبه يصدق «إجاباتك محفوظة» بعد إغلاق الصفحة أيضاً. */
-  writeDraft({ state: 'sending', job, served: S.quiz });
+  if(!job.trial) writeDraft({ state: 'sending', job, served: S.quiz });
   send(job);
 }
 
@@ -1434,7 +1492,8 @@ function worthRetry(r){ return !r.status || r.status === 408 || r.status === 429
 async function sendOnce(job){
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), SEND_LIMIT);
-  try      { return await api.submitAttemptOnce(job.key, job.quiz, job.payload, job.secs, job.auto, ctl.signal); }
+  try      { return await (job.trial ? api.tryAttempt(job.quiz, job.payload, job.secs, job.auto, ctl.signal)
+                                     : api.submitAttemptOnce(job.key, job.quiz, job.payload, job.secs, job.auto, ctl.signal)); }
   catch(e) { return { data: null, error: { message: String(e?.message || e) }, status: 0 }; }
   finally  { clearTimeout(t); }
 }
@@ -1450,7 +1509,7 @@ async function send(job){
   for(let i = 0; ; i++){
     const r = await sendOnce(job);
     /* 🆕 b266 · وصل وسُجّل ⇒ لا يبقى على الجهاز ما يُرسَل — بقي الطالبُ على الشاشة أم غادرها */
-    if(!r.error) dropDraft(job.quiz, job.key);
+    if(!r.error && !job.trial) dropDraft(job.quiz, job.key);
     if(!mine()) return;
     if(!r.error){ S.result = { ...r.data, auto: job.auto, secs: job.secs }; renderResult(); return; }
     if(!worthRetry(r)){ unsent(job, r.error.message || ''); return; }
@@ -1465,7 +1524,7 @@ async function send(job){
 function unsent(job, refusal){
   const T = PT();
   head(quizName(S.quiz.title, pageEN()), '');
-  app.innerHTML = noteHTML({ id: 'q-unsent', title: refusal === null ? T.unsent : T.refused, name: noteName(), lines: [refusal, T.kept],
+  app.innerHTML = noteHTML({ id: 'q-unsent', title: refusal === null ? T.unsent : T.refused, name: noteName(), lines: [refusal, job.trial ? '' : T.kept],
     buttons: `${refusal !== null ? `<button type="button" class="qz-quiet" id="fresh">${esc(T.fresh)}</button>` : ''}
       <button type="button" class="qz-btn" id="resend">${esc(T.resend)}</button>` });
   const again = () => {
@@ -1475,7 +1534,8 @@ function unsent(job, refusal){
   document.getElementById('resend').onclick = again;
   /* 🆕 b266 · مخرجُ الرفض — وحجّتُه في رأس هذا القسم. يمحو التسليمَ المحفوظ ويبدأ محاولةً بمفتاحٍ جديد. */
   const fresh = document.getElementById('fresh');
-  if(fresh) fresh.onclick = () => { dropDraft(job.quiz, job.key); startQuiz({ id: job.quiz, item_id: S.itemId }); };
+  if(fresh) fresh.onclick = () => { if(TR){ runTrial({ ...TR, from: fresh }, TR.turn); return; }
+    dropDraft(job.quiz, job.key); startQuiz({ id: job.quiz, item_id: S.itemId }); };
   /* عاد الاتصالُ والبطاقةُ قائمة ⇒ يُرسَل بلا نقرة. وللرفض لا: عودةُ الاتصال لا تغيّر حكماً. */
   if(refusal === null) addEventListener('online', again);
 }
@@ -1500,7 +1560,7 @@ const RT = {
 
 function renderResult(){
   const r = S.result, en = pageEN(), T = en ? RT.en : RT.ar;
-  nav('subjects');
+  nav(TR ? 'editor' : 'subjects');
   head(T.title, quizName(S.quiz.title, en));
 
   /* الحرف يُشتقّ هنا أيضاً — فما يقرؤه الطالب في المراجعة
@@ -1712,14 +1772,14 @@ function renderResult(){
     <article class="qz-essay">
       <h3 class="qz-rq"><span dir="auto">${fmt(x.body)}</span></h3>
       <div class="qz-et"><strong>إجابتك</strong>${x.kind === 'speaking'
-        ? (x.recording ? `<audio class="spk-audio" controls preload="metadata" data-rec-path="${esc(x.recording)}"></audio>` : '<div>بلا إجابة</div>')
+        ? (x.recording ? `<audio class="spk-audio" controls preload="metadata" data-rec-path="${esc(x.recording)}"></audio>` : `<div>${TR ? 'لا يُرفع التسجيل في التجربة' : 'بلا إجابة'}</div>`)
         : `<div dir="auto">${x.essay ? esc(x.essay).replace(/\n/g,"<br>") : 'بلا إجابة'}</div>`}</div>
       ${x.model ? `<div class="qz-et model"><strong>الإجابة النموذجية للمقارنة</strong><div dir="auto">${fmt(x.model)}</div></div>` : ''}
     </article>`).join("");
 
   /* 🆕 b237 · وكتابُ المكتبة: «العودة» تقول وِجهتَها — الرفوف (`loadLessons` للمكتبة رفوف) لا عنوانَ الكتاب الذي تغادره،
      وسطرُ الإتمام «الكتاب» لا «الدرس»: الطالبُ لم يرَ في المكتبة درساً. */
-  const lib = isLibrary(S.subj);
+  const lib = !TR && isLibrary(S.subj);
   /* 🆕 b288 · **و«العودة إلى الدرس» تعود إليه** — كانت تحمل اسمَ الدرس وتفتح قائمةَ الدروس. والدرسُ يُجلب من جديد (`openLessonAt`):
      المحاولةُ قد أتمّته أو فتحت ما بعده. واختبارٌ لم يُفتح من درسه (البحث · المتابعة) لا درسَ يُعاد إليه. */
   const home = lib ? 'shelf' : S.subj && S.lesson?.id && quizInLesson() ? 'lesson' : S.subj ? 'list' : 'subjects';
@@ -1728,17 +1788,17 @@ function renderResult(){
   auto.forEach((x, i) => (x.is_correct ? right : wrong).push(card(x, recur ? i + 1 : 0)));
   const num = v => en ? String(v) : AR(v);
   const time = `<div class="qz-time">${esc(T.time(clockText(r.secs || 0, en)))}</div>`;
-  app.innerHTML = `<div class="lp qz qz-res">${SKY}
+  app.innerHTML = `<div class="lp qz qz-res">${SKY}${TR ? trialHTML() : ''}
     <div${en ? ' dir="ltr" lang="en"' : ''}>
       <h1 class="sr-only">${esc(T.title)}</h1>
-      <div class="qz-bar"><button type="button" class="lp-back" id="back">${BACK}<span>${esc(T[home])}</span></button>
+      <div class="qz-bar">${TR ? '' : `<button type="button" class="lp-back" id="back">${BACK}<span>${esc(T[home])}</span></button>`}
         <button type="button" class="qz-quiet" id="again">${esc(T.again)}</button></div>
       ${r.auto ? `<p class="qz-auto"><b>${esc(T.autoT)}.</b> ${esc(T.autoS)}</p>` : ''}
       <div class="qz-score">
         <img class="qz-3d" src="/img/kind/quiz.webp" alt="" width="76" height="76" draggable="false">
         <div class="qz-fig">${shown && r.total > 0 ? `<div class="qz-num">${num(r.score)} / ${num(r.total)}</div>${time}`
           : `<div class="qz-sent">${esc(T.sent)}</div>${shown ? time : `<div class="qz-time">${esc(T.hidden)}</div>`}`}</div>
-        ${r.lesson_done || (r.unlocked || []).length ? `<div class="qz-news">${
+        ${!TR && (r.lesson_done || (r.unlocked || []).length) ? `<div class="qz-news">${
           r.lesson_done ? `<p>${esc(lib ? T.doneB : T.doneL)}</p>` : ''}${
           (r.unlocked || []).length ? `<p>${T.open(`<bdi>${esc(r.unlocked.join(T.sep))}</bdi>`)}</p>` : ''}</div>` : ''}
         ${lib && starsHere() ? '<div class="nj-box" id="bkStars" hidden></div>' : ''}
@@ -1751,8 +1811,10 @@ function renderResult(){
     ${right.length ? `<section><h2 class="qz-h">إجابات صحيحة</h2>${right.join('')}</section>` : ''}
   </div>`;
 
-  document.getElementById("again").onclick = ()=>startQuiz({ id:S.quiz.id, item_id:S.itemId });
-  document.getElementById("back").onclick  = ()=>{
+  wireTrial();
+  document.getElementById("again").onclick = e => TR ? runTrial({ ...TR, from: e.currentTarget }, TR.turn + 1)
+                                                     : startQuiz({ id:S.quiz.id, item_id:S.itemId });
+  if(!TR) document.getElementById("back").onclick  = ()=>{
     if(home === 'lesson') openLessonAt(S.subj.id, S.lesson.id);
     else if(S.subj) loadLessons(S.subj);
     else loadList();
@@ -1782,8 +1844,9 @@ function spkSrc(){
 async function listenText(r){
   const slot = document.getElementById('lsn');
   const audio = Object.values(S.passages || {}).some(p => p.media && p.kind !== 'video' && p.kind !== 'image');
-  if(!slot || !r?.attempt_id || !audio) return;
-  const { data, error } = await api.attemptLines(r.attempt_id).then(x => x, e => ({ error: e }));
+  if(!slot || !(r?.attempt_id || r?.trial) || !audio) return;
+  /* 🆕 b343 · والتجربةُ لا محاولةَ لها يُسأل عنها ⇒ نصُّها يصل مع نتيجتها (463) */
+  const { data, error } = r.trial ? { data: r.lines } : await api.attemptLines(r.attempt_id).then(x => x, e => ({ error: e }));
   if(error || !data?.ok || !data.passages?.length || !slot.isConnected) return;
   slot.innerHTML = `<h2 class="qz-h">نص الاستماع</h2>${data.passages.map((p, k) => `
     <div class="card al-rvw" data-k="${k}">

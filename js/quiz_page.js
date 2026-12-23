@@ -40,6 +40,11 @@ export const hudHTML = ({ label, part = null, left, en }) => `
     <span class="qz-clock${left <= 60 ? ' last' : ''}" role="timer" aria-label="${words(en).time}">${CLOCK}<span class="clock" id="clock">${clockText(left, en)}</span></span>
   </div>`;
 
+/* 🆕 b343 · شريطُ التجربة (463) — خطابُ المؤلّف لا الورقة، فعربيٌّ يميناً ولو كانت الصفحةُ إنجليزيّة.
+   ⚠️ و`trEnd` عقدٌ: به تعرف ui.js أنّها تجربة، فيُنهيها الرجوعُ ولا يسأل المتصفّحُ عند المغادرة. */
+export const trialHTML = () => `<div class="qz-try" dir="rtl" lang="ar"><span>تجربة لا تُسجَّل</span>
+  <button type="button" id="trEnd">إنهاء التجربة</button></div>`;
+
 /* ── السؤال ──
    `o`: { n: رقمُه بلسانه · name: اسمُه لقارئ الشاشة · num: يُكتب رقمُه (حيث الأسئلةُ كلُّها في صفحة) · sec: عنوانُ القسم ·
           kind: يُكتب نمطُه (ورقةُ التسكين محاكاةُ امتحان، والورقةُ تقول «Choose the correct answer») · en · hidden · values · body: وسائطُ questionBody } */

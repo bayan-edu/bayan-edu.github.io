@@ -2783,9 +2783,31 @@ const pvBack = () => pvOnly === 'form' ? openQuiz(ctx.course, ctx.lesson)
    الأخير لا بدّ من استعراض الأسئلة كلّها من البداية … وعند التالي تقفز الشاشة لأعلى الصفحة وهو أمرٌ مزعج»).
    فبابان: `preview()` للدخول — يبدأ من أعلى الصفحة كما كان، و`pvGo(i)` للتنقّل داخلها — بالتالي والسابق وشريطِ الأرقام —
    يُبقي موضعَ التمرير حيث هو، فيبقى زرُّ «التالي» تحت إصبع من ضغطه، والشريطُ في مكانه لمن قفز منه.
-   ⚠️ و`preview` تُعلَّق على `onclick` مباشرةً (`#rdPrev`)، فيبلغها الحدثُ وسيطاً — ولهذا لم يُضَف إليها وسيطٌ «أبقِ الموضع»:
-      حدثٌ صادقٌ كان سيُقرأ «نعم» فتُفتح المعاينةُ من منتصف الصفحة. */
+   ⚠️ و`preview` بلا وسيط «أبقِ الموضع» عن قصد: كانت تُعلَّق على `onclick` مباشرةً، وحدثٌ صادقٌ كان سيُقرأ «نعم» فتُفتح
+      المعاينةُ من منتصف الصفحة. */
 function preview(){ pvDraw(false); }
+
+/* 🆕 b343 · **«تجربة كاملة»** (463): الاختبارُ على شاشة الطالب نفسِها (quiz.js · `startTrial`) بدرجته وتغذيته الراجعة، ولا يُسجَّل شيء.
+   🔒 ولمن يحرّره وحده، وهو حارسُ القاعدة (`can_edit_quiz`): النتيجةُ تكشف الصواب. ومن دخل ليعاين (`pvOnly === true`) لا زرَّ له.
+   ⛔ ولا للبنك (لا يفتحه الطالبُ كاملاً) ولا لمحطّات القياس (لا نتيجةَ يراها الطالبُ فيها) — والقاعدةُ تردّهما.
+   ⚠️ والتجربةُ تقرأ المحفوظ: تعديلٌ لم يُحفظ يُنبَّه عليه، ويبقى في المحرّر كما هو بعد العودة. */
+const canTry = () => pvOnly !== true && !Z.tool && Z.role !== 'bank' && ctx?.course?.station !== true;
+
+async function tryFull(en){
+  if(dirty && !confirm('لديك تعديلات لم تُحفظ، فلن تظهر في التجربة. بدء التجربة بدونها؟')) return;
+  const b = document.getElementById('pvTry'), label = b.textContent;
+  const h = document.getElementById('head').textContent, s = document.getElementById('subhead').textContent;
+  b.disabled = true; b.textContent = 'جار التحضير…';
+  try{
+    const { startTrial } = await import('./quiz.js');
+    await startTrial({ quiz: Z.id, en, from: b, back: () => {
+      nav('editor'); setWide(true); head(h, s);
+      preview();
+      document.getElementById('pvTry')?.focus({ preventScroll: true });
+    } });
+  }catch(e){ toast(plainErr(e?.message || e)); }
+  if(b.isConnected){ b.disabled = false; b.textContent = label; }
+}
 const pvGo = i => { pv = i; pvDraw(true); };
 
 function pvDraw(keep){
@@ -2838,10 +2860,12 @@ function pvDraw(keep){
   app.innerHTML = `
     <div class="crumb" id="pvx">→ ${pvOnly === 'form' ? 'رجوع إلى التركيب'
                                      : pvOnly ? 'مصادر الدرس' : 'رجوع إلى التحرير'}</div>
-    <div class="warnbox">👁️ معاينة — هكذا يرى الطالب هذا السؤال.
+    <div class="warnbox pv-note"><div>👁️ معاينة — هكذا يرى الطالب هذا السؤال.
       لا تُسجَّل محاولة ولا تُعرض الإجابة الصحيحة.${pvOnly === 'form'
         ? ' وهي صيغة واحدة من كلّ سطر، وقد يرى طالب آخر صيغة غيرها.'
-        : pvOnly ? ' <b>وتحرير الأسئلة لفريق الإشراف.</b>' : ''}</div>
+        : pvOnly ? ' <b>وتحرير الأسئلة لفريق الإشراف.</b>' : ''}${
+      canTry() ? ' والتجربة الكاملة تعرض الدرجة والتغذية الراجعة، ولا تُسجَّل أيضاً.' : ''}</div>${
+      canTry() ? '<button type="button" class="btn primary" id="pvTry">تجربة كاملة</button>' : ''}</div>
 
     ${/* 🆕 b286 · شريطُ أرقام الأسئلة: نقرةٌ تفتح السؤالَ مباشرةً بدل المرور على ما قبله.
          📌 وهو للمعاينة وحدها لا لشاشة الطالب: الطالبُ يمضي بترتيبه والوقتُ يجري، والمؤلّفُ يفحص سؤالاً بعينه.
@@ -2862,6 +2886,7 @@ function pvDraw(keep){
   if(split) wireSheet();
 
   document.getElementById("pvx").onclick = () => pvBack();
+  const tr = document.getElementById("pvTry"); if(tr) tr.onclick = () => tryFull(pvEn);
   const pp = document.getElementById("pvp"); pp.hidden = pv === 0; pp.onclick = () => pvGo(pv - 1);
   document.getElementById("pvn").onclick = () => {
     if(pv === qs.length-1){ toast("انتهت المعاينة"); pv = 0; pvBack(); return; }
@@ -4066,7 +4091,12 @@ function wireToolbar(){
 
   tb.querySelector("#rdBack").onclick = leave;
   tb.querySelector("#rdSet").onclick  = quizSettings;
-  tb.querySelector("#rdPrev").onclick = preview;
+  /* 🔴 b343 · وما كُتب ولم يُحفظ يُجمع قبل المعاينة: كانت ترسم مكانَ المحرّر بلا `collect`، فلا يظهر التعديلُ فيها ويضيع بعد العودة بلا تنبيه */
+  tb.querySelector("#rdPrev").onclick = () => {
+    const q = Z.questions?.[cur];
+    if(dirty && q && document.getElementById('qb')) collect(q);
+    preview();
+  };
 
   /* 🆕 b89 · حالُ الأصل يُقال قبل التجميد لا بعده.
      🆕 b196 · والبنكُ بلا الزرّين — فالربطُ يسأل عنهما ولا يفترضهما */

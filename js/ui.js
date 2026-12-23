@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b342";
+export const BUILD = "b343";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -885,10 +885,13 @@ export function watchAddress(onHome){
      ⚠️ وSafari على iOS لا يضمن الحدث — فالحارسُ هناك أضعف، والرجوعُ
         داخل المنصّة يبقى محروساً بالأوّل أدناه. */
   addEventListener('beforeunload', e => {
-    if(bar.querySelector('.timerbar')){ e.preventDefault(); e.returnValue = ''; }
+    if(bar.querySelector('.timerbar') && !document.getElementById('trEnd')){ e.preventDefault(); e.returnValue = ''; }   // b343 · والتجربةُ لا يضيع بها شيء
   });
 
   addEventListener('popstate', () => {
+    /* 🆕 b343 · وتجربةُ المؤلّف (463) يُنهيها الرجوعُ ويعود إلى المعاينة — لا محاولةَ تُحفظ له فيُمنع */
+    const tr = document.getElementById('trEnd');
+    if(tr){ tr.click(); return; }
     if(bar.querySelector('.timerbar')){
       /* 🆕 b168 · ويُردّ المدخلُ بعلامته (`view`) كما كان: الاختبارُ لا يجري إلا
          في مدخلٍ صنعته pushView. ولو رُدّ بلا علامة لأضافت «إعادة الاختبار»
