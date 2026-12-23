@@ -53,6 +53,7 @@ import { questionText, KIND_LABEL, kindLabel, paperIsEnglish,
 import { wireMatching } from './match_dnd.js';
 import { SKY, hudHTML, qCard as studentCard, sheetHTML, pillHTML, footHTML, clayHTML, wireSheet, spkT } from './quiz_page.js';   // 🆕 b288 · بطاقةُ الطالب بعينها في المعاينة
 import { practiceLinkBox } from './practice_links.js';
+import { canVoid, countedOld, voidDialog, answersN } from './question_void.js';   // 🆕 b342 · 459
 import { splitSentences, expandKinds } from './sentences.js';   // 🆕 b244 · قاعدةُ التقسيم وصيغُ ق١٦ المختصرة
 import { openBanks, openForm } from './editor_banks.js';
 import { TRANSCRIPT } from './audio_lines.js';
@@ -67,6 +68,7 @@ let OB   = null;   // أهدافُ هذا الاختبار — تُحمَّل م
 let LK   = null;   // روابطُ البطاقات — { map, error } تُحمَّل مع الاختبار (158)
 let CD   = null;   // قائمةُ بطاقات الدرس المفتوحة الآن — { qid, rows, lesson, err }
 let BKT  = null;   // نصوصُ الكتاب في درس هذا الاختبار — { lesson, texts } للإدراج منها (b190)
+let OLD  = null;   // إصداراتٌ متقاعدة ما زالت محسوبة — { rows, error } تصل بعد الرسم (b342)
 
 
 /* ═══════════ الدخول ═══════════ */
@@ -142,9 +144,10 @@ async function load(qid){
   LK = (!lk?.error && Array.isArray(lk?.data))
      ? { map: Object.fromEntries(lk.data.map(r => [String(r.question_id), r])) }
      : { map: {}, error: lk?.error?.message || 'تعذّر قراءة روابط البطاقات' };
-  CD = null; BKT = null;
+  CD = null; BKT = null; OLD = null;
 
   render('top');
+  loadOld();
 }
 
 /* 🔒 مدخلُ من لا يملك التحرير: الشاشةُ الوحيدة التي تُفتح له هي المعاينة.
@@ -587,7 +590,8 @@ function qCard(q){
     <div class="nav">
       ${locked ? '' : `<button class="btn primary" id="sq">حفظ السؤال</button>`}
       <button class="btn ghost" id="dq">⧉ تكرار</button>
-      ${locked ? '' : `<button class="btn ghost eq-del" id="xq">🗑 حذف</button>`}
+      ${!locked ? `<button class="btn ghost eq-del" id="xq">🗑 حذف</button>`
+        : canVoid(Z) ? `<button class="btn ghost eq-del" id="voidq" title="${esc(VOID_HINT)}">🗑 حذف</button>` : ''}
     </div>`;
 }
 
@@ -603,6 +607,9 @@ function qCard(q){
    ⚠️ و«i» تبقى مع `title` ولا تُغني عنها: اللمسُ لا وقوفَ فيه،
       وقارئُ الشاشة لا يقف. فالشرحُ يُفتح في موضعه لمن لا مؤشّر له. */
 
+/* 🆕 b342 · «حذف» في المُجاب عنه (459) بابٌ غير باب ما لم يُجب عنه: نافذةُ أثرٍ لا `confirm` — وشرحُه هنا مرّةً للزرّ وللتفاصيل */
+const VOID_HINT = 'للسؤال الخاطئ الذي لا يُراد له بديل: يُحذف بإجاباته، وتُحسب النسب من الأسئلة الباقية.';
+
 function strip(q, locked){
   const canVar = !!q.id && !q.variant_key;
   if(!locked && !canVar) return '';
@@ -617,6 +624,7 @@ function strip(q, locked){
 
   const det = [];
   if(locked){ det.push(T.lock); det.push('و«إصدار جديد» ' + T.nv); }
+  if(locked && canVoid(Z)) det.push('و«حذف» ' + VOID_HINT);
   if(canVar){
     det.push('و«بديل مكافئ» ' + T.mk);
     det.push('و«اقرِن» ' + T.pair);
@@ -1813,6 +1821,7 @@ function wire(q){
     };
 
     qb.oninput = () => {
+      mark();     // 🆕 b342 · هذا المستمعُ يحلّ محلّ `oninput = mark` أعلاه، فكان تعديلُ النصّ وحده يضيع بلا سؤال
       const n = gapCount(qb.value);
       if(n !== last){
         /* حذفُ فراغٍ من الوسط يترك فجوة ⇒ يُعاد الترقيم فوراً،
@@ -2047,6 +2056,7 @@ function wire(q){
     nvi.setAttribute('aria-expanded', String(!d.hidden));
   };
   const xq = main.querySelector("#xq"); if(xq) xq.onclick = () => delQ(q);
+  const vq = main.querySelector("#voidq"); if(vq) vq.onclick = () => voidQ({ id: q.id, body: q.body });
   const mu = main.querySelector("#mvup"); if(mu) mu.onclick = () => moveQ(-1);
   const md = main.querySelector("#mvdn"); if(md) md.onclick = () => moveQ(+1);
   wireCardRow(q);
@@ -2703,7 +2713,8 @@ async function newVersion(q){
 
   toast(`أُنشئ الإصدار · ${N(data.answers_kept,'إجابة محفوظة','إجابتان محفوظتان','إجابات محفوظة','إجابة محفوظة')}` +
         (data.reviews_moved ? ` · ${AR(data.reviews_moved)} مراجعة انتقلت` : ''));
-  reload(data.id);
+  await reload(data.id);
+  loadOld();
 }
 
 async function delQ(q){
@@ -2714,7 +2725,32 @@ async function delQ(q){
   if(!data.ok){ toast(data.error); return; }
   toast("حُذف السؤال");
   cur = Math.max(0, cur - 1);
-  reload();
+  await reload();
+  loadOld();                                    // حذفُ الوريث يُعيد سلفَه من التقاعد
+}
+
+/* 🆕 b342 · الإبطال — للحيّ المُجاب عنه من بطاقته، وللمتقاعد من ذيل القائمة. والمتقاعدُ لا يُحرّك السؤالَ المفتوح. */
+async function voidQ(q){
+  if(dirty && !confirm("تغييرات غير محفوظة في هذا السؤال — أتتركها؟")) return;
+  const here = Z.id, me = Z.questions[cur]?.id;
+  if(!await voidDialog(q) || Z?.id !== here) return;
+  if(!q.retired) cur = Math.max(0, cur - 1);
+  else if(OLD) OLD.rows = OLD.rows.filter(x => x.id !== q.id);
+  await reload(q.retired ? me : undefined);
+  loadOld();
+}
+
+/* بعد الرسم لا قبله: أكثرُ الاختبارات بلا متقاعد، فلا ينتظر فتحُ المحرّر سؤالاً عنه */
+async function loadOld(){
+  if(!canVoid(Z)) return;
+  const here = Z.id, r = await countedOld(here);
+  if(Z?.id !== here) return;
+  OLD = r;
+  const box = app.querySelector('.eq-list');
+  if(!box) return;
+  box.querySelector('.eq-old')?.remove();
+  box.insertAdjacentHTML('beforeend', oldFoot());
+  wireOld(box);
 }
 
 /* إعادة التحميل من القاعدة — فتتحدّث الجاهزية وعدّاد الإجابات معاً */
@@ -4332,7 +4368,22 @@ function nodePass(n){
    — قيس: الموضع ١٢٩٨ ⇒ ٠ والرأسُ المنقور عند y=١٨١١ والقائمة تعرض ٣٥٦–٥٥٨. وبقاءُ الجسد
    نفسِه يحفظ موضعَه بلا حسابٍ يُكتب، وحقلُ البحث يبقى بتركيزه بلا إعادةٍ يدويّة. */
 const sidebar = () => `<div class="eq-top">${listHead()}</div>
-    <div class="eq-body" id="lbody">${listBody()}</div>`;
+    <div class="eq-body" id="lbody">${listBody()}</div>${oldFoot()}`;
+
+/* 🆕 b342 · ذيلُ القائمة: إصداراتٌ قديمة ما زالت في درجات من أجاب عنها (459). «إصدار جديد» يُخرج السؤالَ من الاختبار
+   ولا يُخرجه من النسب، فإن كان خاطئاً فهذا بابُه الوحيد. وخارجَ الجسد المُمرَّر ليُرى، ولا يُرسم حيث لا شيء. */
+function oldFoot(){
+  if(OLD?.error) return `<div class="eq-old err">تعذّر تحميل الإصدارات القديمة</div>`;
+  if(!OLD?.rows.length) return '';
+  return `<details class="eq-old"><summary>إصدارات قديمة أُجيب عنها <span>${AR(OLD.rows.length)}</span></summary>
+    <div class="eq-old-l">${OLD.rows.map(q => `<button type="button" data-old="${q.id}" title="معاينة الحذف">
+      <span class="eq-b" dir="auto">${rowText(q)}</span><span class="eq-old-n">${q.answers ? answersN(q.answers) : ''}</span></button>`).join('')}</div>
+  </details>`;
+}
+const wireOld = box => box.querySelectorAll('[data-old]').forEach(el => el.onclick = () => {
+  const q = OLD.rows.find(x => String(x.id) === el.dataset.old);
+  if(q) voidQ({ id: q.id, body: q.body, retired: true });
+});
 
 function listBody(){
   const qs = Z.questions || [];
@@ -4583,6 +4634,7 @@ function wireList(){
   if(!box) return;
   wireHead(box);
   wireBody(box.querySelector('#lbody'));
+  wireOld(box);
 }
 
 function wireHead(box){

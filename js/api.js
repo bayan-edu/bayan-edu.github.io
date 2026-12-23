@@ -582,6 +582,13 @@ export const quizForEdit      = id => db.rpc('quiz_for_edit',      { p_quiz: id 
 export const duplicateQuestion = id => db.rpc('duplicate_question', { p_id: id });
 export const retireQuestion    = id => db.rpc('retire_question',    { p_id: id });
 export const deleteQuestion    = id => db.rpc('delete_question',    { p_id: id });
+/* 🆕 b342 · إبطالُ سؤالٍ أُجيب عنه (459): بلا `apply` معاينةٌ لا تكتب شيئاً، ومعها يلزم عددُ الإجابات الذي عُرض
+   ⇒ { ok, applied, answers, up, down, same, fell, picks, … } أو { ok: false, error, stale? }
+   و`quiz_for_edit` لا تُرجع المتقاعد، وإجاباتُه ما زالت في النسب — فيُقرأ من الجدول (`p_questions_read` للمعلّم). */
+export const voidQuestion = (id, apply = false, expect = null) =>
+  db.rpc('void_question', { p_id: id, p_apply: apply, p_expect: expect });
+export const retiredQuestions = quiz =>
+  db.from('questions').select('id,kind,body').eq('quiz_id', quiz).not('retired_at', 'is', null).order('position');
 export const quizReadiness     = id => db.rpc('quiz_readiness',     { p_quiz: id });
 export const publishQuiz = (id, on = true) =>
   db.rpc('publish_quiz', { p_quiz: id, p_publish: on });
