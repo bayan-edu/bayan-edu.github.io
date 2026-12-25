@@ -4226,6 +4226,18 @@ body:has(.fc-run){padding-bottom:0}
 .fc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px 14px;align-items:stretch}
 .fc-pick .pick-row{margin:0;border-radius:16px}
 .fc-stick{position:sticky;bottom:14px;z-index:2;display:flex;justify-content:center;margin-block-start:18px;padding-block-end:5px}
+/* 🆕 b347 · ٥ج · بطاقاتُ المادّة تحت عناوين دروسها (الشكل ج): عنوانُ الدرس يطوي ما تحته، و«الكلّ» زرٌّ هادئٌ تحته */
+.fc-les{margin:0 0 18px}
+.fc-les summary{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 4px;cursor:pointer;list-style:none;font-weight:600;line-height:1.6;border-radius:10px}
+.fc-les summary::-webkit-details-marker{display:none}
+.fc-les summary::before{content:'';flex:none;align-self:center;width:8px;height:8px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;margin-inline-end:2px}
+.fc-les:not([open]) summary::before{transform:rotate(-45deg)}
+[dir="rtl"] .fc-les:not([open]) summary::before{transform:rotate(135deg)}
+.fc-les-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.fc-les summary:focus-visible,.fc-les-all:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.fc-les-all{display:inline-flex;margin:0 4px 10px;padding:3px 12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--accent);font:inherit;font-size:.86rem;cursor:pointer}
+.fc-les-all:hover{border-color:var(--accent)}
+.fc-les:not([open]) .fc-n{color:var(--text-muted)}
 .fc-stick .fc-btn{min-width:min(100%,280px)}
 
 /* ── حيث يضيق المكان ── */

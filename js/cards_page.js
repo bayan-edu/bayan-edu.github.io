@@ -26,7 +26,7 @@ import { mediaUrl } from './media.js';
 const L_ = {
   ar: { back: 'عودة', backLesson: 'عودة إلى الدرس', title: 'تذكّرها', today: 'بطاقات اليوم', none: 'لا توجد بطاقات للمراجعة اليوم', rest: 'بقية المواد', empty: 'لا مواد بعد',
         count: n => N(n, 'بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'), start: 'بدء', add: 'إضافة كلمة', play: 'كلمة × معنى', calm: 'تقليل الحركة',
-        word: 'الكلمة أو المصطلح', meaning: 'معناها', ifNew: '(إن كانت جديدة)', save: 'إضافة', sets: 'أو من مجموعات', added: 'عندك', selected: 'إضافة المختار',
+        word: 'الكلمة أو المصطلح', meaning: 'معناها', ifNew: '(إن كانت جديدة)', save: 'إضافة', sets: 'أو من بطاقات', added: 'عندك', selected: 'إضافة المختار', all: 'الكلّ', allSay: t => `تحديد بطاقات «${t}» كلّها`, allMine: 'عندك كلّها',
         left: n => n === 1 ? 'البطاقة الأخيرة' : n === 2 ? 'بقيت بطاقتان' : `بقيت ${AR(n)}`,
         faceQ: 'السؤال', faceA: 'الإجابة', gap: 'ما الكلمة الناقصة؟', hint: 'ما يحضرك…', hintGap: 'الكلمة…', show: 'رؤية الإجابة', toQ: 'العودة للسؤال', dx: 'من إجابة سابقة', why: 'سبب المراجعة',
         mine: 'كتبت', right: 'الصواب', way: 'طريقتك في تذكّرها', wayHint: 'كلمة أو صورة تذكّرك بها', ex: 'مثال', judge: 'كيف كان تذكّرها؟',
@@ -37,7 +37,7 @@ const L_ = {
         ring: (d, t) => `راجعت اليوم ${AR(d)} من ${AR(t)}`, of: t => `من ${AR(t)}` },
   en: { back: 'Back', backLesson: 'Back to the lesson', add: 'Add a word', play: 'Word × meaning',
         count: n => `${n} ${Number(n) === 1 ? 'card' : 'cards'}`, start: 'Start',
-        word: 'Word or term', meaning: 'Meaning', ifNew: '(for a new word)', save: 'Add', sets: 'Or choose a deck from', added: 'Already added', selected: 'Add selected cards',
+        word: 'Word or term', meaning: 'Meaning', ifNew: '(for a new word)', save: 'Add', sets: 'Or choose from', added: 'Already added', selected: 'Add selected cards', all: 'All', allSay: t => `Select all the cards of “${t}”`, allMine: 'All added',
         left: n => n === 1 ? 'Last card' : `${n} left`,
         faceQ: 'Question', faceA: 'Answer', gap: 'Which word is missing?', hint: 'What do you remember?', hintGap: 'The word…', show: 'Show answer', toQ: 'Back to the question', dx: 'From an earlier answer', why: 'Why this card is here',
         mine: 'You wrote', right: 'Answer', way: 'Your way to remember it', wayHint: 'A word or a picture that helps you', ex: 'Example', judge: 'How well did you remember it?',
@@ -444,22 +444,30 @@ export const subHTML = (title, name, inner, en) => `<div class="lp fc fc-sub" la
   <header class="fc-bar"><button type="button" class="lp-back" id="bk">${BACK}<span>${cardWords(en).back}</span></button>
     <h1 class="fc-t"><bdi>${esc(title)}</bdi></h1>${name ? `<span class="lp-subj"><bdi>${esc(name)}</bdi></span>` : ''}</header>${inner}</div>`;
 
-/* 📌 و`bdi` حول اسم المادّة في الجملة لا `dir`: اسمٌ أجنبيٌّ في جوف جملةٍ عربيّة ينتهي بمحايدٍ فتُرحَّل علامتُه عنه (b172) */
-export function addHTML(subject, decks){
+/* 📌 و`bdi` حول اسم المادّة في الجملة لا `dir`: اسمٌ أجنبيٌّ في جوف جملةٍ عربيّة ينتهي بمحايدٍ فتُرحَّل علامتُه عنه (b172)
+   🆕 b347 · ٥ج (spec-card-banks.md · الشكل (ج) باعتماد المالك ٢٥ ديسمبر): **بطاقاتُ المادّة تحت عناوين دروسها** لا مجموعاتُها —
+   فالمجموعاتُ تفرغ بعد النقل إلى المستودع، والمستودعُ للمؤلّف لا للطالب (ق١٣). صفحةٌ واحدة: درسٌ ⇐ بطاقاتُه بمربّعات اختيار
+   وزرُّ «الكلّ»، وزرُّ «إضافة المختار» ثابتٌ في أسفلها. `lessons` من `subject_cards` (472): [{ id, title, cards:[{ id, front, back, mine }] }].
+   📌 ودرسٌ كلُّ بطاقاته عندك مطويٌّ (`details` بلا `open`): لا يسدّ الطريقَ إلى ما لم يُضَف، ويُفتح لمن أراده. */
+const pickRow = (c, en) => `<label class="pick-row"><input type="checkbox" data-c="${escA(c.id)}"${c.mine ? ' checked disabled' : ''}>
+      <span class="pick-txt"><span class="pick-f" dir="${dirOf(c.front)}">${esc(c.front)}</span><span class="pick-b" dir="${dirOf(c.back)}">${esc(backText(c.back))}</span></span>
+      ${c.mine ? `<span class="fc-n">${cardWords(en).added}</span>` : ''}</label>`;
+
+export function addHTML(subject, lessons){
   const en = cardsEn(subject), T = cardWords(en);
+  const open = lessons.some(l => l.cards.some(c => !c.mine));
   return subHTML(T.add, subject.name, `
   <form class="fc-form" id="fcAdd"><label for="fr">${T.word}</label><input type="text" id="fr" dir="auto" autocomplete="off">
     <label for="bk2">${T.meaning} <span>${T.ifNew}</span></label><textarea id="bk2" dir="auto" rows="2"></textarea>
     <div class="fc-form-a"><button class="fc-btn" id="sv">${T.save}</button><p id="out" role="status"></p></div></form>
-  ${decks.length ? `<h2 class="fc-k fc-rest">${T.sets} <bdi>${esc(subject.name)}</bdi></h2>
-    <ul class="fc-sets">${decks.map(d => `<li><button type="button" data-deck="${escA(d.id)}"><span><bdi>${esc(d.title)}</bdi></span><span class="fc-n">${T.count(d.cards)}</span></button></li>`).join('')}</ul>` : ''}`, en);
+  ${lessons.length ? `<h2 class="fc-k fc-rest">${T.sets} <bdi>${esc(subject.name)}</bdi></h2>
+    ${lessons.map(l => { const left = l.cards.filter(c => !c.mine).length; return `
+    <details class="fc-les"${left ? ' open' : ''}><summary><span class="fc-les-t"><bdi>${esc(l.title)}</bdi></span>
+      <span class="fc-n">${left ? T.count(l.cards.length) : T.allMine}</span></summary>
+      ${left ? `<button type="button" class="fc-les-all" data-all="${escA(l.id)}" aria-label="${escA(T.allSay(l.title))}">${T.all}</button>` : ''}
+      <div class="fc-pick" data-les="${escA(l.id)}">${l.cards.map(c => pickRow(c, en)).join('')}</div></details>`; }).join('')}
+    ${open ? `<div class="fc-stick"><button type="button" class="fc-btn" id="sub">${T.selected}</button></div>` : ''}` : ''}`, en);
 }
-
-export const browseHTML = (deck, cards, en) => subHTML(deck.title, '', `
-  <div class="fc-pick">${cards.map(c => `<label class="pick-row"><input type="checkbox" data-c="${escA(c.id)}"${c.mine ? ' checked disabled' : ''}>
-      <span class="pick-txt"><span class="pick-f" dir="${dirOf(c.front)}">${esc(c.front)}</span><span class="pick-b" dir="${dirOf(c.back)}">${esc(backText(c.back))}</span></span>
-      ${c.mine ? `<span class="fc-n">${cardWords(en).added}</span>` : ''}</label>`).join('')}</div>
-  <div class="fc-stick"><button type="button" class="fc-btn" id="sub">${cardWords(en).selected}</button></div>`, en);
 
 /* 🆕 b305 · **أين يقع كلُّ مقطعٍ في الملفّ الصوتيّ** — ليتماشى الضوءُ مع الصوت (طلبُ المالك، التعليلُ عند `qText`).
    `beats`: يُجلب الملفُّ ويُفكّ (‎OfflineAudioContext‎ · لا يُسمع ولا يحتاج إيماءة) ⇒ علوُّه بالديسيبل كلَّ ١٠ م.ث، مرّةً لكلّ ملفّ.

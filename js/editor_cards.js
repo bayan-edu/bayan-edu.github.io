@@ -985,11 +985,12 @@ function linkPicker(){
       ${st || `<div class="ed-empty">${tr('لا فرعَ له بطاقاتٌ بعد.', 'No strand has cards yet.')}</div>`}
 
       <div class="grp" style="margin-top:14px">${tr('أو المادة كلُّها', 'Or the whole subject')}</div>
-      ${/* 🆕 b346 · وعددُها عددُ مجموعة الكتابة من `subject_decks` لا طولُ القائمة: القائمةُ نطاقٌ، والرابطُ يأخذ المجموعةَ كلَّها
-            (حتى يصير «بطاقاتِ المادّة» في ٥ج). وعددٌ لا يُعرف لا يُكتب. */''}
-      <button class="it-b wide" dir="auto" data-k="cards" data-s="${cur.id}"
-        data-t="${esc(cur.title)}">${esc(cur.title)}
-        ${cur.cards != null ? `<span class="chip">${num0(cur.cards)}</span>` : ''}</button>
+      ${/* 🆕 b347 · ٥ج · **بطاقاتُ المادّة باسمها** (نوعُ `subject_cards` · 472) لا مجموعةُ الكتابة: البطاقاتُ الرسميّةُ المربوطةُ
+            بدروس المادّة (ق١٣)، فلا يحمل الرابطُ بطاقاتِ مادّةٍ أخرى من المستودع ولا ينكسر بعد النقل. وعددُها عددُ «‹المادّة› كلّها»
+            في شريط النطاق (`bank_cards.counts.subject` · قِيس مطابقاً على IELTS ٩٥١)، وعددٌ لا يُعرف لا يُكتب. */''}
+      <button class="it-b wide" dir="auto" data-k="subject_cards" data-s="${ctx.course.subject_id}"
+        data-t="${esc(subjName())}">${esc(subjName())}
+        ${COUNTS.subject != null ? `<span class="chip">${num0(COUNTS.subject)}</span>` : ''}</button>
     </div>`;
 
   document.getElementById('bk').onclick = () => backToList();

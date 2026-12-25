@@ -851,6 +851,8 @@ export const addMyCard      = o => db.rpc('add_my_card', {
   p_subject: o.subject, p_front: o.front, p_level: o.level ?? null, p_back: o.back ?? null });
 export const subscribeCards = ids => db.rpc('subscribe_cards', { p_card_ids: ids });
 export const browseDeck     = id  => db.rpc('browse_deck',     { p_deck: id });
+/* 🆕 b347 · ٥ج · بطاقاتُ المادّة للطالب تحت دروسها المفتوحة (472) — بديلُ `subjectDecks` + `browseDeck` في «إضافة كلمة» */
+export const subjectCards   = sid => db.rpc('subject_cards',   { p_subject: sid });
 export const reviewCard = (id, rating) => db.rpc('review_card', { p_card: id, p_rating: rating });
 export const saveGameScore = (sid, pairs, mistakes, seconds) =>
   db.rpc('save_game_score', { p_subject: sid, p_pairs: pairs,

@@ -38,7 +38,9 @@ const when = (iso, en = false) => {
 
 
 /* ═══════════ الصندوق ═══════════
-   opts = { kind:'quiz'|'cards', source, title, note } */
+   opts = { kind:'quiz'|'cards'|'lesson_cards'|'strand_cards'|'subject_cards', source, title, note }
+   🆕 b347 · وكلُّ ما ليس 'quiz' بطاقاتٌ في العدّ: كان الشرطُ `=== 'cards'` فعُدّت بطاقاتُ رابط الدرس والفرع «أسئلة»،
+   ونوعُ المادّة (٥ج · 472) كان سيلحق بها. */
 
 export function practiceLinkBox({ kind, source, title, note, en = false }){
   const tr = (ar, e) => en ? e : ar;
@@ -105,7 +107,7 @@ export function practiceLinkBox({ kind, source, title, note, en = false }){
 const result = (d, en = false) => en ? `
   <div class="rev ok">
     <span class="tag ok">Ready</span>
-    <div class="line">${d.kind === 'cards' ? enN(d.count, 'card', 'cards') : enN(d.count, 'question', 'questions')} ·
+    <div class="line">${d.kind !== 'quiz' ? enN(d.count, 'card', 'cards') : enN(d.count, 'question', 'questions')} ·
       valid until ${esc(when(d.expires_at, true))}</div>
     ${d.skipped_essay > 0 ? `<div class="line" style="margin-top:6px">
       ⚠️ ${enN(d.skipped_essay, 'essay or spoken question was', 'essay or spoken questions were')} left out: nothing marks them
@@ -118,7 +120,7 @@ const result = (d, en = false) => en ? `
   </div>` : `
   <div class="rev ok">
     <span class="tag ok">جاهز</span>
-    <div class="line">${d.kind === 'cards'
+    <div class="line">${d.kind !== 'quiz'
       ? N(d.count,'بطاقة','بطاقتان','بطاقات','بطاقة')
       : N(d.count,'سؤال','سؤالان','أسئلة','سؤالاً')} ·
       صالح حتى ${esc(when(d.expires_at))}</div>
@@ -166,7 +168,7 @@ async function list($, kind, source, en = false){
     ${mine.map(s => `
       <div class="rev ${s.live ? 'ok' : 'no'}">
         <span class="tag ${s.live ? 'ok' : 'no'}">${s.live ? 'Live' : 'Expired'}</span>
-        <div class="line">${s.kind === 'cards' ? enN(s.count, 'card', 'cards') : enN(s.count, 'question', 'questions')} ·
+        <div class="line">${s.kind !== 'quiz' ? enN(s.count, 'card', 'cards') : enN(s.count, 'question', 'questions')} ·
           ${s.live ? `until ${esc(when(s.expires_at, true))}` : `expired ${esc(when(s.expires_at, true))}`} ·
           ${enN(s.answers, 'answer', 'answers')}</div>
         ${s.live ? `<input dir="ltr" readonly value="${esc(practiceUrl(s.token))}"
@@ -180,7 +182,7 @@ async function list($, kind, source, en = false){
     ${mine.map(s => `
       <div class="rev ${s.live ? 'ok' : 'no'}">
         <span class="tag ${s.live ? 'ok' : 'no'}">${s.live ? 'يعمل' : 'انتهى'}</span>
-        <div class="line">${s.kind === 'cards'
+        <div class="line">${s.kind !== 'quiz'
             ? N(s.count,'بطاقة','بطاقتان','بطاقات','بطاقة')
             : N(s.count,'سؤال','سؤالان','أسئلة','سؤالاً')} ·
           ${s.live ? `حتى ${esc(when(s.expires_at))}` : `انتهى ${esc(when(s.expires_at))}`} ·

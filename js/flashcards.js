@@ -2,7 +2,7 @@
    بيان — flashcards.js  ④  تذكّرها
 
    المسار: رزمُ المواد ← الجلسة ← «طريقتك في تذكّرها» عند الإخفاق ← النهاية
-   والإضافة: كتابةً أو اشتراكاً في مجموعات المادة الرسمية.
+   والإضافة: كتابةً أو اختياراً من بطاقات المادّة تحت دروسها (b347 · ٥ج).
 
    🔑 والبطاقة نفسها — الوجهان والقلبُ والرزمةُ تحتها — في cards_page.js
       (`cardStage`)، ومنها ترسم معاينةُ المعلّم في editor_cards.js: مصدرٌ
@@ -15,7 +15,7 @@ import * as api from './api.js';
 import { openMatchGame, eligible } from './card_game_match.js';
 import { openSummit, gameOf, gameReady, GAME_NAME } from './card_game_summit.js';
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
-import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, browseHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
+import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
 import { subjectArt, notReady } from './student.js';
 
 
@@ -67,7 +67,9 @@ export async function loadFlashcards(){
 
   put(homeHTML(subjects, new Map((cast?.subjects || []).map(x => [x.subject_id, x]))));
   page.querySelector('#fcK').textContent = counts.error ? 'تعذّر تحميل بطاقات اليوم' : homeLine(subjects);
-  const dueAll = subjects.reduce((a, s) => a + (s.due || 0), 0), doneToday = cast?.today || 0;
+  /* 🆕 b347 · ٥ج · والمستحقُّ في الحلقة **مميَّزٌ عبر الموادّ** (`cards_forecast.due_now` · 472): بطاقةٌ مشتركة تُستحقّ في مادّتين
+     تُعدّ في كلٍّ منهما على بطاقتها (`due_counts`)، ومرّةً واحدة في مجموع اليوم (§٢·٤). ونسخةٌ لا تعرفه تجمع كما كانت */
+  const dueAll = Number.isFinite(cast?.due_now) ? cast.due_now : subjects.reduce((a, s) => a + (s.due || 0), 0), doneToday = cast?.today || 0;
   if(!counts.error && cast && dueAll + doneToday > 0){ const r = page.querySelector('#fcRing'); r.innerHTML = ringHTML(doneToday, dueAll); r.hidden = false; }
 
   /* 🔑 b287 · والبدءُ ضغطةٌ واحدة: شاشةُ «مركز المادة» كانت تعيد اسمَها وعددَها ثمّ تطلب ضغطةً ثانية، فسقطت وبقي ما فيها على الرزمة نفسِها */
@@ -233,25 +235,48 @@ export function openSession(subject, opts = {}){
 }
 
 
-/* ═══════════ ③ الإضافة — كتابةً أو اشتراكاً ═══════════ */
+/* ═══════════ ③ الإضافة — كتابةً أو اختياراً ═══════════
+   🆕 b347 · ٥ج · القائمةُ بطاقاتُ المادّة تحت دروسها (`subject_cards` · 472) لا مجموعاتُها (`subject_decks` ثمّ `browse_deck`):
+   المجموعاتُ تفرغ بعد نقل البطاقات إلى المستودع، و`browse_deck` على المستودع لمشرفيه وحدهم (ق١٣). وصفحةٌ واحدة بلا خطوةٍ ثانية. */
 
 function openAdd(subject){
-  const en = cardsEn(subject);
+  const en = cardsEn(subject), lang = en ? 'en' : 'ar';
   head('', '');
   app.innerHTML = subHTML(cardWords(en).add, subject.name, skeleton('rows', 2), en);
   const page = app.firstElementChild;
   page.querySelector('#bk').onclick = loadFlashcards;
 
-  api.subjectDecks(subject.id).then(r => r, error => ({ error })).then(({ data, error }) => {
+  api.subjectCards(subject.id).then(r => r, error => ({ error })).then(({ data, error }) => {
     if(!page.isConnected) return;
-    /* والكتابةُ تبقى ولو تعذّرت قائمةُ المجموعات: لا شأنَ لإضافة كلمةٍ بها */
-    const decks = (data || []).filter(d => !d.mine && d.cards > 0);
-    app.innerHTML = addHTML(subject, decks);
-    if(error) toast(error.message || String(error), en ? 'en' : 'ar');
+    /* والكتابةُ تبقى ولو تعذّرت القائمة: لا شأنَ لإضافة كلمةٍ بها */
+    app.innerHTML = addHTML(subject, (data || []).filter(l => (l.cards || []).length));
+    if(error) toast(error.message || String(error), lang);
     document.getElementById('bk').onclick = loadFlashcards;
     document.getElementById('fcAdd').onsubmit = e => { e.preventDefault(); addByWriting(subject); };
-    app.querySelectorAll('[data-deck]').forEach(el => el.onclick = () =>
-      openBrowseDeck(subject, decks.find(d => String(d.id) === el.dataset.deck)));
+
+    /* «الكلّ»: يحدّد ما لم يُحدَّد من الدرس، فإن كان محدَّداً كلُّه أزاله */
+    app.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
+      const box = [...app.querySelectorAll(`[data-les="${CSS.escape(b.dataset.all)}"] [data-c]:not(:disabled)`)];
+      const on = box.some(i => !i.checked);
+      box.forEach(i => { i.checked = on; });
+    });
+
+    const sub = document.getElementById('sub');
+    if(sub) sub.onclick = async () => {
+      /* والبطاقةُ في درسين تظهر مرّةً (`subject_cards`)، و`Set` احتياطٌ لا يكلّف */
+      const ids = [...new Set([...app.querySelectorAll('[data-c]:checked:not(:disabled)')].map(i => +i.dataset.c))];
+      if(!ids.length) return toast(en ? 'Select at least one card.' : 'بطاقة واحدة على الأقل', lang);
+
+      sub.disabled = true;
+      const { data, error } = await api.subscribeCards(ids).then(r => r, e => ({ error: e }));
+      if(!sub.isConnected) return;
+      sub.disabled = false;
+      if(error) return toast(error.message, lang);
+      if(en) toast(`Added ${cardWords(en).count(data.added)}.` + (data.already ? ` You already had ${data.already}.` : ''), lang);
+      else toast(`أُضيفت ${AR(data.added)}` + (data.already ? `، وكانت ${AR(data.already)} عندك` : ''));
+      pools.delete(subject.id);
+      loadFlashcards();
+    };
     scrollTop();
   });
 }
@@ -283,40 +308,6 @@ async function addByWriting(subject){
 
   fr.value = ''; bk.value = '';
   fr.focus();
-}
-
-
-/* ═══════════ ④ تصفّح مجموعةٍ رسمية والاشتراك ═══════════ */
-
-function openBrowseDeck(subject, deck){
-  const en = cardsEn(subject), lang = en ? 'en' : 'ar';
-  app.innerHTML = subHTML(deck.title, '', skeleton('rows'), en);
-  const page = app.firstElementChild;
-  page.querySelector('#bk').onclick = () => openAdd(subject);
-
-  api.browseDeck(deck.id).then(r => r, error => ({ error })).then(({ data, error }) => {
-    if(!page.isConnected) return;
-    if(error){
-      if(en) console.warn('[بيان · المجموعة]', error);
-      page.lastElementChild.outerHTML = en ? '<div class="err">Could not load this deck.</div>' : errBox(error, 'المجموعة');
-      return;
-    }
-    app.innerHTML = browseHTML(deck, data || [], en);
-    document.getElementById('bk').onclick = () => openAdd(subject);
-    document.getElementById('sub').onclick = async () => {
-      const ids = [...app.querySelectorAll('[data-c]:checked:not(:disabled)')]
-                    .map(i => +i.dataset.c);
-      if(!ids.length) return toast(en ? 'Select at least one card.' : 'بطاقة واحدة على الأقل', lang);
-
-      const { data, error } = await api.subscribeCards(ids);
-      if(error) return toast(error.message, lang);
-      if(en) toast(`Added ${cardWords(en).count(data.added)}.` + (data.already ? ` You already had ${data.already}.` : ''), lang);
-      else toast(`أُضيفت ${AR(data.added)}` + (data.already ? `، وكانت ${AR(data.already)} عندك` : ''));
-      pools.delete(subject.id);
-      loadFlashcards();
-    };
-    scrollTop();
-  });
 }
 
 
