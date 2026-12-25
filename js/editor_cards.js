@@ -21,6 +21,17 @@
       `162` وdue_cards — فبلغت الطالبَ، وقِيس ذلك على الحيّ لا بالظنّ.
 
    🆕 b216 · وصوتُ الوجه العربيّ يُولَّد من النموذج نفسِه (`card_voice.js`): مفتاحُه يملأ حقلَ النطق، وحفظُ البطاقة هو الاعتماد.
+
+   🆕 b346 · **الشاشةُ على مستودع المادّة** (`spec-card-banks.md` §٢·٥ · الجزء ٥ب · القاعدة `471`):
+      · تُقرأ بـ`bank_cards` **بنطاق** لا بمجموعة — شريطٌ فوق المِصفاة اعتمده المالك (الخيار أ · ٢٥ ديسمبر): «دروس هذا المقرَّر»
+        (الافتراض) · «‹المادّة› كلّها» · «مستودع ‹…› كلّه» (لا يُحمَّل إلّا بطلب · لمشرفيه) · «بلا درس»، وبجانب كلٍّ عددُه.
+        فمستودعُ English ٤٤٨٣ بطاقة (نحو ٣ م.ب) لا يُحمَّل كلُّه لمن فتح مقرَّراً فيه سبعُ بطاقات.
+      · والجديدةُ تُكتب في `write_deck` (الخادمُ يختارها: المستودعُ إن كانت فيه بطاقات، وإلّا مجموعةُ مستوى المقرَّر) —
+        **فسقط نموذجُ «إنشاء مجموعة» وحذفُ الفارغة** (ق٦): المستودعُ يُنشئه المالك ولا يُحذف.
+      · **واللصقُ يُصنَّف قبل الحفظ** (`classify_cards`): جديدةٌ تُكتب · موجودةٌ بمعناها تُربط فقط · موجودةٌ بمعنًى آخر يختار المؤلّفُ لها
+        (هي نفسُها، أو معنًى ثانٍ بـ`sense`). ⚠️ **وسقط «إعادةُ اللصق تصحيح»:** كانت تستبدل المعنى والأمثلةَ والصورتين بما لُصق، وفي المستودع
+        البطاقةُ قد تكون لمادّةٍ أخرى — فالتصحيحُ من نموذج البطاقة، وفيه يُعرض أثرُه.
+      · **وحفظُ بطاقةٍ تظهر خارج المقرَّر يعرض أثرَه أوّلاً** (`card_impact` · نافذةٌ على نمط «حذف» في `b342`).
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { S } from './state.js';
@@ -51,9 +62,16 @@ const num0 = v => EN ? String(v) : AR(v);
 const cnt  = (v, ar, en) => EN ? `${v} ${Number(v) === 1 ? en[0] : en[1]}` : N(v, ...ar);
 const cardsN = v => cnt(v, ['بطاقة', 'بطاقتان', 'بطاقات', 'بطاقة'], ['card', 'cards']);
 const subjOf = course => (S.tree?.subjects || []).find(s => String(s.id) === String(course?.subject_id));
-let D   = [];     // المجموعات
-let cur = null;   // المجموعة المفتوحة
-let C   = [];     // بطاقاتها
+let D   = [];     // مجموعاتُ المادّة (`subject_decks`) — لعدّ مجموعات الطلاب واسمِ مجموعة الكتابة
+let cur = null;   // مجموعةُ الكتابة { id, title, cards? } — حيث تُكتب الجديدة (`write_deck`)
+let C   = [];     // بطاقاتُ النطاق المعروض
+
+/* 🆕 b346 · نطاقُ القراءة وأعدادُه — والتعليلُ في رأس الملفّ. `BANK` المستودع { id, title, subjects }،
+   و`NOBANK` يُرفع حين يردّ الخادمُ «المستودع كلّه» (ليس لغير مشرفيه): فيُطفأ زرُّه ويقول سببَه، ولا يُنقر ثانيةً على رفض. */
+let SCOPE = 'course';
+let COUNTS = {};
+let BANK = null;
+let NOBANK = false;
 let TAG = false;  // وضعُ الوسم الجماعي مفتوح؟ (b131)
 let SEL = new Set();  // معرّفاتُ البطاقات المحدَّدة فيه
 /* 🔴 والوجهةُ تُحفَظ خارج الرسم: كلُّ تحديدٍ يُعيد رسمَ الشريط، فمُنتقٍ
@@ -186,104 +204,84 @@ export async function openCards(course, lessonId){
     api.authorLessons(course.id),
     api.listStrands(course.subject_id)
   ]);
-  if(decks.error){ app.innerHTML = errBox(decks.error, 'البطاقات'); return; }
 
-  D = decks.data || [];
+  D = decks.data || [];          // 🆕 b346 · لم تعد بابَ الشاشة: خطؤها لا يحجبها (البطاقاتُ من `bank_cards`)
   ctx.lessons = lessons.data || [];
   /* الفروعُ المنتقاة وحدها: الأبُ غيرُ المنتقى عنوانٌ لا وجهةٌ للوسم */
   ctx.strands = (strands.data || []).filter(s => s.selectable !== false);
+  NOBANK = false;
 
-  /* 🆕 b134 · ولا شاشةَ وسطى بعد اليوم.
-     🔴 **المجموعةُ الرسميّةُ واحدةٌ لكلّ (مادة · صفّ) منذ `157`** —
-     **وقائمةٌ لا تحمل إلا واحداً ليست قائمة، بل بابٌ بين المؤلّف
-     وعمله.** وكانت الشاشةُ صادقةً يومَ كانت المجموعاتُ عدّة، فبقيت
-     بعد أن أفرغها القيد.
-     📌 **ووظائفُها الثلاث بقيت، كلٌّ حيث يُرى سببُه:** الإنشاءُ حالةُ
-        فراغٍ أدناه · والحذفُ وهي فارغةٌ في شاشة البطاقات · وعدُّ
-        مجموعات الطلاب سطرٌ في ذيلها. */
-  const off = D.find(d => !d.mine && (course.level_id ? d.level_id === course.level_id : true)) || D.find(d => !d.mine);
-  off ? openDeck(off, lessonId) : renderNoDeck();
+  /* 🆕 b134 · ولا شاشةَ وسطى بعد اليوم — والقائمةُ تُفتح مباشرة.
+     🆕 b346 · **ولا «لا مجموعةَ بعد» ولا نموذجَ مجموعة:** لكلّ مادّةٍ مستودع (`468`)، والخادمُ يختار مجموعةَ الكتابة ونطاقَ الفتح
+        (`null` ⇐ «دروس هذا المقرَّر» إن كان فيها بطاقات، وإلّا المادّة كلّها — مقرَّراتُ المكتبة الفارغة ٥٥ من ١٠٣). */
+  openDeck(lessonId, null);
 }
 
 
-/* ═══════════ ① لا مجموعةَ بعد — حالةُ فراغٍ لا قائمةُ صفر ═══════════ */
+/* ═══════════ ① القراءةُ بالنطاق (🆕 b346) ═══════════ */
 
-function renderNoDeck(){
-  app.innerHTML = `
-    <div class="crumb" id="bk">${tr('→', '←')} ${backLabel(ctx.course, EN)}</div>
-    <div class="ed-sec">
-      <div class="grp">${tr('بطاقات المادة', 'Subject cards')}</div>
-      <div class="ed-empty">${tr(`لا مجموعة بعد. وهي حاويةٌ واحدةٌ لبطاقات المادة
-        كلِّها — والتصنيفُ بالدرس والفرع على البطاقة نفسِها.`,
-        `No deck yet. A deck holds all the subject's cards; each card is sorted by lesson and strand on the card itself.`)}</div>
-      <div class="nav" style="margin-top:14px">
-        <button class="btn primary" id="new">＋ ${tr('إنشاء مجموعة المادة', 'Create the subject deck')}</button>
-      </div>
-    </div>`;
-  document.getElementById('bk').onclick  = () => backToLesson(ctx.course);
-  document.getElementById('new').onclick = () => deckForm(null);
-  scrollTop();
+/* تملأ الحالَ كلَّها من ردٍّ واحد، ولا تمسّها إن رُدّ النداء: نطاقٌ رُفض يترك المؤلّفَ في نطاقه */
+async function fetchCards(scope = SCOPE){
+  const { data, error } = await api.bankCards(ctx.course.subject_id, ctx.course.id, scope);
+  if(error) return { error };
+  BANK = data.bank || null; COUNTS = data.counts || {}; SCOPE = data.scope;
+  /* واسمُ مجموعة الكتابة من `subject_decks` (عنوانُ رابط التدرّب)، وإلّا اسمُ المستودع */
+  cur = D.find(d => String(d.id) === String(data.write_deck)) || { id: data.write_deck, title: BANK?.title || '' };
+  C = data.cards || [];
+  return {};
+}
+
+const subjName = () => subjOf(ctx.course)?.name || '';
+/* «المستودع كلّه» لا يُعرض لمستودعٍ لا يجمع إلّا مادّةً واحدة: نطاقُه نطاقُ المادّة بعينه، وزرّان بعددٍ واحد يسألان عن فرقٍ لا يوجد */
+const shared = () => (BANK?.subjects || []).length > 1;
+const SCOPES = () => [
+  ['course',  tr('دروس هذا المقرّر', "This course's lessons")],
+  ['subject', tr(`${subjName()} كلّها`, `All of ${subjName()}`)],
+  ...(shared() ? [['bank', tr(`مستودع ${BANK.title} كلّه`, `The whole ${BANK.title} bank`)]] : []),
+  ['none',    tr('بلا درس', 'No lesson')]];
+const scopeName = k => (SCOPES().find(x => x[0] === k) || [, ''])[1];
+
+/* 🔑 **الأعدادُ الأربعة تُرى قبل التحميل** — والزرُّ الذي عددُه صفرٌ يُعرض ولا يُنقر (سابقةُ `b133` و`b89`): الصفرُ خبر، ونطاقٌ فارغٌ يُفتح
+   ليقول «لا شيء» زرٌّ يكذب. 📌 و«المستودع كلّه» بعد رفضه يبقى ظاهراً مطفأً بسببه، لا يغيب فيُظنّ أنّه لم يكن. */
+function scopeBar(){
+  return `<div class="cd-scope" role="group" aria-label="${tr('البطاقات المعروضة', 'Cards shown')}">
+    ${SCOPES().map(([k, label]) => {
+      const n = COUNTS[k] ?? 0, on = k === SCOPE, deny = k === 'bank' && NOBANK;
+      return `<button type="button" data-scope="${k}" aria-pressed="${on}"${(!n && !on) || deny ? ' disabled' : ''}${
+        deny ? ` title="${tr('للمشرفين على موادّ المستودع', "For the bank's supervisors")}"` : ''}>
+        <span dir="auto">${esc(label)}</span><b>${num0(n)}</b></button>`;
+    }).join('')}
+  </div>`;
+}
+
+async function setScope(k){
+  if(k === SCOPE) return;
+  const box = document.getElementById('cdList');
+  if(box) box.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
+  const r = await fetchCards(k);
+  if(r.error){
+    if(k === 'bank') NOBANK = true;
+    toast(k === 'bank' ? tr('المستودع كلّه للمشرفين على موادّه', "The whole bank is for its subjects' supervisors")
+                       : plainErr(r.error.message), false);
+  } else { SEL.clear(); PG.page = 1; LAST = null; }
+  renderCards();
+  document.querySelector(`[data-scope="${SCOPE}"]`)?.focus({ preventScroll: true });
 }
 
 
-/* ═══════════ ② نموذج المجموعة ═══════════ */
+/* ═══════════ ③ بطاقات النطاق ═══════════ */
 
-function deckForm(d){
-  app.innerHTML = `
-    <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
-    <div class="ed-form">
-      <div class="ed-side">
-        <div class="ed-hint">💡 ${tr(`<b>المجموعة حاوية</b> واحدةٌ للمادة
-          والصفّ، وليست تصنيفاً. وبها تُدخَل البطاقة مرّةً ولا تتكرّر
-          في المادة.`, `<b>The deck is one container</b> for the subject and grade, not a category.
-          Each card is entered once and never repeats in the subject.`)}</div>
-        <div class="ed-hint" style="opacity:.75">${tr(`والتصنيفُ على البطاقة
-          نفسِها ببُعدين: <b>الدرس</b> يقول أين تظهر، و<b>الفرع</b>
-          يقول ما نوعُها. وبطاقةٌ واحدةٌ تظهر في عدّة دروس.`, `Cards are sorted on the card itself in two ways:
-          the <b>lesson</b> says where it appears, and the <b>strand</b> says what kind it is.
-          One card can appear in several lessons.`)}</div>
-      </div>
-
-      <div class="card" style="flex:1">
-        <label class="fl">${tr('عنوان المجموعة *', 'Deck title *')}</label>
-        <input type="text" id="ti" value="${esc(d?.title || '')}"
-               placeholder="${tr('مثال: بطاقات اللغة العربية', 'e.g. English cards')}">
-
-        <div class="nav" style="margin-top:20px">
-          <button class="btn primary" id="sv">${tr('حفظ', 'Save')}</button>
-        </div>
-      </div>
-    </div>`;
-
-  document.getElementById('bk').onclick = () => openCards(ctx.course);
-  document.getElementById('sv').onclick = async () => {
-    const title = document.getElementById('ti').value.trim();
-    if(!title) return toast(tr('العنوان مطلوب', 'The title is required'), false);
-
-    /* ولا lesson يُرسَل (sql/157): save_deck تصيح إن أُرسل */
-    const { error } = await api.saveDeck({
-      id: d?.id ?? null, title,
-      subject: ctx.course.subject_id, level: ctx.course.level_id ?? null });
-    if(error) return toast(error.message, false);
-    toast(tr('حُفظت', 'Saved')); openCards(ctx.course);
-  };
-  scrollTop();
-}
-
-
-/* ═══════════ ③ بطاقات المجموعة ═══════════ */
-
-async function openDeck(d, lessonId){
-  cur = d; TAG = false; SEL.clear(); LAST = SPOT = null; PG.page = 1;
+/* 🆕 b346 · والوسيطُ الثاني نطاقٌ لا مجموعة: `null` يترك الاختيارَ للخادم (الفتحُ)، والغائبُ النطاقُ الحاضر (حفظُ دفعة) */
+async function openDeck(lessonId, scope = SCOPE){
+  TAG = false; SEL.clear(); LAST = SPOT = null; PG.page = 1;
   /* والدرسُ نصٌّ لا رقم: المقارنةُ في `pass()` و`sel()` كلتاهما
      `String(id) === F.lesson` — فرقمٌ هنا يُسقط المصفاة صامتاً. */
   F = { q: '', lesson: lessonId ? String(lessonId) : '',
         strand: '', flag: '', sort: 'pos' };
   head(tr("البطاقات", "Cards"), "", false, ctx.tags);
   app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
-  const { data, error } = await api.deckCards(d.id);
-  if(error){ app.innerHTML = errBox(error, 'بطاقات المجموعة'); return; }
-  C = data || [];
+  const { error } = await fetchCards(scope);
+  if(error){ app.innerHTML = errBox(error, 'البطاقات'); return; }
   renderCards();
   scrollTop();
 }
@@ -312,9 +310,8 @@ async function backToList(made){
   const id = s?.id ?? made ?? null;
   if(id != null) LAST = id;
   app.innerHTML = `<div class="status">${tr('جار التحميل…', 'Loading…')}</div>`;
-  const { data, error } = await api.deckCards(cur.id);
-  if(error){ app.innerHTML = errBox(error, 'بطاقات المجموعة'); return; }
-  C = data || [];
+  const { error } = await fetchCards();
+  if(error){ app.innerHTML = errBox(error, 'البطاقات'); return; }
   /* 🆕 b225 · وصفحتُها قبل الرسم: صفحةُ البطاقة، أو صفحةُ جارِها إن خرجت من المِصفاة — وإلّا فالتي تُركت */
   PG.page = pageOf(id) ?? pageOf(s?.next) ?? PG.page;
   renderCards();
@@ -334,9 +331,8 @@ async function backToList(made){
 /* إعادةُ القراءة في موضعها — بعد حذفٍ من القائمة نفسِها: الصفُّ يغيب، وما تحته يصعد إلى مكانه */
 async function reload(){
   const y = window.scrollY;
-  const { data, error } = await api.deckCards(cur.id);
+  const { error } = await fetchCards();
   if(error) return toast(error.message, false);
-  C = data || [];
   renderCards();
   window.scrollTo(0, y);
 }
@@ -518,6 +514,8 @@ function wireFilterBar(){
 
 
 function emptyNote(){
+  /* 🆕 b346 · والمستودعُ الذي فيه بطاقاتٌ ليس «لا بطاقة بعد»: النطاقُ هو الفارغ، وشريطُه فوقه بأعداده */
+  if(!sifted() && COUNTS.bank) return `<div class="ed-empty">${tr('لا بطاقة في هذا النطاق.', 'No card in this range.')}</div>`;
   return sifted()
     ? `<div class="ed-empty">${tr('ولا بطاقةَ تُطابق المِصفاة — ورفعُها بالزرّ أعلاه.', 'No card matches the filters. Clear them with the button above.')}</div>`
     /* 🆕 b134 · و«الصق» صارت مصدراً: أمرٌ مذكَّرٌ في نصّ المؤلّف، وهو
@@ -539,7 +537,9 @@ function tags(c){
      (عنوانُ درس · اسمُ فرع) لا وسمَ معه — فلا حاجةَ إلى `bdi` كشارةِ 🌿
      في `editor.js`. وعنوانٌ ينتهي بعلامةٍ محايدة كان يُقرأ
      `?Reading: Whose Responsibility Is It` داخل الشارة. */
-  return ls.map(l => `<span class="chip" dir="auto">${esc(l.title)}</span>`).join('')
+  /* 🆕 b346 · ودرسٌ من مادّةٍ أخرى في المستودع يحمل اسمَ مادّته (`bank_cards` · §٢·٥): «IELTS · Unit 3» — فلا يُظنّ من دروس هذه المادّة */
+  const other = l => l.subject && String(l.subject_id) !== String(ctx.course.subject_id);
+  return ls.map(l => `<span class="chip" dir="auto">${other(l) ? `<bdi>${esc(l.subject)}</bdi> · ` : ''}${esc(l.title)}</span>`).join('')
        + ss.map(s => `<span class="chip g" dir="auto">${esc(s.name)}</span>`).join('');
 }
 
@@ -656,9 +656,12 @@ function renderCards(){
       </div>` : ''}
     </div>
 
-    ${VR?.state.deck === cur.id ? `<section class="vp" id="vrun" style="margin:0 0 14px" aria-label="${tr('أصوات المجموعة', 'Deck audio')}">${runHtml(VR.state)}</section>` : ''}
+    ${VR && String(VR.subject) === String(ctx.course.subject_id) ? `<section class="vp" id="vrun" style="margin:0 0 14px" aria-label="${tr('أصوات البطاقات', 'Card audio')}">${runHtml(VR.state)}</section>` : ''}
 
     ${TAG ? tagBar() : ''}
+
+    ${/* 🆕 b346 · شريطُ النطاق فوق المِصفاة ودائماً — نطاقٌ فارغٌ ينتقل منه المؤلّفُ إلى غيره، والمِصفاةُ تعمل داخل ما حُمِّل */''}
+    ${scopeBar()}
 
     ${/* الشريطُ لا يُعرض لمجموعةٍ فارغة: مِصفاةٌ على صفرٍ أثاثٌ لا أداة */''}
     ${C.length ? filterBar() : ''}
@@ -669,18 +672,15 @@ function renderCards(){
             هنديّةٌ لا تَحكم الاتجاه. */''}
       ${/* 🆕 b225 · والترويسةُ صفٌّ يحمل شريطَ الصفحات في طرفه (`.cd-head`) — والتعليلُ عند `pager()` */''}
       <div class="cd-head" id="cdHead">
-        <div class="grp" dir="auto">${esc(cur.title)} <span class="chip">${num0(C.length)}</span></div>
+        ${/* 🆕 b346 · والترويسةُ اسمُ النطاق لا اسمُ مجموعة: ما في القائمة بطاقاتُ النطاق، من مجموعةٍ أو أكثر قبل نقلها إلى المستودع */''}
+        <div class="grp" dir="auto">${esc(scopeName(SCOPE))} <span class="chip">${num0(C.length)}</span></div>
         <div id="pgTop">${pager(PG_TOP())}</div>
       </div>
       <div id="cdList">${rows.length ? rows.map(cardRow).join("") : emptyNote()}</div>
       <div id="pgBot">${pager(PG_BOT())}</div>
     </div>
 
-    ${/* 🆕 b134 · وظيفتان نزلتا من الشاشة الوسطى إلى حيث يُرى سببُهما */''}
-    ${C.length === 0 ? `<div class="nav" style="margin-bottom:18px">
-      <button class="btn" id="delDeck">🗑 ${tr('حذف المجموعة الفارغة', 'Delete the empty deck')}</button>
-    </div>` : ''}
-
+    ${/* 🔓 b346 · وسقط «حذف المجموعة الفارغة»: قائمةٌ فارغةٌ في نطاقٍ لا تعني مجموعةً فارغة، والمستودعُ لا يُحذف (`470`) — ولا نموذجَ يُنشئ بدلها */''}
     ${D.some(d => d.mine) ? `<div class="ed-sec">
       <div class="grp">${tr('مجموعات الطلاب', "Students' decks")}
         <span class="chip">${num0(D.filter(d => d.mine).length)}</span></div>
@@ -702,13 +702,7 @@ function renderCards(){
   if(va) va.onclick = voiceAll;
   wireRun();
 
-  const dd = document.getElementById('delDeck');
-  if(dd) dd.onclick = async () => {
-    if(!confirm(tr('حذف المجموعة الفارغة؟', 'Delete the empty deck?'))) return;
-    const { error } = await api.deleteDeck(cur.id);
-    if(error) return toast(error.message, false);
-    toast(tr('حُذفت', 'Deleted')); openCards(ctx.course);
-  };
+  app.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => setScope(b.dataset.scope));
 
   wireFilterBar();
   wireTagBar();
@@ -728,17 +722,35 @@ function voiceAll(){
   if(!n) return toast(tr('لكل بطاقة صوتها', 'Every card has its audio'));
   if(!confirm(tr(`عدد البطاقات بلا صوت: ${AR(n)}. يُولَّد صوتها بصوت الراوي Iapetus، ويُكتب في كل بطاقة فيسمعه الطالب فوراً. المتابعة؟`,
     `Cards without audio: ${n}. Their audio will be made with the narrator voice Iapetus and saved on each card, so students hear it at once. Continue?`))) return;
-  const deck = cur.id;
-  VR = deckVoices({ deck, cards: C, api, onChange: s => {
+  /* 🆕 b346 · والنطاقُ قد يجمع بطاقاتِ أكثرَ من مجموعة (قبل نقلها إلى المستودع)، و`set_card_voices` تكتب في مجموعةٍ واحدة لكلّ نداء
+     (`c.deck_id = p_deck`) ⇒ تشغيلٌ لكلّ مجموعةٍ على التوالي، وحالٌ واحدةٌ تُرسم لها كلّها. وما يوقف تشغيلاً (انقطاعٌ · صلاحية) يوقف ما بعده. */
+  const groups = new Map();
+  needVoice(C).forEach(c => { const k = c.deck_id ?? cur.id; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
+  const subject = ctx.course.subject_id;
+  const st = { total: n, done: 0, saved: 0, failed: [], stopped: false, running: true };
+  const paint = () => {
     const box = document.getElementById('vrun');
-    if(box && cur?.id === s.deck){ box.innerHTML = runHtml(s); wireRun(); }
-  } });
+    if(box && String(ctx?.course?.subject_id) === String(subject)){ box.innerHTML = runHtml(st); wireRun(); }
+  };
+  let now = null;
+  const done = (async () => {
+    for(const [deck, cards] of groups){
+      if(st.stopped) break;
+      const base = { done: st.done, saved: st.saved, failed: st.failed.slice() };
+      now = deckVoices({ deck, cards, api, onChange: s => {
+        st.done = base.done + s.done; st.saved = base.saved + s.saved; st.failed = [...base.failed, ...s.failed];
+        paint(); } });
+      if((await now.done).stopped) st.stopped = true;
+    }
+    st.running = false; paint();
+  })();
+  VR = { state: st, subject, done, stop(){ st.stopped = true; now?.stop(); paint(); } };
   renderCards();
-  /* وبعده تُقرأ البطاقاتُ ثانيةً: شارةُ «🔊 نُطق» ومن بقي بلا صوت — والمؤلّفُ ما زال في مجموعته */
-  VR.done.then(async () => {
-    if(cur?.id !== deck || !document.getElementById('cdList')) return;
-    const { data } = await api.deckCards(deck);
-    if(data && cur?.id === deck){ C = data; renderCards(); }
+  /* وبعده تُقرأ البطاقاتُ ثانيةً: شارةُ «🔊 نُطق» ومن بقي بلا صوت — والمؤلّفُ ما زال في مادّته */
+  done.then(async () => {
+    if(String(ctx?.course?.subject_id) !== String(subject) || !document.getElementById('cdList')) return;
+    const r = await fetchCards();
+    if(!r.error) renderCards();
   });
 }
 
@@ -752,7 +764,7 @@ function runHtml(s){
     : s.failed.length || s.stopped ? tr('وما بقي بلا صوت يعيده الزر نفسه.', 'The same button redoes the cards still without audio.')
     : tr('ويُراجَع صوت كل بطاقة من نموذجها.', "Check each card's audio from its form.");
   const shown = s.running ? [] : s.failed.slice(0, 40);
-  return `<div class="vp-top"><b class="vp-h">${tr('أصوات المجموعة', 'Deck audio')}</b><span class="vp-sum">${head}</span></div>
+  return `<div class="vp-top"><b class="vp-h">${tr('أصوات البطاقات', 'Card audio')}</b><span class="vp-sum">${head}</span></div>
     <p class="vp-say">${tally}. ${after}</p>
     ${s.running ? `<div class="vp-acts"><button type="button" class="mf-up" id="vstop"${s.stopped ? ' disabled' : ''}>${tr('إيقاف', 'Stop')}</button></div>` : ''}
     ${shown.map(f => `<p class="vp-rn bad"><bdi>${esc(f.front)}</bdi> — ${esc(plainErr(f.error))}</p>`).join('')}
@@ -918,9 +930,9 @@ function wireTagBar(){
        📌 والوضعُ يبقى مفتوحاً والتحديدُ يُفرَغ: الوسمُ عملٌ متتابع —
           دفعةٌ لدرس، ثمّ دفعةٌ لآخر. وإخراجُ المؤلّف بعد كلّ دفعةٍ
           يجعله يُعيد فتحَ البابِ خمسَ مرّاتٍ ليضع خمسَ وسوم. */
-    const r = await api.deckCards(cur.id);
+    const r = await fetchCards();
     if(r.error) return toast(r.error.message, false);
-    C = r.data || []; SEL.clear(); renderCards();
+    SEL.clear(); renderCards();
   });
 }
 
@@ -973,9 +985,11 @@ function linkPicker(){
       ${st || `<div class="ed-empty">${tr('لا فرعَ له بطاقاتٌ بعد.', 'No strand has cards yet.')}</div>`}
 
       <div class="grp" style="margin-top:14px">${tr('أو المادة كلُّها', 'Or the whole subject')}</div>
+      ${/* 🆕 b346 · وعددُها عددُ مجموعة الكتابة من `subject_decks` لا طولُ القائمة: القائمةُ نطاقٌ، والرابطُ يأخذ المجموعةَ كلَّها
+            (حتى يصير «بطاقاتِ المادّة» في ٥ج). وعددٌ لا يُعرف لا يُكتب. */''}
       <button class="it-b wide" dir="auto" data-k="cards" data-s="${cur.id}"
         data-t="${esc(cur.title)}">${esc(cur.title)}
-        <span class="chip">${num0(C.length)}</span></button>
+        ${cur.cards != null ? `<span class="chip">${num0(cur.cards)}</span>` : ''}</button>
     </div>`;
 
   document.getElementById('bk').onclick = () => backToList();
@@ -1010,8 +1024,9 @@ const PASTE_HINTS_EN = `
           <b>A single fixed example</b> teaches the sentence, not the idea.</div>
         <div class="ed-hint" style="opacity:.75">🔑 <b>The strongest front is a sentence with a gap:</b>
           write <code>{{ }}</code> where the word goes, so the term is recalled in context.</div>
-        <div class="ed-hint" style="opacity:.75">♻️ Pasting again <b>corrects, it does not duplicate</b>:
-          a front that already exists gets its meaning updated.</div>
+        <div class="ed-hint" style="opacity:.75">♻️ <b>No card is written twice.</b> The check sorts the lines:
+          new ones are added, ones that exist with the same meaning are only linked, and for ones that exist with another
+          meaning you choose. <b>To correct an existing card, open it from the list.</b></div>
         <div class="ed-hint" style="opacity:.75">🔊 <b>The language turns on pronunciation:</b>
           the student's device reads English aloud when the card has no audio file.
           <b>Arabic needs an audio file</b>, made or uploaded from the card form.</div>`;
@@ -1032,8 +1047,9 @@ function pasteBox(){
         <div class="ed-hint" style="opacity:.75">🔑 <b>وأقوى وجه جملة
           بفراغ:</b> يُكتب <code>{{ }}</code> مكان الكلمة — فيُسترجَع
           المصطلح في سياقه لا مجرَّداً.</div>
-        <div class="ed-hint" style="opacity:.75">♻️ وإعادة اللصق
-          <b>تصحيح لا تكرار</b>: ما تكرّر وجهُه يُحدَّث معناه.</div>
+        <div class="ed-hint" style="opacity:.75">♻️ <b>ولا تتكرّر بطاقة.</b> الفحص يفرز الأسطر:
+          الجديد يُضاف، والموجود بمعناه يُربط فقط، والموجود بمعنى آخر تختار له.
+          <b>وتصحيح بطاقة موجودة من نموذجها في القائمة.</b></div>
         <div class="ed-hint" style="opacity:.75">🔊 <b>واللغة تفتح النُّطق:</b>
           الإنجليزية يقرؤها جهاز الطالب آلياً حين لا يكون للبطاقة ملفّ
           صوت. <b>والعربية صوتها ملفّ</b> يُولَّد أو يُرفع من نموذج البطاقة —
@@ -1080,49 +1096,110 @@ function pasteBox(){
 
   document.getElementById('bk').onclick = () => backToList();
 
-  let ready = [];
+  /* 🆕 b346 · الفحصُ يسأل القاعدة (`classify_cards` · لا تكتب): لكلّ سطرٍ حالُه — والأقسامُ تُعرض بأعدادها قبل أيّ حفظ.
+     🔑 **والموجودُ بمعنًى آخر يُختار له سطراً سطراً**، والافتراضُ «هي نفسُها» لأنّه لا يكتب شيئاً: معنًى ثانٍ بطاقةٌ تبقى، فلا تُنشأ بلا قصد.
+     📌 و`K` تُبطَل بأيّ تعديلٍ في القائمة: تصنيفُ نصٍّ تغيّر لا يُحفظ عليه. */
+  let K = [], bad = [];
+  const tx = document.getElementById('tx'), sv = document.getElementById('sv'), out = document.getElementById('out');
+  tx.oninput = () => { if(K.length){ K = []; sv.disabled = true; out.innerHTML = ''; } };
 
-  document.getElementById('chk').onclick = () => {
-    const rows = parse(document.getElementById('tx').value);
-    ready = rows.filter(r => r.front && r.back);
-    const bad = rows.filter(r => !r.front || !r.back);
+  const meaningOf = k => (k.matches || []).find(m => m.same) || (k.matches || [])[0] || {};
+  const from = m => m.written_in ? `<span class="chip" dir="auto">${esc(m.written_in)}</span>` : '';
+  const row = (r, extra = '') => `<div class="ed-row">
+      <div style="flex:0 0 34%;min-width:0"><div class="ed-t" dir="${dirOf(r.front)}">${esc(r.front)}</div>${extra}</div>
+      <div style="flex:1;min-width:0"><div class="ed-bk" style="color:var(--text-muted);font-size:var(--fs-meta)"
+        dir="${dirOf(r.back)}">${esc(backText(r.back))}</div>${exHtml(r.note)}</div></div>`;
+  const more = n => n > 0 ? `<div class="ed-empty">${tr(`…و${AR(n)} غيرها`, `…and ${n} more`)}</div>` : '';
+  const sec = (title, n, tone, say) => `<div class="grp" style="margin-top:14px">${title}
+      <span class="chip${tone}">${num0(n)}</span></div>${say ? `<div class="small" style="text-align:start">${say}</div>` : ''}`;
 
-    /* ⚠️ يُعرض ما سيُحفظ قبل أن يُحفظ — فالتحليل يُرى ولا يُفترض */
-    document.getElementById('out').innerHTML = `
-      ${bad.length ? `<div class="warnbox">${tr(`${AR(bad.length)} سطراً بلا معنى
-        — يُتجاهَل. تأكّد أن الفاصل Tab لا مسافات.`, `${cnt(bad.length, [], ['line has', 'lines have'])} no meaning and will be skipped. Make sure the separator is a Tab, not spaces.`)}</div>` : ''}
-      ${ready.length ? `
-        <div class="grp" style="margin-top:12px">${tr('سيُحفظ', 'To be saved')}
-          <span class="chip g">${num0(ready.length)}</span></div>
-        ${/* 🆕 b172 · ومعاينةُ اللصق تُوزَن بميزان `cardRow` نفسِه
-              (`dirOf` على الوجه والظهر كلٍّ على حدة) — **ومعاينةٌ تخالف
-              ما سيُرسم بعد الحفظ تكذب على صاحبها.** */''}
-        ${ready.slice(0, 6).map(r => `<div class="ed-row">
-            <div style="flex:0 0 34%"><div class="ed-t"
-              dir="${dirOf(r.front)}">${esc(r.front)}</div></div>
-            <div style="flex:1;min-width:0"><div class="ed-bk" style="color:var(--text-muted);font-size:var(--fs-meta)"
-              dir="${dirOf(r.back)}">${esc(backText(r.back))}</div>${exHtml(r.note)}</div></div>`).join("")}
-        ${ready.length > 6 ? `<div class="ed-empty">${tr(`…و${AR(ready.length-6)} غيرها`, `…and ${ready.length-6} more`)}</div>` : ''}`
-      : `<div class="warnbox">${tr('لا سطر صالح.', 'No valid line.')}</div>`}`;
+  function draw(){
+    const by = st => K.filter(k => k.status === st);
+    const nw = by('new'), same = by('same'), other = by('other'), rep = by('repeat'), inv = by('invalid');
+    const skip = bad.length + inv.length;
+    out.innerHTML = `
+      ${skip ? `<div class="warnbox">${tr(`${AR(skip)} سطراً بلا وجه أو معنى
+        — يُتجاهَل. تأكّد أن الفاصل Tab لا مسافات.`, `${cnt(skip, [], ['line has', 'lines have'])} no front or meaning and will be skipped. Make sure the separator is a Tab, not spaces.`)}</div>` : ''}
+      ${!K.length ? `<div class="warnbox">${tr('لا سطر صالح.', 'No valid line.')}</div>` : ''}
 
-    document.getElementById('sv').disabled = ready.length === 0;
+      ${nw.length ? `${sec(tr('جديدة، تُضاف', 'New, to be added'), nw.length, ' g')}
+        ${nw.slice(0, 6).map(k => row(k.row)).join('')}${more(nw.length - 6)}` : ''}
+
+      ${same.length ? `${sec(tr('موجودة بالمعنى نفسه', 'Already there with the same meaning'), same.length, '',
+          tr('لا يُكتب منها شيء، وتُربط بالدرس والفرع المختارين أعلاه.', 'Nothing is written; they are linked to the lesson and strand chosen above.'))}
+        ${same.slice(0, 6).map(k => row(k.row, `<div class="ed-m">${from(meaningOf(k))}</div>`)).join('')}${more(same.length - 6)}` : ''}
+
+      ${other.length ? `${sec(tr('موجودة بمعنى آخر', 'Already there with another meaning'), other.length, ' warn',
+          tr('لكلّ سطر اختيار: البطاقة نفسها فتبقى بمعناها وتُربط، أو معنى ثانٍ فتُضاف بطاقة أخرى.',
+             'Choose for each line: the same card keeps its meaning and is linked, or another meaning adds a second card.'))}
+        ${other.length > 1 ? `<div class="eq-brow" style="margin:8px 0">
+          <span class="small">${tr('للكلّ:', 'For all:')}</span>
+          <button type="button" class="it-b" data-all="keep">${tr('البطاقة نفسها', 'The same card')}</button>
+          <button type="button" class="it-b" data-all="sense">${tr('معنى ثانٍ', 'Another meaning')}</button></div>` : ''}
+        ${other.map(k => { const m = meaningOf(k), i = K.indexOf(k), extra = (k.matches || []).length - 1;
+          return `<div class="ed-row">
+            <div style="flex:0 0 34%;min-width:0"><div class="ed-t" dir="${dirOf(k.row.front)}">${esc(k.row.front)}</div>
+              <div class="ed-m">${from(m)}</div></div>
+            <div style="flex:1;min-width:0;font-size:var(--fs-meta)">
+              <div><span class="small">${tr('الموجود:', 'Existing:')}</span> <span dir="auto">${esc(backText(m.back || ''))}</span>${
+                extra > 0 ? ` <span class="small">${tr(`(ولها ${AR(extra)} غيره)`, `(and ${extra} more)`)}</span>` : ''}</div>
+              <div><span class="small">${tr('الملصوق:', 'Pasted:')}</span> <span dir="auto">${esc(backText(k.row.back))}</span></div>
+              <div class="cd-pick" role="radiogroup" aria-label="${escA(k.row.front)}">
+                <label><input type="radio" name="kp${i}" data-kp="${i}" value="keep"${k.pick === 'keep' ? ' checked' : ''}> ${tr('البطاقة نفسها', 'The same card')}</label>
+                <label><input type="radio" name="kp${i}" data-kp="${i}" value="sense"${k.pick === 'sense' ? ' checked' : ''}> ${tr('معنى ثانٍ', 'Another meaning')}</label>
+              </div></div></div>`; }).join('')}` : ''}
+
+      ${rep.length ? `${sec(tr('مكرّرة في القائمة', 'Repeated in the list'), rep.length, '',
+          tr('يُحفظ أوّل ظهور لها وحده.', 'Only the first one is saved.'))}` : ''}`;
+
+    out.querySelectorAll('[data-kp]').forEach(x => x.onchange = () => { K[+x.dataset.kp].pick = x.value; });
+    out.querySelectorAll('[data-all]').forEach(x => x.onclick = () => {
+      K.forEach(k => { if(k.status === 'other') k.pick = x.dataset.all; }); draw(); });
+    sv.disabled = !K.some(k => ['new', 'same', 'other'].includes(k.status));
+  }
+
+  document.getElementById('chk').onclick = async () => {
+    const rows = parse(tx.value);
+    const good = rows.filter(r => r.front && r.back);
+    bad = rows.filter(r => !r.front || !r.back);
+    K = []; sv.disabled = true;
+    out.innerHTML = good.length ? `<div class="status">${tr('جار الفحص…', 'Checking…')}</div>` : '';
+    if(good.length){
+      const { data, error } = await api.classifyCards(ctx.course.subject_id, good.map(r => ({ front: r.front, back: r.back })));
+      if(error){ out.innerHTML = `<div class="warnbox">${esc(plainErr(error.message))}</div>`; return; }
+      /* `rn` ترتيبُ السطر فيما أُرسل (من ١) — به يعود كلُّ حكمٍ إلى سطره بأمثلته */
+      K = (data || []).map(k => ({ ...k, row: good[k.rn - 1], pick: 'keep' }));
+    }
+    draw();
   };
 
-  document.getElementById('sv').onclick = async () => {
-    if(!ready.length) return;
+  sv.onclick = async () => {
+    if(!K.length) return;
     /* الثلاثةُ تُقرأ لحظةَ الحفظ لا عند بناء الشاشة — فقد تُبدَّل بعد الفحص */
     const lang   = document.getElementById('lg').value || null;   // 🆕 b271 · والغائبُ لغةُ المادّة (409)
     const lesson = +document.getElementById('ls1').value || null;
     const strand = +document.getElementById('st1').value || null;
 
-    const { data, error } = await api.saveCards(cur.id, ready.map(r => ({
-      front: r.front, back: r.back, note: r.note || null, lang })));
-    if(error) return toast(error.message, false);
+    /* ما يُكتب: الجديدةُ، والمعنى الثاني بـ`sense` (معناه الملصوقُ نفسُه، فيُفرَّق بالقراءة). وما يُربط فقط: الموجودُ بمعناه والمختارُ «نفسها» */
+    const write = K.filter(k => k.status === 'new' || (k.status === 'other' && k.pick === 'sense')).map(k => ({
+      front: k.row.front, back: k.row.back, note: k.row.note || null, lang,
+      ...(k.status === 'other' ? { sense: k.row.back.slice(0, 80) } : {}) }));
+    const keep = K.filter(k => k.status === 'same' || (k.status === 'other' && k.pick === 'keep')).map(k => meaningOf(k).id).filter(Boolean);
+    if(!write.length && !(keep.length && (lesson || strand)))
+      return toast(tr('لا جديد يُكتب، والموجود يحتاج درساً أو فرعاً يُربط به', 'Nothing new to write; existing cards need a lesson or strand to link to'), false);
+
+    sv.disabled = true;
+    let data = { added: 0, ids: [] };
+    if(write.length){
+      const r = await api.saveCards(cur.id, write);
+      if(r.error){ sv.disabled = false; return toast(r.error.message, false); }
+      data = r.data;
+    }
 
     /* 🔑 و save_cards صارت تُعيد ids لما لمسته (sql/157) — وبها يُربط
        الدرسُ والفرعُ في نداءٍ تالٍ. ولم يُفتح توقيعُها بمعاملٍ ثالث:
        شكلان يقبلان نداءً بمعاملين يُردّان «function is not unique». */
-    const ids = data.ids || [];
+    const ids = [...new Set([...(data.ids || []), ...keep])];
     let note = '';
     if(ids.length && (lesson || strand)){
       const r1 = lesson ? await api.linkCardsLesson(ids, lesson) : {};
@@ -1131,11 +1208,12 @@ function pasteBox(){
         note = tr(' · وتعذّر الوسم: ', ' · Tagging failed: ') + (r1.error || r2.error).message;
     }
 
-    toast(tr(`أُضيفت ${AR(data.added)} · صُحّحت ${AR(data.updated)}`, `Added ${data.added} · Updated ${data.updated}`) + note,
-          !note);
+    const linked = lesson || strand ? keep.length : 0;
+    toast(tr(`أُضيفت ${AR(data.added || 0)}`, `Added ${data.added || 0}`)
+          + (linked ? tr(` · رُبطت ${AR(linked)} موجودة`, ` · Linked ${linked} existing`) : '') + note, !note);
     /* 🔑 b224 · وحفظُ الدفعة فتحٌ جديد لا عودة (`backToList`): دفعةٌ تُضاف قد تخفيها المِصفاةُ القائمة،
-       فيَعِد العددُ في الرسالة بما لا يُرى. */
-    openDeck(cur);
+       فيَعِد العددُ في الرسالة بما لا يُرى. والنطاقُ الحاضرُ يبقى. */
+    openDeck();
   };
   toTop();
 }
@@ -1183,6 +1261,43 @@ const CARD_HINTS_EN = `
           appears, and it enters a student's review box when the lesson opens. The strand says what kind it is,
           and a practice link can cover a whole strand. <b>A card with no lesson</b> reaches no one unless they
           choose it or a diagnosed mistake brings it.</div>`;
+
+/* 🆕 b346 · أثرُ حفظ بطاقةٍ مشتركة (`card_impact` · §٢·٢) — على نمط نافذة «حذف» في `b342` (`question_void.js`): `<dialog>` لا `confirm()`،
+   والقرارُ على أسماءٍ وأرقامٍ تُقرأ، والتركيزُ على «إلغاء». ⇒ وعدٌ: true يُحفظ · false لا.
+   📌 ونداءٌ رُدّ (لا صلاحية · انقطاع) لا يحجب الحفظ: `save_card` تسأل السؤالَ نفسَه وتردّ بسببها — ونافذةٌ تقول «تعذّر» ثمّ تحفظ أسوأ. */
+function impactDialog(c){
+  return new Promise(async done => {
+    const { data: d, error } = await api.cardImpact(c.id);
+    if(error || !d) return done(true);
+    const lessonsN = n => EN ? `${n} ${n === 1 ? 'lesson' : 'lessons'}` : N(n, 'درس واحد', 'درسان', 'دروس', 'درساً');
+    const box = document.createElement('dialog');
+    box.className = 'vd';
+    box.setAttribute('aria-labelledby', 'ci-h');
+    if(EN){ box.dir = 'ltr'; box.lang = 'en'; }
+    box.innerHTML = `
+      <h3 id="ci-h">${tr('حفظ بطاقة مشتركة', 'Save a shared card')}</h3>
+      <div class="vd-body" tabindex="-1">
+        <div class="vd-q" dir="${dirOf(c.front)}">${esc(c.front)}</div>
+        <p>${tr('يتغيّر ما تعرضه في كل موضع تظهر فيه:', 'What it shows changes everywhere it appears:')}</p>
+        <ul class="ci-list">${(d.subjects || []).map(x => `<li><bdi>${esc(x.name)}</bdi>: ${lessonsN(x.lessons)}</li>`).join('')}</ul>
+        <p class="vd-sub">${d.learners
+          ? tr(`ويراجعها ${N(d.learners, 'متعلم واحد', 'متعلمان', 'متعلمين', 'متعلماً')}`, `${d.learners} ${d.learners === 1 ? 'learner reviews' : 'learners review'} it`)
+          : tr('ولا يراجعها أحد بعد', 'No one reviews it yet')}${d.questions
+          ? tr(`، ويشير إليها ${N(d.questions, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالاً')}.`, `, and ${d.questions} ${d.questions === 1 ? 'question points' : 'questions point'} to it.`)
+          : tr('.', '.')}</p>
+      </div>
+      <div class="nav">
+        <button class="btn primary" id="ci-ok">${tr('حفظ', 'Save')}</button>
+        <button class="btn ghost" id="ci-x" autofocus>${tr('إلغاء', 'Cancel')}</button>
+      </div>`;
+    let yes = false;
+    box.querySelector('#ci-ok').onclick = () => { yes = true; box.close(); };
+    box.querySelector('#ci-x').onclick  = () => box.close();
+    box.addEventListener('close', () => { box.remove(); done(yes); });
+    document.body.append(box);
+    box.showModal();
+  });
+}
 
 function cardForm(c){
   keepSpot(c?.id ?? null);
@@ -1276,13 +1391,16 @@ function cardForm(c){
   /* 🆕 b135 · أزرارُ الرفع تلتصق بالحقول القائمة ولا تستبدلها — عقدُ
      `upload.js` منذ كُتب. والنطاقُ `c<المجموعة>`: وسمٌ للقراءة البشرية
      لا رابط، فلا يضرُّ أن تُنقل البطاقةُ بعده. */
-  attachUpload('au',  'c' + cur.id, 'audio', { en: EN });   // 🆕 b302 · `en`: الزرُّ ورسائلُه بالإنجليزيّة (upload.js)
-  attachUpload('imf', 'c' + cur.id, 'image', { en: EN });
-  attachUpload('im',  'c' + cur.id, 'image', { en: EN });
+  /* 🆕 b346 · ومجموعةُ البطاقة نفسِها لا مجموعةُ الكتابة: النطاقُ يجمع بطاقاتِ أكثرَ من مجموعة قبل النقل، ومفتاحُ صوتها المولَّد
+     يحمل رقمَ مجموعتها (`set_card_voices` و`195` يسألان به) */
+  const deck = c?.deck_id ?? cur.id;
+  attachUpload('au',  'c' + deck, 'audio', { en: EN });   // 🆕 b302 · `en`: الزرُّ ورسائلُه بالإنجليزيّة (upload.js)
+  attachUpload('imf', 'c' + deck, 'image', { en: EN });
+  attachUpload('im',  'c' + deck, 'image', { en: EN });
 
   /* 🆕 b216 · صوتُ الوجه بعد زرّ الرفع: يملأ الحقلَ نفسَه، وما يُسمع قبل الحفظ لا يبلغ الطالب */
   const voice = cardVoice({ fr: document.getElementById('fr'), back: document.getElementById('bk2'), lang: document.getElementById('lg'),
-                            key: document.getElementById('au'), deck: cur.id, card: c });
+                            key: document.getElementById('au'), deck, card: c });
   document.getElementById('cvSlot').replaceWith(voice.el);
 
   document.getElementById('sv').onclick = async () => {
@@ -1292,10 +1410,17 @@ function cardForm(c){
     /* صوتٌ وُلّد لوجهٍ تغيّر بعده لا يُحفظ معه — ويُقال، فلا يُظنّ أنّ البطاقة نطقت */
     const stale = voice.stale();
 
+    /* 🆕 b346 · بطاقةٌ تظهر خارج هذا المقرَّر وتغيّر محتواها ⇒ أثرُها يُعرض قبل حفظها (§٢·٢). والوسمُ وحده لا يسأل: دروسُ غيرك لا تُمسّ (`b345`) */
+    const val = id => document.getElementById(id).value.trim();
+    const was = v => String(v ?? '').trim();
+    const edited = c && (front !== was(c.front) || back !== was(c.back) || val('nt') !== was(c.note) || val('au') !== was(c.audio)
+      || val('im') !== was(c.image) || val('imf') !== was(c.front_image) || (val('lg') || 'ar') !== (c.lang || 'ar'));
+    if(edited && outLs.length && !(await impactDialog(c))) return;
+
     /* save_card بالهُويّة لا بمطابقة front — تعديل الصياغة لا يُنشئ
        صفّاً آخر. أمّا save_cards (اللصق الجماعي) فتبقى لغرضها هي. */
     const { data: id, error } = await api.saveCard({
-      id: c?.id ?? null, deck: cur.id, front, back,
+      id: c?.id ?? null, deck, front, back,
       note:  document.getElementById('nt').value.trim() || null,
       audio: stale ? null : document.getElementById('au').value.trim() || null,
       image: document.getElementById('im').value.trim() || null,

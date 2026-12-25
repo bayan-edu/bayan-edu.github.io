@@ -779,6 +779,16 @@ export const savePromotionRule = (cid, total, mins, note) => db.rpc('save_promot
 export const levelProgress     = sid => db.rpc('level_progress', { p_subject: sid });
 export const promoteLevel      = sid => db.rpc('promote_level',  { p_subject: sid });
 export const deckCards    = did => db.rpc('deck_cards',    { p_deck: did });
+/* 🆕 b346 · مستودعُ البطاقات ٥ب (471 · `spec-card-banks.md` §٢·٥):
+   · `bankCards` بطاقاتُ مادّة المقرَّر بنطاقٍ (course · subject · bank · none · والغائبُ يختاره الخادم) ⇒
+     { bank: { id, title, subjects }, write_deck, scope, counts: { course, subject, bank, none }, cards } — وصفُّ البطاقة شكلُ `deck_cards`
+     ومعه `deck_id` و`sense`، ودرسُها يحمل `subject_id` و`subject`.
+   · `classifyCards` تصنيفُ اللصق قبل حفظه، لا يكتب شيئاً ⇒ [{ rn, front, status: new|same|other|repeat|invalid, matches }].
+   · `cardImpact` أين تظهر البطاقة ومن يراجعها ⇒ { subjects: [{ id, name, lessons }], lessons, learners, questions }. */
+export const bankCards     = (sid, course, scope = null) =>
+  db.rpc('bank_cards', { p_subject: sid, p_course: course ?? null, p_scope: scope });
+export const classifyCards = (sid, rows) => db.rpc('classify_cards', { p_subject: sid, p_rows: rows });
+export const cardImpact    = id => db.rpc('card_impact', { p_card: id });
 export const deleteCard   = id  => db.rpc('delete_card',   { p_id: id });
 export const deleteDeck   = id  => db.rpc('delete_deck',   { p_id: id });
 export const saveCards    = (did, rows) =>
