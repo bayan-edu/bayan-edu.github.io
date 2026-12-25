@@ -1181,10 +1181,13 @@ function pasteBox(){
     const lesson = +document.getElementById('ls1').value || null;
     const strand = +document.getElementById('st1').value || null;
 
-    /* ما يُكتب: الجديدةُ، والمعنى الثاني بـ`sense` (معناه الملصوقُ نفسُه، فيُفرَّق بالقراءة). وما يُربط فقط: الموجودُ بمعناه والمختارُ «نفسها» */
+    /* ما يُكتب: الجديدةُ، والمعنى الثاني بـ`sense` (معناه الملصوقُ نفسُه، فيُفرَّق بالقراءة). وما يُربط فقط: الموجودُ بمعناه والمختارُ «نفسها»
+       🔴 b348 · و`sense` ستّون حرفاً لا ثمانون: القيدُ `cards_sense_shape` يحدّه بستّين بعد القصّ، فكان الحفظُ يُرفض
+       لكلّ معنًى أطولَ من ستّين — وهي أكثرُ المعاني. ويُعدّ بالحروف لا بوحدات UTF-16 كما يعدّ `char_length` (477 قصّ مثلَه) */
+    const senseOf = b => [...b].slice(0, 60).join('').trim();
     const write = K.filter(k => k.status === 'new' || (k.status === 'other' && k.pick === 'sense')).map(k => ({
       front: k.row.front, back: k.row.back, note: k.row.note || null, lang,
-      ...(k.status === 'other' ? { sense: k.row.back.slice(0, 80) } : {}) }));
+      ...(k.status === 'other' ? { sense: senseOf(k.row.back) } : {}) }));
     const keep = K.filter(k => k.status === 'same' || (k.status === 'other' && k.pick === 'keep')).map(k => meaningOf(k).id).filter(Boolean);
     if(!write.length && !(keep.length && (lesson || strand)))
       return toast(tr('لا جديد يُكتب، والموجود يحتاج درساً أو فرعاً يُربط به', 'Nothing new to write; existing cards need a lesson or strand to link to'), false);
