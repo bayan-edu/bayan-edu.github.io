@@ -1159,6 +1159,16 @@ function picker(id, rows, label, on){
 const picked = id => [...document.querySelectorAll(`#${id} input:checked`)]
                        .map(x => +x.value);
 
+/* 🆕 b345 · ما للبطاقة خارج القائمة يُحفظ معها ويُعرض تحتها (`spec-card-banks.md` §٣·١ · ٥أ).
+   🔴 **وكان عطلاً حيّاً:** قائمةُ الدروس دروسُ المقرَّر المفتوح وحده (`author_lessons`)، والحفظُ يرسل ما عُلّم منها، و`set_card_lessons`
+      تستبدل الوصلَ كلَّه — **فيُمحى بصمتٍ ربطُ البطاقة بدرسٍ من مقرَّرٍ آخر** ولو لم تُمسّ دروسُها. وقِيس (٢٥ ديسمبر): ٣٢١٩ بطاقةً لها ربطٌ كهذا
+      بحسب المقرَّر — كتبُ الفئات العمريّة في المكتبة وIELTS، ومنها الكلماتُ الخمس التي أصلحها `469`. والفروعُ كذلك: القائمةُ تُسقط غيرَ المنتقى.
+   ⇒ يُرسَل ما عُلّم **ومعه ما لا يُرى**، وهذا سطرٌ للقراءة لا للنزع: من أراد نزعَه فمن مقرَّره. وبعد المستودع تكثر الدروسُ خارج المقرَّر (`470`). */
+const unseen = (has, rows) => (has || []).filter(x => !rows.some(r => String(r.id) === String(x.id)));
+const keepNote = (rows, label, say, chip = 'chip') => rows.length ? `
+        <div class="small" style="text-align:start">${say}</div>
+        <div class="ed-m">${rows.map(r => `<span class="${chip}" dir="auto">${esc(r[label])}</span>`).join('')}</div>` : '';
+
 /* 🆕 b302 · إرشادُ نموذج البطاقة بالإنجليزيّة لموادّها — المعنى نفسُه، والعربيُّ باقٍ في موضعه أدناه بحرفه */
 const CARD_HINTS_EN = `
         <div class="ed-hint">🔑 <b>The front is what students are asked.</b> Choose it by what the exam
@@ -1176,6 +1186,7 @@ const CARD_HINTS_EN = `
 
 function cardForm(c){
   keepSpot(c?.id ?? null);
+  const outLs = unseen(c?.lessons, ctx.lessons), outSt = unseen(c?.strands, ctx.strands);   // 🆕 b345 · والتعليلُ عند `unseen`
   app.innerHTML = `
     <div class="crumb" id="bk">${tr('→ عودة للبطاقات', '← Back to cards')}</div>
     <div class="ed-form">
@@ -1244,11 +1255,15 @@ function cardForm(c){
 
         <label class="fl" style="margin-top:16px">${tr('الدروس التي تظهر فيها', 'Lessons it appears in')}</label>
         ${picker('ls', ctx.lessons, 'title', (c?.lessons || []).map(x => x.id))}
+        ${keepNote(outLs, 'title', tr('وتظهر أيضاً في دروس من مقرّرات أخرى، ولا يمسّها الحفظ هنا:',
+                                      'It also appears in lessons from other courses. Saving here leaves them as they are:'))}
 
         <label class="fl" style="margin-top:14px">${tr('الفرع', 'Strand')}</label>
         ${ctx.strands.length
           ? picker('st', ctx.strands, 'name', (c?.strands || []).map(x => x.id))
           : `<div class="ed-empty">${tr('لا فروعَ لهذه المادة بعد.', 'This subject has no strands yet.')}</div>`}
+        ${keepNote(outSt, 'name', tr('ولها فروع لا تظهر في القائمة، ولا يمسّها الحفظ هنا:',
+                                     'It also has strands not listed here. Saving here leaves them as they are:'), 'chip g')}
 
         <div class="nav" style="margin-top:20px">
           <button class="btn primary" id="sv">${tr('حفظ', 'Save')}</button>
@@ -1292,8 +1307,8 @@ function cardForm(c){
        قبله. ونداءان لا واحد — فدالّتان في القاعدة لا دالّة.
        ⚠️ وخطؤهما يُقال ولا يُبتلَع: البطاقةُ حُفظت والوسمُ لم يُحفظ،
           وصمتٌ هنا يُفهم «تمّ كلُّه». */
-    const ls = picked('ls');
-    const st = ctx.strands.length ? picked('st') : [];
+    const ls = [...picked('ls'), ...outLs.map(l => +l.id)];                                        // 🆕 b345 · وما لا يُرى معه
+    const st = ctx.strands.length ? [...picked('st'), ...outSt.map(s => +s.id)] : [];
     const r1 = await api.setCardLessons(id, ls);
     const r2 = ctx.strands.length ? await api.setCardStrands(id, st) : {};
     if(r1.error || r2.error)
