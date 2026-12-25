@@ -801,6 +801,13 @@ fieldset.gate-lk:disabled *{cursor:not-allowed}
 .rt-a{font-weight:600}
 .rt-note{flex:1 1 100%;font-size:.82em;opacity:.65;line-height:1.7}
 .ed-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+/* 🆕 b344 · بطاقةُ المستوى قصيرةُ الاسم والشارات، فتضيق إلى ٢٦٠: مستوياتُ IELTS الأربعةُ صفٌّ واحد لا ثلاثةٌ ويتيمة */
+.ed-grid.rungs{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+/* 🆕 b344 · اسمُ المادّة فوق بطاقات مستوياتها (`ladder` · editor.js) */
+.ed-subj{margin:0 0 10px;font-family:'Almarai';font-weight:800;font-size:var(--fs-ui)}
+/* 🆕 b344 · وأزرارُ شريط المنهج بعرض كلمتها في طرفه: `button.btn` تمتدّ (`flex:1`) فكان «أدوات القياس» نصفَ الشريط،
+   ومع غياب قائمة المستوى يصير أكثره. وفي الضيّق شبكةٌ لا أثرَ لهذا فيها. */
+.ed-scope > button.btn{flex:0 0 auto}
 /* 🆕 b202 · بطاقةُ المقرَّر وصفُّ الدرس ينهضان عن الورق — طلبُ المالك (٢٧ أكتوبر): «تحتاجان قدراً أكبر
    من التباين في الفاتحة والداكنة».
    🔴 **ثلاثُ علل، قِيست قبل الإصلاح:**

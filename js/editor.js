@@ -114,8 +114,20 @@ export async function openEditor(scaleId, levelId){
 
   const mine = (t.courses || []).filter(c => scaleOf(c) === sc.id);
   const free = mine.some(c => c.level_id === null);
-  const lv   = (levelId ? byId(levels, levelId) : null) || (free ? null : levels[0] || null);
-  const courses = mine.filter(c => lv ? c.level_id === lv.id : c.level_id === null);
+
+  /* 🆕 b344 · **المنهجُ ذو المادّة الواحدة مستوياتُه هي البطاقات** — المالك على صورة IELTS (٢٥ ديسمبر): «وجود بطاقة المقرر
+     الواحد في المستوى مع فراغ الصفحة غير مناسب». الشاشةُ تسأل «أيّ مادّةٍ في هذا الصفّ؟»، وحيث لا يحمل المستوى إلا
+     مقرَّراً واحداً فالاختيارُ هو المستوى نفسُه، وكان مخبّأً في قائمةٍ منسدلة تحتها بطاقةٌ تكرّر اسمَ المنهج.
+     🔑 **والقاعدةُ من البيانات لا من اسمٍ:** مادّةٌ واحدة، في مستويين فأكثر، ومقرَّرٌ واحدٌ لكلّ مستوى، ولا مشتركَ بينها.
+        ومقرَّرٌ ثانٍ في أيّ مستوى يعيد القائمة وحده. والمعدودُ ما يراه المؤلّف: معلّمُ مادّةٍ واحدةٍ في صفّين يرى صفَّيه بطاقتين.
+     📌 والمكتبةُ خارجها بطبقاتها (`tier`): بابا المعاينة والمراجعة لمستوًى بعينه، فلا تُرفع عنها قائمتُه. */
+  const rungs  = mine.map(c => byId(levels, c.level_id));
+  const ladder = mine.length > 1 && rungs.every(Boolean) && new Set(rungs).size === mine.length
+              && new Set(mine.map(c => c.subject_id)).size === 1 && !mine.some(c => c.tier);
+
+  const lv   = ladder ? null : (levelId ? byId(levels, levelId) : null) || (free ? null : levels[0] || null);
+  const courses = ladder ? levels.map(l => mine.find(c => c.level_id === l.id)).filter(Boolean)
+                         : mine.filter(c => lv ? c.level_id === lv.id : c.level_id === null);
 
   /* نكرةٌ تُبنى منها المعرفة: ال+نطاق */
   const rung = sc.kind === 'proficiency' ? 'مستوى' : 'صف';
@@ -162,7 +174,9 @@ export async function openEditor(scaleId, levelId){
               وأربعُ موادّ من عشرين لاتينيّةُ الاسم (٢٢ أكتوبر). */''}
         ${/* 🆕 b239 · والمقرَّرُ ذو الطبقة بعنوانه (206): طبقاتُ المستوى الواحد أربعُ بطاقاتٍ لمادّةٍ واحدة،
               فاسمُ المادّة يكرّرها أربعاً، وعنوانُها «مكتبة بيان — البراعم» يفرّقها. */''}
-        <div class="ed-t" dir="auto">${esc(c.tier ? c.title : (s.name || c.title))}</div>
+        ${/* 🆕 b344 · و`<bdi>` لا `dir="auto"` في بطاقة المستوى: «Band 4» يبقى مرتَّباً، ويقف مع شاراته يميناً لا في الطرف الآخر */''}
+        ${ladder ? `<div class="ed-t"><bdi>${esc(byId(levels, c.level_id).name)}</bdi></div>`
+                 : `<div class="ed-t" dir="auto">${esc(c.tier ? c.title : (s.name || c.title))}</div>`}
         <div class="ed-m">
           ${p ? `<span class="chip g" dir="auto">${esc(p.name)}</span>` : ''}
           ${T ? `<span class="chip g">${ages(T)}</span>` : ''}
@@ -188,7 +202,7 @@ export async function openEditor(scaleId, levelId){
       <label class="fl" style="margin:0">المنهج</label>
       <select id="sc">${scales.map(x =>
         `<option value="${x.id}" ${x.id===sc.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select>
-           ${levels.length ? `
+           ${levels.length && !ladder ? `
         <label class="fl" style="margin:0">ال${rung}</label>
         <select id="lv">
           ${free ? `<option value="" ${lv?'':'selected'}>— ${shared} —</option>` : ''}
@@ -202,7 +216,9 @@ export async function openEditor(scaleId, levelId){
     </div>
     ${/* 🆕 b210 · الفهرسُ يُرفض لمادّةٍ بلا منهج («لا يُكتب هدفٌ بلا سلّم») — فيُقال قبل أن يُطلب */''}
     ${sc.id === 'free' ? '<div class="line">لا يُكتب فهرسُ أهدافٍ لمادّةٍ بلا منهج</div>' : ''}
-    <div class="ed-grid">${courses.map(card).join("")}</div>
+    ${/* 🆕 b344 · واسمُ المادّة مرّةً فوق مستوياتها، حيث لا يقوله اسمُ المنهج («نطاقات IELTS» يقوله، وسلّمُ CEFR لا يقول «English Lab») */''}
+    ${ladder && !sc.name.includes(subj(mine[0].subject_id).name) ? `<h2 class="ed-subj"><bdi>${esc(subj(mine[0].subject_id).name)}</bdi></h2>` : ''}
+    <div class="ed-grid${ladder ? ' rungs' : ''}">${courses.map(card).join("")}</div>
     ${!courses.length ? `<div class="status">لا مقرّرات في هذا ال${rung}</div>` : ''}`;
 
   document.getElementById("sc").onchange = e => openEditor(e.target.value, null);
