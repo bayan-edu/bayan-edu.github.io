@@ -17,6 +17,7 @@ import { openSummit, gameOf, gameReady, GAME_NAME } from './card_game_summit.js'
 import { app, head, toast, esc, AR, errBox, nav, scrollTop, contentDir, skeleton, N } from './ui.js';
 import { homeShell, homeHTML, homeLine, ringHTML, runHTML, doneHTML, subHTML, addHTML, cardStage, cardWords, cardsEn, calmNow, setCalm } from './cards_page.js';
 import { subjectArt, notReady } from './student.js';
+import { openSheet, drawSets, setWords } from './card_sets.js';
 
 
 /* ═══════════ ① «تذكّرها» — رزمةٌ لكلّ مادّة ═══════════ */
@@ -80,6 +81,8 @@ export async function loadFlashcards(){
     el.querySelector('[data-add]').onclick = () => openAdd(s);
   });
   scrollTop();
+  /* 🆕 b349 · «مجموعاتي» — قسمٌ واحدٌ بعد رزم اليوم، ولا ينتظره شيء: يصل بعد الرزم ويغيب لمن لا مجموعةَ له (card_sets.js) */
+  drawSets(page, subjects, openSetSession);
 
   /* 🔑 مدخلُ اللعبة **دائم** لا محبوسٌ في مسار الجلسة: تقديمُ الجلسة عليها
      ترتيبٌ، وحبسُها فيها حرمانٌ لمن أراد التكرار. والزرّ تحت الرزمة لا فوقها
@@ -144,15 +147,30 @@ export function openSession(subject, opts = {}){
   const starsBefore = api.myStars(subject.id).then(r => r.data?.rule ? r.data : null, () => null);
   starsBefore.then(b => b && import('./star_fx.js').then(m => { m.loadCss(); m.preloadStarSounds(); }, () => {}));
 
+  /* 🆕 b349 · «مجموعاتي» (card_sets.js · اختيارُ المالك «١أ»): مستودعُ المادّة يُسأل مع البطاقات — فمادّةٌ بلا مستودعٍ أو نداءٌ متعذّر
+     ⇒ لا زرّ، ولا يُعرض زرٌّ يعتذر عند الضغط. و`tagged` ما في مجموعةٍ من بطاقات الجلسة: يتلوّن به الزرّ. */
+  const bankAsk = api.myTags(subject.id).then(r => r.data?.[0] || null, () => null);
+  const tagged = new Set(), SW = setWords(en);
+  const sets = {
+    label: SW.mine, labelOn: SW.mineOn,
+    on: c => tagged.has(c.id),
+    open: (c, btn) => openSheet({ host: page, subject, card: c, en, calm, done: any => {
+      if(any) tagged.add(c.id); else tagged.delete(c.id);
+      stage?.paintSets(); if(btn.isConnected) btn.focus({ preventScroll: true }); } })
+  };
+
   let stage = null;
-  Promise.resolve().then(fetchCards).then(list => {
+  Promise.all([Promise.resolve().then(fetchCards), bankAsk]).then(([list, bank]) => {
     if(!page.isConnected) return;                     // غادر قبل الوصول — فلا تُرسم الجلسةُ فوق شاشةٍ أخرى
     queue = list || [];
     if(!queue.length){ toast(T.nothing, false); goBack(); return; }
     seen = queue.slice();          // queue تُستهلك بالـshift — واللعبة تحتاج الجولة كاملة
     firstTimers = queue.filter(c => (c.reps || 0) === 0).length;
-    stage = cardStage(host, { en, calm, onRate: rate, keys: true });
+    stage = cardStage(host, { en, calm, onRate: rate, keys: true, sets: bank ? sets : null });
     intervals(seen);
+    /* ومن لا مجموعةَ له في المستودع لا يُسأل عن روابطه */
+    if(bank?.tags?.length) api.cardTagLinks(seen.map(c => c.id)).then(r => r.data || [], () => [])
+      .then(rows => { rows.forEach(x => tagged.add(x.card_id)); stage.paintSets(); });
     next();
   }).catch(e => { if(page.isConnected) host.innerHTML = errBox(e, 'الجلسة'); });
 
@@ -351,6 +369,23 @@ export function openLessonDeck(subject, lesson, back){
         entry: 'lesson',
         my_note: null
       }));
+    }
+  });
+}
+
+
+/* ═══════════ ⑥ جلسةُ مجموعة — «مجموعاتي» (🆕 b349) ═══════════
+   الجلسةُ العاديّة كما هي (و٢ · spec-card-tags.md §٤·٣ ③): الأزرارُ الثلاثة ومُدَدُها، والمنسيّةُ تعود إلى الذيل، و«طريقتك في تذكّرها»،
+   والختامُ ولعبتُه — ولا شيءَ جديدٌ إلّا مصدرُ البطاقات. **وكلُّ تقديرٍ يُسجَّل بـ`review_card`** فالجدولُ واحد.
+   والعنوانُ اسمُ المجموعة، والعودةُ إلى «تذكّرها» (بلا `back`: فالختامُ يقول «عودة» لا «عودة إلى الدرس»).
+   tag: { id, name } مجموعةٌ سمّاها · أو { auto: 'hard', name } «الأصعب عليك» */
+export function openSetSession(subject, tag){
+  openSession(subject, {
+    label: tag.name,
+    fetch: async () => {
+      const { data, error } = await api.tagSessionCards(tag.id ?? null, subject.id, tag.auto ?? null);
+      if(error) throw error;
+      return data?.cards || [];
     }
   });
 }

@@ -854,6 +854,21 @@ export const browseDeck     = id  => db.rpc('browse_deck',     { p_deck: id });
 /* 🆕 b347 · ٥ج · بطاقاتُ المادّة للطالب تحت دروسها المفتوحة (472) — بديلُ `subjectDecks` + `browseDeck` في «إضافة كلمة» */
 export const subjectCards   = sid => db.rpc('subject_cards',   { p_subject: sid });
 export const reviewCard = (id, rating) => db.rpc('review_card', { p_card: id, p_rating: rating });
+/* 🆕 b349 · «مجموعاتي» (479 · `spec-card-tags.md`): مجموعاتُ الطالب على بطاقاته، والمجموعةُ للمستودع لا للمادّة (و٣) —
+   فالمادّةُ المفتوحة مدخلُ كلّ دالّة والقاعدةُ تشتقّ مستودعَها. وأخطاءُ الطالب تصل بـ`hint` ثابت (tag_name · tag_dup · tag_limit ·
+   tag_missing) تترجمه card_sets.js إلى لسان المادّة.
+     · `myTags()` بلا مادّة: كلُّ مستودعٍ له فيه مجموعةٌ أو «الأصعب عليك» ⇒ [{ bank, subjects, tags:[{id,name,n}], auto:{key,n}|null }]
+     · `myTags(sid, card)`: مستودعُ المادّة وحده، و`has` لكلّ مجموعة إن مُرّرت بطاقة (ورقةُ الجلسة)
+     · `tagSessionCards` بحمولة `due_cards` نفسِها ⇒ { cards, count } — فيرسمها openSession بلا فرق
+     · `cardTagLinks` قراءةٌ مباشرة بـRLS (الطالبُ يرى روابطَه وحده): أيُّ بطاقات الجلسة في مجموعة — فيتلوّن زرُّها
+     · `bankTitles` أسماءُ المستودعات (English · العلوم …) — `decks` مقروءةٌ للطالب بـ`can_see_deck` */
+export const myTags          = (sid = null, card = null) => db.rpc('my_tags', { p_subject: sid, p_card: card });
+export const saveTag         = (id, sid, name) => db.rpc('save_tag', { p_id: id ?? null, p_subject: sid ?? null, p_name: name });
+export const deleteTag       = id => db.rpc('delete_tag', { p_id: id });
+export const tagCards        = (tag, ids, on = true) => db.rpc('tag_cards', { p_tag: tag, p_cards: ids, p_on: on });
+export const tagSessionCards = (tag, sid, auto = null) => db.rpc('tag_session_cards', { p_tag: tag ?? null, p_subject: sid, p_auto: auto });
+export const cardTagLinks    = ids => db.from('card_tag_cards').select('card_id, tag_id').in('card_id', ids);
+export const bankTitles      = ids => db.from('decks').select('id, title').in('id', ids);
 export const saveGameScore = (sid, pairs, mistakes, seconds) =>
   db.rpc('save_game_score', { p_subject: sid, p_pairs: pairs,
                               p_mistakes: mistakes, p_seconds: seconds });

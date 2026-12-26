@@ -4240,11 +4240,90 @@ body:has(.fc-run){padding-bottom:0}
 .fc-les:not([open]) .fc-n{color:var(--text-muted)}
 .fc-stick .fc-btn{min-width:min(100%,280px)}
 
+/* ═══ 🆕 b349 · «مجموعاتي» (card_sets.js · spec-card-tags.md §٤·٣ · اختيارُ المالك «١أ، ٢ ب») ═══
+   الأزرقُ الفاتح (‎--accent-soft‎) لما في مجموعةٍ وما اختاره الطالب — لونُ «اخترت» لا لونُ حكم. ولا أخضرَ ولا أحمر: لا صوابَ هنا ولا خطأ. */
+
+/* ① زرٌّ في رأس الإجابة بجوار «العودة للسؤال»، يتلوّن حين تكون البطاقةُ في مجموعة — بلا عدد */
+.fc-run .tg-open{flex:none;min-height:40px;padding:5px 12px;border-radius:12px;font-size:.82rem}
+.fc-run .tg-open.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--fc-navy)}
+.fc-run .tg-open+.fc-turn{margin-inline-start:-4px}
+
+/* والورقةُ من أسفل: `<dialog>` في الطبقة العليا، عرضُها ٥٢٠ على الحاسوب وعرضُ الشاشة على الهاتف. والحشوةُ في الداخل لا في الحوار:
+   فالضغطةُ على الحوار نفسِه ضغطةٌ على الغطاء فتُغلقه (card_sets.js) */
+.tg-sheet{width:min(520px,100%);max-width:none;max-height:none;margin:auto auto 0;padding:0;border:0;border-radius:24px 24px 0 0;overflow:hidden;
+  background:var(--surface);color:var(--text);box-shadow:0 -18px 40px -14px rgba(14,18,32,.3);font-family:inherit}
+.tg-sheet::backdrop{background:var(--scrim,rgba(28,25,23,.38))}
+.tg-sheet[open]{animation:tg-up .26s var(--fc-ease)}
+.tg-sheet[open]::backdrop{animation:tg-fade .2s ease}
+.tg-sheet.calm[open],.tg-sheet.calm[open]::backdrop{animation:none}
+@keyframes tg-up{from{transform:translateY(40px);opacity:0}}
+@keyframes tg-fade{from{opacity:0}}
+.tg-sh-in{display:flex;flex-direction:column;gap:12px;max-height:min(86svh,560px);padding:10px 20px 16px}
+.tg-sh-in::before{content:"";flex:none;align-self:center;width:42px;height:4px;border-radius:4px;background:var(--line-strong)}
+.tg-sh-h{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tg-sh-t{min-width:0}
+.tg-sh-h h2{margin:0;font-size:1.12rem;font-weight:700;line-height:1.5}
+.tg-of{margin:0;font-size:.84rem;line-height:1.6;color:var(--text-muted);overflow-wrap:anywhere}
+.tg-x{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:var(--fill-soft);color:var(--text);cursor:pointer}
+.tg-x .fc-ic{width:18px;height:18px}
+.tg-list{flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:1px;scrollbar-width:thin}
+.tg-list label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;border-radius:14px;border:1px solid var(--line);cursor:pointer;font-weight:600;line-height:1.5}
+.tg-list label:hover{border-color:var(--line-strong)}
+.tg-list input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.tg-list label:has(input:checked){border-color:var(--accent-line);background:var(--accent-soft)}
+.tg-list label:has(input:disabled){opacity:.7}
+.tg-ln{flex:1;min-width:0;overflow-wrap:anywhere}
+.tg-new-f,.tg-inline{flex:none;display:flex;flex-direction:column;gap:6px;margin:0}
+.tg-nl{font-size:.84rem;font-weight:700}
+.tg-new{display:flex;gap:8px}
+.tg-new input{flex:1;min-width:0;min-height:44px;padding:6px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:.92rem}
+.tg-new input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tg-lim{flex:none;margin:0;font-size:.86rem;font-weight:600;color:var(--text-muted)}
+.tg-err{flex:none;margin:0;font-size:.84rem;font-weight:600;line-height:1.5;color:var(--text)}
+.tg-err:empty{display:none}
+.tg-hint{flex:none;margin:-4px 2px 0;font-size:.8rem;line-height:1.6;color:var(--text-muted)}
+.tg-sheet :is(.fc-btn,.tg-x,.tg-list input):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (max-height:700px){
+  .tg-sh-in{gap:8px;padding-block:8px 12px}
+  .tg-list label{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){.tg-sheet[open],.tg-sheet[open]::backdrop{animation:none}}
+
+/* ② «تذكّرها»: قسمٌ واحد بعد رزم اليوم، ولكلّ مستودعٍ لوحة. والبطاقاتُ الصغيرة بحافّتين تحتها — رزمةٌ صغيرةٌ تُضغط فتبدأ (b287) */
+.fc .tg-sec{margin-block-start:26px}
+.fc .tg-sec-h{display:flex;align-items:center;gap:8px;margin:0 2px 10px;color:var(--text)}
+.tg-sec-h .fc-ic{width:19px;height:19px;color:var(--fc-navy)}
+.tg-banks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px;align-items:start}
+.tg-bank{padding:14px 16px 18px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--fc-sh1)}
+.tg-bk{margin:0 2px 12px;font-size:.92rem;font-weight:700;line-height:1.5;color:var(--text-muted)}
+.tg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px 12px}
+.tg-tiles>li{position:relative;display:flex;flex-direction:column}
+.tg-tile{position:relative;flex:1;width:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:82px;padding:10px 13px 11px;
+  border-radius:14px;border:1px solid var(--line);background:var(--surface);font:inherit;color:var(--text);text-align:start;cursor:pointer;
+  box-shadow:0 4px 0 -1px var(--surface),0 4px 0 0 var(--line),0 8px 0 -2px var(--surface),0 8px 0 -1px var(--line);transition:transform .2s var(--fc-ease),border-color .15s}
+.tg-tile:hover{transform:translateY(-2px);border-color:var(--line-strong)}
+.tg-tile:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.tg-nm{font-weight:700;font-size:.93rem;line-height:1.4;overflow-wrap:anywhere}
+.tg-ct{font-size:.78rem;font-weight:600;color:var(--text-muted)}
+/* الأيقونةُ في سطرها أعلى البطاقة لا فوق الاسم: فلا يصل إليها اسمٌ طويل على الهاتف، ولا يلتفّ على الحاسوب (قيس ٢٦ ديسمبر) */
+.tg-ic{align-self:flex-end;margin-block-end:auto;line-height:0;color:var(--fc-navy)}
+.tg-ic .fc-ic{width:18px;height:18px}
+.tg-tile.auto{background:var(--accent-soft);border-color:var(--accent-line);
+  box-shadow:0 4px 0 -1px var(--accent-soft),0 4px 0 0 var(--accent-line),0 8px 0 -2px var(--accent-soft),0 8px 0 -1px var(--accent-line)}
+.tg-tile.auto .tg-nm{color:var(--fc-navy)}
+.tg-tile.new{flex-direction:row;align-items:center;justify-content:center;gap:6px;border-style:dashed;box-shadow:none;background:none;color:var(--text-muted);font-size:.86rem;font-weight:600}
+.tg-tile.new .fc-ic{width:16px;height:16px}
+.tg-li-new.open{grid-column:1/-1}
+.tg-say{position:absolute;z-index:3;top:calc(100% + 12px);inset-inline-start:0;width:max(100%,15rem);margin:0;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:var(--fc-sh1);font-size:.8rem;font-weight:600;line-height:1.55;color:var(--text)}
+@media (prefers-reduced-motion:reduce){.tg-tile{transition:none}.tg-tile:hover{transform:none}}
+
 /* ── حيث يضيق المكان ── */
 @container fcin (max-width:760px){
   .fc-decks,.fc-groups{grid-template-columns:minmax(0,1fr)}
 }
 @container fcin (max-width:460px){
+  .tg-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tg-bank{padding:12px 12px 16px}
   .fc-deck{padding:16px 16px 12px}
   .fc-due b{font-size:2.2rem}
   .fc-box{gap:8px;padding:8px}
@@ -4257,8 +4336,8 @@ body:has(.fc-run){padding-bottom:0}
 }
 @container fcst (max-width:560px){
   .fc-face{padding:18px 15px 13px;gap:11px;border-radius:20px}
-  .fc-run .fc-turn{width:44px;min-height:44px;padding:6px}
-  .fc-run .fc-turn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .fc-run :is(.fc-turn,.tg-open){width:44px;min-height:44px;padding:6px}
+  .fc-run :is(.fc-turn,.tg-open) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .fc-duo{gap:12px}
   .fc-duo>.bf-imgbox{max-width:36%}
   .fc-duo .bf-img{max-height:140px}

@@ -83,8 +83,11 @@ const IC = {
   undo: line('<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>'),
   half: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/>'),
   // b328 · تكتمل دائرة «بصعوبة» عند سهولة التذكّر، فالنجمة قد توحي بمكافأة على اختيار الزرّ.
-  full: line('<circle cx="12" cy="12" r="8.5" fill="currentColor"/>')
+  full: line('<circle cx="12" cy="12" r="8.5" fill="currentColor"/>'),
+  // 🆕 b349 · «مجموعاتي»: طبقاتٌ متراكبة — مجموعاتٌ من البطاقات (card_sets.js يستورده)
+  sets: line('<path d="M12 3 2.5 8 12 13l9.5-5L12 3z"/><path d="m2.5 12.5 9.5 5 9.5-5"/><path d="m2.5 17 9.5 5 9.5-5"/>', 2)
 };
+export const SETS_IC = IC.sets;
 const SKY = '<div class="lp-sky" aria-hidden="true"><i data-kind="quiz"></i><i data-kind="deck"></i><i data-kind="video"></i></div>';
 
 /* ═══════════ «تذكّرها» ═══════════ */
@@ -245,12 +248,17 @@ function answerHTML(c){
     + (meta ? `<p class="fc-meta" dir="${dirOf(meta)}">${esc(meta)}</p>` : '');
 }
 
+/* 🆕 b349 · زرُّ «مجموعاتي» بجوار «العودة للسؤال» (spec-card-tags.md §٤·٣ ① · اختيارُ المالك «١أ»): يفتح الورقة (card_sets.js)،
+   **ويتلوّن حين تكون البطاقةُ في مجموعة بلا عدد** — رقمٌ «١» في دائرةٍ صغيرة قُرئ خطّاً في النموذج. وللجلسة وحدها: معاينةُ المحرّر بلا `sets` */
+const setsBtn = (c, s) => { const on = !!s.on(c);
+  return `<button type="button" class="fc-quiet tg-open${on ? ' on' : ''}" aria-haspopup="dialog" title="${escA(s.label)}" aria-label="${escA(on ? s.labelOn : s.label)}">${IC.sets}<span>${s.label}</span></button>`; };
+
 /* 📌 والكلمةُ نفسُها باقيةٌ في رأس الإجابة ومعها صوتُها — فقد حاول قبل أن يكشف، وسؤالُ «كيف كان تذكّرها» يُجاب والاثنان أمامه */
-function backHTML(c, draft, T){
+function backHTML(c, draft, T, sets){
   const say = sayable(c), long = String(c.back || '').length > 200 || draft.length > 160;          // متجاوران ما اتّسع لهما العرض، وإلّا فواحدٌ تحت الآخر
   const part = (label, body, cls = '') => `<div class="fc-part ${cls}"><b>${label}</b>${body}</div>`;
   return `<header class="fc-h"><p class="fc-term" data-z="${sizeOf(c.front, [24, 60]).z}" dir="${dirOf(c.front)}" lang="${escA(langOf(c, c.front))}">${termText(c)}</p>${say?.side === 'front' ? sayGroup(c) : ''}
-      <button type="button" class="fc-quiet fc-turn" title="${escA(T.toQ)}" aria-label="${escA(T.toQ)}">${IC.turn}<span>${T.toQ}</span></button></header>
+      ${sets ? setsBtn(c, sets) : ''}<button type="button" class="fc-quiet fc-turn" title="${escA(T.toQ)}" aria-label="${escA(T.toQ)}">${IC.turn}<span>${T.toQ}</span></button></header>
     <div class="fc-body" tabindex="-1"><div class="fc-body-in">
       ${duo(`${c.entry === 'dx' && c.dx_note ? part(T.why, `<p dir="auto">${esc(c.dx_note)}</p>`) : ''}
       ${draft ? `<div class="fc-cmp${long ? ' long' : ''}">${part(T.mine, `<p dir="auto">${esc(draft)}</p>`)}${part(T.right, answerHTML(c), 'ok')}</div>` : `<div class="fc-ans${sizeOf(c.back, [28]).z === 1 ? ' one' : ''}">${answerHTML(c)}</div>`}
@@ -269,7 +277,7 @@ function backHTML(c, draft, T){
    `show(c, left, how)` تعرض بطاقةً و`left` ما بقي معها، و`how` كيف تخرج التي قبلها: 'away' عُرفت فتطير · 'under' نُسيت فتنزل تحت الرزمة وتعود.
    `miss(note)` تعرض «طريقتك في تذكّرها» مكانَ أزرار التقدير وتعِد بما كُتب. و`hold(زرّ)` تُبقي المضغوطَ مضغوطاً حتى تُحفظ المراجعة.
    📌 والمُهَلُ بساعةٍ لا بـ`transitionend`: ذاك يغيب في تبويبٍ مخفيّ أو حركةٍ مُطفأة فتتجمّد الجلسةُ بصمت (b63) */
-export function cardStage(host, { en, calm, onRate, keys = false }){
+export function cardStage(host, { en, calm, onRate, keys = false, sets = null }){
   const T = cardWords(en);
   /* 🆕 b302 · بطاقةٌ واحدةٌ مسطّحة — سقطت «الرزمةُ» تحتها (‎.fc-slabs‎ تنقص بما بقي): قال المالك «تصميم البطاقة نفسه ثلاثي الابعاد مع ظل
      للبطاقات السفلية يعطي مظهرا غير احترافي». وما بقي يقوله العدّادُ في الشريط (‎#fcLeft‎) نصّاً. */
@@ -290,10 +298,11 @@ export function cardStage(host, { en, calm, onRate, keys = false }){
 
   function reveal(draft){
     if(card.classList.contains('flipped')) return;
-    back.innerHTML = backHTML(c, draft, T);
+    back.innerHTML = backHTML(c, draft, T, sets);
     voices(back); shape(back);
     back.querySelectorAll('[data-g]').forEach(b => b.onclick = () => onRate(Number(b.dataset.g), b));
     back.querySelector('.fc-turn').onclick = turn;
+    const tg = back.querySelector('.tg-open'); if(tg) tg.onclick = () => sets.open(c, tg);
     /* 🆕 b303 · واللمسُ على وجه الإجابة يعيدها إلى السؤال، كما يكشفها اللمسُ على وجه السؤال — سأل المالك «وكان الضغط على البطاقة نفسها
        يقلبها بدون حاجة لزر، هل يوجد ما يمنع هذا الاعداد؟». وكانت كذلك قبل b287 (`toggle` في flashcards.js). ⚠️ إلّا ما فيه زرٌّ أو كتابة،
        ونصٌّ يُظلَّل ليُنسخ، ومتى غاب زرُّ العودة (`hold` · `miss`): الحفظُ قائمٌ فلا رجوعَ في وسطه. والزرُّ باقٍ لمن يقلبها بلوحة المفاتيح. */
@@ -393,7 +402,12 @@ export function cardStage(host, { en, calm, onRate, keys = false }){
   const more = e => e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6);
   const watch = e => { e.onscroll = () => more(e); new ResizeObserver(() => more(e)).observe(e.firstElementChild); more(e); };
 
-  const hold = b => { const j = back.querySelector('.fc-judge'); if(!j) return; j.inert = !!b; back.querySelector('.fc-turn').hidden = !!b; j.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); };
+  const hold = b => { const j = back.querySelector('.fc-judge'); if(!j) return; j.inert = !!b; back.querySelector('.fc-turn').hidden = !!b;
+    const tg = back.querySelector('.tg-open'); if(tg) tg.hidden = !!b;                      // والحفظُ قائم: لا ورقةَ تُفتح على بطاقةٍ تغادر
+    j.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); };
+  /* 🆕 b349 · لونُ زرّ «مجموعاتي» بعد ما يتغيّر: روابطُ الجلسة تصل بعد البطاقات، والورقةُ تُغلق على وسمٍ جديد */
+  const paintSets = () => { const b = back.querySelector('.tg-open'); if(!b || !c || !sets) return;
+    const on = !!sets.on(c); b.classList.toggle('on', on); b.setAttribute('aria-label', on ? sets.labelOn : sets.label); };
   const miss = note => new Promise(done => {
     const f = back.querySelector('.fc-miss'), t = f.querySelector('textarea');
     back.querySelector('.fc-judge').hidden = true; back.querySelector('.fc-turn').hidden = true; f.hidden = false; t.value = note || '';
@@ -407,7 +421,8 @@ export function cardStage(host, { en, calm, onRate, keys = false }){
     const G = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 };
     const key = e => {
       if(!host.isConnected) return document.removeEventListener('keydown', key);
-      if(!c || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('textarea, input, select, [contenteditable]')) return;
+      /* 🆕 b349 · ولا شيءَ والورقةُ مفتوحة (`dialog`): «١» على مربّعٍ فيها كانت تقدّر البطاقةَ خلفها */
+      if(!c || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('textarea, input, select, [contenteditable], dialog')) return;
       const up = card.classList.contains('flipped');
       if(e.code === 'Space' && !e.target.closest?.('button')){
         e.preventDefault();
@@ -420,7 +435,7 @@ export function cardStage(host, { en, calm, onRate, keys = false }){
     };
     document.addEventListener('keydown', key);
   }
-  return { show, hold, miss };
+  return { show, hold, miss, paintSets };
 }
 
 /* ═══════════ الختام ═══════════ */
