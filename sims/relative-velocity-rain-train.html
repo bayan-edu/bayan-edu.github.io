@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المطر والقطار — السرعة النسبية</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للسرعة النسبية: مطرٌ يسقط رأسياً وقطارٌ يمضي نحو الشرق، يُرى المشهد من الأرض ومن نافذة القطار جنباً إلى جنب. يحرّك الطالب سرعة القطار وسرعة المطر والريح، ويتوقّع قبل التشغيل، ثم يرى أثر المطر على الزجاج ومثلّث v_AB = v_B − v_A ومقدار السرعة النسبية وميلها. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس متجهات السرعة والسرعة النسبية في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «المطر والقطار» · فيزياء الصف الثاني الثانوي · الدرس 1-1 متجهات السرعة والسرعة النسبية (lesson 443)
+  الهدف: VEL.REL (ويلمس VEL.ADD). مبنيّةٌ على القالب المشترك kit/، ونصوصها من relative-velocity-rain-train-voice/script.js.
+  الأرقام غربيّة والوحدات لاتينيّة كما في اختبار الدرس (15 m/s · 53.1°). المستوى رأسيّ: الشرق +x (اتّجاه القطار)، والأعلى +y.
+  المطر بالنسبة إلى الأرض v_B = (w, −v_rain)، والقطار v_A = (v_A, 0)، وما يراه الراكب v_AB = v_B − v_A.
+  φ ميل الأثر عن الرأسيّ، موجبٌ نحو الخلف (الغرب).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#5E7488}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="relative-velocity-rain-train-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 250, PW = 288, PH = 230, GX = 6, WX = 306, PY = 10;
+var PX = 7;                 // بكسل لكلّ (m/s) في الثانية الحقيقيّة — مقياسٌ واحد للّوحتين وللقطار
+var RUN = 3;                // ثوانٍ يسير فيها القطار عند التشغيل
+var TGT = Math.atan(4 / 3) * 180 / Math.PI;  // ميل الأثر في المهمّة 3: tan φ = 16 ÷ 12
+var TOL = 1;                // سماحة الانطباق على الخطّ المتقطّع بالدرجات
+var GLASS = { x: 22, y: 22, w: 244, h: 150 };
+var rad = function(d){ return d * Math.PI / 180; }, deg = function(r){ return r * 180 / Math.PI; };
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function phys(p){
+  var rx = p.w - p.vA, ry = p.vR;                     // ry: سرعة السقوط إلى أسفل
+  var rel = Math.hypot(rx, ry), phi = deg(Math.atan2(-rx, ry));   // موجبٌ نحو الخلف
+  return { rx: rx, ry: ry, rel: rel, phi: phi, ground: Math.hypot(p.w, p.vR) };
+}
+function tiltText(phi){
+  if (Math.abs(phi) < 0.05) return 'رأسيّ تماماً';
+  return BayanSim.math('⟦' + f1(Math.abs(phi)) + '°⟧') + ' عن الرأسيّ ' + (phi > 0 ? 'نحو الخلف (الغرب)' : 'نحو الأمام (الشرق)');
+}
+
+/* ── المشهد: لوحتان، من الأرض ومن نافذة القطار ─────────── */
+var svg, G = {}, dropsG = [], dropsW = [], poles = [], trainX = 60, va = 0, simT = 0, moving = false;
+var DEFS = '<defs>' +
+  '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7F93A6"/><stop offset=".6" stop-color="#A7B6C3"/><stop offset="1" stop-color="#C3CDD5"/></linearGradient>' +
+  '<linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E9C78"/><stop offset="1" stop-color="#5F7F5C"/></linearGradient>' +
+  '<linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6F8F5E"/><stop offset="1" stop-color="#55744A"/></linearGradient>' +
+  '<linearGradient id="coach" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F5F8F"/><stop offset=".55" stop-color="#1E4A75"/><stop offset="1" stop-color="#13365A"/></linearGradient>' +
+  '<linearGradient id="loco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A441"/><stop offset="1" stop-color="#A9781F"/></linearGradient>' +
+  '<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9DB1C2"/><stop offset="1" stop-color="#B9C7D2"/></linearGradient>' +
+  '<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8E1D3"/><stop offset="1" stop-color="#CFC5B1"/></linearGradient>' +
+  '<radialGradient id="tree" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#7FA866"/><stop offset=".7" stop-color="#557F47"/><stop offset="1" stop-color="#44693A"/></radialGradient>' +
+  '<filter id="shd" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="1" dy="2.5" stdDeviation="1.8" flood-color="#0B1B2C" flood-opacity=".4"/></filter>' +
+  '<clipPath id="cpG"><rect x="0" y="0" width="' + PW + '" height="' + PH + '" rx="10"/></clipPath>' +
+  '<clipPath id="cpW"><rect x="' + GLASS.x + '" y="' + GLASS.y + '" width="' + GLASS.w + '" height="' + GLASS.h + '" rx="14"/></clipPath>' +
+  '<marker id="m-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FFFFFF"/></marker>' +
+  '</defs>';
+function pill(parent, x, y, w, txt, anchor){
+  el('rect', { x: x - w / 2, y: y - 10, width: w, height: 20, rx: 10, fill: '#fff', opacity: .9 }, parent);
+  el('text', { x: x, y: y + 4, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': anchor || 'middle' }, parent).textContent = txt;
+}
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'لوحتان: إلى اليسار مطرٌ وقطارٌ يمضي شرقاً كما يُريان من الأرض، وإلى اليمين المطر كما يراه راكبٌ من نافذة القطار' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: '#4A5E70' }, svg);
+
+  /* اللوحة الأولى: من الأرض */
+  var g = el('g', { transform: 'translate(' + GX + ',' + PY + ')' }, svg);
+  var gc = el('g', { 'clip-path': 'url(#cpG)' }, g);
+  el('rect', { x: 0, y: 0, width: PW, height: PH, fill: 'url(#sky)' }, gc);
+  el('path', { d: 'M0,140 Q50,100 110,128 T220,118 T300,132 V230 H0 z', fill: 'url(#hill)', opacity: .75 }, gc);
+  el('rect', { x: 0, y: 168, width: PW, height: 62, fill: 'url(#field)' }, gc);
+  el('rect', { x: 0, y: 186, width: PW, height: 6, fill: '#8A7A64' }, gc);
+  for (var s = 0; s < PW; s += 12) el('rect', { x: s, y: 189, width: 7, height: 4, fill: '#5B4B39' }, gc);
+  el('rect', { x: 0, y: 185, width: PW, height: 2, fill: '#C9CED3' }, gc);
+  [[30, 150, 11], [250, 146, 13], [140, 156, 9]].forEach(function(t){
+    el('rect', { x: t[0] - 1.5, y: t[1], width: 3, height: 16, fill: '#5A4632' }, gc);
+    el('circle', { cx: t[0], cy: t[1] - 3, r: t[2], fill: 'url(#tree)' }, gc);
+  });
+  G.train = el('g', { filter: 'url(#shd)' }, gc);
+  G.train.innerHTML =
+    '<rect x="-112" y="-40" width="70" height="36" rx="5" fill="url(#coach)"/>' +
+    '<rect x="-106" y="-33" width="14" height="12" rx="2" fill="#C9D6E2"/><rect x="-88" y="-33" width="14" height="12" rx="2" fill="#C9D6E2" stroke="#E8A93A" stroke-width="2"/><rect x="-70" y="-33" width="14" height="12" rx="2" fill="#C9D6E2"/>' +
+    '<circle cx="-81" cy="-25" r="2.6" fill="#2C2C2A"/><rect x="-84" y="-23" width="6" height="5" rx="2" fill="#2C2C2A"/>' +
+    '<rect x="-40" y="-44" width="44" height="40" rx="6" fill="url(#loco)"/><path d="M4,-44 Q18,-40 20,-14 L20,-4 L4,-4 z" fill="url(#loco)"/>' +
+    '<rect x="-32" y="-37" width="16" height="12" rx="2" fill="#C9D6E2"/><rect x="-44" y="-8" width="4" height="3" fill="#333"/>' +
+    '<circle cx="-100" cy="-2" r="5" fill="#2C2C2A"/><circle cx="-54" cy="-2" r="5" fill="#2C2C2A"/><circle cx="-30" cy="-2" r="5.5" fill="#2C2C2A"/><circle cx="-4" cy="-2" r="5.5" fill="#2C2C2A"/>' +
+    '<circle cx="-100" cy="-2" r="1.6" fill="#999"/><circle cx="-54" cy="-2" r="1.6" fill="#999"/><circle cx="-30" cy="-2" r="1.6" fill="#999"/><circle cx="-4" cy="-2" r="1.6" fill="#999"/>';
+  G.rainG = el('g', {}, gc);
+  G.tag = el('g', {}, gc);
+  G.vA = el('g', {}, gc);
+  pill(g, PW / 2, 16, 96, 'من الأرض');
+
+  /* اللوحة الثانية: من نافذة القطار */
+  var w = el('g', { transform: 'translate(' + WX + ',' + PY + ')' }, svg);
+  el('rect', { x: 0, y: 0, width: PW, height: PH, rx: 10, fill: 'url(#wall)' }, w);
+  var wc = el('g', { 'clip-path': 'url(#cpW)' }, w);
+  el('rect', { x: 0, y: 0, width: PW, height: PH, fill: 'url(#sky)' }, wc);
+  el('path', { d: 'M0,120 Q60,96 130,116 T300,112 V180 H0 z', fill: 'url(#hill)', opacity: .7 }, wc);
+  el('rect', { x: 0, y: 140, width: PW, height: 40, fill: 'url(#field)' }, wc);
+  G.poles = el('g', {}, wc);
+  G.rainW = el('g', {}, wc);
+  el('rect', { x: GLASS.x, y: GLASS.y, width: GLASS.w, height: GLASS.h, fill: 'url(#glass)', opacity: .18 }, wc);
+  G.guide = el('g', {}, wc);
+  G.streaks = el('g', {}, wc);
+  el('rect', { x: GLASS.x - 6, y: GLASS.y - 6, width: GLASS.w + 12, height: GLASS.h + 12, rx: 18, fill: 'none', stroke: '#6E6553', 'stroke-width': 10 }, w);
+  el('rect', { x: GLASS.x - 2, y: GLASS.y - 2, width: GLASS.w + 4, height: GLASS.h + 4, rx: 15, fill: 'none', stroke: '#3E382D', 'stroke-width': 2 }, w);
+  el('path', { d: 'M' + (GLASS.x + 14) + ',' + (GLASS.y + 12) + ' l40,0 M' + (GLASS.x + 14) + ',' + (GLASS.y + 18) + ' l22,0', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: .45 }, w);
+  el('rect', { x: 14, y: 196, width: PW - 28, height: 10, rx: 4, fill: '#8C7A5E' }, w);
+  el('rect', { x: 30, y: 206, width: 90, height: 24, rx: 6, fill: '#1E4A75' }, w);
+  el('rect', { x: 168, y: 206, width: 90, height: 24, rx: 6, fill: '#1E4A75' }, w);
+  G.wLabel = el('g', {}, w);
+  pill(w, PW / 2, 16, 124, 'من نافذة القطار');
+  G.arrowW = el('g', {}, w);
+
+  for (var i = 0; i < 46; i++){
+    dropsG.push({ x: Math.random() * PW, y: Math.random() * PH, k: .7 + Math.random() * .6 });
+    dropsW.push({ x: GLASS.x + Math.random() * GLASS.w, y: GLASS.y + Math.random() * GLASS.h, k: .7 + Math.random() * .6 });
+  }
+  dropsG.forEach(function(d){ d.el = el('line', { stroke: '#E8F1F8', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: (.45 + .3 * (d.k - .7)).toFixed(2) }, G.rainG); });
+  dropsW.forEach(function(d){ d.el = el('line', { stroke: '#F4F8FB', 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: (.55 + .3 * (d.k - .7)).toFixed(2) }, G.rainW); });
+  for (var p = 0; p < 4; p++){
+    var po = { x: p * 80 + 20, kind: p % 2 };
+    po.el = el('g', {}, G.poles);
+    po.el.innerHTML = po.kind ? '<rect x="-2" y="70" width="4" height="78" fill="#4B4136"/><rect x="-16" y="74" width="32" height="3" fill="#4B4136"/>' :
+      '<rect x="-2" y="118" width="4" height="26" fill="#5A4632"/><circle cx="0" cy="110" r="15" fill="url(#tree)"/>';
+    poles.push(po);
+  }
+}
+function moveRain(dt, S){
+  var gx = S.w * PX * dt, gy = S.vR * PX * dt, L = .9;
+  dropsG.forEach(function(d){
+    d.x += gx * d.k; d.y += gy * d.k;
+    if (d.y > PH + 4){ d.y -= PH + 20; d.x = Math.random() * PW; }
+    if (d.x > PW + 10) d.x -= PW + 20; if (d.x < -10) d.x += PW + 20;
+    d.el.setAttribute('x1', d.x.toFixed(1)); d.el.setAttribute('y1', d.y.toFixed(1));
+    d.el.setAttribute('x2', (d.x - S.w * L * d.k).toFixed(1)); d.el.setAttribute('y2', (d.y - S.vR * L * d.k).toFixed(1));
+  });
+  var rx = S.w - va, wx = rx * PX * dt, x0 = GLASS.x, x1 = GLASS.x + GLASS.w;
+  dropsW.forEach(function(d){
+    d.x += wx * d.k; d.y += gy * d.k;
+    if (d.y > GLASS.y + GLASS.h + 4){ d.y -= GLASS.h + 20; d.x = x0 + Math.random() * GLASS.w; }
+    if (d.x > x1 + 30) d.x -= GLASS.w + 60; if (d.x < x0 - 30) d.x += GLASS.w + 60;
+    d.el.setAttribute('x1', d.x.toFixed(1)); d.el.setAttribute('y1', d.y.toFixed(1));
+    d.el.setAttribute('x2', (d.x - rx * L * d.k).toFixed(1)); d.el.setAttribute('y2', (d.y - S.vR * L * d.k).toFixed(1));
+  });
+  var sx = -va * PX * dt;
+  poles.forEach(function(po){
+    po.x += sx * (po.kind ? 1 : .8); if (po.x < -20) po.x += 320; if (po.x > PW + 20) po.x -= 320;
+    po.el.setAttribute('transform', 'translate(' + po.x.toFixed(1) + ',0)');
+  });
+  if (va){ trainX += va * PX * dt; if (trainX > PW + 120) trainX -= PW + 140; }
+  G.train.setAttribute('transform', 'translate(' + trainX.toFixed(1) + ',184)');
+}
+function drawTags(a){
+  var S = a.S, t = G.tag; t.textContent = '';
+  var cx = trainX - 81;
+  if (cx > 20 && cx < PW - 20){
+    var pr = el('rect', { x: cx - 22, y: 118, width: 44, height: 16, rx: 8, fill: '#fff', opacity: .9 }, t);
+    var pt = el('text', { x: cx, y: 130, 'font-size': 10, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, t); pt.textContent = 'الراكب';
+    if (BayanSim.fitText){ BayanSim.fitText(); var pw = pt.getComputedTextLength() + 14, pf = parseFloat(pt.getAttribute('font-size')); pr.setAttribute('x', (cx - pw / 2).toFixed(1)); pr.setAttribute('width', pw.toFixed(1)); pr.setAttribute('height', (pf * 1.55).toFixed(1)); pr.setAttribute('y', (130 - pf * 1.1).toFixed(1)); }
+  }
+  var v = G.vA; v.textContent = '';
+  var sp = va;
+  var vr = el('rect', { x: 6, y: PH - 26, width: 130, height: 20, rx: 10, fill: '#13365A', opacity: .85 }, v);
+  var vt = el('text', { x: 131, y: PH - 12, 'font-size': 10.5, fill: '#fff', 'text-anchor': 'start' }, v); vt.textContent = sp ? 'القطار ' : 'القطار في المحطّة';
+  var vs = null;
+  if (sp){
+    vs = el('text', { x: 46, y: PH - 12, 'font-size': 10.5, fill: '#fff', 'text-anchor': 'start', direction: 'ltr' }, v); vs.textContent = sp + ' m/s';
+    el('line', { x1: 14, y1: PH - 16, x2: 38, y2: PH - 16, stroke: '#fff', 'stroke-width': 1.8, 'marker-end': 'url(#m-a)' }, v);
+  }
+  /* على الجوال يكبّر القالب الخطّ: تُرصف الكلمة بعد السرعة ويتّسع الشريط لهما */
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var right = (vs ? 46 + vs.getComputedTextLength() + 6 : 14) + vt.getComputedTextLength(), vf = parseFloat(vt.getAttribute('font-size'));
+    vt.setAttribute('x', right.toFixed(1)); vr.setAttribute('width', (right + 2).toFixed(1));
+    vr.setAttribute('y', (PH - 12 - vf * 1.2).toFixed(1)); vr.setAttribute('height', (vf * 1.75).toFixed(1));
+  }
+}
+function drawGuide(a){
+  var g = G.guide; g.textContent = '';
+  var ph = a.phase();
+  if (ph.key !== 'm3' || ph.solved) return;
+  var cx = GLASS.x + GLASS.w / 2, cy = GLASS.y + GLASS.h / 2, L = 70, dx = Math.sin(rad(TGT)), dy = Math.cos(rad(TGT));
+  el('line', { x1: cx + dx * L, y1: cy - dy * L, x2: cx - dx * L, y2: cy + dy * L, stroke: '#FFFFFF', 'stroke-width': 2.4, 'stroke-dasharray': '7 5', opacity: .9 }, g);
+  el('rect', { x: cx + 18, y: GLASS.y + 6, width: 96, height: 16, rx: 8, fill: '#fff', opacity: .88 }, g);
+  el('text', { x: cx + 66, y: GLASS.y + 18, 'font-size': 10, fill: '#2C2C2A', 'text-anchor': 'middle' }, g).textContent = 'ما رآه الراكب';
+}
+function drawStreaks(r){
+  var g = G.streaks; g.textContent = '';
+  if (!r) return;
+  var ux = r.rx / r.rel, uy = r.ry / r.rel, L = 34;
+  [[60, 46], [118, 64], [200, 50], [84, 112], [168, 120], [232, 98], [140, 154]].forEach(function(p){
+    var x = GLASS.x + p[0] * GLASS.w / 260, y = GLASS.y + p[1] * GLASS.h / 170;
+    el('line', { x1: x - ux * L / 2, y1: y - uy * L / 2, x2: x + ux * L / 2, y2: y + uy * L / 2, stroke: '#E8A93A', 'stroke-width': 2.6, 'stroke-linecap': 'round', opacity: .85 }, g);
+  });
+  var ox = GLASS.x + GLASS.w / 2, oy = GLASS.y + GLASS.h - 16, R = 46;
+  el('line', { x1: ox, y1: oy, x2: ox, y2: oy - R - 10, stroke: '#fff', 'stroke-width': 1.4, 'stroke-dasharray': '3 3' }, g);
+  el('line', { x1: ox, y1: oy, x2: ox - ux * (R + 10), y2: oy - uy * (R + 10), stroke: '#B07A1E', 'stroke-width': 2.4 }, g);
+  if (Math.abs(r.phi) > 1){
+    var a1 = rad(r.phi), sw = r.phi > 0 ? 1 : 0;
+    el('path', { d: 'M' + ox + ',' + (oy - R) + ' A' + R + ',' + R + ' 0 0 ' + (sw ? 1 : 0) + ' ' + (ox + R * Math.sin(a1)).toFixed(1) + ',' + (oy - R * Math.cos(a1)).toFixed(1), fill: 'none', stroke: '#fff', 'stroke-width': 1.4 }, g);
+  }
+  var lx = ox + (r.phi >= 0 ? 34 : -34);
+  el('rect', { x: lx - 30, y: oy - R - 26, width: 60, height: 17, rx: 8.5, fill: '#fff', opacity: .92 }, g);
+  BayanSim.svgMath(el('text', { x: lx, y: oy - R - 14, 'font-size': 11, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle', direction: 'ltr' }, g), '⟦φ = ' + f1(Math.abs(r.phi)) + '°⟧');
+}
+function resetScene(a){ va = 0; moving = false; simT = 0; drawStreaks(null); drawTags(a); drawGuide(a); hud(a); }
+function hud(a){ var m = BayanSim.math; a.hud.innerHTML = moving ? '<span>' + m('⟦t = ' + f1(simT) + ' s⟧') + '</span><span>' + m('⟦v_A = ' + va + ' m/s⟧') + '</span>' : (va ? '<span>' + m('⟦v_A = ' + va + ' m/s⟧') + '</span>' : '<span>القطار واقف</span>'); }
+
+/* «ولا جواب مهمّةٍ قبل توقّعها»: مقدار السرعة النسبية في المهمّة الأولى (⟦14.1 m/s⟧ لسرعتين ⟦10⟧ و⟦10⟧، لا ⟦20⟧ ولا ⟦0⟧)
+   يُسقط خياري «المجموع» و«الفرق» في الثانية. فالمهمّة الأولى تعرض الميل وحده، والمقدار يظهر من توقّع الثانية:
+   في القراءة ووسم المثلّث وعمود «من النافذة» في السجلّ. */
+function showRel(a){ var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+function relCell(r){ return f1(r.rel) + ' m/s'; }
+/* السجلّ يرسمه القالب بعد كلّ تشغيل: عمود «من النافذة» يمتلئ لصفوف المهمّة الأولى حين يُتوقَّع في الثانية */
+function syncLog(a){
+  var on = showRel(a), A = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){ var td = tr.children[3]; if (td && A[i]) td.innerHTML = on ? relCell(A[i]) : '—'; });
+}
+/* ── مثلّث v_AB = v_B − v_A والقراءات ─────────────────────── */
+function drawTri(a){
+  var S = a.S, box = document.getElementById('tri'); box.textContent = '';
+  var ph = a.phase(), show = ph.lab || ph.quiz || ph.solved || (ph.key === 'm3' && ph.pred);
+  var bx = S.w, by = S.vR, cx = S.w - S.vA;           // نقاط بوحدة m/s: الأصل، رأس v_B، رأس −v_A
+  var xmin = Math.min(0, bx, cx), xmax = Math.max(0, bx, cx), s = Math.min(130 / Math.max(by, .1), 160 / Math.max(xmax - xmin, .1), 9);
+  var ox = 130 - s * (xmin + xmax) / 2, oy = 22;
+  var P = function(x, y){ return [ox + x * s, oy + y * s]; };
+  var defs = el('defs', {}, box);
+  [['r1', '#2E9C99'], ['r2', '#0D345E'], ['r3', '#B07A1E']].forEach(function(m){
+    var mk = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', fill: m[1] }, mk);
+  });
+  var gr = el('g', { stroke: '#EEECE8', 'stroke-width': 1 }, box);
+  for (var gx = ((ox % (5 * s)) + 5 * s) % (5 * s); gx < 260; gx += 5 * s) el('line', { x1: gx, y1: 8, x2: gx, y2: 170 }, gr);
+  for (var gy = oy; gy < 172; gy += 5 * s) el('line', { x1: 4, y1: gy, x2: 256, y2: gy }, gr);
+  el('text', { x: 226, y: 14, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'start' }, box).textContent = 'الشرق';
+  el('line', { x1: 230, y1: 10, x2: 252, y2: 10, stroke: '#8A8378', 'stroke-width': 1.2, 'marker-end': 'url(#r2)' }, box);
+  var O = P(0, 0), B = P(bx, by), C = P(cx, by);
+  /* كلّ وسمٍ بجانب سهمه، في الجهة البعيدة عن مركز المثلّث، فلا تتراكب الوسوم مهما تغيّرت الأسهم */
+  var G0 = [(O[0] + B[0] + C[0]) / 3, (O[1] + B[1] + C[1]) / 3];
+  function tag(P1, P2, attrs, ltr){
+    var mx = (P1[0] + P2[0]) / 2, my = (P1[1] + P2[1]) / 2, dx = P2[0] - P1[0], dy = P2[1] - P1[1], L = Math.hypot(dx, dy) || 1;
+    var nx = -dy / L, ny = dx / L;
+    if ((mx - G0[0]) * nx + (my - G0[1]) * ny < 0){ nx = -nx; ny = -ny; }
+    var right = nx > .35, left = nx < -.35;
+    var a = { x: mx + nx * 12, y: my + ny * 12 + 4 + (ny > .6 ? 4 : 0), 'font-size': 11, stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
+      'text-anchor': !right && !left ? 'middle' : ltr ? (right ? 'start' : 'end') : (right ? 'end' : 'start') };
+    if (ltr) a.direction = 'ltr';
+    for (var k in attrs) a[k] = attrs[k];
+    return el('text', a, box);
+  }
+  if (show){
+    el('line', { x1: O[0], y1: O[1], x2: C[0], y2: C[1], stroke: '#F3E3C2', 'stroke-width': 9, 'stroke-linecap': 'round' }, box);
+    el('line', { x1: O[0], y1: O[1], x2: C[0], y2: C[1], stroke: '#B07A1E', 'stroke-width': 4, 'marker-end': 'url(#r3)' }, box);
+    var P2 = phys(S);
+    if (S.vA > 0) tag(O, C, { 'font-weight': 700, fill: '#8A5E12' }).textContent = showRel(a) ? 'النسبية ' + f1(P2.rel) : 'النسبية';
+  }
+  el('line', { x1: O[0], y1: O[1], x2: B[0], y2: B[1], stroke: '#2E9C99', 'stroke-width': 3, 'marker-end': 'url(#r1)' }, box);
+  tag(O, B, { fill: '#1F7A77' }).textContent = (S.vA > 0 || !show || !showRel(a) ? 'المطر ' : 'المطر والنسبية ') + f1(Math.hypot(S.w, S.vR));
+  if (S.vA > 0){
+    el('line', { x1: B[0], y1: B[1], x2: C[0], y2: C[1], stroke: '#0D345E', 'stroke-width': 3, 'stroke-dasharray': '6 4', 'marker-end': 'url(#r2)' }, box);
+    BayanSim.svgMath(tag(B, C, { fill: '#0D345E' }, true), '⟦−v_A⟧  ' + S.vA);
+  }
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var S = a.S, L = a.last();
+  document.getElementById('r-rel').style.display = showRel(a) ? '' : 'none';
+  setRead('r-a', S.vA + ' m/s', 'نحو الشرق');
+  setRead('r-g', f1(Math.hypot(S.w, S.vR)) + ' m/s', S.w === 0 ? 'رأسيّاً إلى أسفل' : 'يميل ' + BayanSim.math('⟦' + f1(Math.abs(deg(Math.atan2(S.w, S.vR)))) + '°⟧') + ' نحو ' + (S.w > 0 ? 'الشرق' : 'الغرب'));
+  if (L){ setRead('r-rel', f1(L.rel) + ' m/s', 'كما يقيسها الراكب'); setRead('r-phi', Math.abs(L.phi) < .05 ? '0.0°' : f1(Math.abs(L.phi)) + '°', Math.abs(L.phi) < .05 ? 'رأسيّ تماماً' : (L.phi > 0 ? 'نحو الخلف، أي الغرب' : 'نحو الأمام، أي الشرق')); }
+  else { setRead('r-rel', '—', 'تظهر بعد التشغيل', true); setRead('r-phi', '—', 'يظهر بعد التشغيل', true); }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><linearGradient id="as" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7F93A6"/><stop offset="1" stop-color="#C3CDD5"/></linearGradient></defs>' +
+  '<rect width="460" height="150" fill="url(#as)"/><path d="M0,96 Q80,70 170,92 T330,86 T460,94 V150 H0 z" fill="#6F8F5E"/><rect y="124" width="460" height="5" fill="#8A7A64"/>' +
+  '<g fill="none" stroke="#EEF4F9" stroke-width="1.6" stroke-linecap="round" opacity=".85"><path d="M30,10 v14 M70,30 v14 M110,6 v14 M150,40 v14 M60,64 v14 M20,90 v12 M120,74 v14"/></g>' +
+  '<rect x="180" y="84" width="90" height="38" rx="5" fill="#1E4A75"/><rect x="270" y="80" width="46" height="42" rx="6" fill="#D9A441"/><rect x="190" y="92" width="16" height="12" rx="2" fill="#C9D6E2"/><rect x="212" y="92" width="16" height="12" rx="2" fill="#C9D6E2" stroke="#E8A93A" stroke-width="2"/><rect x="234" y="92" width="16" height="12" rx="2" fill="#C9D6E2"/>' +
+  '<circle cx="196" cy="124" r="5" fill="#2C2C2A"/><circle cx="256" cy="124" r="5" fill="#2C2C2A"/><circle cx="290" cy="124" r="5" fill="#2C2C2A"/>' +
+  '<rect x="340" y="14" width="104" height="84" rx="12" fill="#9DB1C2" stroke="#6E6553" stroke-width="6"/>' +
+  '<g stroke="#E8A93A" stroke-width="2.4" stroke-linecap="round"><path d="M372,26 l-12,12 M404,34 l-12,12 M380,60 l-12,12 M420,62 l-12,12 M404,76 l-10,10"/></g>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h13l3-3v-2H4z"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/><path d="M9 3l-2 4M14 3l-2 4M19 3l-2 4"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'المطر والقطار', sub: 'السرعة النسبية', icon: ICON, art: ART,
+  voice: window.RT_VOICE, voiceBase: 'relative-velocity-rain-train-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'المشهد من الأرض ومن نافذة القطار', runLabel: 'تشغيل القطار', resetLabel: 'إعادة القطار إلى المحطّة',
+  state: { vA: 10, vR: 10, w: 0 },
+  knobs: [
+    { id: 'vA', label: 'سرعة القطار ⟦v_A⟧', color: '#0D345E', min: 0, max: 30, step: 1, fmt: function(v){ return v + ' m/s'; }, say: function(v){ return v + ' متر في الثانية'; },
+      sub: function(v){ return v === 0 ? 'واقف' : 'نحو الشرق'; } },
+    { id: 'vR', label: 'سرعة سقوط المطر بالنسبة إلى الأرض', color: '#2E9C99', min: 2, max: 20, step: 1, fmt: function(v){ return v + ' m/s'; }, say: function(v){ return v + ' متر في الثانية'; } },
+    { id: 'w', label: 'الريح: سرعة المطر الأفقية', color: '#7A8794', min: -10, max: 10, step: 1, fmt: function(v){ return Math.abs(v) + ' m/s'; }, say: function(v){ return Math.abs(v) + ' متر في الثانية'; },
+      sub: function(v){ return v === 0 ? 'بلا ريح، المطر رأسيّ بالنسبة إلى الأرض' : (v > 0 ? 'تدفع المطر نحو الشرق' : 'تدفع المطر نحو الغرب'); } }
+  ],
+  logCols: [
+    { h: 'القطار', f: function(r){ return r.vA + ' m/s'; } }, { h: 'المطر', f: function(r){ return r.vR + ' m/s'; } },
+    { h: 'الريح', f: function(r){ return r.w === 0 ? '0' : Math.abs(r.w) + (r.w > 0 ? ' →' : ' ←'); } },
+    { h: 'من النافذة', f: function(r){ return showRel(api) ? relCell(r) : '—'; } },
+    { h: '⟦φ⟧', f: function(r){ return Math.abs(r.phi) < .05 ? '0.0°' : f1(Math.abs(r.phi)) + '° ' + (r.phi > 0 ? '←' : '→'); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 المطر من النافذة', title: 'المطر من النافذة', setup: { vA: 10, vR: 10, w: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'fwd', t: 'يميل إلى الأمام، نحو اتّجاه سير القطار' }, { k: 'ok', t: 'يميل إلى الخلف، بزاوية ⟦45°⟧ عن الرأسيّ' }, { k: 'vert', t: 'يبقى رأسياً كما هو' } ],
+      why: { fwd: 'm1_fwd', vert: 'm1_vert', ok: 'm1_ok' },
+      check: function(A){ return A.filter(function(r){ return r.vA === 10 && r.vR === 10 && r.w === 0; })[0]; },
+      result: function(r){ return BayanSim.math('رآه الراكب يميل ⟦' + f1(r.phi) + '°⟧ عن الرأسيّ نحو الخلف.'); } },
+    { key: 'm2', chip: '2 كم سرعته من النافذة؟', title: 'كم سرعة المطر من النافذة؟', setup: { vA: 0, vR: 20, w: 0 }, free: ['vA'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'sum', t: '⟦35 m/s⟧، مجموع السرعتين' }, { k: 'ok', t: '⟦25 m/s⟧' }, { k: 'diff', t: '⟦5 m/s⟧، الفرق بينهما' } ],
+      why: { sum: 'm2_sum', diff: 'm2_diff', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return r.vA === 15 && r.vR === 20 && r.w === 0; })[0]; },
+      miss: function(r){
+        if (!r || r.vA === 15) return null;
+        return { html: BayanSim.math('سار القطار بسرعة ⟦' + r.vA + ' m/s⟧، والمطلوب ⟦15 m/s⟧.') };
+      },
+      result: function(r){ return BayanSim.math('قاس الراكب ⟦' + f1(r.rel) + ' m/s⟧، بميل ⟦' + f1(r.phi) + '°⟧ عن الرأسيّ نحو الخلف.'); } },
+    { key: 'm3', chip: '3 من الأثر إلى المطر', title: 'من الأثر إلى المطر الحقيقيّ', setup: { vA: 16, vR: 8, w: 0 }, free: ['vR'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'rel', t: '⟦20 m/s⟧، كما يراها الراكب' }, { k: 'ok', t: '⟦12 m/s⟧ رأسياً إلى أسفل' }, { k: 'tilt', t: 'يميل فعلاً ⟦53.1°⟧ نحو الغرب' } ],
+      why: { rel: 'm3_rel', tilt: 'm3_tilt', ok: [] }, tail: 'm3_why',
+      check: function(A){ return A.filter(function(r){ return r.vA === 16 && r.w === 0 && Math.abs(r.phi - TGT) <= TOL; })[0]; },
+      miss: function(r){
+        if (!r || r.vA !== 16 || r.w !== 0) return null;
+        var k = r.phi > TGT ? 'm3_more' : 'm3_less';
+        return { clip: k, html: api.T(k) + ' ' + BayanSim.math('⟦(φ = ' + f1(r.phi) + '°)⟧') };
+      },
+      result: function(r){ return BayanSim.math('انطبق الأثر على ما رآه الراكب حين سقط المطر رأسياً بسرعة ⟦' + r.vR + ' m/s⟧، ورآه الراكب بسرعة ⟦' + f1(r.rel) + ' m/s⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'سيارة A تسير شرقاً بسرعة ⟦20 m/s⟧، وسيارة B تسير شمالاً بسرعة ⟦21 m/s⟧. ما سرعة B كما يقيسها مراقبٌ يتحرّك مع A؟',
+    opts: [ { k: 'c', ok: false, t: '⟦41 m/s⟧', why: 'جمع المقدارين كأنّهما على خطٍّ واحد. وهما متعامدان، فالمقدار وتر المثلّث: ⟦√(20² + 21²) = 29 m/s⟧.' },
+            { k: 'a', ok: true, t: '⟦29 m/s⟧ بزاوية ⟦46.4°⟧ من الغرب نحو الشمال' },
+            { k: 'b', ok: false, t: '⟦29 m/s⟧ بزاوية ⟦46.4°⟧ من الشرق نحو الشمال', why: 'هذا جمع المتجهين ⟦v_B + v_A⟧. والمراقب يطرح سرعته ⟦v_AB = v_B − v_A⟧، فتصير المركّبة الأفقية ⟦20 m/s⟧ نحو الغرب.' },
+            { k: 'd', ok: false, t: '⟦1 m/s⟧', why: 'طرح المقدارين يهمل الاتّجاه. نطرح المتجهين ثم نأخذ الوتر: ⟦29 m/s⟧.' } ],
+    summary: [ 'يقيس المراقب المتحرّك سرعة الجسم بعد طرح سرعته هو: ⟦v_AB = v_B − v_A⟧، أي نضيف سرعته معكوسةً رأساً إلى ذيل.',
+               'لذلك يبدو المطر الرأسيّ من القطار مائلاً إلى الخلف، وميله عن الرأسيّ ⟦tan φ = {v_A}/{v_rain}⟧.',
+               'وفي المسألة العكسية نعيد سرعة المراقب: ⟦v_B = v_AB + v_A⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'ريحٌ تدفع المطر نحو الشرق بسرعة القطار نفسها: كيف يبدو من النافذة؟', 'ريحٌ تدفع المطر نحو الغرب: هل يزيد ميل الأثر أم يقلّ؟', 'ما الذي يجعل الأثر على الزجاج أقرب إلى الأفقيّ؟' ],
+    note: function(a){
+      var S = a.S, P = phys(S);
+      if (S.vA === 0) return { clip: 'lab_stop' };
+      if (S.w === S.vA) return { clip: 'lab_same' };
+      return { html: BayanSim.math('من النافذة: ⟦' + f1(P.rel) + ' m/s⟧، بميل ') + tiltText(P.phi) + '.' };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>مثلّث ' + BayanSim.math('⟦v_AB = v_B − v_A⟧') + ' (m/s)</h3><svg id="tri" viewBox="0 0 260 176" role="img" aria-label="سهم سرعة المطر، ثم سهم سرعة القطار معكوساً رأساً إلى ذيل، والسرعة النسبية من بداية الأوّل إلى نهاية الثاني"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-rel"><div class="k">السرعة النسبية ' + BayanSim.math('⟦v_AB⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-phi"><div class="k">ميل الأثر ' + BayanSim.math('⟦φ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-g"><div class="k">المطر من الأرض</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">القطار ' + BayanSim.math('⟦v_A⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving) moveRain(dt, a.S);
+      if (va) drawTags(a);
+      requestAnimationFrame(idle);
+    })(0);
+    moveRain(0, a.S); drawTags(a); hud(a);
+  },
+  reset: function(a){ trainX = 60; resetScene(a); moveRain(0, a.S); },
+  change: function(a){ if (!a.last() && !moving){ drawStreaks(null); va = 0; hud(a); } drawGuide(a); drawTri(a); drawReads(a); syncLog(a); if (!moving) drawTags(a); },
+  run: function(a){
+    return new Promise(function(done){
+      resetScene(a);
+      var S = a.S, P = phys(S), cfg = { vA: S.vA, vR: S.vR, w: S.w }, t0 = 0, dur = BayanSim.reduced ? 1 : RUN;
+      moving = true; va = cfg.vA;
+      function step(ts){
+        if (!t0) t0 = ts;
+        simT = Math.min(dur, (ts - t0) / 1000); hud(a);
+        if (simT < dur){ requestAnimationFrame(step); return; }
+        var r = { vA: cfg.vA, vR: cfg.vR, w: cfg.w, rx: P.rx, ry: P.ry, rel: P.rel, phi: P.phi };
+        drawStreaks(r);
+        moving = false; drawTags(a); hud(a);
+        a.live.textContent = 'رأى الراكب المطر ' + (showRel(a) ? 'بسرعة ' + f1(P.rel) + ' متر في الثانية، ' : '') + tiltText(P.phi).replace(/<[^>]+>/g, '');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

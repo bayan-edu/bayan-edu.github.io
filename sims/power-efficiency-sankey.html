@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القدرة والكفاءة — الونش ومخطط سانكي</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للقدرة والكفاءة: ونشان مجسّمان يرفعان الحمل نفسه إلى الارتفاع نفسه في زمنين مختلفين، فيتساوى الشغل وتختلف القدرة، ويُحسب القدرة من الشغل والزمن ومن القوة والسرعة، ثم يُقرأ مخطط سانكي بعروض متناسبة يتفرّع فيه سهم القدرة الداخلة إلى مفيد ومهدر. يغيّر الطالب كتلة الحمل وزمن الرفع والقدرة الداخلة، ويتوقّع قبل التشغيل. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشاد صوتي، لدرس القدرة والكفاءة في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «القدرة والكفاءة: الونش ومخطط سانكي» · الفيزياء، الصف الثاني الثانوي · 1-6 القدرة والكفاءة (lesson 448)
+  الأهداف: PWR.CONCEPT · PWR.CALC · PWR.FV · EFF.CALC · EFF.SANKEY.
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، kg وm وs وJ وkJ وW وkW، و⟦W = mgh⟧ و⟦P = W/t = Fv⟧، وg = 9.8 m/s².
+  ارتفاع الرفع ثابت ⟦h = 10 m⟧، والونش A مرجعٌ ثابت يرفع الحمل نفسه في ⟦30 s⟧. السرعة ثابتة فقوّة الرفع = mg.
+  القدرة المفيدة على الحمل ⟦P_out = mgh/t⟧، والكفاءة ⟦η = P_out/P_in⟧، والمهدر ⟦P_in − P_out⟧.
+  إن احتاج الرفع أكثر من 90% من القدرة الداخلة توقّف المحرّك (لا ونش حقيقيّ بلا فقد)، والتفصيل في NOTES.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE6EE}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="power-efficiency-sankey-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var GRAV = 9.8, HM = 10, TA = 30, ETA_MAX = 0.9;        // g، ارتفاع الرفع (m)، زمن الونش A (s)، أقصى كفاءة ممكنة للونش
+var H3 = 3.5, Y0 = 0.12, DRUM_Y = 5.16, ZR = 0.24;       // مشوار الحمل في المجسّم، وارتفاع البكرة، وعمق الحبل
+var XA = 1.45, XB = -1.45;                              // موضعا الونشين
+var RUN = 6.5;                                          // ثوانٍ حقيقيّة لأطول رفع
+var KPX = 15;                                           // بكسل لكلّ kW في مخطّط سانكي (مقياسٌ واحد لكلّ التشغيلات)
+var C_IN = '#5E7387', C_USE = '#2E9C99', C_WASTE = '#C8643B';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function fk(x){ return (Math.round(x * 10) / 10).toFixed(1); }          // القدرة الداخلة بمنزلةٍ عشريّة
+function pct(x){ return (Math.round(x * 1000) / 10).toFixed(1); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function model(m, v, pin){
+  var t = HM / v, W = m * GRAV * HM, PA = W / TA, PB = W / t, need = PB / 1000;
+  var stall = need > ETA_MAX * pin + 1e-9;
+  return { m: m, t: t, pin: pin, W: W, PA: PA, PB: PB, F: m * GRAV, v: v, eta: stall ? 0 : need / pin, waste: stall ? 0 : pin - need, stall: stall };
+}
+/* الكفاءة ومخطّط سانكي جواب المهمّة الثالثة: تظهر بعد توقّعها (وفي الختام والتجربة الحرّة) */
+function showEff(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || (ph.key === 'm3' && !!ph.pred); }
+/* زمن B مخفيّ في المهمّة الثانية حتى تشغيلها: سؤالها عن قدرةٍ تُعطى فيها السرعة وحدها */
+function hideTB(a){ return !!a && !moving && !shown && a.phase().key === 'm2'; }
+/* ⟦P = Fv⟧ جواب المهمّة الثانية: يظهر بعد توقّعها */
+function showFv(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, W3 = {}, A = null, shown = null, moving = false, liveT = { a: 0, b: 0 }, pos = { a: 0, b: 0 };
+var DEFS = '<defs>' +
+  '<linearGradient id="peSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE0EC"/><stop offset="1" stop-color="#EEF2F4"/></linearGradient>' +
+  '<linearGradient id="peGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9AE9C"/><stop offset="1" stop-color="#94887A"/></linearGradient>' +
+  '<linearGradient id="peIn" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#7890A6"/><stop offset="1" stop-color="' + C_IN + '"/></linearGradient>' +
+  '<linearGradient id="peUse" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#3DB0AC"/><stop offset="1" stop-color="' + C_USE + '"/></linearGradient>' +
+  '<linearGradient id="peWaste" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9784F"/><stop offset="1" stop-color="#B4532D"/></linearGradient>' +
+  '<filter id="peShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليمين ونشان يرفعان حملين متساويين إلى الارتفاع نفسه، وإلى اليسار مخطّط سانكي للونش B يتفرّع فيه سهم القدرة الداخلة إلى مفيد ومهدر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#peSky)' }, svg);
+  el('rect', { x: 326, y: 214, width: VBW - 326, height: 86, fill: 'url(#peGround)' }, svg);
+  el('rect', { x: 326, y: 214, width: VBW - 326, height: 1.5, fill: '#CBBFAE' }, svg);
+  /* بطاقة مخطّط سانكي */
+  el('rect', { x: 8, y: 8, width: 310, height: 284, rx: 10, fill: '#fff', filter: 'url(#peShd)' }, svg);
+  G.sk = el('g', {}, svg);
+  /* الونشان: قطعٌ مجسّمة من أوّليّات القالب، تُرسم مسطّحةً بالكاميرا نفسها إن لم يقدر الجهاز */
+  G.v3 = el('g', {}, svg);
+  /* اللافتات فوق المجسّم وتحته، خارج ما يشغله الجهاز */
+  G.tagA = el('text', { x: 518, y: 19, 'font-size': 13, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.tagB = el('text', { x: 404, y: 19, 'font-size': 13, 'font-weight': 700, fill: '#7A4E0E', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.hPill = el('rect', { x: 400, y: 278, width: 124, height: 20, rx: 10, fill: '#fff', opacity: .9 }, svg);
+  G.hTxt = el('text', { x: 462, y: 293, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  BayanSim.svgMath(G.hTxt, 'ارتفاع الرفع ⟦h = 10 m⟧');
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [330, 26, 262, 258], layer: G.v3, orbit: 24,
+                camera: { fov: 26, target: [0, 2.65, 0], pos: [0, 5.75, 14.6] } });
+  W3.a = buildWinch(B3, XA, B3.mat('#8A96A3', 'metal', { rough: .45 }));
+  W3.b = buildWinch(B3, XB, B3.mat('#E2A52E', 'gloss', { rough: .35 }));
+  setLoad('a', 0); setLoad('b', 0);
+}
+/* ونشٌ على برجٍ: قاعدة، عمودان، عارضة، محرّك وبكرة، حبلٌ وخطّاف وصندوق حمل */
+function buildWinch(B3, X, paint){
+  var w = {};
+  V.add(B3.box(2.3, .12, 1.4, B3.mat('#A3A7AB', 'matte'), { r: .03 }).at(X, 0, 0));
+  V.add(B3.box(.16, 4.7, .16, paint).at(X - 1, .12, 0));
+  V.add(B3.box(.16, 4.7, .16, paint).at(X + 1, .12, 0));
+  V.add(B3.box(2.3, .22, .32, paint).at(X, 4.72, 0));
+  V.add(B3.box(.12, .12, 1.1, paint).at(X - 1, .12, 0));
+  V.add(B3.box(.12, .12, 1.1, paint).at(X + 1, .12, 0));
+  V.add(B3.box(.5, .46, .5, B3.mat('#33475B', 'gloss', { rough: .4 }), { r: .05 }).at(X + .78, 4.94, 0));
+  V.add(B3.cyl(.24, .95, B3.M.darksteel).turn(0, 0, Math.PI / 2).at(X + .48, DRUM_Y, 0));
+  V.add(B3.cyl(.3, .05, B3.M.steel).turn(0, 0, Math.PI / 2).at(X + .5, DRUM_Y, 0));
+  V.add(B3.cyl(.3, .05, B3.M.steel).turn(0, 0, Math.PI / 2).at(X - .45, DRUM_Y, 0));
+  w.rope = V.add(B3.cyl(.028, 1, B3.M.steel, { seg: 12 }));
+  w.hook = V.add(B3.box(.2, .14, .2, B3.M.darksteel));
+  w.crate = V.add(B3.box(.8, .7, .8, B3.M.wood, { r: .03 }));
+  w.band = V.add(B3.box(.82, .08, .82, B3.mat('#8A6440', 'matte')));
+  w.X = X;
+  return w;
+}
+/* f من 0 (على القاعدة) إلى 1 (أعلى المشوار) */
+function setLoad(k, f){
+  var w = W3[k], y = Y0 + H3 * Math.max(0, Math.min(1, f));
+  w.crate.at(w.X, y, ZR); w.band.at(w.X, y + .3, ZR); w.hook.at(w.X, y + .7, ZR);
+  var top = y + .84; w.rope.at(w.X, top, ZR); w.rope.scale.set(1, Math.max(.01, DRUM_Y - top), 1);
+  pos[k] = f;
+}
+function drawTags(){
+  BayanSim.svgMath(G.tagA, 'A · ⟦' + (moving ? f1(liveT.a) : TA) + ' s⟧');
+  var vb = A ? A.S.v : 1, tb = HM / vb;
+  BayanSim.svgMath(G.tagB, hideTB(A) ? 'B · ⟦' + f2(vb) + ' m/s⟧' : 'B · ⟦' + (moving ? f1(liveT.b) : (tb % 1 ? tb.toFixed(1) : tb)) + ' s⟧');
+  var w = 0; try { w = G.hTxt.getComputedTextLength(); } catch (e) {}
+  if (w){ G.hPill.setAttribute('width', (w + 18).toFixed(0)); G.hPill.setAttribute('x', (462 - (w + 18) / 2).toFixed(0)); }
+}
+
+/* ── مخطّط سانكي (SVG، عروضٌ متناسبة: الداخل = المفيد + المهدر) ── */
+var SX = 200, RIN = 14, XR = 300, XL = 44, YEND = 262, HEAD = 14;
+function txt(attrs, s, math){ var t = el('text', attrs, G.sk); if (math) BayanSim.svgMath(t, s); else t.textContent = s; return t; }
+function drawSankey(a){
+  var g = G.sk; g.textContent = '';
+  var S = a ? a.S : { m: 300, v: 1, pin: 6 }, lab = a && a.phase().lab;
+  /* في التجربة الحرّة يُرسم المخطّط من المقابض مباشرة، وفي المهمّات من آخر تشغيلٍ يطابقها */
+  var r = lab ? model(S.m, S.v, S.pin) : (shown && !moving ? shown : null), split = r && !r.stall && showEff(a);
+  /* نصّ المخطّط يُكتب بحجمٍ يظهر بـ 9 px على الأقلّ، والأسطر تتباعد بقدره. وفي الرسم الصغير (الجوال) يُجمع كلّ اسمٍ وقيمته في سطر،
+     وتنزل الكفاءة إلى سطر المفيد، ويصغر مقياس العروض قليلاً ليتّسع المخطّط تحتها (المقياس واحدٌ لكلّ التشغيلات في الحجم نفسه) */
+  var k = Math.max(1, Math.min(2, BayanSim.textScale(svg, 12))), cp = k > 1.1;
+  function F(f){ return +(f * k).toFixed(2); }
+  var yT = 16 + 14 * k, y1 = yT + 18 * k + 6, y2 = y1 + 18 * k, sy = y2 + 12 * k;
+  var kpx = Math.min(KPX, (YEND - HEAD - 26 - RIN - sy) / 8);
+  var pin = r ? r.pin : S.pin, Hin = kpx * pin;
+  txt({ x: XR, y: yT, 'font-size': F(13), 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, 'مخطّط سانكي للونش B');
+  if (cp) txt({ x: XR, y: y1, 'font-size': F(13), 'font-weight': 700, fill: C_IN, 'text-anchor': 'start' }, 'الداخل ⟦' + fk(pin) + ' kW⟧', true);
+  else {
+    txt({ x: XR, y: y1, 'font-size': F(12.5), fill: '#4A5A68', 'text-anchor': 'start' }, 'الداخل');
+    txt({ x: XR, y: y2, 'font-size': F(13), 'font-weight': 700, fill: C_IN, 'text-anchor': 'end', direction: 'ltr' }, '⟦' + fk(pin) + ' kW⟧', true);
+  }
+  if (!split){
+    /* سهم الداخل وحده، بلا تفرّع، حتى يُشغَّل ويحين وقته */
+    el('path', { d: 'M' + XR + ',' + sy + ' H' + (XL + 30) + ' l-' + Math.min(18, Hin / 2 + 6) + ',' + (Hin / 2) + ' l' + Math.min(18, Hin / 2 + 6) + ',' + (Hin / 2) + ' H' + XR + ' l-8,-' + (Hin / 2) + ' Z', fill: 'url(#peIn)', opacity: .55 }, g);
+    var msg = r && r.stall ? 'القدرة الداخلة لا تكفي' : (!showEff(a) && a && a.phase().key !== 'm3' ? 'يتفرّع في المهمّة الثالثة' : 'يتفرّع السهم بعد التشغيل');
+    txt({ x: 163, y: 250, 'font-size': F(12), fill: r && r.stall ? '#A23A2A' : '#6B6459', 'text-anchor': 'middle' }, msg);
+    return;
+  }
+  var Hu = kpx * r.PB / 1000, Hw = Hin - Hu, cy = sy + Hin + RIN, xo = SX - RIN - Hw, xi = SX - RIN;
+  /* سهم الداخل حتى نقطة التفرّع، بذيلٍ مشقوق */
+  el('path', { d: 'M' + XR + ',' + sy + ' H' + SX + ' V' + (sy + Hin) + ' H' + XR + ' l-8,-' + (Hin / 2) + ' Z', fill: 'url(#peIn)' }, g);
+  /* المفيد: يكمل إلى اليسار وينتهي برأس سهم */
+  var hu = Hu / 2 + 6;
+  el('path', { d: 'M' + (SX + 1) + ',' + sy + ' H' + (XL + HEAD) + ' V' + (sy + Hu / 2 - hu) + ' L' + XL + ',' + (sy + Hu / 2) + ' L' + (XL + HEAD) + ',' + (sy + Hu / 2 + hu) + ' V' + (sy + Hu) + ' H' + (SX + 1) + ' Z', fill: 'url(#peUse)' }, g);
+  /* المهدر: ينعطف إلى الأسفل بربع دائرة ثم ينتهي برأس سهم */
+  var hw = Hw / 2 + 6, mx = (xo + xi) / 2;
+  el('path', { d: 'M' + (SX + 1) + ',' + (sy + Hu) + ' H' + SX + ' A' + (RIN + Hw) + ',' + (RIN + Hw) + ' 0 0 0 ' + xo + ',' + cy +
+    ' V' + (YEND - HEAD) + ' H' + (mx - hw) + ' L' + mx + ',' + YEND + ' L' + (mx + hw) + ',' + (YEND - HEAD) + ' H' + xi + ' V' + cy +
+    ' A' + RIN + ',' + RIN + ' 0 0 1 ' + SX + ',' + (sy + Hin) + ' H' + (SX + 1) + ' Z', fill: 'url(#peWaste)' }, g);
+  var eta = '⟦η = ' + pct(r.eta) + '%⟧', use = '⟦' + f2(r.PB / 1000) + ' kW⟧', wst = '⟦' + f2(r.waste) + ' kW⟧';
+  if (cp){
+    txt({ x: XL - 18, y: y2, 'font-size': F(13), 'font-weight': 700, fill: '#1F6E6B', 'text-anchor': 'end' }, 'المفيد ' + use, true);
+    txt({ x: XR, y: y2, 'font-size': F(13), 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'end', direction: 'ltr' }, eta, true);
+    var yv = 286 - 4 * k;
+    txt({ x: XR, y: yv - 18 * k, 'font-size': F(12.5), fill: '#8E3F1E', 'text-anchor': 'start' }, 'المهدر');
+    txt({ x: XR, y: yv, 'font-size': F(13), 'font-weight': 700, fill: '#8E3F1E', 'text-anchor': 'end', direction: 'ltr' }, wst, true);
+    return;
+  }
+  txt({ x: XL - 18, y: y1, 'font-size': F(12.5), fill: '#1F6E6B', 'text-anchor': 'end' }, 'المفيد: رفع الحمل');
+  txt({ x: XL - 18, y: y2, 'font-size': F(13), 'font-weight': 700, fill: '#1F6E6B', 'text-anchor': 'start', direction: 'ltr' }, use, true);
+  txt({ x: XR, y: 232, 'font-size': F(12.5), fill: '#8E3F1E', 'text-anchor': 'start' }, 'المهدر');
+  txt({ x: XR, y: 250, 'font-size': F(12.5), fill: '#8E3F1E', 'text-anchor': 'start' }, 'حرارة وصوت');
+  txt({ x: XR, y: 270, 'font-size': F(13), 'font-weight': 700, fill: '#8E3F1E', 'text-anchor': 'end', direction: 'ltr' }, wst, true);
+  txt({ x: 22, y: yT, 'font-size': F(13), 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr' }, eta, true);
+}
+
+/* ── رسم القدرتين والقراءات ─────────────────────────────── */
+function drawBars(a){
+  var box = document.getElementById('pbars'); if (!box) return; box.textContent = '';
+  var r = shown && !moving ? shown : null, mx = r ? Math.max(r.PA, r.stall ? 0 : r.PB) : 1;
+  [['B', r && !r.stall ? r.PB : null, '#C98A16', 44], ['A', r ? r.PA : null, '#7A8794', 92]].forEach(function(row){
+    var y = row[3];
+    el('text', { x: 252, y: y + 4, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = 'الونش ' + row[0];
+    el('rect', { x: 10, y: y - 8, width: 130, height: 16, rx: 3, fill: '#F3F1EE' }, box);
+    var wd = row[1] != null ? Math.max(1.5, 130 * row[1] / mx) : 0;
+    if (wd) el('rect', { x: 10, y: y - 8, width: wd, height: 16, rx: 3, fill: row[2] }, box);
+    var t = el('text', { x: 10 + wd + 4, y: y + 4, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box);
+    if (row[1] != null) BayanSim.svgMath(t, '⟦' + f2(row[1] / 1000) + ' kW⟧'); else t.textContent = '—';
+  });
+  el('line', { x1: 10, y1: 118, x2: 250, y2: 118, stroke: '#D8D3CC', 'stroke-width': 1 }, box);
+  var wt = el('text', { x: 130, y: 140, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, box);
+  BayanSim.svgMath(wt, r && !r.stall ? '⟦W_A = W_B = ' + f1(r.W / 1000) + ' kJ⟧' : '⟦W_A⟧ , ⟦W_B⟧ —');
+}
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; }
+function drawReads(a){
+  var S = a ? a.S : { m: 300, v: 1, pin: 6 }, r = shown && !moving ? shown : null, ok = r && !r.stall;
+  setRead('r-w', ok ? BayanSim.math('⟦' + f1(r.W / 1000) + ' kJ⟧') : '—', ok ? BayanSim.math('ويساويه ⟦W_A⟧') : '');
+  setRead('r-p', ok ? BayanSim.math('⟦' + f2(r.PB / 1000) + ' kW⟧') : '—', BayanSim.math(showFv(a) ? '⟦W/t = Fv⟧' : '⟦P = W/t⟧'));
+  setRead('r-v', BayanSim.math('⟦' + f2(S.v) + ' m/s⟧'), BayanSim.math('ثابتة ⟦v = h/t⟧'));
+  setRead('r-e', ok && showEff(a) ? BayanSim.math('⟦' + pct(r.eta) + '%⟧') : '—', 'المفيد ÷ الداخل');
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>الونشان يرفعان</span>' : '<span>' + (shown ? (shown.stall ? 'توقّف محرّك B' : 'وصل الحملان') : 'جاهز للرفع') + '</span>';
+}
+function drawAll(a){ drawSankey(a); drawBars(a); drawReads(a); drawTags(); if (a) hud(a); }
+function sameState(r, S){ return r && r.m === S.m && Math.abs(r.v - S.v) < 1e-6 && r.pin === S.pin; }
+function sync(a){
+  if (moving) return;
+  if (shown && !sameState(shown, a.S)){ shown = null; setLoad('a', 0); setLoad('b', 0); V.frame(); }
+}
+
+var LOGCOLS = [
+  { h: '⟦m⟧', f: function(r){ return r.m + ' kg'; } },
+  { h: '⟦t_B⟧', f: function(r){ return (r.t % 1 ? r.t.toFixed(1) : r.t) + ' s'; } },
+  { h: '⟦W⟧', f: function(r){ return r.stall ? '—' : f1(r.W / 1000) + ' kJ'; } },
+  { h: '⟦P_B⟧', f: function(r){ return r.stall ? 'توقّف' : f2(r.PB / 1000) + ' kW'; } },
+  { h: '⟦η⟧', f: function(r){ return showEff(A) && !r.stall ? pct(r.eta) + '%' : '—'; } }
+];
+function syncLog(a){
+  var At = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    if (At[i]) LOGCOLS.forEach(function(c, j){ var td = tr.children[j]; if (td) td.innerHTML = BayanSim.math(c.f(At[i])); });
+  });
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#DCE6EE"/><rect y="128" width="460" height="22" fill="#9C9081"/>' +
+  '<rect x="16" y="12" width="200" height="110" rx="8" fill="#fff"/>' +
+  '<path d="M200,30 H120 V90 H200 Z" fill="#5E7387"/><path d="M120,30 H50 V22 L34,48 L50,74 V66 H120 Z" fill="#2E9C99"/>' +
+  '<path d="M120,66 A30,30 0 0 0 90,96 V104 H82 L96,118 L110,104 H102 V96 A18,18 0 0 1 120,90 Z" fill="#C8643B"/>' +
+  '<g fill="#E2A52E"><rect x="262" y="24" width="6" height="104"/><rect x="322" y="24" width="6" height="104"/><rect x="256" y="20" width="78" height="8"/></g>' +
+  '<g fill="#8A96A3"><rect x="362" y="24" width="6" height="104"/><rect x="422" y="24" width="6" height="104"/><rect x="356" y="20" width="78" height="8"/></g>' +
+  '<line x1="295" y1="28" x2="295" y2="52" stroke="#555" stroke-width="2"/><rect x="281" y="52" width="28" height="24" fill="#B98A5E"/>' +
+  '<line x1="395" y1="28" x2="395" y2="94" stroke="#555" stroke-width="2"/><rect x="381" y="94" width="28" height="24" fill="#B98A5E"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h14"/><path d="M15 4v6"/><rect x="12" y="10" width="6" height="5"/><path d="M3 21h18"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'القدرة والكفاءة', sub: 'الونش ومخطط سانكي', icon: ICON, art: ART,
+  voice: window.PES_VOICE, voiceBase: 'power-efficiency-sankey-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'ونشان ومخطّط سانكي للونش B', runLabel: 'الرفع', resetLabel: 'إنزال الحملين',
+  dataLabel: 'القدرة والقياسات',
+  state: { m: 300, v: 1, pin: 6 },
+  knobs: [
+    { id: 'm', label: 'كتلة الحمل ⟦m⟧', color: '#0D345E', min: 100, max: 500, step: 50, fmt: function(v){ return v + ' kg'; }, say: function(v){ return v + ' كيلوجرام'; } },
+    { id: 'v', label: 'سرعة رفع الونش B ⟦v⟧', color: '#B07A1E', min: .25, max: 2, step: .05, fmt: function(v){ return f2(v) + ' m/s'; }, say: function(v){ return f2(v) + ' متر في الثانية'; } },
+    { id: 'pin', label: 'القدرة الداخلة للونش B ⟦P_{in}⟧', color: '#5E7387', min: 1, max: 8, step: .5, fmt: function(v){ return fk(v) + ' kW'; }, say: function(v){ return v + ' كيلووات'; } }
+  ],
+  logCols: LOGCOLS,
+  missions: [
+    { key: 'm1', chip: '1 الشغل والقدرة', title: 'ونشان بزمنين مختلفين: الشغل والقدرة', setup: { m: 300, v: 1, pin: 6 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'same', t: '⟦0.98 kW⟧ مثل A، فالشغل واحد' }, { k: 'inv', t: '⟦0.33 kW⟧، فالأسرع يحتاج قدرةً أقلّ' }, { k: 'ok', t: '⟦2.94 kW⟧' } ],
+      why: { same: 'm1_same', inv: 'm1_inv', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.m === 300 && Math.abs(r.v - 1) < 1e-6 && !r.stall; })[0]; },
+      result: function(r){ return BayanSim.math('الشغل ⟦' + f1(r.W / 1000) + ' kJ⟧ لكلٍّ منهما، و⟦P_A = ' + f2(r.PA / 1000) + ' kW⟧ و⟦P_B = ' + f2(r.PB / 1000) + ' kW⟧.'); } },
+    { key: 'm2', chip: '2 قدرة الونش B', title: 'قدرة الونش B المفيدة', setup: { m: 300, v: .8, pin: 6 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'nog', t: '⟦0.24 kW⟧، من الكتلة والسرعة' }, { k: 'ok', t: '⟦2.35 kW⟧، من القوّة ⟦mg⟧ والسرعة' }, { k: 'time', t: 'لا تُحسب، فالزمن غير معطى' } ],
+      why: { nog: 'm2_nog', ok: 'm2_ok', time: 'm2_time' },
+      check: function(At){ return At.filter(function(r){ return r.m === 300 && Math.abs(r.v - .8) < 1e-6 && !r.stall; })[0]; },
+      result: function(r){ return BayanSim.math('⟦Fv = ' + Math.round(r.F) + ' × ' + f2(r.v) + ' = ' + Math.round(r.F * r.v) + ' W⟧، و⟦W/t = ' + Math.round(r.W) + ' ÷ ' + r.t + ' = ' + Math.round(r.PB) + ' W⟧.'); } },
+    { key: 'm3', chip: '3 أين تذهب القدرة؟', title: 'أين تذهب القدرة الداخلة؟', setup: { m: 300, v: .8, pin: 3 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'flip', t: '⟦128%⟧' }, { k: 'waste', t: '⟦22%⟧' }, { k: 'ok', t: '⟦78%⟧' } ],
+      why: { flip: 'm3_flip', waste: 'm3_waste', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.m === 300 && Math.abs(r.v - .8) < 1e-6 && r.pin === 3 && !r.stall; })[0]; },
+      result: function(r){ return BayanSim.math('من ⟦' + fk(r.pin) + ' kW⟧ داخلة: ⟦' + f2(r.PB / 1000) + ' kW⟧ مفيدة و⟦' + f2(r.waste) + ' kW⟧ مهدرة، فالكفاءة ⟦' + pct(r.eta) + '%⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'ونشٌ كفاءته ⟦60%⟧ يُزوَّد بقدرة ⟦5.0 kW⟧، ويرفع حملاً كتلته ⟦250 kg⟧ رأسياً بسرعة ثابتة ⟦(g = 9.8 m/s^2)⟧. بأيّ سرعة يرتفع الحمل؟',
+    opts: [ { k: 'b', ok: false, t: '⟦2.04 m/s⟧', why: 'استُعملت القدرة الداخلة كلّها: ⟦5000 ÷ 2450⟧. المفيد ⟦60%⟧ منها فقط، أي ⟦3000 W⟧، فالسرعة ⟦3000 ÷ 2450 ≈ 1.22 m/s⟧.' },
+            { k: 'a', ok: true, t: '⟦1.22 m/s⟧' },
+            { k: 'c', ok: false, t: '⟦3.40 m/s⟧', why: 'قُسمت القدرة على الكفاءة فكبرت: ⟦5000 ÷ 0.60⟧. المفيد أصغر من الداخل: ⟦0.60 × 5000 = 3000 W⟧، و⟦v = 3000 ÷ 2450 ≈ 1.22 m/s⟧.' },
+            { k: 'd', ok: false, t: '⟦12.0 m/s⟧', why: 'أُغفلت ⟦g⟧: ⟦3000 ÷ 250⟧. قوّة الرفع الوزن ⟦mg = 2450 N⟧، فالسرعة ⟦v = {P}/{F} = 3000 ÷ 2450 ≈ 1.22 m/s⟧.' } ],
+    summary: [ 'الشغل ⟦W = mgh⟧ لا زمن فيه، والقدرة ⟦P = {W}/{t}⟧: من يرفع الحمل نفسه أسرع يبذل الشغل نفسه بقدرة أكبر.',
+               'بسرعة ثابتة قوّة الرفع ⟦F = mg⟧، والقدرة ⟦P = Fv⟧ تساوي ⟦{W}/{t}⟧، فلا يلزم الزمن إن عُرفت السرعة.',
+               'الكفاءة ⟦η = {P_{out}}/{P_{in}}⟧ أقلّ من ⟦100%⟧، وفي سانكي عرض الداخل يساوي المفيد والمهدر معاً.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضاعف القدرة الداخلة والحمل والسرعة كما هما: ماذا يحدث لسهم المهدر؟', 'نضاعف الحمل ونُنصف السرعة: هل تتغيّر القدرة المفيدة؟', 'نضاعف السرعة والقدرة الداخلة معاً: هل تتغيّر الكفاءة؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && L.stall) return { clip: 'lab_stall' };
+      /* المقارنة بآخر رفعٍ سابق في التجربة الحرّة بالحمل والسرعة نفسيهما: زادت القدرة الداخلة أم نقصت */
+      var P0 = L && At.filter(function(r){ return r !== L && r.lab && !r.stall && r.m === L.m && Math.abs(r.v - L.v) < 1e-6; })[0];
+      if (P0 && P0.pin !== L.pin) return { clip: L.pin > P0.pin ? 'lab_big' : 'lab_small' };
+      if (L) return { html: BayanSim.math('آخر رفع: المفيد ⟦' + f2(L.PB / 1000) + ' kW⟧ من ⟦' + fk(L.pin) + ' kW⟧، فالكفاءة ⟦' + pct(L.eta) + '%⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>قدرتا الونشين المفيدتان</h3><svg id="pbars" viewBox="0 0 260 150" role="img" aria-label="عمودان لقدرة الونش A والونش B المفيدتين، وتحتهما الشغل المبذول على كلّ حمل"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-w"><div class="k">شغل B ' + BayanSim.math('⟦W_B⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">قدرة B ' + BayanSim.math('⟦P_B⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">سرعة B ' + BayanSim.math('⟦v⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-e"><div class="k">الكفاءة ' + BayanSim.math('⟦η⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawAll(a); V.frame();
+  },
+  reset: function(a){ if (moving) return; shown = null; setLoad('a', 0); setLoad('b', 0); V.frame(); drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); syncLog(a); },
+  resize: function(a){ if (!moving && svg) drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, r = model(S.m, S.v, S.pin), tMax = Math.max(TA, r.t), dur = BayanSim.reduced ? 1.5 : RUN, t0 = 0;
+      shown = null; moving = true; setLoad('a', 0); setLoad('b', 0); V.live = true; drawAll(a);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur), tau = f * tMax;
+        liveT.a = Math.min(tau, TA); setLoad('a', tau / TA);
+        if (r.stall){ liveT.b = 0; setLoad('b', 0.004 * Math.sin(ts / 30) + 0.004); }
+        else { liveT.b = Math.min(tau, r.t); setLoad('b', tau / r.t); }
+        V.frame(); drawTags();
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        if (r.stall) setLoad('b', 0);
+        r.lab = !!a.phase().lab; shown = r; V.frame(); drawAll(a);
+        a.live.textContent = r.stall ? 'توقّف محرّك الونش B: القدرة الداخلة لا تكفي هذا الرفع.' : 'وصل الحملان: الشغل ' + f1(r.W / 1000) + ' كيلوجول لكلٍّ منهما، وقدرة الونش B ' + f2(r.PB / 1000) + ' كيلووات.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

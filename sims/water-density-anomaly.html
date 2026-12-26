@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كثافة الماء وشذوذه عند &#x2066;4 °C&#x2069;</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لكثافة الماء وشذوذه عند 4 °C: بحيرةٌ في الشتاء تتجمّد من سطحها ويبقى قاعها سائلاً عند 4 °C والأسماك حيّة، وعيّنةٌ من الماء يقيس كثافتها هيدروميترٌ يغوص أقلّ في الماء المالح، ومنحنى الكثافة مع درجة الحرارة بنقاط القياس. يغيّر الطالب درجة حرارة العيّنة وملوحتها وحرارة الهواء فوق البحيرة، ويتوقّع قبل القياس. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس كثافة الماء وأثرها في المسطحات المائية في العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «كثافة الماء وشذوذه» · العلوم المتكاملة، الأول الثانوي · كثافة الماء وأثرها في المسطحات المائية (lesson 148)
+  الأهداف: P.ANOMALY (المهمّة 1) · P.ICELAKE (المهمّة 2) · P.RELDEN وP.OCEANDEN (المهمّة 3) · P.DENCALC (سؤال الختام).
+  الترميز (قرار صاحب المنصّة، 23 ديسمبر): أرقامٌ غربية بنقطةٍ عشرية (0.5)، والوحدات لاتينية داخل ⟦…⟧ (⟦4 °C⟧ و⟦1.03 g/cm³⟧ وkg/m³ وcm³ وmm)، والسالب قبل الرقم (⟦−8 °C⟧)، والملوحة «جزءاً في الألف»، و⟦ρ = {m}/{V}⟧.
+  كثافة الماء العذب من معادلة Tanaka (2001): عظمى 0.99997 g/cm³ عند 3.98 °C. الملوحة تضيف 0.0008 g/cm³ لكلّ جزءٍ في الألف (تقريبٌ خطّيّ)،
+  وتُنزل درجة الكثافة العظمى نحو 0.215 °C لكلّ جزءٍ في الألف، فتلقى نقطة التجمّد (−0.054 × الملوحة) عند نحو 24.7،
+  ومن هناك تكون العظمى عند التجمّد. والجليد 0.917 g/cm³. الهيدروميتر: الطول المغمور ∝ 1/ρ، مضخّماً ليُرى فرق الملوحة.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#C9D6E0}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="water-density-anomaly-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 260;
+var LT = 76, LB = 232;                 // سطح البحيرة وقاعها
+var JT = 44, JW = 72, JB = 228;        // الجرّة: أعلاها، وسطح الماء فيها، وقاعها
+var RUN = 2.6;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+/* أرقامٌ غربية بنقطةٍ عشرية، والسالب «−» قبل الرقم؛ والدرجة صيغةٌ ⟦… °C⟧ تُكتب بـ BayanSim.math أو svgMath فلا تنقلب «C°» */
+function ar(x, d){ var s = d == null ? String(x) : (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); if (/^-0(\.0*)?$/.test(s)) s = s.slice(1); return s.replace('-', '−'); }
+function deg(x){ return '⟦' + ar(x) + ' °C⟧'; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function rhoFresh(t){ return 0.99997495 * (1 - Math.pow(t - 3.983035, 2) * (t + 301.797) / (522528.9 * (t + 69.34881))); }
+function fp(S){ return -0.054 * S; }
+/* الملوحة ترفع الكثافة نحو 0.0008 لكلّ جزءٍ في الألف، وتخفض درجة الكثافة العظمى (نحو 0.215 °C لكلّ جزء)،
+   فتبلغ نقطة التجمّد عند نحو 24.7 في الألف، وما فوقها يزداد كثافةً كلّما برد حتّى يتجمّد.
+   (Introduction to Ocean Sciences، Segar، القسم 17.6: «At salinities of 24.7 and higher, the water density maximum is at the freezing point».) */
+var KT = 0.215;
+function rhoAt(t, S){ return rhoFresh(t + KT * S) + 0.0008 * S; }
+function tPeak(S){ return Math.max(3.983035 - KT * S, fp(S)); }
+function sample(t, S){
+  if (t < fp(S) - 1e-9) return { ice: true, rho: 0.917, L: null };
+  var r = rhoAt(t, S);
+  return { ice: false, rho: r, L: 120 + 1300 * (1 / r - 1) };
+}
+function lake(Ta){
+  if (Ta <= 0) return { ice: 4 + 1.5 * (-Ta), top: 0, bot: 4 };
+  return { ice: 0, top: Ta, bot: 4 };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, disp = { t: 10, S: 0, s: sample(10, 0), L: sample(10, 0).L }, lk = { Ta: 6, p: 0 }, shown = null, moving = false, fish = [];
+var DEFS = '<defs>' +
+  '<linearGradient id="wdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FB3C4"/><stop offset="1" stop-color="#D6E0E8"/></linearGradient>' +
+  '<linearGradient id="wdDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E8DB8"/><stop offset="1" stop-color="#265D86"/></linearGradient>' +
+  '<linearGradient id="wdIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CDE7F3"/></linearGradient>' +
+  '<linearGradient id="wdGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".2" stop-color="#fff" stop-opacity=".12"/><stop offset=".85" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>' +
+  '<linearGradient id="wdBulb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9EEF2"/><stop offset=".45" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C4CFD8"/></linearGradient>' +
+  '<clipPath id="wdBasin"><path d="M18,' + LT + ' C40,' + (LB + 6) + ' 290,' + (LB + 6) + ' 318,' + LT + ' z"/></clipPath>' +
+  '<filter id="wdShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#1D3B52" flood-opacity=".3"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار مقطعٌ في بحيرةٍ شتاءً بطبقاتها وأسماكها، وإلى اليمين جرّةٌ فيها عيّنةٌ من الماء يطفو فيها هيدروميتر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#wdSky)' }, svg);
+  G.ground = el('path', { d: 'M0,' + (LT - 4) + ' H340 V' + VBH + ' H0 z', fill: '#8A9A6E' }, svg);
+  G.snow = el('path', { d: 'M0,' + (LT - 6) + ' H340 V' + (LT + 2) + ' H0 z', fill: '#F4F8FB', opacity: 0 }, svg);
+  G.lakeG = el('g', { 'clip-path': 'url(#wdBasin)' }, svg);
+  el('path', { d: 'M18,' + LT + ' C40,' + (LB + 6) + ' 290,' + (LB + 6) + ' 318,' + LT, fill: 'none', stroke: '#5E6B4E', 'stroke-width': 3 }, svg);
+  G.lakeTags = el('g', {}, svg);
+  G.flakes = el('g', {}, svg);
+  /* لافتة الهواء */
+  G.airBox = el('rect', { x: 10, y: 8, width: 132, height: 24, rx: 12, fill: '#fff', opacity: .9 }, svg);
+  G.airT = el('text', { x: 19, y: 24, 'font-size': 11.5, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'end' }, svg);
+  /* منصّة العيّنة */
+  el('rect', { x: 340, y: 0, width: 260, height: VBH, fill: '#E7ECF0' }, svg);
+  el('rect', { x: 340, y: 234, width: 260, height: 26, fill: '#7C6249' }, svg);
+  G.sampT = el('text', { x: 470, y: 251, 'font-size': 11, 'font-weight': 700, fill: '#F7F1EA', 'text-anchor': 'middle' }, svg);
+  var jx0 = 410, jx1 = 510;
+  G.water = el('rect', { x: jx0 + 3, y: JW, width: jx1 - jx0 - 6, height: JB - JW, fill: '#BFE0EF' }, svg);
+  G.iceBlock = el('rect', { x: jx0 + 5, y: JW, width: jx1 - jx0 - 10, height: JB - JW, rx: 4, fill: 'url(#wdIce)', stroke: '#9CC4D8', 'stroke-width': 1.2, opacity: 0 }, svg);
+  G.hyd = el('g', { filter: 'url(#wdShd)' }, svg);
+  G.hyd.innerHTML = '<rect x="-4" y="-142" width="8" height="96" rx="3" fill="#F6F8FA" stroke="#8AA0B0" stroke-width="1"/>' +
+    '<ellipse cx="0" cy="-26" rx="13" ry="22" fill="url(#wdBulb)" stroke="#8AA0B0" stroke-width="1"/><circle cx="0" cy="-8" r="7.5" fill="#4B5560"/>';
+  for (var i = 0; i < 12; i++) el('line', { x1: -4, y1: -134 + i * 7, x2: i % 2 ? 0 : 2, y2: -134 + i * 7, stroke: '#7C8C99', 'stroke-width': .8 }, G.hyd);
+  el('rect', { x: jx0, y: JT, width: jx1 - jx0, height: JB - JT + 4, rx: 6, fill: 'url(#wdGlass)', stroke: '#7F98A8', 'stroke-width': 2 }, svg);
+  G.surf = el('line', { x1: jx0 + 3, y1: JW, x2: jx1 - 3, y2: JW, stroke: '#fff', 'stroke-width': 1.5, opacity: .8 }, svg);
+  G.mark = el('line', { x1: 444, y1: JW, x2: 456, y2: JW, stroke: '#B07A1E', 'stroke-width': 2.4 }, svg);
+  G.brk = el('g', {}, svg);
+  G.jarTag = el('text', { x: 460, y: 150, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, svg);
+  for (var f = 0; f < 2; f++) fish.push({ x: 140 + f * 50, y: 172 + f * 10, d: f ? -1 : 1, g: el('g', {}, svg) });
+  fish.forEach(function(fi){ fi.g.innerHTML = '<path d="M-10,0 Q-2,-7 8,0 Q-2,7 -10,0 z" fill="#E59A3A"/><path d="M-10,0 L-16,-5 L-16,5 z" fill="#C97F27"/><circle cx="4" cy="-1.5" r="1.2" fill="#2C2C2A"/>'; });
+}
+var COL = { ice: 'url(#wdIce)', w0: '#9CCBE3', w4: 'url(#wdDeep)' };
+function wCol(t){ var k = Math.max(0, Math.min(1, (t - 4) / 8)); return t >= 4 ? 'rgb(' + Math.round(78 + 50 * k) + ',' + Math.round(141 + 40 * k) + ',' + Math.round(184 + 20 * k) + ')' : '#7FB3D5'; }
+function drawLake(){
+  var g = G.lakeG; g.textContent = ''; var tg = G.lakeTags; tg.textContent = '';
+  var L = lake(lk.Ta), p = lk.p, y = LT;
+  el('rect', { x: 0, y: LT, width: 340, height: LB - LT + 10, fill: p > 0 ? COL.w4 : wCol(6) }, g);
+  function tag(txt, yy, dark){ BayanSim.svgMath(el('text', { x: 250, y: yy, 'font-size': 11, 'font-weight': 700, fill: dark ? '#fff' : '#0D345E', 'text-anchor': 'start', stroke: dark ? '#265D86' : '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, tg), txt); }
+  if (p <= 0){ tag('ماء البحيرة قبل الشتاء', 140, true); G.snow.setAttribute('opacity', 0); drawFlakes(false); return; }
+  var ice = L.ice * 1.5 * p;
+  if (L.ice > 0){
+    el('rect', { x: 0, y: y + ice, width: 340, height: 24, fill: COL.w0, opacity: Math.min(1, p * 1.5) }, g);
+    el('rect', { x: 0, y: y + ice + 20, width: 340, height: 14, fill: '#6FA6CC', opacity: Math.min(1, p * 1.5) }, g);
+    if (ice > 0) el('rect', { x: 0, y: y - 2, width: 340, height: ice + 2, fill: COL.ice, stroke: '#9CC4D8', 'stroke-width': 1 }, g);
+    if (p >= 1){
+      if (ice >= 14) tag('جليد', y + ice / 2 + 4); else tag('جليد', y - 10);
+      tag('ماء ' + deg(0), y + ice + 15);
+    }
+  } else {
+    el('rect', { x: 0, y: y, width: 340, height: 34, fill: wCol(L.top), opacity: Math.min(1, p * 1.5) }, g);
+    if (p >= 1) tag('ماء ' + deg(L.top), y + 21, L.top >= 4);
+  }
+  if (p >= 1) tag('ماء ' + deg(4), 160, true);
+  G.snow.setAttribute('opacity', lk.Ta <= 0 ? Math.min(1, p * 1.5) : 0);
+  drawFlakes(lk.Ta <= 0 && p > 0);
+}
+function drawFlakes(on){
+  var f = G.flakes; f.textContent = ''; if (!on) return;
+  [[40, 44], [90, 56], [160, 40], [210, 60], [270, 46], [310, 30], [180, 20]].forEach(function(q){ el('circle', { cx: q[0], cy: q[1], r: 1.8, fill: '#fff', opacity: .9 }, f); });
+}
+function drawAir(){
+  BayanSim.svgMath(G.airT, 'الهواء فوق البحيرة: ' + deg(lk.Ta));
+  var w = 0; try { w = G.airT.getComputedTextLength(); } catch (e) {}
+  G.airBox.setAttribute('width', Math.round((w || G.airT.textContent.length * 6.4) + 18));
+}
+function moveFish(dt){
+  fish.forEach(function(fi){
+    fi.x += fi.d * 9 * dt; if (fi.x > 200){ fi.d = -1; } if (fi.x < 135){ fi.d = 1; }
+    fi.g.setAttribute('transform', 'translate(' + fi.x.toFixed(1) + ',' + fi.y + ') scale(' + fi.d + ',1)');
+  });
+}
+function drawJar(){
+  var s = disp.s, k = Math.max(0, Math.min(1, disp.S / 40));
+  G.water.setAttribute('fill', 'rgb(' + Math.round(191 - 60 * k) + ',' + Math.round(224 - 40 * k) + ',' + Math.round(239 - 20 * k) + ')');
+  BayanSim.svgMath(G.sampT, 'العيّنة: ' + deg(disp.t) + ' · الملوحة ' + ar(disp.S) + ' في الألف');
+  var b = G.brk; b.textContent = '';
+  if (s.ice){
+    var hh = (JB - JW) * 1.09;
+    G.iceBlock.setAttribute('opacity', 1); G.iceBlock.setAttribute('y', JB - hh); G.iceBlock.setAttribute('height', hh);
+    G.water.setAttribute('opacity', 0); G.hyd.style.display = 'none'; G.mark.style.display = 'none'; G.surf.style.display = 'none';
+    G.jarTag.textContent = 'جليد';
+    return;
+  }
+  G.iceBlock.setAttribute('opacity', 0); G.water.setAttribute('opacity', 1); G.hyd.style.display = ''; G.mark.style.display = ''; G.surf.style.display = ''; G.jarTag.textContent = '';
+  var bot = JW + disp.L;
+  G.hyd.setAttribute('transform', 'translate(460,' + bot.toFixed(1) + ')');
+  G.mark.setAttribute('x1', 454); G.mark.setAttribute('x2', 466);
+  el('line', { x1: 524, y1: JW, x2: 524, y2: bot, stroke: '#B07A1E', 'stroke-width': 1.6 }, b);
+  el('line', { x1: 519, y1: JW, x2: 529, y2: JW, stroke: '#B07A1E', 'stroke-width': 1.6 }, b);
+  el('line', { x1: 519, y1: bot, x2: 529, y2: bot, stroke: '#B07A1E', 'stroke-width': 1.6 }, b);
+  var my = (JW + bot) / 2;
+  var t1 = el('text', { x: 532, y: my - 3, 'font-size': 10.5, fill: '#8A5E12', 'text-anchor': 'end' }, b); t1.textContent = 'مغمور';
+  var t2 = el('text', { x: 532, y: my + 12, 'font-size': 11, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'start', direction: 'ltr' }, b); t2.textContent = ar(Math.round(disp.L)) + ' mm';
+  /* على الجوال يكبّر القالب الخطّ، فيُباعَد السطران بقدر حجمهما الفعليّ */
+  if (BayanSim.fitText){ BayanSim.fitText(); var f1 = parseFloat(t1.getAttribute('font-size')), f2 = parseFloat(t2.getAttribute('font-size')); var y1 = my - 2 - .25 * f1; t1.setAttribute('y', y1.toFixed(1)); t2.setAttribute('y', (y1 + .4 * f1 + 1.05 * f2 + 3).toFixed(1)); }
+}
+
+/* ── منحنى الكثافة والقراءات ────────────────────────────── */
+function drawCurve(a){
+  var svgc = document.getElementById('curve'); if (!svgc) return; svgc.textContent = '';
+  var S = a.S.S, ph = a.phase(), hide = ph.key === 'm1' && !ph.solved;
+  var X0 = 50, X1 = 250, Y0 = 14, Y1 = 150;
+  var f0 = Math.max(-2, fp(S)), tp = tPeak(S), ymax = rhoAt(Math.max(tp, f0), S) + 0.00004, ymin = Math.min(rhoAt(12, S), rhoAt(f0, S)) - 0.00004;
+  var step = [0.0001, 0.0002, 0.0005, 0.001].filter(function(d){ return (ymax - ymin) / d <= 6; })[0] || 0.001;
+  function X(t){ return X0 + (X1 - X0) * (t + 2) / 14; }
+  function Y(r){ return Y1 - (Y1 - Y0) * (r - ymin) / (ymax - ymin); }
+  var g = el('g', {}, svgc);
+  for (var r = Math.ceil(ymin / step) * step; r <= ymax; r += step){
+    el('line', { x1: X0, y1: Y(r), x2: X1, y2: Y(r), stroke: '#EEECE8', 'stroke-width': 1 }, g);
+    el('text', { x: X0 - 4, y: Y(r) + 3.5, 'font-size': 8.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, g).textContent = ar(r, 4);
+  }
+  for (var t = -2; t <= 12; t += 2){
+    el('line', { x1: X(t), y1: Y0, x2: X(t), y2: Y1, stroke: '#F3F1EE', 'stroke-width': 1 }, g);
+    el('text', { x: X(t), y: Y1 + 13, 'font-size': 9, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, g).textContent = ar(t);
+  }
+  el('text', { x: X1, y: Y1 + 25, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'start' }, g).textContent = 'درجة الحرارة \u2066(°C)\u2069';
+  el('line', { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: '#9A938A', 'stroke-width': 1.2 }, g);
+  el('line', { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: '#9A938A', 'stroke-width': 1.2 }, g);
+  if (f0 > -1.6) el('text', { x: (X(-2) + X(f0)) / 2 + 2, y: Y0 + 12, 'font-size': 9.5, fill: '#5F7E92', 'text-anchor': 'middle' }, g).textContent = 'جليد ↓';
+  if (!hide){
+    var pts = [];
+    for (var tt = Math.ceil(f0 * 10) / 10; tt <= 12.001; tt += 0.1) pts.push(X(tt).toFixed(1) + ',' + Y(rhoAt(tt, S)).toFixed(1));
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#2E9C99', 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+    /* خطّ الكثافة العظمى حيث هي فعلاً: 4 °C في العذب، وأدنى مع الملوحة، وعند التجمّد من نحو 24.7 في الألف */
+    var xp = X(Math.max(tp, f0)), atFp = tp <= fp(S) + 1e-9;
+    el('line', { x1: xp, y1: Y0, x2: xp, y2: Y1, stroke: '#D9B77A', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, g);
+    /* الوسم فوق إطار الرسم عند الخطّ، فلا يقع على المنحنى ولا على وسم الجليد، ويبقى داخل حدود الرسم */
+    var pk = el('text', { x: xp, y: Y0 - 4, 'font-size': 9.5, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, g);
+    if (atFp) pk.textContent = 'العظمى عند التجمّد'; else BayanSim.svgMath(pk, 'العظمى عند ' + deg(Math.round(tp * 10) / 10));
+    var pw = 0; try { pw = pk.getComputedTextLength(); } catch (e) {}
+    pw = pw || pk.textContent.length * 5;
+    pk.setAttribute('x', Math.max(X0 + pw / 2, Math.min(X1 - pw / 2, xp)).toFixed(1));
+  }
+  a.attempts().forEach(function(r0){
+    if (r0.S !== S || r0.s.ice) return;
+    el('circle', { cx: X(r0.t), cy: Y(r0.s.rho), r: 4, fill: '#B07A1E', stroke: '#fff', 'stroke-width': 1.5 }, g);
+  });
+  if (!disp.s.ice && disp.S === S && shown) el('circle', { cx: X(disp.t), cy: Y(disp.s.rho), r: 5.5, fill: 'none', stroke: '#0D345E', 'stroke-width': 2 }, g);
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var L = shown;
+  if (!L){ ['r-r', 'r-k', 'r-v', 'r-h'].forEach(function(id){ setRead(id, '—', 'يظهر بعد القياس', true); }); return; }
+  var st = L.t !== a.S.t || L.S !== a.S.S, s = L.s;
+  var M = BayanSim.math;
+  setRead('r-r', M('⟦' + ar(s.rho, s.ice ? 3 : 4) + ' g/cm³⟧'), M(s.ice ? 'جليد عند ' + deg(L.t) : 'عند ' + deg(L.t)), st);
+  setRead('r-k', M('⟦' + ar(s.rho * 1000, 1) + ' kg/m³⟧'), M('⟦1 g/cm³ = 1000 kg/m³⟧'), st);
+  setRead('r-v', M('⟦' + ar(1000 / s.rho, s.ice ? 1 : 2) + ' cm³⟧'), 'الكتلة ثابتة', st);
+  setRead('r-h', s.ice ? '—' : M('⟦' + ar(Math.round(s.L)) + ' mm⟧'), s.ice ? 'لا يطفو في الجليد' : 'الجزء المغمور', st);
+}
+/* على الجوال يقف الشريط في صفّ الألسنة، فعبارته أقصر */
+function hud(a){ var nar = a.phase().narrow; a.hud.innerHTML = moving ? '<span>' + (nar || !lakeOn(a) ? 'جارٍ القياس' : 'جارٍ القياس ومرور ليالي الشتاء') + '</span>' : '<span>' + (shown ? BayanSim.math((nar ? '' : 'آخر قياس: ') + deg(shown.t)) : 'لم نقس بعد') + '</span>'; }
+/* «ولا جواب مهمّةٍ قبل توقّعها»: ليالي الشتاء على البحيرة ترسم طبقاتها ووسم «ماء ⟦4 °C⟧» في القاع، وهو جواب المهمّة الثانية.
+   فقياس المهمّة الأولى لا يمرّر شتاءً على البحيرة (تبقى «قبل الشتاء» بلا وسوم)، والبحيرة تتغيّر من المهمّة الثانية. */
+function lakeOn(a){ var ph = a.phase(); return !(ph.key === 'm1'); }
+function syncLake(a){ if (a.S.Ta !== lk.Ta){ lk.Ta = a.S.Ta; lk.p = shown && shown.Ta === a.S.Ta ? 1 : 0; } }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><linearGradient id="aD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E8DB8"/><stop offset="1" stop-color="#265D86"/></linearGradient></defs>' +
+  '<rect width="460" height="150" fill="#B8C8D6"/><path d="M0,40 H460 V150 H0 z" fill="#8A9A6E"/><rect y="36" width="460" height="8" fill="#F4F8FB"/>' +
+  '<path d="M20,44 C60,170 260,170 300,44 z" fill="url(#aD)"/><path d="M20,44 H300 V58 H20 z" fill="#EAF5FA"/>' +
+  '<path d="M120,120 q8,-6 16,0 q-8,6 -16,0 z" fill="#E59A3A"/><path d="M190,128 q8,-6 16,0 q-8,6 -16,0 z" fill="#E59A3A"/>' +
+  '<rect x="350" y="30" width="70" height="110" rx="6" fill="#DCEEF6" stroke="#7F98A8" stroke-width="2"/><rect x="383" y="20" width="5" height="60" fill="#fff" stroke="#8AA0B0"/><ellipse cx="385.5" cy="96" rx="10" ry="17" fill="#fff" stroke="#8AA0B0"/><circle cx="385.5" cy="113" r="5" fill="#4B5560"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9 15h6"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  resize: function(){ if (G.brk) drawJar(); },
+  title: 'كثافة الماء وشذوذه', sub: 'البحيرة في الشتاء والهيدروميتر', icon: ICON, art: ART,
+  voice: window.WD_VOICE, voiceBase: 'water-density-anomaly-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'البحيرة شتاءً وعيّنةٌ من الماء', runLabel: 'القياس', resetLabel: 'إعادة العيّنة والبحيرة',
+  dataLabel: 'المنحنى والقياسات',
+  state: { t: 10, S: 0, Ta: 6 },
+  knobs: [
+    { id: 't', label: 'درجة حرارة العيّنة ⟦t⟧', color: '#0D345E', min: -2, max: 12, step: 1, fmt: deg, say: function(v){ return v + ' درجة سيليزية'; },
+      sub: function(v){ if (v !== 4) return ''; try { var ph = api.phase(); if (ph.key === 'm1' && !ph.solved) return ''; } catch (e){ return ''; } return 'درجة الكثافة العظمى للماء العذب'; } },
+    { id: 'S', label: 'ملوحة العيّنة (جزء في الألف)', color: '#2E9C99', min: 0, max: 40, step: 5, fmt: function(v){ return ar(v) + ' في الألف'; }, say: function(v){ return v + ' جزءاً في الألف'; },
+      sub: function(v){ return v === 0 ? 'ماءٌ عذب' : v >= 30 ? 'كماء البحر' : ''; } },
+    { id: 'Ta', label: 'حرارة الهواء فوق البحيرة', color: '#7A8794', min: -10, max: 10, step: 2, fmt: deg, say: function(v){ return v + ' درجة سيليزية'; } }
+  ],
+  logCols: [
+    { h: '⟦t⟧', f: function(r){ return deg(r.t); } }, { h: 'الملوحة', f: function(r){ return ar(r.S) + ' ‰'; } },
+    { h: '⟦ρ⟧ (g/cm³)', f: function(r){ return r.s.ice ? ar(r.s.rho, 3) + ' جليد' : ar(r.s.rho, 4); } },
+    { h: 'الغوص', f: function(r){ return r.s.ice ? '—' : '⟦' + ar(Math.round(r.s.L)) + ' mm⟧'; } }, { h: 'الهواء', f: function(r){ return deg(r.Ta); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 أين الكثافة العظمى؟', title: 'أين الكثافة العظمى؟', setup: { t: 10, S: 0, Ta: 6 }, free: ['t'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'zero', t: 'عند ⟦0 °C⟧، فالماء الأبرد أكثف دائماً' }, { k: 'ok', t: 'عند ⟦4 °C⟧' }, { k: 'ice', t: 'الجليد، فالجامد أكثف من سائله' } ],
+      why: { zero: 'm1_zero', ice: 'm1_ice', ok: 'm1_ok' },
+      check: function(A){
+        var need = [0, 4, 10], got = need.map(function(t){ return A.filter(function(r){ return r.S === 0 && r.t === t; })[0]; });
+        return got.every(Boolean) ? got : null; },
+      miss: function(r, a){
+        if (!r || r.S !== 0) return null;
+        var A = a.attempts(), left = [0, 4, 10].filter(function(t){ return !A.some(function(x){ return x.S === 0 && x.t === t; }); });
+        return left.length ? { clip: 'm1_more', html: BayanSim.math(api.T('m1_more') + ' ' + left.map(deg).join(' و') + '.') } : null; },
+      result: function(g){ return BayanSim.math('عند ⟦4 °C⟧: ⟦' + ar(g[1].s.rho, 4) + ' g/cm³⟧، وعند ⟦0 °C⟧: ⟦' + ar(g[0].s.rho, 4) + '⟧، وعند ⟦10 °C⟧: ⟦' + ar(g[2].s.rho, 4) + '⟧.'); } },
+    { key: 'm2', chip: '2 البحيرة في الشتاء', title: 'البحيرة في الشتاء', setup: { t: 4, S: 0, Ta: -8 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'bottom', t: '⟦0 °C⟧، فالماء الأبرد يهبط إلى القاع' }, { k: 'ok', t: '⟦4 °C⟧' }, { k: 'all', t: '⟦−8 °C⟧ كالهواء، فالبرد يبلغ القاع' } ],
+      why: { bottom: 'm2_bottom', all: 'm2_all', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return r.Ta === -8; })[0]; },
+      result: function(r){ return BayanSim.math('تجمّد السطح بسمك نحو ⟦' + ar(lake(r.Ta).ice) + ' cm⟧، وبقي القاع سائلاً عند ⟦4 °C⟧ والأسماك حيّة.'); } },
+    { key: 'm3', chip: '3 الهيدروميتر في الماء المالح', title: 'الهيدروميتر في الماء المالح', setup: { t: 10, S: 0, Ta: 6 }, free: ['S'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'deeper', t: 'نحو ⟦150 mm⟧، فالماء المالح أثقل' }, { k: 'ok', t: 'نحو ⟦86 mm⟧' }, { k: 'same', t: '⟦120 mm⟧ كما هو، فكتلته لم تتغيّر' } ],
+      why: { deeper: 'm3_deeper', same: 'm3_same', ok: 'm3_ok' },
+      check: function(A){ return A.filter(function(r){ return r.S === 35 && r.t === 10; })[0]; },
+      miss: function(r){ if (!r || r.S === 35) return null; return { clip: 'm3_salt', html: api.T('m3_salt') + ' (' + ar(r.S) + ' في الألف)' }; },
+      result: function(r){ return BayanSim.math('غاص ⟦' + ar(Math.round(r.s.L)) + ' mm⟧ بدل ⟦' + ar(Math.round(sample(10, 0).L)) + ' mm⟧ في الماء العذب، والكثافة ⟦' + ar(r.s.rho, 4) + ' g/cm³⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'عيّنةٌ من ماء البحر الميّت كتلتها ⟦248 g⟧ وحجمها ⟦200 cm³⟧. ما كثافتها بوحدة kg/m³؟',
+    opts: [ { k: 'b', ok: false, t: '⟦1.24 kg/m³⟧', why: 'هذه الكثافة بوحدة g/cm³ نُسبت إلى kg/m³ دون تحويل، و⟦1 g/cm³⟧ يساوي ⟦1000 kg/m³⟧.' },
+            { k: 'c', ok: false, t: '⟦806 kg/m³⟧', why: 'قُسم الحجم على الكتلة. الكثافة كتلة وحدة الحجوم: ⟦ρ = {m}/{V}⟧.' },
+            { k: 'a', ok: true, t: '⟦1240 kg/m³⟧' },
+            { k: 'd', ok: false, t: '⟦1240000 kg/m³⟧', why: 'عُوّضت الكتلة بالجرام مع الحجم بالمتر المكعّب. نحوّل ⟦248 g⟧ إلى ⟦0.248 kg⟧ أوّلاً.' } ],
+    summary: [ 'كثافة الماء العذب عظمى عند ⟦4 °C⟧ لا عند ⟦0 °C⟧: بين ⟦0⟧ و⟦4 °C⟧ ينكمش بالتسخين، وفوق ⟦4 °C⟧ يتمدّد كسائر السوائل.',
+               'الجليد أقلّ كثافةً من الماء (نحو ⟦0.92 g/cm³⟧) فيطفو عازلاً، ويستقرّ الماء عند ⟦4 °C⟧ في القاع فتبقى الأسماك حيّة.',
+               'الملوحة ترفع الكثافة وتُنزل درجة الكثافة العظمى عن ⟦4 °C⟧، وكلّما زادت كثافة السائل قلّ غوص الهيدروميتر: ⟦ρ = {m}/{V}⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'عيّنةٌ ملوحتها 35 عند ⟦−1 °C⟧: هل تتجمّد كالماء العذب؟', 'هواءٌ عند ⟦−10 °C⟧ بدل ⟦−8 °C⟧: كم يزيد سمك الجليد، وهل يتغيّر القاع؟', 'ملوحة 20 في الألف: عند أيّ درجةٍ تصير الكثافة عظمى؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.s.ice) return { clip: 'lab_ice' };
+      if (L) return { html: BayanSim.math('آخر قياس: ⟦' + ar(L.s.rho, 4) + ' g/cm³⟧ عند ' + deg(L.t) + '، والهيدروميتر مغمورٌ ⟦' + ar(Math.round(L.s.L)) + ' mm⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>كثافة العيّنة ' + BayanSim.math('⟦ρ⟧') + ' (g/cm³)</h3><svg id="curve" viewBox="0 0 260 180" role="img" aria-label="منحنى كثافة الماء مع درجة الحرارة، بنقاط القياس"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-r"><div class="k">الكثافة ' + BayanSim.math('⟦ρ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">بوحدة kg/m³</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">حجم ' + BayanSim.math('⟦1000 g⟧') + ' منه</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-h"><div class="k">غوص الهيدروميتر</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    lk.Ta = a.S.Ta; drawAir(); drawLake(); drawJar(); drawCurve(a); drawReads(a); hud(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced) moveFish(dt);
+      requestAnimationFrame(idle);
+    })(0);
+    moveFish(0);
+  },
+  reset: function(a){ if (moving) return; shown = null; lk.Ta = a.S.Ta; lk.p = 0; disp = { t: 10, S: 0, s: sample(10, 0), L: sample(10, 0).L }; drawAir(); drawLake(); drawJar(); drawCurve(a); drawReads(a); hud(a); },
+  change: function(a){ if (moving) return; syncLake(a); drawAir(); drawLake(); drawJar(); drawCurve(a); drawReads(a); hud(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, cfg = { t: S.t, S: S.S, Ta: S.Ta }, s = sample(cfg.t, cfg.S), L0 = disp.s.ice ? 120 : disp.L, t0 = 0, dur = BayanSim.reduced ? .8 : RUN;
+      var lakeRun = lakeOn(a);
+      moving = true; lk.Ta = cfg.Ta; lk.p = 0; drawAir();
+      disp = { t: cfg.t, S: cfg.S, s: s, L: s.ice ? null : L0 };
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        if (lakeRun){ lk.p = f; drawLake(); }
+        if (!s.ice){ var e = 1 - Math.exp(-5 * f) * Math.cos(9 * f); disp.L = L0 + (s.L - L0) * (f >= 1 ? 1 : e); }
+        drawJar(); hud(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false;
+        var r = { t: cfg.t, S: cfg.S, Ta: cfg.Ta, s: s };
+        shown = r; disp.L = s.L; drawLake(); drawJar(); drawCurve(a); drawReads(a); hud(a);
+        a.live.textContent = s.ice ? 'العيّنة جليد، كثافتها 0.917 غرام لكلّ سنتيمتر مكعّب.' : 'كثافة العيّنة ' + ar(s.rho, 4) + ' غرام لكلّ سنتيمتر مكعّب، والهيدروميتر مغمورٌ ' + ar(Math.round(s.L)) + ' مليمتراً.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

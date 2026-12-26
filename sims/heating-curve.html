@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منحنى التسخين — تغيّرات الحالة وكمية الحرارة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمنحنى التسخين: عيّنةٌ من الجليد في وعاءٍ مغلق فوق مسخّن تصير ماءً ثم بخاراً، ويُرسم منحنى درجة الحرارة مقابل الحرارة المكتسبة حيّاً، مع صورةٍ جسيميةٍ لجزيئاتٍ تهتزّ ثم تنفلت وتبقى سليمة، وأعمدةٍ لحرارة كلّ مرحلة ومجموعها. يغيّر الطالب كتلة العيّنة والمادّة (الماء أو الميثان)، ويتوقّع قبل التشغيل. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس تغيّرات الحالة في كيمياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «منحنى التسخين» · الكيمياء، الصف الثاني الثانوي · 1-1 تغيرات الحالة: كمية الحرارة ومنحنى التسخين والقوى بين الجزيئات (lesson 303)
+  الأهداف: PH.HEATCURVE · PH.LATHEAT · PH.HEATSUM · PH.SENSHEAT · ST.IMF · ST.HBOND (ويلمس PH.KELVIN وST.VDW).
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، °C وK وkJ وJ/(g·K) وkJ/mol، و⟦Q = m·c·Δt⟧، وM = 18 g/mol، والإجابات بالكيلوجول إلى 0.01.
+  قيم الماء من الاختبار: انصهار 6.0 kJ/mol، تبخّر 41 kJ/mol، c للسائل 4.2 وللبخار 2.1 J/(g·K)، عند 1 atm.
+  الميثان قيمٌ تقريبية للمقارنة: M = 16، ينصهر −182 °C ويغلي −162 °C، انصهار 0.94 وتبخّر 8.2 kJ/mol، c للسائل 3.4 وللغاز 2.1 J/(g·K) (NIST WebBook للغاز نحو 2.08 قرب 100–200 K، وجداول CHRIS للسائل 3.4–3.5 قرب الغليان).
+  العيّنة تبدأ صلبةً عند درجة انصهارها (كأسئلة الاختبار: جليدٌ عند 0 °C) وتنتهي غازاً بعد غليانها بـ 20 °C. المحور الأفقيّ الحرارة المكتسبة Q (kJ) والمسخّن بقدرةٍ ثابتة.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+.datarow.one{grid-template-columns:minmax(0,1fr)}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="heating-curve-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 260;
+var GX0 = 58, GX1 = 326, GY0 = 30, GY1 = 212;          // مساحة الرسم البيانيّ
+var R3 = 1.36, YB = 1.12, YL = 2.36, YT = 3.36;          // داخل الوعاء المجسّم: نصف القطر وحدود الارتفاع
+var RUN = 7;                                           // ثوانٍ حقيقيّة لكلّ تشغيل
+var SLOPE = '#2E9C99', FLAT = '#B07A1E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function sgn(x){ return x < 0 ? '−' + Math.abs(x) : String(x); }
+function tC(x){ var r = Math.round(x * 10) / 10; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(r % 1 ? 1 : 0); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var SUB = [
+  { name: 'الماء', f: 'H₂O', M: 18, mp: 0, bp: 100, Hf: 6.0, Hv: 41, cl: 4.2, cg: 2.1, gas: 'البخار', y0: -20, y1: 140, dy: 20 },
+  { name: 'الميثان', f: 'CH₄', M: 16, mp: -182, bp: -162, Hf: 0.94, Hv: 8.2, cl: 3.4, cg: 2.1, gas: 'الغاز', y0: -200, y1: -130, dy: 10 }
+];
+function stages(sub, m){
+  var s = SUB[sub], n = m / s.M, tEnd = s.bp + 20;
+  return [
+    { k: 'fus', name: 'الانصهار', flat: true, t0: s.mp, t1: s.mp, Q: n * s.Hf },
+    { k: 'liq', name: 'تسخين السائل', flat: false, t0: s.mp, t1: s.bp, Q: m * s.cl * (s.bp - s.mp) / 1000 },
+    { k: 'vap', name: 'الغليان', flat: true, t0: s.bp, t1: s.bp, Q: n * s.Hv },
+    { k: 'gas', name: 'تسخين ' + s.gas, flat: false, t0: s.bp, t1: tEnd, Q: m * s.cg * (tEnd - s.bp) / 1000 }
+  ];
+}
+function total(st){ return st.reduce(function(a, x){ return a + x.Q; }, 0); }
+/* الحالة عند حرارةٍ مكتسبة Q: درجة الحرارة، ومرحلتها، والجزء الذي تمّ منها */
+function stateAt(st, Q){
+  var acc = 0;
+  for (var i = 0; i < st.length; i++){
+    var s = st[i];
+    if (Q <= acc + s.Q + 1e-9 || i === st.length - 1){
+      var f = s.Q > 0 ? Math.max(0, Math.min(1, (Q - acc) / s.Q)) : 1;
+      return { i: i, f: f, t: s.t0 + (s.t1 - s.t0) * f, Q: Q };
+    }
+    acc += s.Q;
+  }
+}
+/* حرارة كلّ مرحلة جواب المهمّة الثانية (الغليان أكبرها)، فالمهمّة الأولى تعرض المجموع ⟦Q⟧ وحده:
+   بطاقة أعمدة المراحل وعمودا السجلّ والمنحنى الباهت للتشغيل السابق تظهر بعد توقّع الثانية */
+function showStages(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+function stateName(p){
+  if (p.i === 0) return p.f < .001 ? 'صلب' : (p.f > .999 ? 'سائل' : 'صلب وسائل معاً');
+  if (p.i === 1) return 'سائل';
+  if (p.i === 2) return p.f < .001 ? 'سائل' : (p.f > .999 ? 'غاز' : 'سائل وغاز معاً');
+  return 'غاز';
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, mols = [], V = null, PLATE = null, M3 = null, cur = { sub: 0, m: 18, st: stages(0, 18), Q: 0 }, shown = null, ghost = null, moving = false, A = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="hcWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="hcBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<linearGradient id="hcGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/><stop offset=".15" stop-color="#E8F3F7" stop-opacity=".25"/><stop offset=".85" stop-color="#E8F3F7" stop-opacity=".2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".5"/></linearGradient>' +
+  '<linearGradient id="hcPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C6670"/><stop offset="1" stop-color="#363E46"/></linearGradient>' +
+  '<radialGradient id="hcGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".95"/><stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/></radialGradient>' +
+  '<radialGradient id="hcO" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#F28B82"/><stop offset="1" stop-color="#C0392B"/></radialGradient>' +
+  '<radialGradient id="hcC" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#8E959C"/><stop offset="1" stop-color="#454B51"/></radialGradient>' +
+  '<radialGradient id="hcH" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D1D8"/></radialGradient>' +
+  '<filter id="hcShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار منحنى درجة الحرارة مقابل الحرارة المكتسبة، وإلى اليمين وعاءٌ مغلق فوق مسخّن فيه جزيئات العيّنة' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#hcWall)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 22, fill: 'url(#hcBench)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 2, fill: '#A78462' }, svg);
+  /* بطاقة الرسم البيانيّ */
+  el('rect', { x: 6, y: 6, width: 334, height: 248, rx: 10, fill: '#fff', filter: 'url(#hcShd)' }, svg);
+  ['grid', 'axes', 'ghost', 'curve', 'gtags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* المسخّن والوعاء والجزيئات: قطعٌ مجسّمة من القالب، تُرسم مسطّحةً بالكاميرا نفسها إن لم يقدر الجهاز */
+  G.v3 = el('g', {}, svg);
+  /* لافتتا الحالة ودرجة الحرارة فوق الوعاء */
+  G.card = el('rect', { x: 412, y: 8, width: 128, height: 40, rx: 9, fill: '#fff', opacity: .92 }, svg);
+  G.stateT = el('text', { x: 476, y: 23, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.tempT = el('text', { x: 476, y: 41, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.subT = el('text', { x: 476, y: 254, 'font-size': 10, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [350, 46, 244, 204], layer: G.v3, orbit: 28,
+                camera: { fov: 24, target: [0, 1.9, 0], pos: [0, 4.88, 11.93] } });
+  PLATE = V.add(B3.parts.hotplate({ w: 4.4, d: 3.2, h: .62 }));
+  V.add(B3.parts.vessel({ r: 1.75, h: 3, lid: true }).at(0, PLATE.top, 0));
+  M3 = V.add(B3.molecules('H2O', 15).at(0, 0, 0));
+  /* بلّورةٌ من ثلاث طبقات، كلّ طبقةٍ خمسة جزيئات متعاقبة العمق */
+  for (var i = 0; i < 15; i++){
+    var row = Math.floor(i / 5), col = i % 5;
+    var hx = (col - 2) * .55, hy = YB + .02 + (2 - row) * .5, hz = col % 2 ? .3 : -.3;
+    var hr = [0, (col % 2 ? .5 : -.5), row % 2 ? .25 : 0];
+    mols.push({ home: [hx, hy, hz], hr: hr, x: hx, y: hy, z: hz, vx: 0, vy: 0, vz: 0, r: hr.slice(), w: [0, 0, 0] });
+  }
+}
+function drawMolShapes(sub){
+  if (M3.sub === sub) return; M3.sub = sub;
+  M3.kind(sub === 0 ? 'H2O' : 'CH4');
+}
+/* كم جزيئاً في كلّ حالة: الصفوف العليا تنصهر وتتبخّر أوّلاً */
+function phaseOf(idx, p){
+  var n = mols.length;
+  if (p.i === 0) return idx < Math.round(p.f * n) ? 1 : 0;
+  if (p.i === 1) return 1;
+  if (p.i === 2) return idx < Math.round(p.f * n) ? 2 : 1;
+  return 2;
+}
+function moveMols(dt){
+  var p = stateAt(cur.st, cur.Q), TK = p.t + 273, k = Math.sqrt(Math.max(40, TK) / 273);
+  mols.forEach(function(mo, i){
+    var ph = phaseOf(i, p);
+    if (ph === 0){
+      /* في الجامد يهتزّ الجزيء حول موضعه في البلّورة فقط */
+      var amp = .032 * k, wob = .12 * k;
+      mo.x += (mo.home[0] + (Math.random() - .5) * amp * 2 - mo.x) * .5;
+      mo.y += (mo.home[1] + (Math.random() - .5) * amp * 2 - mo.y) * .5;
+      mo.z += (mo.home[2] + (Math.random() - .5) * amp * 2 - mo.z) * .5;
+      for (var a = 0; a < 3; a++) mo.r[a] += (mo.hr[a] + (Math.random() - .5) * wob - mo.r[a]) * .5;
+      mo.vx = mo.vy = mo.vz = 0;
+    } else {
+      var sp = (ph === 1 ? .56 : 2.05) * k, jit = ph === 1 ? 2.2 : .6, lo = YB, hi = ph === 1 ? YL : YT;
+      mo.vx += (Math.random() - .5) * sp * jit; mo.vy += (Math.random() - .5) * sp * jit; mo.vz += (Math.random() - .5) * sp * jit;
+      var v = Math.hypot(mo.vx, mo.vy, mo.vz) || 1; mo.vx *= sp / v; mo.vy *= sp / v; mo.vz *= sp / v;
+      mo.x += mo.vx * dt; mo.y += mo.vy * dt; mo.z += mo.vz * dt;
+      if (mo.y < lo){ mo.y = lo; mo.vy = Math.abs(mo.vy); }
+      if (mo.y > hi){ mo.y -= Math.min(mo.y - hi, ph === 1 ? 1.9 * dt : 99); mo.vy = -Math.abs(mo.vy) * (ph === 1 ? .5 : 1); }
+      var rr = Math.hypot(mo.x, mo.z);
+      if (rr > R3){ var nx = mo.x / rr, nz = mo.z / rr, dot = mo.vx * nx + mo.vz * nz; mo.x = nx * R3; mo.z = nz * R3; if (dot > 0){ mo.vx -= 2 * dot * nx; mo.vz -= 2 * dot * nz; } }
+      var ws = (ph === 1 ? 1.6 : 3.8) * k;
+      for (var b = 0; b < 3; b++){ mo.w[b] += (Math.random() - .5) * ws * .6; mo.w[b] = Math.max(-ws, Math.min(ws, mo.w[b])); mo.r[b] += mo.w[b] * dt; }
+    }
+    M3.set(i, mo.x, mo.y, mo.z, mo.r[0], mo.r[1], mo.r[2]);
+  });
+  V.frame();
+}
+function setHeat(on){ PLATE.heat(on ? 1 : 0); V.live = !!on; V.frame(); }
+function drawLabels(){
+  var p = stateAt(cur.st, cur.Q);
+  G.stateT.textContent = stateName(p);
+  BayanSim.svgMath(G.tempT, '⟦t = ' + tC(p.t) + ' °C⟧');
+  G.subT.textContent = 'العيّنة: ' + SUB[cur.sub].name + ' ' + SUB[cur.sub].f + ' · ' + cur.m + ' g';
+  /* البطاقة تتّسع لأطول سطرَيها */
+  var w = 0; try { w = Math.max(G.stateT.getComputedTextLength(), G.tempT.getComputedTextLength()); } catch (e) {}
+  w = Math.max(96, Math.round((w || 110) + 24)); G.card.setAttribute('x', 476 - w / 2); G.card.setAttribute('width', w);
+  /* على الجوال يكبّر القالب الخطّ: يُباعَد السطران وتطول البطاقة بقدر حجمهما الفعليّ */
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var f1 = parseFloat(G.stateT.getAttribute('font-size')), f2 = parseFloat(G.tempT.getAttribute('font-size')), y1 = 8 + 1.3 * f1, y2 = y1 + .35 * f1 + f2 + 2;
+    G.stateT.setAttribute('y', y1.toFixed(1)); G.tempT.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + .35 * f2 + 3 - 8).toFixed(1));
+    try { w = Math.max(G.stateT.getComputedTextLength(), G.tempT.getComputedTextLength()); w = Math.max(96, Math.round(w + 24)); G.card.setAttribute('x', 476 - w / 2); G.card.setAttribute('width', w); } catch (e) {}
+  }
+}
+
+/* ── الرسم البيانيّ ─────────────────────────────────────── */
+var XMAX = 60;
+function niceMax(q){ var steps = [1, 2, 5, 10, 20, 25, 50]; for (var i = 0; i < steps.length; i++){ var s = steps[i]; if (Math.ceil(q / s) <= 6) return { max: Math.ceil(q / s) * s, step: s }; } return { max: Math.ceil(q / 100) * 100, step: 100 }; }
+function gx(Q){ return GX0 + (GX1 - GX0) * Q / XMAX; }
+function gy(t){ var s = SUB[cur.sub]; return GY1 - (GY1 - GY0) * (t - s.y0) / (s.y1 - s.y0); }
+function drawAxes(){
+  var s = SUB[cur.sub], tot = total(cur.st), gt = ghost ? total(stages(ghost.sub, ghost.m)) : 0, nm = niceMax(Math.max(tot, gt) * 1.04);
+  XMAX = nm.max;
+  var g = G.grid; g.textContent = ''; var ax = G.axes; ax.textContent = '';
+  var hl = [s.mp, s.bp];
+  for (var t = s.y0; t <= s.y1; t += s.dy){
+    var y = gy(t);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, g);
+    if (hl.some(function(h){ return Math.abs(gy(h) - y) < 10 && h !== t; })) continue;
+    var hit = hl.indexOf(t) >= 0;
+    el('text', { x: GX0 - 5, y: y + 3.5, 'font-size': hit ? 10 : 9.5, 'font-weight': hit ? 700 : 400, fill: hit ? FLAT : '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = sgn(t);
+  }
+  hl.forEach(function(h){
+    if ((h - s.y0) % s.dy === 0) return;
+    el('text', { x: GX0 - 5, y: gy(h) + 3.5, 'font-size': 10, 'font-weight': 700, fill: FLAT, 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = sgn(h);
+  });
+  for (var q = 0; q <= XMAX + 1e-9; q += nm.step){
+    var x = gx(q);
+    el('line', { x1: x, y1: GY0, x2: x, y2: GY1, stroke: '#F3F1EE', 'stroke-width': 1 }, g);
+    el('text', { x: x, y: GY1 + 14, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, ax).textContent = String(q);
+  }
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 4, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  BayanSim.svgMath(el('text', { x: GX0, y: 20, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦t⟧ (°C)');
+  el('text', { x: GX0 + 46, y: 20, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'end' }, ax).textContent = 'درجة الحرارة';
+  BayanSim.svgMath(el('text', { x: GX1, y: GY1 + 32, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, ax), '⟦Q⟧ (kJ)');
+  el('text', { x: GX1 - 54, y: GY1 + 32, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = 'الحرارة المكتسبة';
+  if (cur.sub === 1){
+    el('rect', { x: GX1 - 112, y: 12, width: 112, height: 15, rx: 7.5, fill: '#F6EEDF' }, ax);
+    BayanSim.svgMath(el('text', { x: GX1 - 6, y: 23, 'font-size': 9.5, fill: '#8A5E12', 'text-anchor': 'start' }, ax), 'غليان الماء ⟦100 °C⟧');
+  }
+}
+function curvePts(st, Q){
+  var out = [], acc = 0;
+  st.forEach(function(s){
+    if (Q < acc - 1e-9) return;
+    var q1 = Math.min(Q, acc + s.Q), f = s.Q > 0 ? (q1 - acc) / s.Q : 1;
+    out.push({ s: s, x1: gx(acc), y1: gy(s.t0), x2: gx(q1), y2: gy(s.t0 + (s.t1 - s.t0) * f), done: q1 >= acc + s.Q - 1e-9, mid: (acc + q1) / 2 });
+    acc += s.Q;
+  });
+  return out;
+}
+function drawCurve(){
+  var gg = G.ghost; gg.textContent = '';
+  if (ghost){
+    var gp = curvePts(stages(ghost.sub, ghost.m), 1e9);
+    el('polyline', { points: gp.map(function(p){ return p.x1.toFixed(1) + ',' + p.y1.toFixed(1) + ' ' + p.x2.toFixed(1) + ',' + p.y2.toFixed(1); }).join(' '), fill: 'none', stroke: '#B9B4AD', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, gg);
+    var e = gp[gp.length - 1];
+    el('text', { x: e.x2 - 4, y: e.y2 - 6, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, gg).textContent = ghost.m + ' g';
+  }
+  var c = G.curve; c.textContent = ''; var tg = G.gtags; tg.textContent = '';
+  if (cur.Q <= 0) return;
+  var pts = curvePts(cur.st, cur.Q);
+  pts.forEach(function(p){
+    if (p.s.flat) el('line', { x1: GX0, y1: p.y1, x2: p.x1, y2: p.y1, stroke: FLAT, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .7 }, c);
+    el('line', { x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, stroke: p.s.flat ? FLAT : SLOPE, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, c);
+    if (p.s.flat && p.done){
+      /* وسم المقطع الأفقيّ: الانصهار تحته والغليان فوقه، فلا يمسّ المقطع المائل التالي ولا محور درجة الحرارة */
+      var w = p.s.name.length * 6.2, mx = Math.max(GX0 + w / 2 + 4, Math.min(GX1 - w / 2, (p.x1 + p.x2) / 2));
+      var below = p.s.k === 'fus', ty = below ? p.y1 + 15 : p.y1 - 8;
+      el('text', { x: mx, y: ty, 'font-size': 10.5, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, tg).textContent = p.s.name;
+    }
+  });
+  var last = pts[pts.length - 1];
+  el('circle', { cx: last.x2, cy: last.y2, r: 4.2, fill: '#fff', stroke: last.s.flat ? FLAT : SLOPE, 'stroke-width': 2.4 }, c);
+}
+
+/* ── الأعمدة والقراءات ─────────────────────────────────── */
+function drawBars(){
+  var box = document.getElementById('bars'); if (!box) return; box.textContent = '';
+  var card = box.parentNode, on = showStages(A); card.style.display = on ? '' : 'none'; card.parentNode.classList.toggle('one', !on);
+  if (!on) return;
+  var has = cur.Q > 0, st = cur.st, mx = Math.max.apply(null, st.map(function(s){ return s.Q; }));
+  var acc = 0;
+  st.forEach(function(s, i){
+    var y = 22 + i * 32, got = has ? Math.max(0, Math.min(s.Q, cur.Q - acc)) : 0; acc += s.Q;
+    el('text', { x: 254, y: y + 4, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = s.name;
+    el('rect', { x: 10, y: y - 7, width: 116, height: 14, rx: 3, fill: '#F3F1EE' }, box);
+    if (got > 0) el('rect', { x: 10, y: y - 7, width: Math.max(1.5, 116 * got / mx), height: 14, rx: 3, fill: s.flat ? FLAT : SLOPE }, box);
+    el('text', { x: 10 + Math.max(1.5, 116 * got / mx) + 4, y: y + 4, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = has ? f2(got) : '—';
+  });
+  el('line', { x1: 10, y1: 146, x2: 254, y2: 146, stroke: '#D8D3CC', 'stroke-width': 1 }, box);
+  el('text', { x: 254, y: 166, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = 'المجموع';
+  BayanSim.svgMath(el('text', { x: 10, y: 166, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr' }, box), has ? '⟦Q = ' + f2(cur.Q) + ' kJ⟧' : '⟦Q⟧ —');
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var p = stateAt(cur.st, cur.Q), s = SUB[cur.sub];
+  setRead('r-t', tC(p.t) + ' °C', stateName(p));
+  setRead('r-k', Math.round(p.t + 273) + ' K', BayanSim.math('⟦T = t + 273⟧'));
+  setRead('r-q', f2(cur.Q) + ' kJ', 'منذ بداية التسخين', cur.Q <= 0);
+  setRead('r-n', f2(cur.m / s.M) + ' mol', BayanSim.math('⟦M = ' + s.M + ' g/mol⟧'));
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>المسخّن يعمل</span><span>' + BayanSim.math('⟦Q = ' + f2(cur.Q) + ' kJ⟧') + '</span>' : '<span>' + (cur.Q > 0 ? 'المسخّن متوقّف' : 'جاهز للتسخين') + '</span>';
+}
+function drawAll(a){ drawAxes(); drawCurve(); drawBars(); drawReads(); drawLabels(); if (a) hud(a); }
+/* المنحنى الباهت: آخر تشغيلٍ سابقٍ للمادّة نفسها بكتلةٍ أخرى */
+function pickGhost(a){
+  var At = a.attempts(); ghost = null;
+  if (!showStages(a)) return;
+  for (var i = At.length - 1; i >= 0; i--){ var r = At[i]; if (r !== shown && r.sub === a.S.sub && r.m !== a.S.m){ ghost = r; break; } }
+}
+function sync(a){
+  var S = a.S;
+  if (S.sub !== cur.sub || S.m !== cur.m){ cur = { sub: S.sub, m: S.m, st: stages(S.sub, S.m), Q: 0 }; shown = null; drawMolShapes(S.sub); resetMols(); }
+  pickGhost(a);
+}
+function resetMols(){ mols.forEach(function(mo){ mo.x = mo.home[0]; mo.y = mo.home[1]; mo.z = mo.home[2]; mo.r = mo.hr.slice(); mo.vx = mo.vy = mo.vz = 0; mo.w = [0, 0, 0]; }); }
+function stageQ(r, k){ for (var i = 0; i < r.st.length; i++) if (r.st[i].k === k) return r.st[i].Q; return 0; }
+
+/* السجلّ: عمودا الانصهار والغليان «—» حتى توقّع المهمّة الثانية، ثم يمتلئان لكلّ الصفوف */
+var LOGCOLS = [
+  { h: 'المادّة', f: function(r){ return SUB[r.sub].f; } }, { h: '⟦m⟧', f: function(r){ return r.m + ' g'; } },
+  { h: 'الانصهار', f: function(r){ return showStages(A) ? f2(stageQ(r, 'fus')) + ' kJ' : '—'; } }, { h: 'الغليان', f: function(r){ return showStages(A) ? f2(stageQ(r, 'vap')) + ' kJ' : '—'; } },
+  { h: 'المجموع ⟦Q⟧', f: function(r){ return f2(r.tot) + ' kJ'; } }
+];
+function syncLog(a){
+  var At = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    if (At[i]) LOGCOLS.forEach(function(c, j){ var td = tr.children[j]; if (td) td.innerHTML = BayanSim.math(c.f(At[i])); });
+  });
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="20" y="14" width="220" height="108" rx="8" fill="#fff"/><path d="M40,104 H226 M40,104 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M42,92 L68,92 L104,52 L196,52 L222,30" fill="none" stroke="#2E9C99" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M42,92 L68,92 M104,52 L196,52" stroke="#B07A1E" stroke-width="3.4" stroke-linecap="round"/>' +
+  '<rect x="300" y="40" width="120" height="78" rx="8" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/><rect x="294" y="33" width="132" height="7" rx="2" fill="#5C6F7D"/>' +
+  '<rect x="290" y="118" width="140" height="10" rx="3" fill="#3E464E"/><rect x="306" y="117" width="108" height="2.5" fill="#FF6A2A"/>' +
+  '<g><circle cx="330" cy="100" r="5" fill="#C0392B"/><circle cx="326" cy="105" r="2.8" fill="#fff"/><circle cx="334" cy="105" r="2.8" fill="#fff"/></g>' +
+  '<g><circle cx="356" cy="102" r="5" fill="#C0392B"/><circle cx="352" cy="107" r="2.8" fill="#fff"/><circle cx="360" cy="107" r="2.8" fill="#fff"/></g>' +
+  '<g><circle cx="384" cy="70" r="5" fill="#C0392B"/><circle cx="380" cy="75" r="2.8" fill="#fff"/><circle cx="388" cy="75" r="2.8" fill="#fff"/></g>' +
+  '<g><circle cx="404" cy="56" r="5" fill="#C0392B"/><circle cx="400" cy="61" r="2.8" fill="#fff"/><circle cx="408" cy="61" r="2.8" fill="#fff"/></g>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 17l3-4h3l4-6h3l3-3"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'منحنى التسخين', sub: 'تغيّرات الحالة وكمية الحرارة', icon: ICON, art: ART,
+  voice: window.HC_VOICE, voiceBase: 'heating-curve-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'منحنى التسخين والعيّنة في الوعاء', runLabel: 'تشغيل المسخّن', resetLabel: 'إعادة العيّنة',
+  dataLabel: 'الحرارة والقياسات',
+  state: { m: 18, sub: 0 },
+  knobs: [
+    { id: 'm', label: 'كتلة العيّنة ⟦m⟧', color: '#0D345E', min: 18, max: 45, step: 9, fmt: function(v){ return v + ' g'; }, say: function(v){ return v + ' جرام'; } },
+    { id: 'sub', label: 'المادّة', color: '#7A8794', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'الميثان CH₄' : 'الماء H₂O'; }, say: function(v){ return v ? 'الميثان' : 'الماء'; },
+      sub: function(v){ return v ? 'لا روابط هيدروجينية بين جزيئاته' : 'بين جزيئاته روابط هيدروجينية'; } }
+  ],
+  logCols: LOGCOLS,
+  missions: [
+    { key: 'm1', chip: '1 أين تذهب الحرارة؟', title: 'أين تذهب الحرارة؟', setup: { m: 18, sub: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'ke', t: 'ترفع الطاقة الحركية للجزيئات' }, { k: 'stop', t: 'لا حرارة تدخل، فالتسخين يتوقّف مؤقّتاً' }, { k: 'ok', t: 'تتغلّب على التجاذب بين الجزيئات فتتباعد' } ],
+      why: { ke: 'm1_ke', stop: 'm1_stop', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.sub === 0 && r.m === 18; })[0]; },
+      result: function(r){ return BayanSim.math('ثبتت ⟦t⟧ عند ⟦100 °C⟧ مدّةً والمسخّن يعمل، والعدّاد ⟦Q⟧ يزداد طوالها.'); } },
+    { key: 'm2', chip: '2 أيّ المراحل أكبر؟', title: 'أيّ المراحل تمتصّ أكثر؟', setup: { m: 45, sub: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'liq', t: 'تسخين السائل، فارتفاع درجته أكبر' }, { k: 'eq', t: 'الانصهار والغليان بالقدر نفسه' }, { k: 'ok', t: 'الغليان' } ],
+      why: { liq: 'm2_liq', eq: 'm2_eq', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.sub === 0 && r.m === 45; })[0]; },
+      result: function(r){ return BayanSim.math('الغليان ⟦' + f2(stageQ(r, 'vap')) + ' kJ⟧ من مجموع ⟦' + f2(r.tot) + ' kJ⟧، والانصهار ⟦' + f2(stageQ(r, 'fus')) + ' kJ⟧ فقط.'); } },
+    { key: 'm3', chip: '3 مادّة بلا روابط هيدروجينية', title: 'مادّةٌ بلا روابط هيدروجينية', setup: { m: 18, sub: 0 }, free: ['sub'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'same', t: 'قرب ⟦100 °C⟧، فكتلته قريبة من الماء' }, { k: 'ok', t: 'نحو ⟦−160 °C⟧، أدنى بكثير' }, { k: 'half', t: 'نحو ⟦40 °C⟧، أدنى قليلاً' } ],
+      why: { same: 'm3_same', half: 'm3_half', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.sub === 1 && r.m === 18; })[0]; },
+      miss: function(r){ if (!r || r.sub !== 0) return null; return { clip: 'm3_water', html: api.T('m3_water') + ' المطلوب الميثان CH₄.' }; },
+      result: function(r){ return BayanSim.math('غلى الميثان عند ⟦−162 °C⟧ وامتصّ في غليانه ⟦' + f2(stageQ(r, 'vap')) + ' kJ⟧، والماء بالكتلة نفسها ⟦41.00 kJ⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'تتحوّل ⟦36 g⟧ من الجليد عند ⟦0 °C⟧ إلى بخارٍ عند ⟦110 °C⟧، بقيم الماء نفسها في المحاكاة. ما الحرارة الكلّية الممتصّة؟',
+    opts: [ { k: 'b', ok: false, t: '⟦27.88 kJ⟧', why: 'أُسقطت حرارة التبخّر، وهي أكبر المراحل: ⟦2 mol × 41 kJ/mol = 82 kJ⟧.' },
+            { k: 'a', ok: true, t: '⟦109.88 kJ⟧' },
+            { k: 'c', ok: false, t: '⟦109.12 kJ⟧', why: 'أُسقط تسخين البخار من ⟦100 °C⟧ إلى ⟦110 °C⟧: ⟦36 × 2.1 × 10 = 756 J = 0.76 kJ⟧.' },
+            { k: 'd', ok: false, t: '⟦1707.88 kJ⟧', why: 'ضُربت الكتلة بالجرام في الحرارة المولية. نحوّلها أوّلاً إلى مولات: ⟦n = {36}/{18} = 2 mol⟧.' } ],
+    summary: [ 'في المقطع الأفقيّ يستمرّ التسخين وتثبت ⟦t⟧: الحرارة تتغلّب على التجاذب بين الجزيئات، فلا ترفع طاقتها الحركية ولا تكسر روابطها.',
+               'الحرارة الكلّية مجموع المراحل: ⟦Q = m·c·Δt⟧ للمقطع المائل، وعدد المولات ⟦n = {m}/{M}⟧ في حرارة الانصهار أو التبخّر للأفقيّ.',
+               'كلّما قوي التجاذب بين الجزيئات ارتفعت درجتا الانصهار والغليان، والروابط الهيدروجينية ترفع غليان الماء فوق ما تقتضيه كتلته.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضاعف الكتلة: ما الذي يتغيّر في طول كلّ مقطع، وما الذي يبقى؟', 'ارتفع البخار من ⟦100 °C⟧ إلى ⟦120 °C⟧: كم ارتفع بالكلفن؟', 'أيّ المادّتين تحتاج حرارةً أكبر لتبخير الكتلة نفسها، ولماذا؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && At.some(function(r){ return r !== L && r.sub === L.sub && r.m !== L.m; })) return { clip: 'lab_mass' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: المجموع ⟦' + f2(L.tot) + ' kJ⟧، والغليان وحده ⟦' + f2(stageQ(L, 'vap')) + ' kJ⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>حرارة كلّ مرحلة (kJ)</h3><svg id="bars" viewBox="0 0 260 176" role="img" aria-label="أعمدةٌ لحرارة الانصهار وتسخين السائل والغليان وتسخين الغاز، ومجموعها"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">درجة الحرارة ' + BayanSim.math('⟦t⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">بالكلفن ' + BayanSim.math('⟦T⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-q"><div class="k">الحرارة ' + BayanSim.math('⟦Q⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">عدد المولات ' + BayanSim.math('⟦n⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawMolShapes(0); setHeat(false); sync(a); drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving) moveMols(dt);
+      requestAnimationFrame(idle);
+    })(0);
+    moveMols(0);
+  },
+  reset: function(a){ if (moving) return; cur.Q = 0; shown = null; setHeat(false); resetMols(); sync(a); drawAll(a); moveMols(0); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); moveMols(0); syncLog(a); },
+  run: function(a){
+    return new Promise(function(done){
+      sync(a); cur.Q = 0; shown = null; resetMols();
+      var S = a.S, st = cur.st, tot = total(st), t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN, cfg = { sub: S.sub, m: S.m };
+      moving = true; setHeat(true);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        cur.Q = tot * f;
+        drawCurve(); drawBars(); drawReads(); drawLabels(); hud(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; setHeat(false);
+        var r = { sub: cfg.sub, m: cfg.m, st: st, tot: tot };
+        shown = r; drawAll(a);
+        a.live.textContent = 'انتهى التسخين: اكتسبت العيّنة ' + f2(tot) + ' كيلوجول' + (showStages(a) ? '، منها ' + f2(stageQ(r, 'vap')) + ' في الغليان.' : '.');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
