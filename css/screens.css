@@ -4282,7 +4282,12 @@ body:has(.fc-run){padding-bottom:0}
 .tg-err{flex:none;margin:0;font-size:.84rem;font-weight:600;line-height:1.5;color:var(--text)}
 .tg-err:empty{display:none}
 .tg-hint{flex:none;margin:-4px 2px 0;font-size:.8rem;line-height:1.6;color:var(--text-muted)}
-.tg-sheet :is(.fc-btn,.tg-x,.tg-list input):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+/* 🆕 b350 · «إدارة مجموعاتي» في سطر التلميح نفسِه: فلا تطول الورقةُ سطراً في نافذةٍ علوُّها ٥٧٤ */
+.tg-sh-f{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin-block-start:-4px}
+.tg-sh-f .tg-hint{flex:1 1 14rem;margin:0 2px}
+.tg-mng{flex:none;min-height:36px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--accent);font:inherit;font-size:.84rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tg-mng:hover{background:var(--fill-soft)}
+.tg-sheet :is(.fc-btn,.tg-x,.tg-list input,.tg-mng):focus-visible{outline:3px solid var(--text);outline-offset:3px}
 @media (max-height:700px){
   .tg-sh-in{gap:8px;padding-block:8px 12px}
   .tg-list label{min-height:44px}
@@ -4315,7 +4320,51 @@ body:has(.fc-run){padding-bottom:0}
 .tg-tile.new .fc-ic{width:16px;height:16px}
 .tg-li-new.open{grid-column:1/-1}
 .tg-say{position:absolute;z-index:3;top:calc(100% + 12px);inset-inline-start:0;width:max(100%,15rem);margin:0;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:var(--fc-sh1);font-size:.8rem;font-weight:600;line-height:1.55;color:var(--text)}
+/* 🆕 b350 · «⋯» في زاوية المجموعة إلى صفحتها — حيث تقف أيقونةُ «الأصعب عليك» في بطاقتها، فالصفُّ واحدُ الشكل.
+   والاسمُ يبدأ تحته (padding) فلا يقع اسمٌ من سطرين تحت الزرّ */
+.tg-tile.mine{padding-block-start:40px}
+.tg-mg{position:absolute;z-index:1;top:5px;inset-inline-end:5px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--text-muted);cursor:pointer;transition:background-color .15s,color .15s}
+.tg-mg:hover{background:var(--fill-soft);color:var(--text)}
+.tg-mg:focus-visible{outline:3px solid var(--text);outline-offset:1px}
+.tg-mg .fc-ic{width:20px;height:20px}
 @media (prefers-reduced-motion:reduce){.tg-tile{transition:none}.tg-tile:hover{transform:none}}
+
+/* ── 🆕 b350 · ④ صفحةُ المجموعة (لوحةُ المالك ٣) — للترتيب لا للمراجعة: بلا أحمر، والأزرقُ لـ«بدء» وللتأكيد وحدهما ── */
+.tg-pg{max-width:800px;display:flex;flex-direction:column;gap:12px;container:tgpg/inline-size}
+.tg-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tg-acts .fc-btn .fc-ic{width:17px;height:17px}
+.tg-acts2{display:flex;flex-wrap:wrap;gap:10px}                     /* الزرّان معاً: على الهاتف ينزلان سطراً واحداً لا يتفرّقان */
+.tg-pg-n{margin-inline-end:auto;padding:4px 12px;border-radius:999px;background:var(--fill);border:1px solid var(--line);font-size:.82rem;font-weight:600;color:var(--text-muted)}
+.tg-rn{max-width:520px}
+.tg-st{position:sticky;bottom:14px;z-index:2;align-self:center;display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;max-width:100%;margin:0;padding-block:6px;padding-inline:16px 8px;
+  border-radius:14px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:var(--fc-sh2);font-size:.88rem;font-weight:600;line-height:1.6}
+.tg-st:empty{display:none}
+.tg-undo{min-height:36px;padding:2px 6px;border:0;border-radius:8px;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tg-undo:hover{background:var(--fill-soft)}
+.tg-words{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.tg-words li{display:flex;align-items:center;gap:12px;min-height:54px;padding-block:8px;padding-inline:16px 6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--fc-sh1)}
+.tg-words .pick-txt{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
+.tg-words .pick-f{flex:0 0 min(15rem,40%)}
+.tg-words .pick-b{flex:1 1 14rem}
+/* والسطران (الترجمةُ ثمّ التعريف) لكلٍّ اتّجاهُه (‎plaintext‎) لكنّهما يصطفّان إلى بداية الصفحة — لا الترجمةُ في طرفٍ والتعريفُ في طرف */
+.fc-sub[dir="ltr"] .tg-words :is(.pick-f,.pick-b){text-align:left}
+.fc-sub[dir="rtl"] .tg-words :is(.pick-f,.pick-b){text-align:right}
+.tg-rm{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:none;color:var(--text-muted);cursor:pointer;transition:background-color .15s,color .15s}
+.tg-rm:hover{background:var(--fill-soft);color:var(--text)}
+.tg-rm .fc-ic{width:17px;height:17px}
+.tg-none{margin:6px 2px;font-weight:600;color:var(--text-muted)}
+.tg-del{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-block-start:10px;padding-block-start:16px;border-top:1px solid var(--line);font-size:.86rem;color:var(--text-muted)}
+.tg-del .fc-quiet{font-weight:700}
+.tg-ask{flex:1 1 16rem;margin:0;line-height:1.6}
+.tg-ask b{color:var(--text)}
+.tg-ask-a{display:flex;gap:8px}
+.tg-pg :is(.tg-rm,.tg-undo,.tg-rn input):focus-visible{outline:3px solid var(--text);outline-offset:2px}
+/* على الهاتف: المعنى تحت الكلمة لا بجانبها — فالعمودان يضيقان حتى يُقطع كلٌّ منهما */
+@container tgpg (max-width:520px){
+  .tg-words .pick-txt{flex-direction:column;gap:2px}
+  .tg-words :is(.pick-f,.pick-b){flex:none}
+  .tg-words li{padding-inline-start:14px}
+}
 
 /* ── حيث يضيق المكان ── */
 @container fcin (max-width:760px){

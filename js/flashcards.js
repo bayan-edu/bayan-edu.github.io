@@ -82,7 +82,7 @@ export async function loadFlashcards(){
   });
   scrollTop();
   /* 🆕 b349 · «مجموعاتي» — قسمٌ واحدٌ بعد رزم اليوم، ولا ينتظره شيء: يصل بعد الرزم ويغيب لمن لا مجموعةَ له (card_sets.js) */
-  drawSets(page, subjects, openSetSession);
+  drawSets(page, subjects, { start: openSetSession, home: loadFlashcards });
 
   /* 🔑 مدخلُ اللعبة **دائم** لا محبوسٌ في مسار الجلسة: تقديمُ الجلسة عليها
      ترتيبٌ، وحبسُها فيها حرمانٌ لمن أراد التكرار. والزرّ تحت الرزمة لا فوقها
@@ -154,7 +154,7 @@ export function openSession(subject, opts = {}){
   const sets = {
     label: SW.mine, labelOn: SW.mineOn,
     on: c => tagged.has(c.id),
-    open: (c, btn) => openSheet({ host: page, subject, card: c, en, calm, done: any => {
+    open: (c, btn) => openSheet({ host: page, subject, card: c, en, calm, manage: loadFlashcards, done: any => {
       if(any) tagged.add(c.id); else tagged.delete(c.id);
       stage?.paintSets(); if(btn.isConnected) btn.focus({ preventScroll: true }); } })
   };

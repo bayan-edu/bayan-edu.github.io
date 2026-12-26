@@ -869,6 +869,10 @@ export const tagCards        = (tag, ids, on = true) => db.rpc('tag_cards', { p_
 export const tagSessionCards = (tag, sid, auto = null) => db.rpc('tag_session_cards', { p_tag: tag ?? null, p_subject: sid, p_auto: auto });
 export const cardTagLinks    = ids => db.from('card_tag_cards').select('card_id, tag_id').in('card_id', ids);
 export const bankTitles      = ids => db.from('decks').select('id, title').in('id', ids);
+/* 🆕 b350 · صفحةُ المجموعة (④): روابطُها بـRLS الطالب (أحدثُها أوّلاً) ثمّ نصُّ بطاقاتها بـRLS البطاقات (`can_see_card`) —
+   فلا دالّةَ جديدة في القاعدة. والبطاقةُ التي لم يعد يحقّ له رؤيتُها تغيب من القائمة كما تغيب من دروسه */
+export const tagCardIds      = tag => db.from('card_tag_cards').select('card_id').eq('tag_id', tag).order('added_at', { ascending: false });
+export const cardsById       = ids => db.from('cards').select('id, front, back').in('id', ids);
 export const saveGameScore = (sid, pairs, mistakes, seconds) =>
   db.rpc('save_game_score', { p_subject: sid, p_pairs: pairs,
                               p_mistakes: mistakes, p_seconds: seconds });
