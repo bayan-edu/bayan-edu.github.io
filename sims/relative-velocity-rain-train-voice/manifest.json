@@ -1,132 +1,132 @@
 {
  "voice": "Charon",
  "model": "gemini-app",
- "language": "ar-EG",
+ "language": "ar",
  "clips": {
   "intro": {
-   "hash": "c88a841e4fbe20c5",
-   "ms": 8112,
-   "bytes": 48672
+   "hash": "650c96b9725b5d8d",
+   "ms": 11472,
+   "bytes": 69069
   },
   "m1_ask": {
-   "hash": "a7751e3d8059d182",
-   "ms": 10248,
-   "bytes": 61488
+   "hash": "a392412197be1e10",
+   "ms": 13152,
+   "bytes": 79149
   },
   "m1_go": {
-   "hash": "6b27e276c616a64b",
+   "hash": "3fe15204477ff07a",
    "ms": 7416,
-   "bytes": 44496
+   "bytes": 44733
   },
   "m1_fwd": {
-   "hash": "2e155a0540e157b2",
-   "ms": 9048,
-   "bytes": 54288
+   "hash": "459ed7837b4c1427",
+   "ms": 12408,
+   "bytes": 74685
   },
   "m1_vert": {
-   "hash": "2e87b27f1fbf3983",
-   "ms": 9792,
-   "bytes": 58752
+   "hash": "a765791e2a670884",
+   "ms": 12264,
+   "bytes": 73821
   },
   "m1_ok": {
-   "hash": "0317e6a52b0a1851",
-   "ms": 9264,
-   "bytes": 55584
+   "hash": "bfb1a39cc06852b7",
+   "ms": 12840,
+   "bytes": 77277
   },
   "m2_ask": {
-   "hash": "bfc6b2137fd663e6",
-   "ms": 7248,
-   "bytes": 43488
+   "hash": "c9bcf0f59a9339a4",
+   "ms": 12312,
+   "bytes": 74109
   },
   "m2_go": {
-   "hash": "86e1f031a1df1798",
-   "ms": 4368,
-   "bytes": 26208
+   "hash": "6adb59fd8785bb96",
+   "ms": 5784,
+   "bytes": 34941
   },
   "m2_sum": {
-   "hash": "d8f83dce1da26480",
-   "ms": 11904,
-   "bytes": 71424
+   "hash": "1f171f20c9b8896b",
+   "ms": 17640,
+   "bytes": 106077
   },
   "m2_diff": {
-   "hash": "53612b6344f5400c",
-   "ms": 12240,
-   "bytes": 73440
+   "hash": "aba75fad50f38b73",
+   "ms": 15120,
+   "bytes": 90957
   },
   "m2_ok": {
-   "hash": "d8f999273d55d32a",
-   "ms": 12024,
-   "bytes": 72144
+   "hash": "7c25afa122da20d6",
+   "ms": 16464,
+   "bytes": 99021
   },
   "m3_ask": {
-   "hash": "87dcc5ccc985c106",
-   "ms": 13368,
-   "bytes": 80208
+   "hash": "40dfa54e2cd33b48",
+   "ms": 18936,
+   "bytes": 113853
   },
   "m3_go": {
-   "hash": "1b14a7d13edb273d",
-   "ms": 7176,
-   "bytes": 43056
+   "hash": "7e4d1e3666820588",
+   "ms": 8184,
+   "bytes": 49341
   },
   "m3_more": {
-   "hash": "4b3ab4f4dc6916a5",
-   "ms": 5208,
-   "bytes": 31248
+   "hash": "21c028401e1eb499",
+   "ms": 6144,
+   "bytes": 37101
   },
   "m3_less": {
-   "hash": "b2d4f7f06f858791",
-   "ms": 5928,
-   "bytes": 35568
+   "hash": "6f38c818ed807e3b",
+   "ms": 6144,
+   "bytes": 37101
   },
   "m3_hint": {
-   "hash": "ed05681eab157f18",
-   "ms": 11568,
-   "bytes": 69408
+   "hash": "9f1c74798acd2043",
+   "ms": 12672,
+   "bytes": 76269
   },
   "m3_rel": {
-   "hash": "9b55b2b17370abc4",
-   "ms": 9528,
-   "bytes": 57168
+   "hash": "73010734bb88e558",
+   "ms": 9240,
+   "bytes": 55677
   },
   "m3_tilt": {
-   "hash": "36e01c13db527be8",
-   "ms": 6840,
-   "bytes": 41040
+   "hash": "b0b93124dbc94b0c",
+   "ms": 8880,
+   "bytes": 53517
   },
   "m3_why": {
-   "hash": "2adc625e6d7fe000",
-   "ms": 12096,
-   "bytes": 72576
+   "hash": "3fb04df6084aa472",
+   "ms": 14328,
+   "bytes": 86205
   },
   "q_ask": {
-   "hash": "f7e5336c57e0debd",
-   "ms": 4968,
-   "bytes": 29808
+   "hash": "a0bc41623cbe70bc",
+   "ms": 5784,
+   "bytes": 34941
   },
   "q_right": {
-   "hash": "ab50c1495d43ea76",
-   "ms": 6480,
-   "bytes": 38880
+   "hash": "5042a50cee3db83d",
+   "ms": 7704,
+   "bytes": 46461
   },
   "q_wrong": {
-   "hash": "46f4c225a1233e3e",
-   "ms": 14040,
-   "bytes": 84240
+   "hash": "a569df0dd88ebf61",
+   "ms": 16008,
+   "bytes": 96285
   },
   "lab": {
-   "hash": "73f4f6f3cab1936b",
-   "ms": 4608,
-   "bytes": 27648
+   "hash": "a3b40562b0f9bf9e",
+   "ms": 5640,
+   "bytes": 34077
   },
   "lab_same": {
-   "hash": "6d703f3810ff28b5",
-   "ms": 6480,
-   "bytes": 38880
+   "hash": "baf38135c01bebb6",
+   "ms": 6864,
+   "bytes": 41421
   },
   "lab_stop": {
-   "hash": "4857010f6a970058",
-   "ms": 4560,
-   "bytes": 27360
+   "hash": "73678eb05898282f",
+   "ms": 5616,
+   "bytes": 33933
   }
  }
 }
