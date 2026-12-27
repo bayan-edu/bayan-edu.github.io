@@ -51,7 +51,7 @@ import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 ·
    شخّصنا في هذه الجلسة ثلاثَ مرّات منطقاً سليماً وسببُ العطل ملفٌّ
    لم يصل. ⇒ حين يختلف الختمان يُعلَن الاختلاف في الشاشة.
    ⚠️ ويُرفع مع BUILD في كلّ نسخة — وإلّا صار إنذاراً كاذباً يُتجاهل. */
-const MOD = "b350";
+const MOD = "b352";
 
 const F = { level:null, subject:null, view:'list', search:'', opts:null };
 /* 🔁 b292 · `d` و`dx` ما يُعرض الآن (لإعادة الرسم بلا جلب) · `more` ما فُتح باقيه · `view` فروعُ المادّة أم أسابيعُها · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
@@ -153,7 +153,7 @@ async function drawPerformance(focus){
     Object.assign(M, M.shown); paint(focus);             // تعذّرَ اختيارُ مادّةٍ ⇒ ما كان معروضاً يبقى، لا صفحةُ عطلٍ بلا بابٍ يعود
     return toast('تعذّر التحميل، ربما تكون المشكلة في الاتصال'); }
   M.d  = pr.data || {};
-  M.dx = xr.error ? { rush:{}, patterns:[] } : (xr.data || {});
+  M.dx = xr.error ? { unavailable:true } : (xr.data || {});
   if(none){ M.base = M.d; M.opts = M.d.subjects || []; if(!xr.error) M.dx0 = M.dx; }
   if(!M.d.student) return fail(empty(M.forMe            // 🆕 b313 · «أدائي» فارغاً يخاطب الطالب بما يفعله، لا بجملة المعلم
     ? "لا محاولات بعد. أداؤك يظهر هنا بعد أول اختبار أو تدريب."
@@ -178,7 +178,7 @@ function paint(focus){
     drawPerformance(id == null ? 'h1' : `[data-s="${id}"]`); });
   on('br',   v => { M.strand = num(v); M.more = { subs: M.more.subs }; drawPerformance('h1'); });
   on('view', v => { M.view = v; paint(`[data-view="${v}"]`); });
-  on('more', v => { M.more[v] = true; paint({ next: '.pm-also .pm-open', subs: '.pm-subs button:nth-child(9)', dx: '#pmDx', quiz: `.pm-q:nth-child(6)` }[v]); });
+  on('more', v => { M.more[v] = true; paint({ next: '.pm-also .pm-open', subs: '.pm-subs .pm-sub:nth-child(10)', dx: '#pmDx', quiz: `.pm-q:nth-child(6)` }[v]); });
   on('q',    v => openQuiz(Number(v)));
   /* 🔒 والدرسُ يُفتح بحارس `openLessonAt` نفسِه (القفلُ والشُّعبة)، ومن اختباره: القاعدةُ لا ترسل معرّفَ الدرس هنا */
   on('go',   (v, el) => { el.disabled = true; openLessonAt(el.dataset.in, null, false, v).finally(() => { el.disabled = false; }); });
@@ -280,7 +280,7 @@ async function openQuiz(quizId){
     <p class="hint">نسخة الواجهة ${BUILD}${stamp()}</p></div>`;
 
   document.getElementById('bq').onclick = back;
-  if(scored.length > 1) PF.attemptsInk(document.getElementById('anQChart'), scored, qz.pass || 65);
+  if(scored.length > 1) PF.attemptsInk(document.getElementById('anQChart'), scored, qz.pass ?? null);
   scrollTop();
 }
 

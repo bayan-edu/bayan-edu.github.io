@@ -573,14 +573,12 @@ export async function openThread(sid){
       متّسع. القرارُ مؤجَّلٌ في STATE ⑨، ولا يُفتح مفتاحٌ يُنتج كذبة.
    🎨 والحقلُ نصٌّ بأرقامٍ هنديّة لا ‎type=number‎ (ذاك يكتب ٢٠ بأرقامٍ لاتينيّة)، والحدّان في ‎min/max‎ كما كانا. */
 const capBox = x => !x.chosen ? '' : `
-      <div class="tx-cap">
-        <label class="tx-lb" for="cap${x.id}">السعة — كم طالباً في هذه المادة</label>
-        <div class="tx-caprow">
-          <input class="tx-in tx-capin" type="text" inputmode="numeric" autocomplete="off" id="cap${x.id}"
-                 min="1" max="500" value="${AR(x.capacity ?? '')}" data-cap="${x.id}">
-          <span class="tx-capst" role="status" aria-live="polite"></span>
-        </div>
-      </div>`;
+      <label class="tx-cap" for="cap${x.id}">السعة
+        <input class="tx-in tx-capin" type="text" inputmode="numeric" autocomplete="off" id="cap${x.id}"
+               aria-label="سعة ${escA(x.name)} بعدد الطلاب" min="1" max="500"
+               value="${AR(x.capacity ?? '')}" data-cap="${x.id}">
+      </label>
+      <span class="tx-capst" role="status" aria-live="polite"></span>`;
 
 const MAX_SUBJECTS = 3;              // نصُّ الحدّ في التنبيه أعلاه، والحارسُ الحقّ في `set_my_subjects`
 
@@ -603,36 +601,48 @@ export async function loadMySubjects(){
   const picked = new Set(subs.filter(x=>x.chosen).map(x=>x.id));
   const countText = () => `المختارة: ${AR(picked.size)} من ${AR(MAX_SUBJECTS)}`;
 
-  /* 🎨 القاعدةُ في صدر الصفحة سطرٌ هادئ لا صندوقُ تحذير: معلومةٌ تُقرأ مرّة، لا خطرٌ ينتظر.
-     والعدّادُ بجوارها كهرمانيٌّ حين يتجاوز الحدّ — «انتبه» قبل أن يردّ الحارسُ الحفظ */
-  app.innerHTML = `<div class="tx">
-    <div class="tx-top">
-      <p class="tx-lead">حتى ٣ مواد تُختار. والمادة الواحدة عبر صفوف مختلفة تُحسب مادة واحدة.
-        ستظهر للطلاب في قائمة معلمي المواد المختارة.</p>
-      <span class="tx-tag" id="txCount" aria-live="polite">${countText()}</span>
-    </div>
-    <div class="tx-subs">
-    ${subs.map(x=>`
-      <div class="tx-subj${picked.has(x.id)?' is-on':''}">
-        <button type="button" class="tx-pick" data-i="${x.id}" aria-pressed="${picked.has(x.id)}">
-          <span class="tx-rb"><span class="tx-nm" dir="auto">${esc(x.name)}</span>
+  /* b351 · تبقى كلّ مادة في مكانها حتى الحفظ. المحفوظة وحدها لها سعة،
+     وفصلُها يتيح عرض مادتين في صفّ الهاتف من غير ضغط الحقل أو نقل الزرّ عند النقر.
+     واسم العائلة مفتاح داخلي مثل science، وعدد الطلاب يظهر حيث للمعلم مادة أو طلاب. */
+  const group = (items, title, cls) => !items.length ? '' : `
+    <section class="tx-subgroup">
+      <h2 class="tx-h">${title}</h2>
+      <div class="tx-subs ${cls}">
+      ${items.map(x=>`
+      <div class="tx-subj${x.chosen?' is-on':''}">
+        <button type="button" class="tx-pick" data-i="${x.id}" aria-pressed="${!!x.chosen}">
+          <svg class="tx-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m5 10 3.2 3.2L15 6.5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="tx-rb"><span class="tx-nm"><bdi>${esc(x.name)}</bdi></span>
             ${/* 🆕 b88 · «السعة ٤٠» خرجت من هذا السطر: لمادّةٍ غير مختارة
                   لا صفَّ لها أصلاً، فالأربعون افتراضٌ في الدالّة لا رقمٌ
                   محفوظ — ورقمان لشيءٍ واحد يتفارقان. والسعةُ الآن في
                   حقلها، وهو موضعها الوحيد. */''}
-            <span class="tx-meta">${x.family?esc(x.family)+' · ':''}${
-              N(x.students,'طالب','طالبان','طلاب','طالباً')}</span></span>
-          <span class="tx-tag on">مختارة</span>
+            ${x.chosen || x.students > 0 ? `<span class="tx-meta">${x.students > 0
+              ? N(x.students,'طالب','طالبان','طلاب','طالباً') : 'لا طلاب بعد'}</span>` : ''}
+          </span>
         </button>
         ${capBox(x)}
       </div>`).join("")}
-    </div>
-    ${!subs.length?'<p class="tx-empty">لا توجد مواد بعد</p>':''}
-    <div class="tx-acts">
-      <button class="tx-btn primary" type="button" id="save">حفظ</button>
-      ${SAY('txSay')}
-    </div></div>`;
+      </div>
+    </section>`;
 
+  /* 🎨 القاعدةُ في صدر الصفحة سطرٌ هادئ لا صندوقُ تحذير: معلومةٌ تُقرأ مرّة، لا خطرٌ ينتظر.
+     والعدّادُ بجوار الحفظ كهرمانيٌّ حين يتجاوز الحدّ — «انتبه» قبل أن يردّ الحارسُ الحفظ */
+  app.innerHTML = `<div class="tx">
+    <p class="tx-lead">يمكنك اختيار ${AR(MAX_SUBJECTS)} مواد على الأكثر. تُحسب المادة مرة واحدة مهما تعددت الصفوف.
+      يظهر اسمك للطلاب في قائمة معلمي كل مادة تختارها.</p>
+    ${group(subs.filter(x=>x.chosen), 'المواد المحفوظة', 'tx-saved')}
+    ${group(subs.filter(x=>!x.chosen), picked.size ? 'مواد أخرى' : 'المواد المتاحة', 'tx-available')}
+    ${!subs.length?'<p class="tx-empty">لا توجد مواد بعد</p>':`
+    <div class="tx-acts tx-savebar">
+      <span class="tx-tag${picked.size > MAX_SUBJECTS ? ' och' : ''}" id="txCount" aria-live="polite">${countText()}</span>
+      <button class="tx-btn primary" type="button" id="save">حفظ الاختيار</button>
+      ${SAY('txSay')}
+    </div>`}</div>`;
+
+  if(!subs.length){ scrollTop(); return; }
   const cnt = document.getElementById('txCount');
   app.querySelectorAll(".tx-pick").forEach(el=>el.onclick=()=>{
     const id = Number(el.dataset.i);
@@ -642,6 +652,7 @@ export async function loadMySubjects(){
     el.setAttribute('aria-pressed', String(on));
     cnt.textContent = countText();
     cnt.classList.toggle('och', picked.size > MAX_SUBJECTS);
+    say('txSay', '');
     /* 🆕 b88 · مادّةٌ رُفع اختيارُها سيحذف «حفظ» صفَّها — فضبطُ سعتها
        بعد ذلك كتابةٌ على ما سيُمحى. يُعطَّل الحقل ولا يُخفى: الاختفاء
        يُقرأ عطلاً، والتعطيلُ يُقرأ نتيجةً لما فعله المعلّم للتوّ. */
@@ -656,7 +667,7 @@ export async function loadMySubjects(){
       const lo = Number(inp.min), hi = Number(inp.max);
       const v  = Math.min(hi, Math.max(lo, Math.round(toNum(inp.value) || lo)));
       inp.value = AR(v);
-      const st = inp.parentElement.querySelector('.tx-capst');
+      const st = inp.closest('.tx-subj').querySelector('.tx-capst');
       const { data, error } = await api.setSubjectCapacity(Number(inp.dataset.cap), v, null);
       if(error){ st.textContent = plainErr(error); return; }
       /* 🔑 و116 تُرجع «هل مسّ التحديثُ صفّاً» — فالصمت لا يُصدَّق */
