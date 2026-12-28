@@ -258,8 +258,8 @@ function render(){
         </div>` : ''}
       ${ext.length || !cur ? `<div class="ld-extra">
           <div class="ld-xh"><b>${tr('إضافات المعلمين', 'Added by teachers')}</b>
-            <span>${tr('إثراء لا يُحتسب في البوّابة ولا يحجب الانتقال، ونتائجه تُسجَّل في سجلّ الطالب.',
-              'Extra practice. It doesn’t count toward moving on, and results go to the student’s record.')}</span></div>
+            <span>${tr('مصادر إضافية تظهر لطلابك، ونتائج اختباراتها في سجلّ أدائهم.',
+              'Extra resources your students see. Quiz results go to their record.')}</span></div>
           ${ext.length ? `<ol class="ld-tiles">${ext.map((i, x) => tile(i, x, ext.length, false)).join('')}</ol>` : ''}
           ${!cur ? `<button type="button" class="ld-add" data-add="0">${icon('plus')}<span>${tr('إضافة مصدر باسمي', 'Add a resource in my name')}</span></button>` : ''}
         </div>` : ''}
@@ -287,8 +287,8 @@ function render(){
   const s3 = `
     <section class="ld-stage" id="ld-s3">
       <span class="ld-node" aria-hidden="true">${num0(3)}</span>
-      <div class="ld-sh"><h2>${tr('اختبار الإتمام', 'Completion quiz')}</h2><p>${tr('يُحتسب في البوّابة، واجتيازه يفتح الدرس الذي بعده.',
-        'It counts toward moving on, and passing it opens the next lesson.')}</p></div>
+      <div class="ld-sh"><h2>${tr('اختبار الإتمام', 'Completion quiz')}</h2><p>${tr('اجتيازه يفتح الدرس التالي.',
+        'Passing it opens the next lesson.')}</p></div>
       ${qz.length ? `<ol class="ld-tiles">${qz.map((i, x) => tile(i, x, qz.length, false)).join('')}</ol>`
         : empty('quiz', tr('لا اختبار بعد', 'No quiz yet'), tr('الدرس لا يكتمل عند الطالب إلا باختبار، وبدونه تتوقّف الدروس بعده.',
                 'Students can’t finish the lesson without a quiz, and the lessons after it stay locked.'),
@@ -670,10 +670,10 @@ function form(item, official, ro, start = null){
       <div class="ed-form rk" data-kd="${esc(k.code)}">
         <div class="ed-side">
           <div class="ed-hint">${off
-            ? tr('📦 <b>مصدر معتمد</b> — جزء من المنهج، ويمكن أن يكون شرط انتقال.',
+            ? tr('📦 <b>مصدر معتمد</b>، جزء من المنهج، ويمكن أن يكون شرط انتقال.',
                  '📦 <b>Official resource</b>. Part of the course, and it can be required to move on.')
-            : tr('➕ <b>مصدر إضافي باسمك</b> — إثراء لا يحجب ولا يدخل البوّابة.',
-                 '➕ <b>Extra resource in your name</b>. Enrichment that never blocks and doesn’t count toward moving on.')}</div>
+            : tr('➕ <b>مصدر إضافي باسمك</b>، لا يمنع الانتقال إلى الدرس التالي.',
+                 '➕ <b>Extra resource in your name</b>. It doesn’t hold students back from the next lesson.')}</div>
           ${ro ? `<div class="warnbox">${EN ? `🔒 <b>Preview</b>. ${off ? 'The review team edits this resource'
             : 'A colleague wrote this resource'}, so you can read it here but not save it.`
             : `🔒 <b>معاينة</b> — هذا المصدر ${off ? 'يعدّله فريق الإشراف' : 'من تأليف زميلٍ لك'}، فيُقرأ هنا ولا يُحفظ.`}</div>` : ''}
