@@ -18,15 +18,17 @@
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
 import { audioKey, imageKey, AUDIO_MAX_MB, IMG_MAX_MB } from './media.js';
-import { plainErr } from './ui.js';   // 🆕 b338 · انقطاعُ الاتصال بكلام الناس — والتعليلُ عندها
+import { plainErr, srcOf, escA } from './ui.js';   // 🆕 b338 · انقطاعُ الاتصال بكلام الناس — والتعليلُ عندها · 🆕 b366 · srcOf للمعاينة
 
 
 /* 🆕 b135 · والنوعُ سطرٌ في جدول — لا ملفٌّ ثانٍ ولا دالّةٌ موازية.
    وهي سابقةُ `b133` و`b134` نفسُها: ما افترق بيانٌ، وما اشترك منطقٌ.
    ⇒ وزيادةُ نوعٍ ثالثٍ يوماً (وثيقة · فيديو) سطرٌ هنا لا أكثر. */
 const KIND = {
-  audio: { label: '⬆ رفع ملفّ صوتيّ', en: '⬆ Upload audio file', accept: 'audio/*', key: audioKey, max: AUDIO_MAX_MB },
-  image: { label: '⬆ رفع صورة',       en: '⬆ Upload picture',    accept: 'image/*', key: imageKey, max: IMG_MAX_MB   },
+  audio: { label: '⬆ رفع ملفّ صوتيّ', en: '⬆ Upload audio file', again: '⬆ استبدال الملف',  againEn: '⬆ Replace audio file',
+           accept: 'audio/*', key: audioKey, max: AUDIO_MAX_MB },
+  image: { label: '⬆ رفع صورة',       en: '⬆ Upload picture',    again: '⬆ استبدال الصورة', againEn: '⬆ Replace picture',
+           accept: 'image/*', key: imageKey, max: IMG_MAX_MB   },
 };
 
 
@@ -135,10 +137,24 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
   if(inp.hidden) return;
   inp.dataset.up = "1";
 
+  /* 🆕 b366 · **الحقلُ يُخفى، ومعاينتُه مكانه** (نقاشُ المالك · ٢٨ ديسمبر: «هل هناك داعٍ الآن لحقل الرابط … خاصّةً أنّ الرفع
+     يتمّ إلى R2؟»). القياسُ يومها: ١٨٤٨ قيمةً في البطاقات كلُّها `r2:`، و٤٥٢ من ٤٥٩ في صور الأسئلة، ولا رابطَ لُصق في بطاقةٍ قطّ.
+     فالحقلُ كان يُري المعلّمَ مفتاحاً لا يعنيه (`r2:img/c12-…`)، ويدعوه إلى لصق رابطٍ قد تحجبه `srcOf` عن الطالب بلا كلمة —
+     وخمسُ صورِ أسئلةٍ من docs.google.com كانت كذلك يومَ القياس.
+     🔑 **ويبقى الحقلُ نفسُه في الصفحة** (صنفُ `mf-hid` لا سمةُ `hidden`): الحفظُ يقرؤه، وألواحُ السطور والصوتِ المولَّد تكتب
+        فيه وتطلق `input` — فلا يتغيّر عقدُ أحدٍ منها، والمعاينةُ تتبع الحدثَ أيّاً كان كاتبُه.
+     🔑 **والإدراجُ في نصّ (`o.insert`) خارجُها:** الحقلُ هناك نصُّ المعلّم كلُّه، والزرُّ يضيف سطراً فيه.
+     ⚠️ **والمعاينةُ بحارس الطالب نفسِه (`srcOf`)** لا بـ`mediaUrl`: ما يُرى هنا هو ما يراه الطالب — ورابطٌ قديمٌ يُحجب يُقال. */
+  const pv = !o.insert;
+  if(pv) inp.classList.add("mf-hid");
+  const first = o.label || (o.en ? K.en : K.label), again = o.en ? K.againEn : K.again;
+
   const wrap = document.createElement("div");
   wrap.className = "mf";
   wrap.innerHTML =
-    `<button type="button" class="mf-up">${o.label || (o.en ? K.en : K.label)}</button>
+    `${pv ? '<div class="mf-pv" hidden></div>' : ''}
+     <button type="button" class="mf-up">${first}</button>
+     ${pv ? `<button type="button" class="mf-up mf-rm" hidden>${o.en ? 'Remove' : 'إزالة'}</button>` : ''}
      <span class="mf-note"></span>
      <input type="file" accept="${K.accept}" hidden>`;
   inp.insertAdjacentElement("afterend", wrap);
@@ -146,6 +162,38 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
   const btn  = wrap.querySelector(".mf-up");
   const note = wrap.querySelector(".mf-note");
   const pick = wrap.querySelector("input[type=file]");
+  const box  = wrap.querySelector(".mf-pv");
+  const rm   = wrap.querySelector(".mf-rm");
+
+  const bad = (txt) => { box.dataset.src = ""; box.innerHTML = `<span class="mf-bad">${txt}</span>`; };
+  function show(){
+    if(!pv) return;
+    const v = inp.value.trim(), src = v ? srcOf(v) : null;
+    box.hidden = !v;
+    rm.hidden  = !v || inp.disabled;
+    btn.hidden = inp.disabled;
+    btn.textContent = v ? again : first;
+    if(!v){ box.dataset.src = ""; box.replaceChildren(); return; }
+    if(!src) return bad(o.en ? "Students can’t see this link. Upload the file again."
+                             : "لا يظهر هذا الرابط للطالب، فيُرفع الملف من جديد.");
+    if(box.dataset.src === src) return;           // الحدثان معاً بعد كلّ رفع — والمشغّلُ لا يُعاد تحميلُه بلا تغيّر
+    box.dataset.src = src;
+    box.innerHTML = kind === 'image'
+      ? `<img class="mf-img" src="${escA(src)}" alt="">`
+      : `<audio class="mf-au" controls preload="metadata" src="${escA(src)}"></audio>`;
+    const img = box.querySelector("img");
+    if(img) img.onerror = () => bad(o.en ? "The picture couldn’t be shown." : "تعذّر عرض الصورة.");
+  }
+  inp.addEventListener("input", show);
+  show();
+
+  if(rm) rm.onclick = () => {
+    box.querySelector("audio")?.pause();
+    inp.value = "";
+    inp.dispatchEvent(new Event("input",  { bubbles: true }));
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+    say(note, o.en ? "Removed. Save to keep the change." : "أُزيل الملف، ويثبت ذلك بالحفظ.");
+  };
 
   btn.onclick = () => pick.click();
 
@@ -191,4 +239,5 @@ export function attachUpload(inputId, scope, kind = 'audio', o = {}){
             : o.insert ? "أُدرجت الصورة ✔ — ويُكتب تعليقُها قبل «]»، ثمّ الحفظ"
                        : "تمّ الرفع ✔ — ويبقى الحفظ لتثبيته");
   };
+  return wrap;          // 🆕 b366 · لمن يُخفي بعضَ المعاينة حين يتولّاها غيرُه (صوتُ الوجه في البطاقة: `mf-bare`)
 }

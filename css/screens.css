@@ -2607,6 +2607,15 @@ details.al-pc>summary .al-pc-v{margin:0;font-weight:400;color:var(--text-muted)}
 .mf-up:disabled{opacity:.55;cursor:default}
 .mf-note{font-size:var(--fs-meta);color:var(--text-muted)}
 .mf-note.bad{color:var(--danger-text)}
+/* 🆕 b366 · الحقلُ المخفيّ يحمل المفتاحَ وحده، ومعاينتُه مكانه (upload.js) — `!important` لأنّ صنفَ الحقل (`eq-md` …) يضع عرضَه */
+.mf-hid{display:none !important}
+.mf-pv{flex-basis:100%;display:flex;min-width:0}
+.mf-pv[hidden]{display:none}
+.mf-img{display:block;max-width:100%;max-height:150px;object-fit:contain;border-radius:12px;
+ border:1px solid var(--line);background:var(--fill)}
+.mf-au{width:min(100%,340px);height:38px}
+.mf-bad{font-size:var(--fs-meta);color:var(--danger-text)}
+.mf.mf-bare .mf-pv,.mf.mf-bare .mf-rm{display:none}
 /* 🆕 b170 · حقلُ رابط الفيديو بجوار زرّه — يظهر بالضغط ويغيب بالإدراج */
 .mf-row{display:inline-flex;align-items:center;gap:6px;flex:1 1 260px;min-width:0}
 .mf-row[hidden]{display:none}

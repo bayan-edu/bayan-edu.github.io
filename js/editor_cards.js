@@ -1357,7 +1357,7 @@ function cardForm(c){
             </select>
           </div>
           <div>
-            <label class="fl">${tr('مفتاح النُّطق', 'Audio key')}</label>
+            <label class="fl">${tr('ملفّ النُّطق', 'Pronunciation audio')}</label>
             <input type="text" id="au" dir="ltr" value="${esc(c?.audio || '')}"
                    placeholder="audio/x.mp3">
           </div>
@@ -1405,9 +1405,14 @@ function cardForm(c){
   /* 🆕 b346 · ومجموعةُ البطاقة نفسِها لا مجموعةُ الكتابة: النطاقُ يجمع بطاقاتِ أكثرَ من مجموعة قبل النقل، ومفتاحُ صوتها المولَّد
      يحمل رقمَ مجموعتها (`set_card_voices` و`195` يسألان به) */
   const deck = c?.deck_id ?? cur.id;
-  attachUpload('au',  'c' + deck, 'audio', { en: EN });   // 🆕 b302 · `en`: الزرُّ ورسائلُه بالإنجليزيّة (upload.js)
+  const auUp = attachUpload('au',  'c' + deck, 'audio', { en: EN });   // 🆕 b302 · `en`: الزرُّ ورسائلُه بالإنجليزيّة (upload.js)
   attachUpload('imf', 'c' + deck, 'image', { en: EN });
   attachUpload('im',  'c' + deck, 'image', { en: EN });
+  /* 🆕 b366 · الحقولُ الثلاثة مخفيّةٌ ومعاينتُها مكانها (upload.js). وفي البطاقة العربيّة يتولّى «صوتُ الوجه» الاستماعَ والحذف
+     (`card_voice.js`) — فمشغّلٌ ثانٍ وزرُّ إزالةٍ ثانٍ تحت الحقل تكرار. والإنجليزيّةُ بلا ذلك القسم، فلها المعاينة. */
+  const lgSel = document.getElementById('lg');
+  const bare = () => auUp?.classList.toggle('mf-bare', (lgSel.value || 'ar') === 'ar');
+  bare(); lgSel.addEventListener('change', bare);
 
   /* 🆕 b216 · صوتُ الوجه بعد زرّ الرفع: يملأ الحقلَ نفسَه، وما يُسمع قبل الحفظ لا يبلغ الطالب */
   const voice = cardVoice({ fr: document.getElementById('fr'), back: document.getElementById('bk2'), lang: document.getElementById('lg'),

@@ -755,7 +755,8 @@ function form(item, official, ro, start = null){
       // ctx.lesson لا S.lesson
     /* 🆕 b231 · زرُّ الرفع للصوت وحده — كان يُركَّب تحت كلّ رابط («رفع ملفّ صوتيّ» تحت «ملف للقراءة»)، ومفتاحُ صوتٍ في
        مصدرٍ غيرِ صوتيّ يُفتح للطالب تبويباً لا يُحمَّل (`siteUrl` لا تعرف `r2:`) */
-    if(!ro && k.code === 'audio') attachUpload('ur', 'l' + (ctx.lesson?.id ?? ''), 'audio', EN ? { label: '⬆ Upload audio file' } : {});
+    /* 🆕 b366 · `en` لا `label`: الزرُّ يتبدّل بعد الرفع («استبدال الملف») ومعه الإزالةُ والرسائل — والحقلُ مخفيٌّ ومعاينتُه مكانه (upload.js) */
+    if(!ro && k.code === 'audio') attachUpload('ur', 'l' + (ctx.lesson?.id ?? ''), 'audio', { en: EN });
     /* 🆕 b165 · صورةٌ داخل نصّ «الكتاب» — تُرفع وتُدرَج سطراً حيث المؤشّر.
        وكلمةُ السطر بلغة النصّ (`image` للإنجليزي): سطرٌ عربيٌّ وسط نصٍّ لاتينيّ
        يقلب اتجاهَ الأسطر في مربّع المعلّم. */
@@ -1171,7 +1172,10 @@ async function save(item, official, k, ayat, gst = {}){
   const v = id => (document.getElementById(id)?.value || '').trim();
   const ti = v("ti");
   if(!ti){ toast(tr("العنوان مطلوب", "The title is required")); return; }
-  if(k.needs === 'url'  && !v("ur")){ toast(tr(k.label + " يحتاج رابطاً", `${fieldOf(k)} is required`)); return; }
+  /* 🆕 b366 · والمقطعُ الصوتيّ لا رابطَ يُكتب فيه بعد اليوم — الحقلُ مخفيٌّ وزرُّ الرفع مكانه، فالرسالةُ تسمّي الزرّ */
+  if(k.needs === 'url'  && !v("ur")){ toast(k.code === 'audio'
+    ? tr('يُرفع الملف الصوتي أولاً', 'Upload the audio file first')
+    : tr(k.label + " يحتاج رابطاً", `${fieldOf(k)} is required`)); return; }
   if(k.needs === 'body' && !v("bo")){ toast(tr(k.label + " يحتاج نصاً", "The text is required")); return; }
   /* 🆕 b234 · سؤالُ الفكرة العامة يُحكم قبل الحفظ كلِّه — فلا يُحفظ مقطعٌ وسؤالُه نصفُه */
   const gist = k.code === 'audio' ? readGist() : null;

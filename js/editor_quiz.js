@@ -1710,7 +1710,8 @@ function wire(q){
      و wire تُنادى بعد كل رسم، فالزرّ يظهر لحظة فتح الحقل. */
   attachUpload('qa', 'q' + (Z?.id ?? ''));
   /* 🆕 b282 · وصورةُ السؤال تُرفع إلى R2 كما في البطاقات ونصّ الدرس (`r2:img/q<الاختبار>-…`) — وكان حقلُها رابطاً يُلصق
-     وحده، فكانت صورةُ المعلّم تمرّ بمخزنٍ خارجيّ أو بلوحة Cloudflare. والحقلُ باقٍ: اللصقُ يعمل كما كان. */
+     وحده، فكانت صورةُ المعلّم تمرّ بمخزنٍ خارجيّ أو بلوحة Cloudflare. والحقلُ باقٍ: اللصقُ يعمل كما كان.
+     🆕 b366 · **وأُخفي الحقلان** (الصوتُ والصورة) ومعاينتُهما مكانهما، فلا لصقَ بعد اليوم (upload.js). والفيديو `qv` رابطٌ بطبعه فباقٍ. */
   attachUpload('qi', 'q' + (Z?.id ?? ''), 'image');
    
   main.querySelectorAll("[data-m]").forEach(el => el.onclick = () => {
@@ -3746,7 +3747,9 @@ function passageForm(p, draft){
         <span class="eq-sep" id="pfBookSep" hidden></span>
         <button class="eq-tool" id="pfBook" hidden aria-expanded="false">📖 إدراج من نصّ الكتاب</button>
         <span class="eq-bk-err" id="pfBookErr" hidden>تعذّر قراءة نصّ الكتاب</span>
-        <span class="eq-hint">${SAFE_HOSTS}</span>
+        ${/* 🆕 b366 · قائمةُ المواقع للفيديو وحده: الصورةُ والصوتُ يُرفعان ولا حقلَ يُلصق فيه (upload.js) — فسطرٌ يدعو إلى
+              «Google Drive · imgur» تحت «صورة» يدلّ على بابٍ أُغلق */''}
+        ${pk === 'video' ? `<span class="eq-hint">${SAFE_HOSTS}</span>` : ''}
       </div>
       <div class="eq-bk" id="pfPick" hidden></div>
       <textarea id="pfBody" style="min-height:240px"
