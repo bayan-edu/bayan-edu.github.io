@@ -609,6 +609,9 @@ const cardRow = c => {
       </div>
       ${/* 🆕 b227 · وللزرّين اسمان: «تحرير» اسمُ المالك له، وقارئُ الشاشة يسمع الوصفَ وحده — فوجهُ البطاقة فيه
             (حكمُ «إزالة مقابل البند ٣»). وكانا رسمين بلا اسم: «قلم» و«سلّة». */''}
+      ${/* 🆕 b356 · ومعاينةُ البطاقة وحدها بعين الطالب — طلبُ المالك (٢٨ ديسمبر): «إمكانية معاينة بطاقة واحدة». وهي `preview` نفسُها
+            على بطاقةٍ واحدة: يرى المراجعُ البطاقةَ التي يشكّ فيها كما يلقاها الطالب، لا بعد أن يدور على المجموعة كلّها. */''}
+      <button class="it-b" data-pv="${c.id}" title="${tr('معاينة بعين الطالب', 'Student preview')}" aria-label="${escA(`${tr('معاينة بعين الطالب', 'Student preview')}: ${c.front}`)}">👁</button>
       <button class="it-b wide" data-ed="${c.id}" title="${tr('تحرير', 'Edit')}" aria-label="${escA(`${tr('تحرير', 'Edit')}: ${c.front}`)}">✏️</button>
       <button class="it-b" data-rm="${c.id}" title="${tr('حذف', 'Delete')}" aria-label="${escA(`${tr('حذف', 'Delete')}: ${c.front}`)}">🗑</button>
     </div>`;
@@ -690,7 +693,7 @@ function renderCards(){
   document.getElementById('bk').onclick = () => backToLesson(ctx.course);
   document.getElementById('paste').onclick = pasteBox;
   document.getElementById('one').onclick   = () => cardForm(null);
-  const pv = document.getElementById('pv'); if(pv) pv.onclick = preview;
+  const pv = document.getElementById('pv'); if(pv) pv.onclick = () => preview();   // 🆕 b356 · لا `preview` نفسُها: النقرةُ تمرّر حدثَها فيُظنّ بطاقة
 
   const pl = document.getElementById('plink');
   if(pl) pl.onclick = linkPicker;
@@ -783,6 +786,10 @@ function wireRows(){
   app.querySelectorAll('[data-ed]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     cardForm(C.find(x => String(x.id) === b.dataset.ed));
+  });
+  app.querySelectorAll('[data-pv]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    preview(C.find(x => String(x.id) === b.dataset.pv));
   });
   app.querySelectorAll('[data-rm]').forEach(b => b.onclick = async e => {
     e.stopPropagation();
@@ -1457,9 +1464,12 @@ function cardForm(c){
 /* ═══════════ ⑥ معاينة بعين الطالب ═══════════
    🆕 b287 · البطاقةُ بطاقةُ الطالب بعينها (`cardStage` · cards_page.js): وجهاها وقلبُها ومقاسُ نصّها ولسانُ مادّتها — وكانت نسخةً ثانيةً من
    الشيفرة تُرسم بالأصناف نفسِها. وما يفترق هنا واحد: **لا يُحفظ شيء** — التقديرُ يمضي إلى التالية، والبطاقاتُ تدور. */
-function preview(){
-  keepSpot();
+/* 🆕 b356 · و`one` بطاقةٌ واحدةٌ من زرّ 👁 في صفّها: تُعرض وحدها، والتقديرُ يعيدها إلى وجهها لتُقلب ثانيةً. والعودةُ إلى صفّها في موضعه،
+   ويحمل «هنا توقّفت» — فالمعاينةُ فحصٌ كالاستماع (`b226`). */
+function preview(one = null){
+  keepSpot(one?.id ?? null);
   const en = subjLang() === 'en', calm = calmNow();
+  const list = one ? [one] : C;
   let i = 0;
   app.innerHTML = runHTML({ en: EN, calm, back: tr('عودة للبطاقات', 'Back to cards'), title: tr('معاينة بعين الطالب', 'Student preview'),
                             left: tr('لا يُحفظ منها شيء', 'Nothing here is saved') });
@@ -1469,9 +1479,9 @@ function preview(){
   document.getElementById('bk').onclick = () => backToList();
 
   const stage = cardStage(host, { en, calm, onRate: g => {
-    i = (i + 1) % C.length;
-    stage.show(C[i], C.length, g === 1 ? 'under' : 'away');
+    i = (i + 1) % list.length;
+    stage.show(list[i], list.length, g === 1 ? 'under' : 'away');
   } });
-  stage.show(C[i], C.length);
+  stage.show(list[i], list.length);
   toTop();
 }
