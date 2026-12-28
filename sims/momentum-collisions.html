@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كمية التحرك والدفع والتصادمات</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لكمية التحرك والدفع والتصادمات على خطّ واحد: عربة تصطدم بمصدّ صلب وآخر ليّن بنبضتي قوة–زمن متساويتي المساحة، وعربتان تلتحمان، وأعمدة كمية التحرك وطاقة الحركة في التصادم المرن وغير المرن والالتحاميّ. فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «كمية التحرك والدفع والتصادمات» · فيزياء الصف الثاني الثانوي · الدروس 1-7 و1-8 و1-9 (lessons 449، 450، 451)
+  الأهداف: MOM.P · MOM.IMPULSE · MOM.FTAREA · MOM.CUSHION · MOM.CONS1D · MOM.SYSTEM · COLL.TYPES · COLL.KELOSS · COLL.ENERGY
+  الترميز latin: أرقام غربية، والوحدات كما في اختبار الدرس (kg·m/s وN·s). الاتّجاه الموجب نحو اليمين (+x).
+  المشهد SVG، والعربتان والمسار والمصدّ مجسّمةٌ بطبقة BayanSim.three (الجولة الثانية في NOTES.md).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#EAF1F6}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="momentum-collisions-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 210, RAIL = 150, PXM = 60, TF = 0.35;
+var TYPES = ['مرن', 'غير مرن', 'التحاميّ'], EC = [1, 0.5, 0];
+var C1 = '#0D345E', C2 = '#B07A1E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function f2(x){ var s = (Math.round(x * 100) / 100).toFixed(2); return s === '-0.00' ? '0.00' : s; }
+function sg(x, f){ var s = (f || f1)(Math.abs(x)); if (Number(s) === 0) return s; return (x < 0 ? '−' : '+') + s; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function mode(a){ var k = a.phase().key; return k === 'm1' ? 'bump' : (k === 'm2' ? 'm2' : 'm3'); }
+/* طاقة الحركة جواب المهمّة الثالثة (تنقص في الالتحام)، وتشغيل المهمّة الثانية التحامٌ: فالمهمّة الثانية تعرض ⟦Σp⟧ وحدها،
+   وعمود ⟦ΔE_k⟧ في السجلّ لا يمتلئ لصفوفها حتى يُتوقَّع في الثالثة */
+function showKlog(a){ var ph = a.phase(); return ph.lab || ph.quiz || (ph.key === 'm3' && !!ph.pred); }
+function setupOf(md, S){
+  if (md === 'bump') return { m1: 0.5, v1: 4, m2: 0, v2: 0 };
+  return { m1: 2, v1: 3, m2: S.m2, v2: md === 'm2' ? -2 : 0 };
+}
+function physics(md, S){
+  var P = setupOf(md, S), r = { mode: md, dt: S.dt, m2: S.m2, e: S.e, m1: P.m1, v1: P.v1, v2: P.v2 };
+  if (md === 'bump'){
+    r.u1 = 0; r.J = P.m1 * (0 - P.v1); r.Fmax = 2 * Math.abs(r.J) / (S.dt / 1000); r.Favg = Math.abs(r.J) / (S.dt / 1000);
+    r.p0 = P.m1 * P.v1; r.p1 = 0; r.K0 = .5 * P.m1 * P.v1 * P.v1; r.K1 = 0; return r;
+  }
+  var e = md === 'm2' ? 0 : EC[S.e], M = P.m1 + P.m2, p = P.m1 * P.v1 + P.m2 * P.v2, rel = P.v1 - P.v2;
+  r.e = md === 'm2' ? 2 : S.e;
+  r.u1 = (p - P.m2 * e * rel) / M; r.u2 = (p + P.m1 * e * rel) / M;
+  r.p0 = p; r.p1 = P.m1 * r.u1 + P.m2 * r.u2;
+  r.K0 = .5 * P.m1 * P.v1 * P.v1 + .5 * P.m2 * P.v2 * P.v2; r.K1 = .5 * P.m1 * r.u1 * r.u1 + .5 * P.m2 * r.u2 * r.u2;
+  return r;
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = { x: 120, v: 0 }, B = { x: 380, v: 0 }, squash = 0, moving = false, lastMode = '', lastKey = '';
+var DEFS = '<defs>' +
+  '<linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A97E"/><stop offset="1" stop-color="#A5835A"/></linearGradient>' +
+  '<marker id="mv1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + C1 + '"/></marker>' +
+  '<marker id="mv2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + C2 + '"/></marker>' +
+  '<marker id="mpos" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2C2C2A"/></marker>' +
+  '</defs>';
+function cartW(m){ return 56 + 12 * m; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مسارٌ أفقيّ أملس عليه عربتان، والاتّجاه الموجب نحو اليمين' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: RAIL + 6, width: VBW, height: VBH - RAIL - 6, fill: 'url(#table)' }, svg);
+  for (var i = 0; i < 13; i++) el('line', { x1: 20 + i * 47, y1: RAIL + 8, x2: 20 + i * 47, y2: RAIL + 13, stroke: '#7F8A96', 'stroke-width': 1 }, svg);
+  G.v3 = el('g', {}, svg);
+  ['bump', 'cartB', 'cartA', 'arrows', 'labels'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  build3D();
+  var pill = el('g', { transform: 'translate(14,10)' }, G.labels);
+  el('rect', { x: 0, y: 0, width: 150, height: 22, rx: 11, fill: '#fff', opacity: .9 }, pill);
+  el('line', { x1: 10, y1: 11, x2: 46, y2: 11, stroke: '#2C2C2A', 'stroke-width': 1.8, 'marker-end': 'url(#mpos)' }, pill);
+  BayanSim.svgMath(el('text', { x: 142, y: 15.5, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start' }, pill), 'الموجب ⟦+x⟧');
+}
+/* ── المجسّم: العربتان والمسار والمصدّ (BayanSim.three) ─────────────
+   الكاميرا أماميةٌ بلا انعطاف، فكلّ نقطةٍ على المستقيم (y ثابت، z = 0) تُسقَط خطّياً على x في SVG؛
+   نحسب هذا الإسقاط من الكاميرا نفسها (KX، OX) فيبقى موضع كلّ عربةٍ ووسمها على x المحسوبة من النموذج. */
+var V = null, T3 = {}, KX = 56, OX = 300, BOX3 = [0, 70, 600, 110], TRK = .06, WR = .1, BH = .34, BD = .26, WT = .05;
+function wx(X){ return (X - OX) / KX; }
+function cart3(B3, color){
+  var g = B3.group(), parts = { g: g, wheels: [] };
+  parts.body = B3.box(1, BH, BD, B3.mat(color, 'gloss'), { r: .05 }).at(0, WR + .02, 0); g.add(parts.body);
+  parts.axles = [];
+  for (var i = 0; i < 2; i++){
+    var ax = B3.cyl(.025, BD + 2 * WT + .02, B3.M.steel, { seg: 16 }).turn(Math.PI / 2, 0, 0); g.add(ax); parts.axles.push(ax);
+    [1, -1].forEach(function(sd){ var w = B3.cyl(WR, WT, B3.M.rubber, { seg: 32 }).turn(Math.PI / 2, 0, 0); g.add(w); parts.wheels.push({ o: w, i: i, sd: sd }); });
+  }
+  return parts;
+}
+function build3D(){
+  var B3 = BayanSim.three; if (!B3) return;
+  V = B3.view({ svg: svg, box: BOX3, layer: G.v3, orbit: 20,
+                camera: { fov: 24, target: [0, .5, 0], pos: [0, .5 + 4.6 * Math.sin(13 * Math.PI / 180), 4.6 * Math.cos(13 * Math.PI / 180)] } });
+  var cam = V.camera; cam.updateMatrixWorld();
+  function sx(x){ var q = new cam.position.constructor(x, TRK + WR + .02 + BH / 2, 0).project(cam); return BOX3[0] + (q.x + 1) / 2 * BOX3[2]; }
+  OX = sx(0); KX = sx(1) - OX;
+  V.add(B3.box(560 / KX, TRK, .4, B3.M.steel, { r: .02 }).at(0, 0, 0));
+  V.add(B3.box(560 / KX, .03, .04, B3.M.darksteel).at(0, TRK, -.1));
+  V.add(B3.box(560 / KX, .03, .04, B3.M.darksteel).at(0, TRK, .1));
+  T3.wall = V.add(B3.box(11 / KX, .9, .4, B3.M.darksteel, { r: .03 }).at(wx(565.5), TRK, 0));
+  T3.hard = V.add(B3.box(1, BH * .9, BD, B3.mat('#8C96A0', 'metal', { rough: .3 }), { r: .015 }));
+  T3.soft = V.add(B3.box(1, BH * .9, BD + .04, B3.mat('#E9C46A', 'matte', { rough: .9 }), { r: .06 }));
+  T3.A = cart3(B3, '#1E4A78'); V.add(T3.A.g);
+  T3.B = cart3(B3, '#C08C34'); V.add(T3.B.g);
+}
+function drawCart(g, m, X, P3){
+  g.textContent = '';
+  if (P3){
+    P3.g.show(!!m);
+    if (m){
+      var w = cartW(m) / KX, wo = w / 2 - 11 / KX;
+      P3.g.at(wx(X), TRK, 0); P3.body.scale.set(w, 1, 1);
+      P3.axles.forEach(function(a, i){ a.at(i ? wo : -wo, WR, -(BD / 2 + WT + .01)); });
+      P3.wheels.forEach(function(q){ q.o.at(q.i ? wo : -wo, WR, q.sd > 0 ? BD / 2 : -(BD / 2 + WT)); });
+    }
+  }
+  if (!m) return;
+  BayanSim.svgMath(el('text', { x: X, y: RAIL + 36, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, g), '⟦' + f1(m) + ' kg⟧');
+}
+function arrow(v, X, color, mk, y){
+  if (Math.abs(v) < .005){
+    BayanSim.svgMath(el('text', { x: X, y: y + 4, 'font-size': 11, fill: color, 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.arrows), '⟦0 m/s⟧');
+    return;
+  }
+  var L = Math.max(14, Math.min(70, Math.abs(v) * 14)), d = v > 0 ? 1 : -1;
+  el('line', { x1: X, y1: y + 12, x2: X + d * L, y2: y + 12, stroke: color, 'stroke-width': 3, 'marker-end': 'url(#' + mk + ')' }, G.arrows);
+  BayanSim.svgMath(el('text', { x: X, y: y + 2, 'font-size': 11, fill: color, 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.arrows), '⟦' + sg(v) + ' m/s⟧');
+}
+function bumperRest(S){ return 14 + (S.dt - 5) / 45 * 30; }
+function bumperFace(S){ var soft = (S.dt - 5) / 45, w = bumperRest(S); return 560 - w * (1 - squash * (.25 + .45 * soft)); }
+function drawBumper(a, md){
+  var g = G.bump; g.textContent = '';
+  if (T3.wall){ T3.wall.show(md === 'bump'); T3.hard.show(false); T3.soft.show(false); }
+  if (md !== 'bump') return;
+  var S = a.S, soft = (S.dt - 5) / 45, face = bumperFace(S);
+  if (T3.wall){
+    var pad = soft > .5 ? T3.soft : T3.hard, other = soft > .5 ? T3.hard : T3.soft, pw = Math.max(1, 560 - face) / KX;
+    other.show(false); pad.show(true); pad.scale.set(pw, 1, 1); pad.at(wx((560 + face) / 2), TRK + WR + .04, 0);
+  }
+  /* وسم المصدّ تحت سطر الكتلة: العربة تقف ملاصقةً للمصدّ فيتجاور الوسمان، فلكلٍّ سطره */
+  var t = el('text', { x: 596, y: RAIL + 55, 'font-size': 11, 'font-weight': 700, fill: '#3C4650', 'text-anchor': 'start' }, g);
+  t.textContent = soft > .5 ? 'مصدّ ليّن' : 'مصدّ صلب';
+}
+function homeOf(md, S){
+  if (md === 'bump') return { a: 220, b: 0 };
+  return { a: 110, b: 370 };
+}
+function place(a){
+  var md = mode(a), P = setupOf(md, a.S);
+  drawBumper(a, md);
+  drawCart(G.cartA, P.m1, A.x, T3.A);
+  drawCart(G.cartB, md === 'bump' ? 0 : P.m2, B.x, T3.B);
+  if (V){ V.live = moving; V.frame(); }
+  G.arrows.textContent = '';
+  arrow(A.v, A.x, C1, 'mv1', RAIL - 74);
+  if (md !== 'bump') arrow(B.v, B.x, C2, 'mv2', RAIL - 98);
+  var p = P.m1 * A.v + (md === 'bump' ? 0 : P.m2 * B.v);
+  a.hud.innerHTML = '<span>' + BayanSim.math('⟦Σp = ' + sg(p) + ' kg·m/s⟧') + '</span>';
+}
+function resetScene(a){
+  var md = mode(a), P = setupOf(md, a.S), h = homeOf(md, a.S);
+  A = { x: h.a, v: P.v1 }; B = { x: h.b, v: P.v2 }; squash = 0; moving = false; place(a);
+}
+
+/* ── القياسات والرسم الصغير ───────────────────────────── */
+function setRead(id, k, v, s, stale){
+  var e = document.getElementById(id);
+  e.querySelector('.k').innerHTML = BayanSim.math(k); e.querySelector('.v').innerHTML = v ? BayanSim.math(v) : '—';
+  e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale);
+}
+function lastOf(a, md){ var L = a.last(); return L && L.mode === md ? L : null; }
+function drawReads(a){
+  var md = mode(a), L = lastOf(a, md);
+  if (md === 'bump'){
+    var cur = physics('bump', a.S);
+    setRead('r1', 'الدفع ⟦J⟧', L ? '⟦' + sg(L.J) + ' N·s⟧' : '', L ? 'نحو اليسار، عكس الحركة' : 'يظهر بعد الانطلاق', !L);
+    setRead('r2', 'ذروة القوة', L ? '⟦' + Math.round(L.Fmax) + ' N⟧' : '', L ? 'أعلى نقطة في النبضة' : 'تظهر بعد الانطلاق', !L);
+    setRead('r3', 'زمن التلامس ⟦Δt⟧', '⟦' + cur.dt + ' ms⟧', cur.dt > 27 ? 'مصدّ ليّن' : 'مصدّ صلب');
+    setRead('r4', 'متوسط القوة', L ? '⟦' + Math.round(L.Favg) + ' N⟧' : '', L ? 'نصف الذروة' : 'يظهر بعد الانطلاق', !L);
+    return;
+  }
+  var r = L || physics(md, a.S);
+  /* في المهمّة 2 السؤال كتلةٌ تجعل Σp صفراً، فلا تُكتب Σp قبل الانطلاق ولا يكشفها تحريك المقبض */
+  var hideP = md === 'm2' && !L;
+  setRead('r1', '⟦Σp⟧ قبل', hideP ? '' : '⟦' + sg(r.p0) + ' kg·m/s⟧', hideP ? 'تظهر بعد الانطلاق' : 'للعربتين معاً', hideP);
+  setRead('r2', '⟦Σp⟧ بعد', L ? '⟦' + sg(L.p1) + ' kg·m/s⟧' : '', L ? 'للعربتين معاً' : 'تظهر بعد الانطلاق', !L);
+  ['r3', 'r4'].forEach(function(id){ document.getElementById(id).style.display = md === 'm2' ? 'none' : ''; });
+  if (md === 'm2') return;
+  setRead('r3', '⟦ΣE_k⟧ قبل', '⟦' + f2(r.K0) + ' J⟧', 'لا إشارة لها');
+  setRead('r4', '⟦ΣE_k⟧ بعد', L ? '⟦' + f2(L.K1) + ' J⟧' : '', L ? (L.K0 - L.K1 > .005 ? 'نقص ' + BayanSim.math('⟦' + f2(L.K0 - L.K1) + ' J⟧') : 'محفوظة') : 'تظهر بعد الانطلاق', !L);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function txt(parent, x, y, s, size, fill, anchor, ltr){
+  var t = el('text', { x: x, y: y, 'font-size': size || 10, fill: fill || '#5F574B', 'text-anchor': anchor || 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, parent);
+  if (ltr) t.setAttribute('direction', 'ltr');
+  BayanSim.svgMath(t, s); return t;
+}
+function drawChart(a){
+  var c = document.getElementById('chart'); c.textContent = '';
+  var md = mode(a);
+  if (md === 'bump'){
+    /* المحور الأفقيّ عند 144 وعنوانه t (ms) أسفل أرقام التدريج بسطرٍ كامل (28 لا 25): حين يكبر الخطّ على الحاسوب لا يلامس الرقم 50،
+       وحين يملأ الرسم ارتفاع البطاقة (390 px) لا يُقصّ من أسفل */
+    var ox = 40, oy = 144, W = 205, H = 116, TM = 55, FM = 850;
+    var X = function(t){ return ox + t / TM * W; }, Y = function(F){ return oy - F / FM * H; };
+    el('line', { x1: ox, y1: oy, x2: ox + W + 6, y2: oy, stroke: '#8A8378', 'stroke-width': 1.2 }, c);
+    el('line', { x1: ox, y1: oy, x2: ox, y2: oy - H - 8, stroke: '#8A8378', 'stroke-width': 1.2 }, c);
+    [0, 25, 50].forEach(function(t){ txt(c, X(t), oy + 13, String(t), 9, '#8A8378', 'middle', true); });
+    [400, 800].forEach(function(F){ el('line', { x1: ox - 3, y1: Y(F), x2: ox, y2: Y(F), stroke: '#8A8378' }, c); txt(c, ox - 5, Y(F) + 3, String(F), 9, '#8A8378', 'end', true); });
+    txt(c, ox + W, oy + 28, '⟦t⟧ (ms)', 10, '#5F574B', 'end', true);
+    txt(c, ox + 4, 14, '⟦F⟧ (N)', 10, '#5F574B', 'start', true);
+    var runs = a.attempts().filter(function(r){ return r.mode === 'bump'; }).slice(0, 2).reverse(), cols = ['#9FB2C4', '#2E9C99'];
+    if (runs.length === 2 && runs[0].dt === runs[1].dt) runs = runs.slice(1);
+    runs.forEach(function(r, i){
+      var col = runs.length === 2 ? cols[i] : cols[1];
+      el('path', { d: 'M' + X(0) + ',' + oy + ' L' + X(r.dt / 2) + ',' + Y(r.Fmax) + ' L' + X(r.dt) + ',' + oy + ' z', fill: col, 'fill-opacity': .35, stroke: col, 'stroke-width': 2 }, c);
+      txt(c, X(r.dt / 2) + 4, Math.max(26, Y(r.Fmax) - 4), '⟦' + Math.round(r.Fmax) + ' N⟧', 9.5, '#2C2C2A', 'start', true);
+    });
+    if (runs.length) txt(c, ox + W, 40, 'المساحة ⟦2.0 N·s⟧', 10, '#1F7A77', 'start');   /* start في النصّ العربيّ: حافّته اليمنى عند x، فلا يخرج من الرسم */
+    return;
+  }
+  var L = lastOf(a, md), r = L || physics(md, a.S);
+  /* لوحتان: كمية التحرك (بإشارة) وطاقة الحركة؛ وفي المهمّة الثانية لوحة كمية التحرك وحدها في الوسط */
+  var kOn = md !== 'm2', c0 = c; if (!kOn) c = el('g', { transform: 'translate(60,0)' }, c0);
+  var mid = 92, sp = 34 / Math.max(6, Math.abs(r.p0)), base = 110;
+  txt(c, 70, 14, '⟦Σp⟧ (kg·m/s)', 10, '#5F574B', 'middle', true);
+  el('line', { x1: 14, y1: mid, x2: 126, y2: mid, stroke: '#8A8378', 'stroke-width': 1 }, c);
+  [[md === 'm2' && !L ? null : r.p0, 'قبل', 45, true], [L ? L.p1 : null, 'بعد', 95, !!L]].forEach(function(q){
+    if (q[0] !== null){
+      var h = q[0] * sp * 1.6, y = h >= 0 ? mid - h : mid;
+      el('rect', { x: q[2] - 14, y: y, width: 28, height: Math.max(1, Math.abs(h)), fill: C1, opacity: .85 }, c);
+      txt(c, q[2], h >= 0 ? y - 4 : y + Math.abs(h) + 12, sg(q[0]), 9.5, C1, 'middle', true);
+    }
+    el('text', { x: q[2], y: 168, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, c).textContent = q[1];
+  });
+  if (!kOn) return;
+  /* أطول عمودٍ ينتهي عند 38 لا 30: قيمته ووسم «داخلية» فوقه يبقيان بعيدين عن عنوان اللوحة حين يكبر الخطّ */
+  var ks = 112 / Math.max(9, r.K0), ky = 150;
+  txt(c, 200, 14, '⟦ΣE_k⟧ (J)', 10, '#5F574B', 'middle', true);
+  el('line', { x1: 146, y1: ky, x2: 254, y2: ky, stroke: '#8A8378', 'stroke-width': 1 }, c);
+  el('rect', { x: 162, y: ky - r.K0 * ks, width: 28, height: r.K0 * ks, fill: C2, opacity: .85 }, c);
+  txt(c, 176, ky - r.K0 * ks - 4, f1(r.K0), 9.5, '#8A5E12', 'middle', true);
+  if (L){
+    el('rect', { x: 212, y: ky - L.K1 * ks, width: 28, height: Math.max(1, L.K1 * ks), fill: C2, opacity: .85 }, c);
+    if (L.K0 - L.K1 > .005){
+      el('rect', { x: 212, y: ky - L.K0 * ks, width: 28, height: (L.K0 - L.K1) * ks, fill: '#fff', stroke: '#B04A3A', 'stroke-dasharray': '3 2' }, c);
+      txt(c, 226, ky - L.K0 * ks - 4, 'داخلية', 9, '#B04A3A', 'middle');
+    }
+    /* القيمة داخل العمود إن اتّسع لها، وإلّا فوقه (طاقةٌ صفر بعد الالتحام والتوقّف) */
+    if (L.K1 * ks >= 16) txt(c, 226, ky - L.K1 * ks + 12, f1(L.K1), 9.5, '#fff', 'middle', true).setAttribute('stroke', '#8A5E12');
+    else txt(c, 226, ky - L.K1 * ks - 4, f1(L.K1), 9.5, '#8A5E12', 'middle', true);
+  }
+  el('text', { x: 176, y: 168, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, c).textContent = 'قبل';
+  el('text', { x: 226, y: 168, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, c).textContent = 'بعد';
+  void base;
+}
+
+/* السجلّ يرسمه القالب بعد كلّ انطلاق: عمود ⟦ΔE_k⟧ يمتلئ لصفوف المهمّة الثانية حين يُتوقَّع في الثالثة */
+function syncLog(a){
+  var on = showKlog(a), R = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    var r = R[i], td = tr.children[3]; if (!r || !td || r.mode === 'bump') return;
+    td.innerHTML = on ? BayanSim.math('⟦' + f2(r.K1 - r.K0) + ' J⟧') : '—';
+  });
+}
+
+/* ── البطاقة والأيقونة ───────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#EAF1F6"/><rect y="112" width="460" height="38" fill="#C9A97E"/><rect y="106" width="460" height="7" fill="#B9C2CB"/>' +
+  '<rect x="90" y="70" width="80" height="30" rx="5" fill="#1E4A78"/><circle cx="102" cy="102" r="6" fill="#222"/><circle cx="158" cy="102" r="6" fill="#222"/>' +
+  '<rect x="270" y="70" width="64" height="30" rx="5" fill="#C08C34"/><circle cx="282" cy="102" r="6" fill="#222"/><circle cx="322" cy="102" r="6" fill="#222"/>' +
+  '<path d="M180,55 h50" stroke="#0D345E" stroke-width="3"/><path d="M230,49 l10,6 l-10,6 z" fill="#0D345E"/><path d="M262,55 h-26" stroke="#B07A1E" stroke-width="3"/><path d="M236,49 l-10,6 l10,6 z" fill="#B07A1E"/>' +
+  '<path d="M370,40 L392,20 L414,40" fill="#2E9C99" fill-opacity=".35" stroke="#2E9C99" stroke-width="2"/><path d="M360,40 h70" stroke="#8A8378"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="10" width="8" height="6" rx="1"/><rect x="14" y="10" width="8" height="6" rx="1"/><path d="M5 7h5M19 7h-5"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'كمية التحرك والتصادمات', sub: 'الدفع وحفظ كمية التحرك وطاقة الحركة', icon: ICON, art: ART,
+  voice: window.MC_VOICE, voiceBase: 'momentum-collisions-voice/', intro: 'intro',
+  stageLabel: 'المسار الأملس', runLabel: 'الانطلاق', resetLabel: 'إعادة العربات',
+  sceneAspect: VBW / VBH,
+  state: { dt: 10, m2: 1, e: 2 },
+  knobs: [
+    { id: 'dt', label: 'زمن التلامس مع المصدّ ⟦Δt⟧', color: '#2E9C99', min: 5, max: 50, step: 5,
+      fmt: function(v){ return v + ' ms'; }, say: function(v){ return v + ' ملّي ثانية'; }, sub: function(v){ return v > 27 ? 'مصدّ ليّن' : 'مصدّ صلب'; } },
+    { id: 'm2', label: 'كتلة العربة الثانية ⟦m_2⟧', color: C2, min: .5, max: 4, step: .5,
+      fmt: function(v){ return f1(v) + ' kg'; }, say: function(v){ return f1(v) + ' كيلوجرام'; } },
+    { id: 'e', label: 'نوع التصادم', color: C1, min: 0, max: 2, step: 1,
+      fmt: function(v){ return TYPES[v]; }, say: function(v){ return TYPES[v]; } }
+  ],
+  logCols: [
+    { h: 'الحالة', f: function(r){ return r.mode === 'bump' ? 'مصدّ ' + BayanSim.math('⟦' + r.dt + ' ms⟧') : TYPES[r.e]; } },
+    { h: '⟦m_2⟧', f: function(r){ return r.mode === 'bump' ? '—' : BayanSim.math('⟦' + f1(r.m2) + ' kg⟧'); } },
+    { h: '⟦Σp⟧ قبل / بعد', f: function(r){ return BayanSim.math('⟦' + sg(r.p0) + ' / ' + sg(r.p1) + '⟧'); } },
+    { h: '⟦J⟧ أو ⟦ΔE_k⟧', f: function(r){ return r.mode === 'bump' ? BayanSim.math('⟦' + sg(r.J) + ' N·s⟧') : !showKlog(api) ? '—' : BayanSim.math('⟦' + f2(r.K1 - r.K0) + ' J⟧'); } },
+    { h: 'ذروة ⟦F⟧', f: function(r){ return r.mode === 'bump' ? BayanSim.math('⟦' + Math.round(r.Fmax) + ' N⟧') : '—'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 المصدّ الصلب والليّن', title: 'المصدّ الصلب والمصدّ الليّن', setup: { dt: 10, m2: 1, e: 2 }, free: ['dt'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'soft', t: 'يقلّ الدفع لأنّ المصدّ ليّن' }, { k: 'peak', t: 'تنخفض الذروة، وهي الدفع، فيقلّ الدفع' }, { k: 'ok', t: 'يبقى الدفع وتنخفض الذروة، فـ⟦Δp⟧ واحد' } ],
+      why: { soft: 'm1_soft', peak: 'm1_peak', ok: 'm1_ok' },
+      check: function(R){
+        var b = R.filter(function(r){ return r.mode === 'bump'; });
+        for (var i = 0; i < b.length; i++) for (var j = i + 1; j < b.length; j++) if (b[i].dt !== b[j].dt) return { a: b[i].dt < b[j].dt ? b[i] : b[j], b: b[i].dt < b[j].dt ? b[j] : b[i] };
+        return null; },
+      result: function(p){ return BayanSim.math('بـ⟦Δt = ' + p.a.dt + ' ms⟧ كانت الذروة ⟦' + Math.round(p.a.Fmax) + ' N⟧، وبـ⟦' + p.b.dt + ' ms⟧ صارت ⟦' + Math.round(p.b.Fmax) + ' N⟧. والدفع ⟦' + sg(p.a.J) + ' N·s⟧ في الحالتين.'); } },
+    { key: 'm2', chip: '2 عربتان تلتحمان', title: 'عربتان تلتحمان وتتوقّفان', setup: { dt: 10, m2: 1, e: 2 }, free: ['m2'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'same', t: '⟦2.0 kg⟧، الكتلة نفسها' }, { k: 'never', t: 'لا تتوقّفان، فكمية التحرك محفوظة' }, { k: 'ok', t: '⟦3.0 kg⟧، فتتعادل كميتا التحرك' } ],
+      why: { same: 'm2_same', never: 'm2_never', ok: 'm2_ok' },
+      check: function(R){ return R.filter(function(r){ return r.mode === 'm2' && Math.abs(r.u1) < 1e-9; })[0] || null; },
+      miss: function(r){
+        if (!r || r.mode !== 'm2') return null;
+        var k = r.p0 > 0 ? 'm2_more' : 'm2_less';
+        return { clip: k, html: api.T(k) + ' ' + BayanSim.math('(⟦Σp = ' + sg(r.p0) + ' kg·m/s⟧)') };
+      },
+      result: function(r){ return BayanSim.math('بـ⟦m_2 = ' + f1(r.m2) + ' kg⟧ صارت ⟦Σp = 0⟧ قبل التصادم وبعده، فوقفت العربتان.'); } },
+    { key: 'm3', chip: '3 مرن أم التحاميّ', title: 'التصادم المرن والالتحاميّ', setup: { dt: 10, m2: 1, e: 0 }, free: ['e'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'both', t: 'تُحفظ الكمّيتان، فهو تصادم' }, { k: 'lost', t: 'تنقص الكمّيتان معاً' }, { k: 'ok', t: '⟦Σp⟧ تُحفظ و⟦ΣE_k⟧ تنقص' } ],
+      why: { both: 'm3_both', lost: 'm3_lost', ok: 'm3_ok' },
+      check: function(R){
+        var x = R.filter(function(r){ return r.mode === 'm3' && r.m2 === 1 && r.e === 0; })[0], y = R.filter(function(r){ return r.mode === 'm3' && r.m2 === 1 && r.e === 2; })[0];
+        return x && y ? { a: x, b: y } : null; },
+      result: function(p){ return BayanSim.math('المرن: ⟦Σp = ' + sg(p.a.p1) + ' kg·m/s⟧ و⟦ΣE_k = ' + f1(p.a.K1) + ' J⟧. الالتحاميّ: ⟦Σp = ' + sg(p.b.p1) + ' kg·m/s⟧ و⟦ΣE_k = ' + f1(p.b.K1) + ' J⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'كرة ⟦0.30 kg⟧ سرعتها ⟦+6.0 m/s⟧ تلتحم بكرة ⟦0.20 kg⟧ سرعتها ⟦−4.0 m/s⟧. ما السرعة المشتركة، وما النقص في طاقة الحركة الكلية؟',
+    opts: [ { k: 'a', ok: true, t: '⟦+2.0 m/s⟧، والنقص ⟦6.0 J⟧' },
+            { k: 'b', ok: false, t: '⟦+5.2 m/s⟧، والنقص ⟦0.24 J⟧', why: 'جُمعت كميتا التحرك بلا إشارة: ⟦1.8 + 0.8⟧. والصحيح ⟦1.8 − 0.8 = 1.0 kg·m/s⟧، فالسرعة ⟦+2.0 m/s⟧.' },
+            { k: 'c', ok: false, t: '⟦+2.0 m/s⟧، والنقص ⟦2.8 J⟧', why: 'طُرحت طاقة الكرة الثانية كأنّها سالبة. طاقة الحركة موجبة دائماً: ⟦5.4 + 1.6 = 7.0 J⟧ قبل، و⟦1.0 J⟧ بعد.' },
+            { k: 'd', ok: false, t: '⟦+2.0 m/s⟧، والنقص ⟦4.4 J⟧', why: 'أُغفلت طاقة الكرة الثانية قبل التصادم ⟦1.6 J⟧. المجموع قبل ⟦7.0 J⟧، فالنقص ⟦7.0 − 1.0 = 6.0 J⟧.' } ],
+    summary: [ 'الدفع هو التغيّر في كمية التحرك ومساحة منحنى القوة–الزمن: ⟦J = FΔt = Δp⟧. والمصدّ الليّن يطيل ⟦Δt⟧ فيقلّ متوسط القوة.',
+               'في نظامٍ معزول تُحفظ ⟦Σp⟧ بإشاراتها: ⟦m_1 v_1 + m_2 v_2 = m_1 v_1′ + m_2 v_2′⟧، بعد اختيار اتّجاه موجب.',
+               'تُحفظ ⟦ΣE_k⟧ في التصادم المرن وحده، وفي غيره يتحوّل جزءٌ منها إلى طاقة داخلية وصوت، وأكبر نقصٍ في الالتحام.' ] },
+  lab: { intro: 'lab', free: ['m2', 'e'],
+    ideas: [ 'أيّ كتلةٍ للثانية تجعل الأولى تقف بعد تصادمٍ مرن؟', 'هل يتغيّر ⟦Σp⟧ بعد التصادم مهما كان نوعه؟', 'متى يكون النقص في طاقة الحركة أكبر ما يمكن؟' ],
+    note: function(a){
+      var L = lastOf(a, 'm3');
+      if (L && L.K0 - L.K1 > .005) return { clip: 'lab_lose', html: ' ' + BayanSim.math('(⟦' + f2(L.K0 - L.K1) + ' J⟧)') };
+      return { html: 'في التصادم المرن تبقى طاقة الحركة الكلية كما هي، وتنتقل بين العربتين.' };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3 id="chartH">الرسم</h3><svg id="chart" viewBox="0 0 260 176" role="img" aria-label="منحنى القوة والزمن أو أعمدة كمية التحرك وطاقة الحركة قبل التصادم وبعده"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r1"><div class="k"></div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r2"><div class="k"></div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r3"><div class="k"></div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r4"><div class="k"></div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var ch = document.getElementById('chart'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(ch); }).observe(ch);
+    resetScene(a);
+  },
+  reset: function(a){ resetScene(a); },
+  change: function(a){
+    var md = mode(a), key = md + '|' + a.S.dt + '|' + a.S.m2 + '|' + a.S.e;
+    if (!moving && key !== lastKey){ lastKey = key; var L = a.last(); if (!(L && L.mode === md && L.dt === a.S.dt && L.m2 === a.S.m2 && L.e === a.S.e)) resetScene(a); else place(a); }
+    else if (!moving) place(a);
+    document.getElementById('chartH').textContent = md === 'bump' ? 'منحنى القوة–الزمن' : 'قبل التصادم وبعده';
+    drawChart(a); fitCard(document.getElementById('chart')); drawReads(a); syncLog(a); lastMode = md;
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var md = mode(a), r = physics(md, a.S), P = setupOf(md, a.S), h = homeOf(md, a.S);
+      A = { x: h.a, v: P.v1 }; B = { x: h.b, v: P.v2 }; squash = 0; moving = true;
+      var phase = 0, tPhase = 0, lastTs = 0, sp = BayanSim.reduced ? 3 : 1, wA = cartW(P.m1) / 2, wB = cartW(P.m2) / 2;
+      function step(ts){
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(.05, (ts - lastTs) / 1000) * sp; lastTs = ts; tPhase += dt;
+        if (md === 'bump'){
+          if (phase === 0){ A.x += A.v * PXM * TF * dt; if (A.x + wA >= bumperFace(a.S)){ phase = 1; tPhase = 0; } }
+          else if (phase === 1){
+            var k = Math.min(1, tPhase / .8); squash = Math.sin(k * Math.PI / 2); A.v = P.v1 * (1 - k); A.x = bumperFace(a.S) - wA;
+            if (k >= 1){ phase = 2; tPhase = 0; A.v = 0; }
+          } else if (tPhase > .5){ moving = false; place(a); done(r); return; }
+        } else {
+          if (phase === 0){
+            A.x += A.v * PXM * TF * dt; B.x += B.v * PXM * TF * dt;
+            if (A.x + wA >= B.x - wB){ phase = 1; tPhase = 0; A.v = r.u1; B.v = r.u2; var mid = (A.x + wA + B.x - wB) / 2; A.x = mid - wA; B.x = mid + wB; }
+          } else {
+            A.x += A.v * PXM * TF * dt; B.x += B.v * PXM * TF * dt;
+            if (tPhase > 1.8 || A.x - wA < 20 || B.x + wB > VBW - 20){ A.x = Math.max(wA + 20, A.x); B.x = Math.min(VBW - 20 - wB, B.x); moving = false; place(a); done(r); return; }
+          }
+        }
+        place(a); requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

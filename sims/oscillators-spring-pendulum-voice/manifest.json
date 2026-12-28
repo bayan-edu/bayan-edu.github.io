@@ -1,0 +1,132 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "fd4a039f5c99cb20",
+   "ms": 11352,
+   "bytes": 68112
+  },
+  "m1_ask": {
+   "hash": "27654f1aa04324ec",
+   "ms": 14280,
+   "bytes": 85680
+  },
+  "m1_go": {
+   "hash": "e2247264594b0b61",
+   "ms": 10656,
+   "bytes": 63936
+  },
+  "m1_same": {
+   "hash": "74d05e34b384e417",
+   "ms": 21792,
+   "bytes": 130752
+  },
+  "m1_x4": {
+   "hash": "25dceec7512350b5",
+   "ms": 19392,
+   "bytes": 116352
+  },
+  "m1_ok": {
+   "hash": "a3170199efc78bf1",
+   "ms": 15048,
+   "bytes": 90288
+  },
+  "again": {
+   "hash": "5d5c0f4f6bf4673d",
+   "ms": 6384,
+   "bytes": 38304
+  },
+  "m2_ask": {
+   "hash": "23e3996db349e61d",
+   "ms": 14376,
+   "bytes": 86256
+  },
+  "m2_go": {
+   "hash": "7634f9c4b2154dbd",
+   "ms": 8328,
+   "bytes": 49968
+  },
+  "m2_slow": {
+   "hash": "2a6b1c7974344880",
+   "ms": 21072,
+   "bytes": 126432
+  },
+  "m2_x2": {
+   "hash": "0fcf50b8cc512911",
+   "ms": 22584,
+   "bytes": 135504
+  },
+  "m2_ok": {
+   "hash": "14c99e71ba712cf4",
+   "ms": 21696,
+   "bytes": 130176
+  },
+  "m3_ask": {
+   "hash": "d3b43ed582ee0cbf",
+   "ms": 10776,
+   "bytes": 64656
+  },
+  "m3_go": {
+   "hash": "c37f1f1ca233d6e7",
+   "ms": 7248,
+   "bytes": 43488
+  },
+  "m3_x2": {
+   "hash": "2ede22369e8038f9",
+   "ms": 15312,
+   "bytes": 91872
+  },
+  "m3_short": {
+   "hash": "5e41cfa8c6471b7e",
+   "ms": 11520,
+   "bytes": 69120
+  },
+  "m3_ok": {
+   "hash": "65ffcd54e92e2cc5",
+   "ms": 11520,
+   "bytes": 69120
+  },
+  "m3_hint": {
+   "hash": "7fa8fd216a00f468",
+   "ms": 9024,
+   "bytes": 54144
+  },
+  "q_ask": {
+   "hash": "951835afac23879c",
+   "ms": 4536,
+   "bytes": 27216
+  },
+  "q_right": {
+   "hash": "d3667274f49e2462",
+   "ms": 7440,
+   "bytes": 44640
+  },
+  "q_wrong": {
+   "hash": "140bd480464b941c",
+   "ms": 7080,
+   "bytes": 42480
+  },
+  "lab": {
+   "hash": "d7027b262b169080",
+   "ms": 6888,
+   "bytes": 41328
+  },
+  "lab_len": {
+   "hash": "b8f19bda4ed37663",
+   "ms": 9360,
+   "bytes": 56160
+  },
+  "lab_big": {
+   "hash": "cb933dbe8d3016b6",
+   "ms": 10896,
+   "bytes": 65376
+  },
+  "lab_amp": {
+   "hash": "60ca20cf0d19253f",
+   "ms": 6504,
+   "bytes": 39024
+  }
+ }
+}

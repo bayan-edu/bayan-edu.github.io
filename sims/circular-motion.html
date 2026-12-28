@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحركة الدائرية — المماس والقوة المركزية وأقلّ سرعة عند القمّة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للحركة الدائرية: كرةٌ تدور بخيطٍ على طاولةٍ ملساء ثم يُقطع الخيط فتمضي على المماس، وشدٌّ يصير أربعة أمثاله بمضاعفة السرعة، ودلو ماءٍ يدور في دائرةٍ رأسية فينسكب ماؤه تحت أقلّ سرعةٍ عند القمّة √(gr). مجسّماتٌ ثلاثية الأبعاد ومتّجهات السرعة المماسية والقوة نحو المركز والوزن ورد الفعل. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرسَي الحركة الدائرية في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الحركة الدائرية» · الفيزياء، الصف الثاني الثانوي · الدرسان 452 (1-10) و453 (1-11)
+  الأهداف: CIRC.TANGENT · CIRC.ACCEL · CIRC.FORCE · CIRC.VTENSION · CIRC.VMIN (ويلمس CIRC.KINEM بقراءة ω).
+  الترميز كما في اختبار الدرس: لاتينيّ، أرقامٌ غربية، m/s وrad/s وm/s² وN، و g = 10 m/s² (كأسئلة الاختبار: √(10 × 0.90) = 3.00).
+  الكرة والماء كتلتهما ثابتة 0.50 kg. الأفقيّ: الشدّ وحده قوةٌ أفقية (T = mv²/r). الرأسيّ: ذراعٌ صلبة تدير الدلو بسرعةٍ ثابتة المقدار،
+  والماء داخل الدلو يدفعه القاع فقط: N = mv²/r + mg cosθ (θ من القاع)، فإن صارت N سالبةً انفصل الماء وسقط سقوطاً حرّاً بسرعته اللحظية.
+  الحركة تُعرض بنصف سرعتها الحقيقية (حركة بطيئة ×½).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE2E7}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="circular-motion-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var BOX = [150, 8, 300, 284];                 // مستطيل المجسّم من رسم SVG
+var G0 = 10, M = 0.5;                          // g = 10 m/s² كما في الاختبار، وكتلة الكرة أو الماء
+var SLOW = 0.5;                                // حركة بطيئة ×½
+var TY = 0.72, BALLR = 0.07, YB = TY + 0.05 + BALLR;   // سطح الطاولة وارتفاع الكرة
+var CY = 1.35;                                 // مركز الدائرة الرأسية
+var RIM = 1.28;                                // حافّة الطاولة الدائرية من الداخل
+var CV = '#1F7A78', CF = '#B4591E', CW = '#5F574B', CN = '#7A4FA0';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function sg(s){ return s.charAt(0) === '-' ? '−' + s.slice(1) : s; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function horiz(r, v){ var a = v * v / r; return { a: a, T: M * a, w: v / r }; }
+/* الدائرة الرأسية بسرعةٍ ثابتة: رد فعل القاع على الماء عند زاويةٍ θ من القاع */
+function Nat(r, v, th){ return M * v * v / r + M * G0 * Math.cos(th); }
+function vmin(r){ return Math.sqrt(G0 * r); }
+/* زاوية انفصال الماء (من القاع) إن كانت السرعة أقلّ من الحدّ، وإلّا null */
+function detach(r, v){ var c = -v * v / (G0 * r); return c > -1 + 1e-9 ? Math.acos(c) : null; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, B3, P3 = {}, A = null, moving = false, shown = null;
+var pose = { mode: 0, ang: -Math.PI / 2, cut: false, bx: 0, bz: 0, th: 0, spilled: false, drops: null };
+var DEFS = '<defs>' +
+  '<linearGradient id="cmWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="1" stop-color="#CED6DD"/></linearGradient>' +
+  '<linearGradient id="cmFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9A68E"/><stop offset="1" stop-color="#8C7660"/></linearGradient>' +
+  '<filter id="cmShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '<marker id="cmHV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CV + '"/></marker>' +
+  '<marker id="cmHF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CF + '"/></marker>' +
+  '<marker id="cmHW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CW + '"/></marker>' +
+  '<marker id="cmHN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CN + '"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'كرةٌ تدور بخيطٍ حول وتدٍ على طاولةٍ ملساء، أو دلو ماءٍ يدور بذراعٍ في دائرةٍ رأسية، مع أسهم السرعة والقوى' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#cmWall)' }, svg);
+  G.floor = el('rect', { x: 0, y: 210, width: VBW, height: 90, fill: 'url(#cmFloor)' }, svg);
+  G.v3 = el('g', {}, svg);
+  G.path = el('g', {}, svg);
+  G.arr = el('g', {}, svg);
+  G.tags = el('g', {}, svg);
+  /* بطاقة الحالة في الزاوية العليا */
+  G.card = el('rect', { x: 452, y: 8, width: 140, height: 40, rx: 9, fill: '#fff', opacity: .93, filter: 'url(#cmShd)' }, svg);
+  G.l1 = el('text', { x: 584, y: 24, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, svg);
+  G.l2 = el('text', { x: 584, y: 41, 'font-size': 11, fill: '#5F574B', 'text-anchor': 'start' }, svg);
+
+  B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX, layer: G.v3, orbit: 24,
+                camera: { fov: 26, target: [0, 1.2, 0], pos: [0, 4.35, 7.79] } });
+  var M3 = B3.M;
+  /* الطاولة الدائرية الملساء، ووتدٌ في مركزها، وحافّةٌ تمسك الكرة */
+  P3.table = B3.group();
+  P3.table.add(B3.cyl(.42, .05, M3.darksteel));
+  P3.table.add(B3.cyl(.06, TY - .05, M3.steel).at(0, .05, 0));
+  P3.table.add(B3.cyl(1.35, .05, B3.mat('#C9A27A', 'gloss', { rough: .35 })).at(0, TY, 0));
+  P3.table.add(B3.ring(1.31, .03, B3.mat('#8A6A4C', 'gloss')).at(0, TY + .05, 0));
+  P3.table.add(B3.cyl(.035, .2, M3.steel).at(0, TY + .05, 0));
+  P3.table.add(B3.sphere(.045, M3.darksteel).at(0, YB, 0));
+  P3.ball = B3.sphere(BALLR, B3.mat('#C8452F', 'gloss'));
+  P3.str = B3.cyl(.008, 1, B3.mat('#F2EFE8', 'matte'), { seg: 8 });
+  P3.table.add(P3.ball); P3.table.add(P3.str);
+  V.add(P3.table);
+  /* الحامل والذراع والدلو في المستوى الرأسيّ z = 0 */
+  P3.rig = B3.group();
+  P3.rig.add(B3.box(.9, .08, .7, M3.darksteel, { r: .03 }).at(0, 0, -.32));
+  P3.rig.add(B3.cyl(.05, CY, M3.steel).at(0, 0, -.32));
+  P3.rig.add(B3.cyl(.04, .32, M3.steel).turn(Math.PI / 2, 0, 0).at(0, CY, -.32));
+  P3.rig.add(B3.sphere(.07, M3.darksteel).at(0, CY, 0));
+  P3.arm = B3.cyl(.022, 1, M3.steel, { seg: 12 });
+  P3.bucket = B3.group();
+  P3.bucket.add(B3.cyl(.13, .22, B3.mat('#3D6E9E', 'gloss', { rough: .35 }), { rTop: .16, open: true }));
+  P3.bucket.add(B3.cyl(.13, .02, B3.mat('#2F587E', 'gloss')));
+  P3.bucket.add(B3.ring(.16, .012, M3.steel).at(0, .22, 0));
+  P3.water = B3.cyl(.125, .09, M3.water).at(0, .02, 0);
+  P3.bucket.add(P3.water);
+  P3.rig.add(P3.arm); P3.rig.add(P3.bucket);
+  P3.drops = [];
+  for (var i = 0; i < 7; i++){ var d = B3.sphere(.05, B3.mat('#6FB8DE', 'gloss', { rough: .15 })); d.show(false); P3.drops.push(d); P3.rig.add(d); }
+  V.add(P3.rig);
+  /* حدّ الجدار والأرض من موضع مؤخّرة الغرفة في الكاميرا نفسها */
+  G.floor.setAttribute('y', Math.round(proj(0, 0, -3.2)[1]));
+}
+/* إسقاط نقطةٍ من العالم إلى إحداثيات رسم SVG، بالكاميرا نفسها (يتبع التدوير بالسحب) */
+var TV = null;
+function proj(x, y, z){
+  if (!TV) TV = new THREE.Vector3();
+  TV.set(x, y, z).project(V.camera);
+  return [BOX[0] + (TV.x + 1) / 2 * BOX[2], BOX[1] + (1 - TV.y) / 2 * BOX[3]];
+}
+/* الأوضاع: كرةٌ على الطاولة أو دلوٌ في الدائرة الرأسية */
+function ballPos(r, a){ return [r * Math.cos(a), YB, -r * Math.sin(a)]; }
+function bucketPos(r, th){ return [r * Math.sin(th), CY - r * Math.cos(th), 0]; }
+function place3(){
+  var S = A.S, r = S.r;
+  P3.table.show(S.mode === 0); P3.rig.show(S.mode === 1);
+  if (S.mode === 0){
+    var p = pose.cut ? [pose.bx, YB, pose.bz] : ballPos(r, pose.ang);
+    P3.ball.at(p[0], p[1], p[2]);
+    /* الخيط: من الوتد إلى الكرة، أو قطعةٌ قصيرة باقية على الوتد بعد القطع */
+    var a = pose.ang, L = pose.cut ? .16 : r - BALLR;
+    P3.str.at(0, YB, 0).turn(0, a, -Math.PI / 2); P3.str.scale.set(1, L, 1);
+  } else {
+    var th = pose.th, c = bucketPos(r + .11, th);
+    P3.arm.at(0, CY, 0).turn(0, 0, th + Math.PI); P3.arm.scale.set(1, r - .1, 1);
+    P3.bucket.at(c[0], c[1], c[2]).turn(0, 0, th);
+    P3.water.show(!pose.spilled);
+    P3.drops.forEach(function(d, i){
+      var q = pose.drops && pose.drops[i];
+      d.show(!!q); if (q){ d.at(q[0], q[1], q[2]); d.scale.set(1, q[3] || 1, 1); }
+    });
+  }
+  V.frame();
+}
+
+/* ── ما يكشف الجواب يظهر مع التشغيل ─────────────────────
+   العجلة والشدّ ورد فعل القاع (قراءاتٍ وأعمدةً وطولَ سهم) تظهر أثناء تشغيل الإعداد الحاليّ وبعده، أو بعد إنجاز المهمّة، وفي التجربة الحرّة.
+   وأقلّ سرعة ⟦v_min⟧ لا تظهر إلّا بعد إنجاز المهمّة أو في التجربة الحرّة. */
+function phaseNow(){ return A && A.phase ? A.phase() : null; }
+function revealed(){ var p = phaseNow(); return moving || same(shown, A.S) || !!(p && (p.lab || p.solved)); }
+function vminShown(){ var p = phaseNow(); return !!(p && (p.lab || p.solved)); }
+var LHOLD = .3;   /* طول سهمٍ محايد (بالمتر في العالم) قبل التشغيل */
+
+/* ── الأسهم والوسوم في SVG ─────────────────────────────── */
+function arrow(p0, p1, col, mk, g){
+  return el('line', { x1: p0[0].toFixed(1), y1: p0[1].toFixed(1), x2: p1[0].toFixed(1), y2: p1[1].toFixed(1), stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', 'marker-end': 'url(#' + mk + ')' }, g);
+}
+/* وسمٌ بجانب رأس السهم في الجهة البعيدة عن ذيله، بهالةٍ بيضاء */
+function tag(p0, p1, s, col, nx){
+  var dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  var t = el('text', { x: 0, y: 0, 'font-size': 12.5, 'font-weight': 700, fill: col, direction: 'ltr', 'text-anchor': ux > .35 ? 'start' : (ux < -.35 ? 'end' : 'middle'),
+    stroke: '#fff', 'stroke-width': 3.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, G.tags);
+  BayanSim.svgMath(t, s);
+  var x = p1[0] + ux * 9 + (nx || 0), y = p1[1] + uy * 9 + (uy > .35 ? 9 : (uy < -.35 ? -2 : 4));
+  t.setAttribute('x', Math.max(8, Math.min(VBW - 8, x)).toFixed(1)); t.setAttribute('y', Math.max(14, Math.min(VBH - 6, y)).toFixed(1));
+}
+function drawOverlay(){
+  if (!A || !V) return;
+  var S = A.S, r = S.r, v = S.v, gp = G.path, ga = G.arr;
+  gp.textContent = ''; ga.textContent = ''; G.tags.textContent = '';
+  var pts = [], i, n = 64;
+  if (S.mode === 0){
+    for (i = 0; i <= n; i++){ var q = proj(r * Math.cos(i / n * 6.2832), YB, r * Math.sin(i / n * 6.2832)); pts.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#6B6257', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', opacity: .75 }, gp);
+    if (pose.cut){
+      var c0 = ballPos(r, -Math.PI / 2), a0 = proj(c0[0], c0[1], c0[2]), a1 = proj(pose.bx, YB, pose.bz);
+      el('line', { x1: a0[0], y1: a0[1], x2: a1[0], y2: a1[1], stroke: CV, 'stroke-width': 1.6, 'stroke-dasharray': '2 3' }, gp);
+      el('circle', { cx: a0[0].toFixed(1), cy: a0[1].toFixed(1), r: 3.5, fill: '#fff', stroke: '#2C2C2A', 'stroke-width': 1.4 }, gp);
+    }
+    var b = pose.cut ? [pose.bx, YB, pose.bz] : ballPos(r, pose.ang), pb = proj(b[0], b[1], b[2]);
+    /* السرعة على المماس، والعجلة نحو المركز ما دام الخيط مشدوداً؛ الطول بالمتر في العالم */
+    var tx = pose.cut ? 1 : -Math.sin(pose.ang), tz = pose.cut ? 0 : -Math.cos(pose.ang), Lv = .1 + .085 * v;
+    var pv = proj(b[0] + tx * Lv, b[1], b[2] + tz * Lv);
+    arrow(pb, pv, CV, 'cmHV', ga); tag(pb, pv, '⟦v⟧', CV);
+    if (!pose.cut){
+      var h = horiz(r, v), Lf = Math.min(r * .8, revealed() ? .1 + .018 * h.a : LHOLD), ux = -b[0] / r, uz = -b[2] / r;
+      var pf = proj(b[0] + ux * Lf, b[1], b[2] + uz * Lf);
+      arrow(pb, pf, CF, 'cmHF', ga); tag(pb, pf, '⟦T⟧', CF);
+    }
+  } else {
+    var c = proj(0, CY, 0);
+    for (i = 0; i <= n; i++){ var q2 = proj(r * Math.sin(i / n * 6.2832), CY - r * Math.cos(i / n * 6.2832), 0); pts.push(q2[0].toFixed(1) + ',' + q2[1].toFixed(1)); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#6B6257', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', opacity: .75 }, gp);
+    if (pose.spilled && pose.trail){
+      el('polyline', { points: pose.trail.map(function(p){ var q3 = proj(p[0], p[1], 0); return q3[0].toFixed(1) + ',' + q3[1].toFixed(1); }).join(' '), fill: 'none', stroke: '#3B8FC0', 'stroke-width': 1.6, 'stroke-dasharray': '2 3' }, gp);
+      return;
+    }
+    var th = pose.th, w = bucketPos(r, th), pw = proj(w[0], w[1], w[2]);
+    var Lv2 = .1 + .085 * v, pv2 = proj(w[0] + Math.cos(th) * Lv2, w[1] + Math.sin(th) * Lv2, 0);
+    var pm = proj(w[0], w[1] - .32, 0);
+    var N = Nat(r, v, th), LN = Math.min(r * .85, revealed() ? Math.max(0, N) * .055 : LHOLD), pn = proj(w[0] - Math.sin(th) * LN, w[1] + Math.cos(th) * LN, 0);
+    /* قرب القمّة يتّجه N والوزن كلاهما إلى أسفل: يُزاح الوسمان إلى جانبين فلا يتراكبان */
+    var par = LN > .03 && -Math.cos(th) > .6;
+    arrow(pw, pm, CW, 'cmHW', ga); tag(pw, pm, '⟦mg⟧', CW, par ? 16 : 0);
+    if (LN > .03){ arrow(pw, pn, CN, 'cmHN', ga); tag(pw, pn, '⟦N⟧', CN, par ? -16 : 0); }
+    arrow(pw, pv2, CV, 'cmHV', ga); tag(pw, pv2, '⟦v⟧', CV);
+    el('circle', { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: 2.5, fill: '#2C2C2A' }, gp);
+  }
+}
+function drawCard(){
+  var S = A.S;
+  G.l1.textContent = S.mode === 0 ? 'دائرةٌ أفقية · طاولةٌ ملساء' : 'دائرةٌ رأسية · دلو ماء';
+  var s2;
+  if (moving) s2 = 'حركةٌ بطيئة ×½';
+  else if (S.mode === 0) s2 = pose.cut ? 'انقطع الخيط' : 'الخيط مشدود';
+  else s2 = pose.spilled ? 'انسكب الماء' : (shown ? 'بقي الماء في الدلو' : 'الماء في الدلو');
+  G.l2.textContent = s2;
+  var w = 0; try { w = Math.max(G.l1.getComputedTextLength(), G.l2.getComputedTextLength()); } catch (e) {}
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var a = parseFloat(G.l1.getAttribute('font-size')), b = parseFloat(G.l2.getAttribute('font-size')), y1 = 8 + 1.3 * a, y2 = y1 + .35 * a + b + 2;
+    G.l1.setAttribute('y', y1.toFixed(1)); G.l2.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + .35 * b + 4 - 8).toFixed(1));
+    try { w = Math.max(G.l1.getComputedTextLength(), G.l2.getComputedTextLength()); } catch (e) {}
+  }
+  w = Math.max(110, Math.round((w || 130) + 20));
+  G.card.setAttribute('x', 592 - w); G.card.setAttribute('width', w);
+  G.l1.setAttribute('x', 582); G.l2.setAttribute('x', 582);
+}
+
+/* ── الرسم الصغير والقراءات ─────────────────────────────── */
+function drawMini(){
+  var box = document.getElementById('mini'); if (!box) return; box.textContent = '';
+  var S = A.S;
+  if (S.mode === 0){
+    /* منظرٌ من أعلى: الدائرة ونقطة القطع والمسار بعدها */
+    var cx = 100, cy = 92, k = 52 / 1.2, R = S.r * k;
+    el('text', { x: 190, y: 16, 'font-size': 11, fill: '#5F574B', 'text-anchor': 'start' }, box).textContent = 'من أعلى';
+    el('circle', { cx: cx, cy: cy, r: R, fill: 'none', stroke: '#9A938A', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, box);
+    el('line', { x1: cx, y1: cy, x2: cx, y2: cy + R, stroke: '#9A938A', 'stroke-width': 1 }, box);
+    el('circle', { cx: cx, cy: cy, r: 3, fill: '#2C2C2A' }, box);
+    BayanSim.svgMath(el('text', { x: cx + 5, y: cy - 6, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box), '⟦O⟧');
+    if (shown && shown.mode === 0 && shown.r === S.r){
+      el('line', { x1: cx, y1: cy + R, x2: Math.min(196, cx + 96), y2: cy + R, stroke: CV, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, box);
+      el('line', { x1: cx, y1: cy + R, x2: cx, y2: Math.min(146, cy + R + 40), stroke: '#B9B4AD', 'stroke-width': 1.4, 'stroke-dasharray': '3 3' }, box);
+      el('text', { x: 196, y: cy + R - 6, 'font-size': 10.5, 'font-weight': 700, fill: CV, 'text-anchor': 'start' }, box).textContent = 'المماس';
+    }
+    el('circle', { cx: cx, cy: cy + R, r: 5, fill: '#C8452F' }, box);
+  } else {
+    /* رد فعل القاع على الماء في المواضع الثلاثة: عمودٌ لكلٍّ منها، والصفر خطّ */
+    var r = S.r, v = S.v, vals = [['القاع', Nat(r, v, 0)], ['الجانب', Nat(r, v, Math.PI / 2)], ['القمّة', Nat(r, v, Math.PI)]];
+    var y0 = 96, kk = 3.2, on = revealed();
+    el('line', { x1: 8, y1: y0, x2: 192, y2: y0, stroke: '#9A938A', 'stroke-width': 1.2 }, box);
+    el('text', { x: 192, y: 14, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, box).textContent = 'رد فعل القاع';
+    vals.forEach(function(p, i){
+      var x = 160 - i * 60, h = Math.max(-28, Math.min(60, p[1] * kk));
+      if (!on){
+        /* قبل التشغيل: أسماء المواضع وحدها */
+        el('rect', { x: x - 14, y: y0 - 30, width: 28, height: 30, rx: 3, fill: 'none', stroke: '#B9B4AD', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }, box);
+        el('text', { x: x, y: y0 - 11, 'font-size': 12, 'font-weight': 700, fill: '#8A8378', 'text-anchor': 'middle' }, box).textContent = '؟';
+        el('text', { x: x, y: 150, 'font-size': 10.5, fill: '#2C2C2A', 'text-anchor': 'middle' }, box).textContent = p[0];
+        return;
+      }
+      el('rect', { x: x - 14, y: h >= 0 ? y0 - h : y0, width: 28, height: Math.max(1, Math.abs(h)), rx: 3, fill: p[1] >= 0 ? CN : '#B9B4AD' }, box);
+      el('text', { x: x, y: 150, 'font-size': 10.5, fill: '#2C2C2A', 'text-anchor': 'middle' }, box).textContent = p[0];
+      var t = el('text', { x: x, y: h >= 0 ? y0 - h - 4 : y0 + Math.abs(h) + 12, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr' }, box);
+      t.textContent = sg(f1(p[1]));
+    });
+  }
+}
+function setRead(id, k, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.k').innerHTML = k; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var S = A.S, m = BayanSim.math;
+  var on = revealed();
+  if (S.mode === 0){
+    var h = horiz(S.r, S.v);
+    setRead('r1', 'السرعة ' + m('⟦v⟧'), f1(S.v) + ' m/s', pose.cut ? 'على المماس بعد القطع' : 'على المماس');
+    setRead('r2', 'السرعة الزاوية ' + m('⟦ω⟧'), f2(h.w) + ' rad/s', m('⟦ω = {v}/{r}⟧'));
+    if (on){
+      setRead('r3', 'العجلة ' + m('⟦a_c⟧'), pose.cut ? '0.00 m/s²' : f2(h.a) + ' m/s²', pose.cut ? 'لا قوة أفقية' : 'نحو المركز');
+      setRead('r4', 'شدّ الخيط ' + m('⟦T⟧'), pose.cut ? '0.00 N' : f2(h.T) + ' N', m('⟦m = 0.50 kg⟧'));
+    } else {
+      setRead('r3', 'العجلة ' + m('⟦a_c⟧'), '—', 'بعد التدوير', true);
+      setRead('r4', 'شدّ الخيط ' + m('⟦T⟧'), '—', 'بعد التدوير', true);
+    }
+  } else {
+    var nb = Nat(S.r, S.v, 0), nt = Nat(S.r, S.v, Math.PI);
+    setRead('r1', 'السرعة ' + m('⟦v⟧'), f1(S.v) + ' m/s', 'ثابتة المقدار');
+    if (on){
+      setRead('r2', m('⟦N⟧') + ' عند القاع', f2(nb) + ' N', m('⟦N − mg = {mv^2}/{r}⟧'));
+      setRead('r3', m('⟦N⟧') + ' عند القمّة', sg(f2(nt)) + ' N', nt < -1e-9 ? 'سالب: ينفصل الماء' : m('⟦N + mg = {mv^2}/{r}⟧'));
+    } else {
+      setRead('r2', m('⟦N⟧') + ' عند القاع', '—', 'بعد التدوير', true);
+      setRead('r3', m('⟦N⟧') + ' عند القمّة', '—', 'بعد التدوير', true);
+    }
+    if (vminShown()) setRead('r4', 'أقلّ سرعة ' + m('⟦v_min⟧'), f2(vmin(S.r)) + ' m/s', m('⟦√(gr)⟧'));
+    else setRead('r4', 'أقلّ سرعة ' + m('⟦v_min⟧'), '—', 'بعد إنجاز المهمّة', true);
+  }
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>' + (a.S.mode === 0 ? 'الكرة تدور' : 'الدلو يدور') + '</span><span>حركةٌ بطيئة ×½</span>' : '<span>' + (shown ? 'انتهى الدوران' : 'جاهز للدوران') + '</span>';
+}
+function drawAll(a){ place3(); drawOverlay(); drawMini(); drawReads(); drawCard(); if (a) hud(a); }
+function same(r, S){ return r && r.mode === S.mode && r.r === S.r && r.v === S.v; }
+function restPose(S){ pose = { mode: S.mode, ang: -Math.PI / 2, cut: false, bx: 0, bz: 0, th: 0, spilled: false, drops: null, trail: null }; }
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="124" width="460" height="26" fill="#9C8770"/>' +
+  '<ellipse cx="130" cy="92" rx="96" ry="30" fill="#C9A27A"/><ellipse cx="130" cy="92" rx="70" ry="21" fill="none" stroke="#6B6257" stroke-dasharray="4 4"/>' +
+  '<line x1="130" y1="92" x2="130" y2="113" stroke="#F2EFE8" stroke-width="2"/><circle cx="130" cy="113" r="7" fill="#C8452F"/>' +
+  '<path d="M137,113 L200,113" stroke="#1F7A78" stroke-width="3" stroke-dasharray="3 4"/><rect x="124" y="98" width="12" height="24" fill="#8A6A4C"/>' +
+  '<circle cx="350" cy="68" r="48" fill="none" stroke="#6B6257" stroke-dasharray="4 4"/><line x1="350" y1="68" x2="350" y2="22" stroke="#C3CAD1" stroke-width="3"/>' +
+  '<rect x="338" y="8" width="24" height="16" rx="3" fill="#3D6E9E"/><path d="M340,24 L360,24" stroke="#6FB8DE" stroke-width="4"/>' +
+  '<line x1="350" y1="68" x2="350" y2="124" stroke="#9AA3AB" stroke-width="5"/><circle cx="350" cy="68" r="5" fill="#3B4249"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/><circle cx="12" cy="19" r="2"/><path d="M14 19h7"/></svg>';
+
+function atR(At, mode, r, v){ for (var i = At.length - 1; i >= 0; i--){ var x = At[i]; if (x.mode === mode && Math.abs(x.r - r) < 1e-6 && (v == null || Math.abs(x.v - v) < 1e-6)) return x; } return null; }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الحركة الدائرية', sub: 'المماس والقوة المركزية وأقلّ سرعة عند القمّة', icon: ICON, art: ART,
+  voice: window.CM_VOICE, voiceBase: 'circular-motion-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الكرة على الطاولة أو الدلو في الدائرة الرأسية', runLabel: 'التدوير', resetLabel: 'الإعادة',
+  dataLabel: 'القوى والقياسات',
+  state: { mode: 0, r: 0.8, v: 3 },
+  knobs: [
+    { id: 'mode', label: 'مستوى الدائرة', color: '#7A8794', min: 0, max: 1, step: 1,
+      fmt: function(v){ return v ? 'رأسية: دلو ماء' : 'أفقية: خيطٌ يُقطع'; }, say: function(v){ return v ? 'رأسية' : 'أفقية'; },
+      sub: function(v){ return v ? 'ذراعٌ تديره بسرعةٍ ثابتة' : 'يُقطع الخيط بعد دورة ونصف'; } },
+    { id: 'r', label: 'نصف القطر ⟦r⟧', color: '#0D345E', min: 0.4, max: 1.2, step: 0.1, fmt: function(v){ return v.toFixed(2) + ' m'; }, say: function(v){ return f2(v) + ' متر'; } },
+    { id: 'v', label: 'السرعة ⟦v⟧', color: '#1F7A78', min: 1, max: 6, step: 0.5, fmt: function(v){ return v.toFixed(1) + ' m/s'; }, say: function(v){ return v + ' متر في الثانية'; } }
+  ],
+  logCols: [
+    { h: 'المستوى', f: function(r){ return r.mode ? 'رأسية' : 'أفقية'; } },
+    { h: '⟦r⟧', f: function(r){ return f2(r.r) + ' m'; } },
+    { h: '⟦v⟧', f: function(r){ return f1(r.v) + ' m/s'; } },
+    { h: '⟦T⟧ أو ⟦N⟧ القمّة', f: function(r){ return r.mode ? sg(f2(r.Ntop)) + ' N' : f2(r.T) + ' N'; } },
+    { h: 'النتيجة', f: function(r){ return r.mode ? (r.spilled ? 'انسكب' : 'بقي الماء') : 'على المماس'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 قطع الخيط', title: 'إلى أين بعد قطع الخيط؟', setup: { mode: 0, r: 0.8, v: 3 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'out', t: 'إلى الخارج على امتداد نصف القطر' }, { k: 'ok', t: 'على المماس في خطٍّ مستقيم' }, { k: 'arc', t: 'في قوسٍ منحنٍ يتّسع تدريجياً' } ],
+      why: { out: 'm1_out', ok: 'm1_ok', arc: 'm1_arc' },
+      check: function(At){ return atR(At, 0, 0.8, 3); },
+      result: function(r){ return 'انقطع الخيط في أقرب نقطةٍ إلينا، فمضت الكرة في خطٍّ مستقيمٍ على المماس حتّى حافّة الطاولة.'; } },
+    { key: 'm2', chip: '2 ضعف السرعة', title: 'ماذا يحدث للشدّ بضعف السرعة؟', setup: { mode: 0, r: 0.8, v: 2 }, free: ['v'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'lin', t: 'يتضاعف الشدّ' }, { k: 'ok', t: 'يصير الشدّ أربعة أمثاله' }, { k: 'zero', t: 'لا يتغيّر، فالعجلة صفرٌ والسرعة ثابتة' } ],
+      why: { lin: 'm2_lin', ok: 'm2_ok', zero: 'm2_zero' },
+      check: function(At){ var a = atR(At, 0, 0.8, 2), b = atR(At, 0, 0.8, 4); return a && b ? b : null; },
+      miss: function(r){ if (!r || r.mode !== 0) return null; return { clip: 'm2_more', html: api.T('m2_more') }; },
+      result: function(r){ return BayanSim.math('عند ⟦2 m/s⟧ كان الشدّ ⟦2.50 N⟧، وعند ⟦4 m/s⟧ صار ⟦' + f2(r.T) + ' N⟧: أربعة أمثاله.'); } },
+    { key: 'm3', chip: '3 الدلو عند القمّة', title: 'أقلّ سرعة لدلو الماء عند القمّة', setup: { mode: 1, r: 0.9, v: 5 }, free: ['v'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'zero', t: 'أيّ سرعة، ما دام الدلو يتحرّك' }, { k: '2gr', t: '⟦4.2 m/s⟧' }, { k: 'ok', t: '⟦3.0 m/s⟧' } ],
+      why: { zero: 'm3_zero', '2gr': 'm3_2gr', ok: 'm3_ok' },
+      check: function(At){ return atR(At, 1, 0.9, 3); },
+      miss: function(r){
+        if (!r || r.mode !== 1) return null;
+        if (r.spilled) return { clip: 'm3_spill', html: api.T('m3_spill') };
+        return { clip: 'm3_high', html: api.T('m3_high') };
+      },
+      result: function(r){ return BayanSim.math('عند ⟦3.0 m/s⟧ صار رد الفعل عند القمّة ⟦0.00 N⟧ وبقي الماء: الوزن وحده يكفي للانحناء. وتحتها ينسكب.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'دلوٌ فيه ⟦0.50 kg⟧ من الماء يدور بسرعةٍ ثابتة ⟦3.0 m/s⟧ في دائرةٍ رأسية نصف قطرها ⟦0.40 m⟧، و⟦g = 10 m/s²⟧. ما رد فعل القاع على الماء عند أدنى نقطة؟',
+    opts: [ { k: 'b', ok: false, t: '⟦6.3 N⟧', why: 'طُرح الوزن كما عند القمّة. عند القاع المركز فوق الماء والوزن عكسه: ⟦N = {mv^2}/{r} + mg⟧.' },
+            { k: 'c', ok: false, t: '⟦11.3 N⟧', why: 'أُغفل الوزن كأنّ الدائرة أفقية. القاع يحمل الوزن ويوفّر ⟦{mv^2}/{r} = 11.25 N⟧ فوقه.' },
+            { k: 'a', ok: true, t: '⟦16.3 N⟧' },
+            { k: 'd', ok: false, t: '⟦5.0 N⟧', why: 'هذا الوزن وحده. الماء يتسارع نحو المركز، فيزيد رد الفعل على الوزن بمقدار ⟦{mv^2}/{r}⟧.' } ],
+    summary: [ 'الجسم الدائر يتسارع نحو المركز ⟦a_c = {v^2}/{r}⟧ ولو ثبت مقدار سرعته، وقوةٌ حقيقية كالشدّ توفّر ⟦F_c = {mv^2}/{r}⟧.',
+               'لا قوة طاردة مركزية: إذا زالت القوة مضى الجسم بسرعته اللحظية على المماس في خطٍّ مستقيم.',
+               'في الدائرة الرأسية ⟦N = {mv^2}/{r} ∓ mg⟧، وعند القمّة يلزم ⟦N ≥ 0⟧، فأقلّ سرعة ⟦v_min = √(gr)⟧ ولا تتعلّق بالكتلة.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضاعف نصف القطر مع ثبات ⟦v⟧: ماذا يحدث للعجلة والشدّ؟', 'أيّ نصف قطرٍ يجعل ⟦v_min = 2.0 m/s⟧ عند القمّة؟', 'لماذا يكون رد الفعل عند القاع أكبر منه عند القمّة دائماً؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.mode === 1) return { clip: 'lab_vmin' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ⟦a_c = ' + f2(L.a) + ' m/s²⟧ وشدّ الخيط ⟦' + f2(L.T) + ' N⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>المسار والقوى</h3><svg id="mini" viewBox="0 0 200 156" role="img" aria-label="منظرٌ من أعلى لمسار الكرة، أو أعمدة رد فعل القاع على الماء في القاع والجانب والقمّة"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r1"><div class="k">السرعة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r2"><div class="k">السرعة الزاوية</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r3"><div class="k">العجلة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r4"><div class="k">شدّ الخيط</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    restPose(a.S); drawAll(a);
+    /* الأسهم تتبع الكاميرا حين تُدار بالسحب، وبطاقة الحالة تتبع حجم المشهد (يكبّر القالب خطّها على الجوال):
+       تُعاد رسمهما حين تتغيّر الكاميرا أو مقياس المشهد، لا في كلّ إطار (وما سوى ذلك يرسمه drawAll) */
+    var camKey = '';
+    (function idle(){
+      var c = V && V.camera;
+      if (!moving && c){
+        var m = svg.getScreenCTM(), k = [c.position.x, c.position.y, c.position.z, c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w, c.aspect, c.fov, c.zoom, m ? Math.hypot(m.a, m.b) : 0].map(function(x){ return (+x).toFixed(4); }).join(',');
+        if (k !== camKey){ camKey = k; drawOverlay(); drawCard(); }
+      }
+      requestAnimationFrame(idle);
+    })();
+  },
+  reset: function(a){ if (moving) return; shown = null; restPose(a.S); drawAll(a); },
+  change: function(a){ if (moving) return; if (!same(shown, a.S)){ shown = null; restPose(a.S); } drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, r = S.r, v = S.v, mode = S.mode, h = horiz(r, v), w = v / r, t0 = 0;
+      shown = null; restPose(S); moving = true; V.live = true;
+      var R = { mode: mode, r: r, v: v, a: h.a, T: h.T, Ntop: Nat(r, v, Math.PI), spilled: false };
+      /* أفقيّ: دورة ونصف تنتهي في أقرب نقطةٍ إلينا، ثم خطٌّ مستقيم حتّى الحافّة */
+      var aEnd = -Math.PI / 2, aStart = aEnd - 3 * Math.PI, tCut = 3 * Math.PI / w;
+      var xEdge = Math.sqrt(RIM * RIM - r * r) - BALLR;
+      /* رأسيّ: دورةٌ كاملة من القاع؛ وإن كانت السرعة أقلّ من الحدّ انفصل الماء عند θd */
+      var thd = mode === 1 ? detach(r, v) : null, tEnd = mode === 1 ? 2 * Math.PI / w : tCut + xEdge / v;
+      var drop = null, wet = null;
+      if (BayanSim.reduced){ SLOW = 2; }
+      function finish(){
+        moving = false; V.live = false; shown = R; drawAll(a);
+        a.live.textContent = mode === 0 ? 'انقطع الخيط فمضت الكرة على المماس في خطٍّ مستقيم.' : (R.spilled ? 'انسكب الماء قبل القمّة.' : 'بقي الماء في الدلو طوال الدورة.');
+        SLOW = 0.5; done(R);
+      }
+      function step(ts){
+        if (!t0) t0 = ts;
+        var t = (ts - t0) / 1000 * SLOW, end = false;
+        if (mode === 0){
+          if (t < tCut){ pose.ang = aStart + w * t; }
+          else { pose.cut = true; pose.ang = aEnd; pose.bx = Math.min(xEdge, v * (t - tCut)); pose.bz = r; if (pose.bx >= xEdge - 1e-9) end = true; }
+        } else {
+          var th = w * t;
+          if (thd != null && th >= thd && !drop){
+            /* انفصال الماء: يبدأ سقوطاً حرّاً بسرعة الدلو اللحظية على المماس */
+            var p = bucketPos(r, thd); drop = { t: t, x: p[0], y: p[1], vx: v * Math.cos(thd), vy: v * Math.sin(thd) };
+            pose.spilled = true; R.spilled = true; pose.trail = [];
+          }
+          pose.th = Math.min(th, 2 * Math.PI);
+          if (drop){
+            var dt = t - drop.t, x = drop.x + drop.vx * dt, y = drop.y + drop.vy * dt - G0 * dt * dt / 2;
+            if (y <= .05){ y = .05; wet = wet || [x]; }
+            pose.trail.push([wet ? wet[0] : x, y]);
+            pose.drops = P3.drops.map(function(d, i){
+              var ox = (i - 3) * .045, oy = ((i * 37) % 5 - 2) * .03;
+              return wet ? [wet[0] + (i - 3) * .09, .03, ((i * 13) % 5 - 2) * .06, .35] : [x + ox * (1 + dt), y + oy, ((i * 13) % 5 - 2) * .03, 1];
+            });
+            if (wet && th >= 2 * Math.PI) end = true;
+          } else if (th >= 2 * Math.PI) end = true;
+        }
+        place3(); drawOverlay(); drawReads(); hud(a); drawCard();
+        if (!end && t < tEnd + 3){ requestAnimationFrame(step); return; }
+        finish();
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

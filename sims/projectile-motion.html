@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حركة المقذوفات</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لحركة المقذوفات: قذفٌ أفقيّ بجانب كرةٍ تسقط سقوطاً حرّاً بنقاطٍ ومضية، ثم قذفٌ بزاوية يهبط على مستوى الإطلاق، ثم من ارتفاع. ثلاث مهمّات وسؤال ختام وتجربة حرّة لفيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «حركة المقذوفات» · فيزياء الصف الثاني الثانوي · الدرسان 1-2 و1-3 (lessons 444, 445)
+  الأهداف: PROJ.INDEP · PROJ.HTIME · PROJ.VIMPACT · PROJ.APEX · PROJ.FLIGHT · PROJ.HMAX · PROJ.ELEV (وVEL.RESOLVE).
+  g = 9.8 m/s² والأعلى موجب؛ الأرض عند y = −h. بلا مقاومة هواء. الأرقام غربية والوحدات لاتينية كما في اختبار الدرس.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCEBF5}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="projectile-motion-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var g = 9.8, VBW = 600, VBH = 300, GY = 262, X0 = 96, FLASH = 0.2;
+var NS = 'http://www.w3.org/2000/svg';
+var rad = function(d){ return d * Math.PI / 180; }, deg = function(r){ return r * 180 / Math.PI; };
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function near(a, b){ return Math.abs(a - b) < 0.05; }
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج: g ثابتة لأسفل، والأعلى موجب، والأرض عند y = −h ── */
+function phys(p){
+  var vx = p.v0 * Math.cos(rad(p.th)), vy0 = p.v0 * Math.sin(rad(p.th));
+  var T = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * p.h)) / g;
+  var tUp = vy0 / g, H = vy0 * vy0 / (2 * g), vyI = vy0 - g * T, vI = Math.hypot(vx, vyI);
+  return { vx: vx, vy0: vy0, T: T, tUp: tUp, H: H, R: vx * T, vyI: vyI, vI: vI, angI: deg(Math.atan2(-vyI, vx)) };
+}
+function at(P, t){ return { x: P.vx * t, y: P.vy0 * t - g * t * t / 2, vy: P.vy0 - g * t }; }
+
+/* ── المشهد: جانبيّ، بمقياسٍ واحد للمحورين ── */
+var svg, G = {}, V = null, BARREL = null, K = 10, cur = { t: 0 }, drawKey = '', lastRun = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFDDF2"/><stop offset="1" stop-color="#EEF6FB"/></linearGradient>' +
+  '<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CC57F"/><stop offset=".25" stop-color="#86B46B"/><stop offset="1" stop-color="#6E9A57"/></linearGradient>' +
+  '<linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9A890"/><stop offset=".85" stop-color="#D8CBB6"/><stop offset="1" stop-color="#A8967D"/></linearGradient>' +
+  '<radialGradient id="ball" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#FFE7B8"/><stop offset=".45" stop-color="#E39A2D"/><stop offset="1" stop-color="#9A5C0E"/></radialGradient>' +
+  '<radialGradient id="ball2" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#E8EEF5"/><stop offset=".5" stop-color="#8FA3B8"/><stop offset="1" stop-color="#4B5E72"/></radialGradient>' +
+  '<filter id="shd" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="1" dy="1.6" stdDeviation="1.2" flood-color="#1D2B38" flood-opacity=".35"/></filter>' +
+  '<marker id="mx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0D345E"/></marker>' +
+  '<marker id="my" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F7A77"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'منظرٌ جانبيّ: كرةٌ تُقذف من حافّة سطح، ومسارها بنقاطٍ ومضية على فتراتٍ زمنية متساوية' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#sky)' }, svg);
+  ['cloud', 'ground', 'cliff', 'ticks', 'inset', 'v3', 'apex', 'trail', 'drop', 'ball', 'vec', 'range', 'labels'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.cloud.innerHTML = '<g fill="#fff" opacity=".75"><ellipse cx="300" cy="44" rx="34" ry="10"/><ellipse cx="320" cy="36" rx="20" ry="10"/><ellipse cx="470" cy="70" rx="26" ry="8"/><ellipse cx="486" cy="63" rx="15" ry="8"/></g>';
+  el('rect', { x: 0, y: GY, width: VBW, height: VBH - GY, fill: 'url(#grass)' }, G.ground);
+  el('rect', { x: 0, y: GY, width: VBW, height: 2.5, fill: '#C9E0B4' }, G.ground);
+  var pill = el('g', { transform: 'translate(' + (VBW - 8) + ',8)' }, G.labels);
+  G.pillR = el('rect', { x: -150, y: 0, width: 150, height: 19, rx: 9.5, fill: '#fff', opacity: .88 }, pill);
+  G.pillT = el('text', { x: -9, y: 13.5, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start' }, pill);
+  /* القاذف مجسّماً في مستطيلٍ ثابت أعلى اليسار (فوق السطح دائماً: fit يترك 76 وحدة فوق المشهد)، مكبّراً ووسمه تحته */
+  el('rect', { x: 4, y: 4, width: 86, height: 54, rx: 8, fill: '#fff', opacity: .55, stroke: '#9FB7C9', 'stroke-width': .8 }, G.inset);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [4, 4, 86, 54], layer: G.v3, orbit: 22,
+                camera: { fov: 26, target: [0.5, 1.1, 0], pos: [0.5, 2.80, 8.02] } });
+  var base = B3.group();
+  base.add(B3.box(1.6, .4, .8, B3.M.wood, { r: .06 }).at(0, .3, 0));
+  [-.5, .5].forEach(function(x){
+    base.add(B3.cyl(.32, .12, B3.M.rubber).turn(Math.PI / 2, 0, 0).at(x, .34, .52));
+    base.add(B3.cyl(.32, .12, B3.M.rubber).turn(Math.PI / 2, 0, 0).at(x, .34, -.4));
+  });
+  base.add(B3.cyl(.26, .2, B3.M.darksteel).turn(Math.PI / 2, 0, 0).at(0, .78, .1));
+  V.add(base);
+  BARREL = B3.group();
+  BARREL.add(B3.cyl(.2, 1.5, B3.M.steel, { rTop: .16 }));
+  BARREL.add(B3.sphere(.15, B3.mat('#E39A2D', 'gloss')).at(0, 1.5, 0));
+  V.add(BARREL.at(0, .78, 0));
+  /* وسم القاذف تحت مستطيله؛ يقصر إلى «القاذف» حين يكبر الخطّ على الجوال (lay) */
+  G.lnT = el('text', { x: 47, y: 68, 'font-size': 10, fill: '#2C2C2A', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.inset);
+  G.lnT.textContent = 'القاذف (مكبّراً)';
+}
+/* ميل الماسورة يتبع θ: محور الأسطوانة y يُدار حول z نحو اليمين */
+function aim3(th){ if (!BARREL) return; BARREL.turn(0, 0, -(Math.PI / 2 - rad(th))); V.frame(); }
+function key(S){ return S.v0 + '|' + S.th + '|' + S.h; }
+/* حجم الخطّ على الشاشة: القالب يكبّر كلّ نصٍّ في المشهد إلى 9 px على الأقلّ، فهذا حجم الخطّ f بعد التكبير بوحدات viewBox */
+function unit(f){ var r = svg ? svg.getBoundingClientRect() : null, sc = r && r.width ? Math.min(r.width / VBW, r.height / VBH) : 1; return Math.max(f, 9 / sc); }
+/* ما يتبع حجم النصّ: شريط الومضة يتّسع لنصّه، وأرقام المسافة تحت علامات التدريج، وخطّ المدى تحتها، ووسم القاذف يقصر على الجوال */
+function lay(){
+  if (BayanSim.fitText) BayanSim.fitText();
+  var u = unit(10);
+  G.lnT.textContent = u > 13 ? 'القاذف' : 'القاذف (مكبّراً)';
+  [].forEach.call(G.ticks.querySelectorAll('text'), function(t){ t.setAttribute('y', (GY + 6 + .96 * u).toFixed(1)); });
+  var pu = parseFloat(G.pillT.getAttribute('font-size')) || 11, bb = null;
+  G.pillT.setAttribute('y', (.96 * pu + 3).toFixed(1));
+  try { bb = G.pillT.getBBox(); } catch(e){}
+  if (bb && bb.width){   /* الشريط بقدر النصّ كلّه، ومعه الأسّ المرفوع في m/s² */
+    var w = bb.width + 18, hh = bb.height + 4;
+    G.pillR.setAttribute('x', (-w).toFixed(1)); G.pillR.setAttribute('width', w.toFixed(1));
+    G.pillR.setAttribute('y', (bb.y - 2).toFixed(1)); G.pillR.setAttribute('height', hh.toFixed(1)); G.pillR.setAttribute('rx', (hh / 2).toFixed(1));
+  }
+  if (lastRun && G.range.firstChild && key(lastRun) === drawKey){ G.apex.textContent = ''; G.range.textContent = ''; markResult(lastRun, phys(lastRun)); }
+}
+function fit(S){
+  var P = phys(S), xs = Math.max(P.R, 10) * 1.08, ys = S.h + P.H + 1;
+  K = Math.min((VBW - 24 - X0) / xs, (GY - 76) / ys);
+}
+function sx(x){ return X0 + x * K; }
+function sy(y, S){ return GY - (y + S.h) * K; }
+function drawStatic(a){
+  var S = a.S, P = phys(S), c = G.cliff; c.textContent = '';
+  var top = sy(0, S);
+  if (S.h > 0){
+    el('rect', { x: -4, y: top, width: X0 + 4, height: GY - top, fill: 'url(#wall)', stroke: '#8C7A62', 'stroke-width': 1 }, c);
+    for (var yy = top + 14; yy < GY; yy += 14) el('line', { x1: 0, y1: yy, x2: X0, y2: yy, stroke: '#A8967D', 'stroke-width': .7 }, c);
+    el('rect', { x: -4, y: top - 3, width: X0 + 8, height: 4, fill: '#7D6B55' }, c);
+  } else {
+    el('rect', { x: X0 - 12, y: GY - 5, width: 24, height: 5, rx: 2, fill: '#7D6B55' }, c);
+  }
+  /* تدريج المسافة الأفقية من أسفل نقطة الإطلاق */
+  var t = G.ticks; t.textContent = '';
+  var steps = [2, 5, 10, 20, 25, 50, 100], st = steps.filter(function(s){ return s * K >= 52; })[0] || 100;
+  for (var x = 0; sx(x) <= VBW - 10; x += st){
+    el('line', { x1: sx(x), y1: GY, x2: sx(x), y2: GY + 5, stroke: '#3F5A2E', 'stroke-width': 1.2 }, t);
+    el('text', { x: sx(x), y: GY + 16, 'font-size': 10, fill: '#24361A', 'text-anchor': 'middle', direction: 'ltr' }, t).textContent = x + ' m';
+  }
+  G.pillT.setAttribute('font-size', 11);
+  BayanSim.svgMath(G.pillT, 'ومضة كلّ ⟦' + FLASH + ' s⟧ · ⟦h = ' + f1(S.h) + ' m⟧ · ⟦g = 9.8 m/s^2⟧');
+  lay();
+}
+function clearRun(){ ['apex', 'trail', 'drop', 'vec', 'range'].forEach(function(k){ G[k].textContent = ''; }); }
+function ballAt(S, P, t, dropOn){
+  var p = at(P, t), b = G.ball; b.textContent = '';
+  el('circle', { cx: sx(p.x), cy: sy(p.y, S), r: 6.5, fill: 'url(#ball)', filter: 'url(#shd)' }, b);
+  if (dropOn){ var yd = -g * t * t / 2; el('circle', { cx: X0 - 16, cy: sy(yd, S), r: 6.5, fill: 'url(#ball2)', filter: 'url(#shd)' }, b); }
+  var v = G.vec; v.textContent = '';
+  var X = sx(p.x), Y = sy(p.y, S), s = Math.min(2.2, (VBW - 8 - X) / Math.max(P.vx, .1));
+  if (P.vx > .05){
+    el('line', { x1: X, y1: Y, x2: X + P.vx * s, y2: Y, stroke: '#0D345E', 'stroke-width': 2.4, 'marker-end': 'url(#mx)' }, v);
+    BayanSim.svgMath(el('text', { x: X + Math.max(P.vx * s / 2 + 4, .65 * unit(11) + 2), y: Y - 9, 'font-size': 11, fill: '#0D345E', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, v), '⟦v_x⟧');
+  }
+  if (Math.abs(p.vy) > .3){
+    /* v_y فوق الكرة دائماً: صاعدةً تخرج منها إلى أعلى، وهابطةً تنتهي عندها من أعلى؛ فلا يدخل السهم ولا وسمه في تدريج الأرض لحظة الارتطام */
+    var up = p.vy > 0, y0 = up ? Y : Y - 8, L = Math.min(Math.abs(p.vy) * 2.2, y0 - 8), y1 = y0 - L;
+    el('line', { x1: X, y1: up ? y0 : y1, x2: X, y2: up ? y1 : y0, stroke: '#1F7A77', 'stroke-width': 2.4, 'marker-end': 'url(#my)' }, v);
+    BayanSim.svgMath(el('text', { x: X - 5, y: (y0 + y1) / 2 + 4, 'font-size': 11, fill: '#1F7A77', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, v), '⟦v_y⟧');
+  }
+  return p;
+}
+function flashDot(S, P, t, dropOn){
+  var p = at(P, t);
+  el('circle', { cx: sx(p.x), cy: sy(p.y, S), r: 3.6, fill: '#E39A2D', opacity: .55, stroke: '#9A5C0E', 'stroke-width': .8 }, G.trail);
+  if (dropOn){
+    var yd = -g * t * t / 2;
+    el('circle', { cx: X0 - 16, cy: sy(yd, S), r: 3.6, fill: '#8FA3B8', opacity: .6, stroke: '#4B5E72', 'stroke-width': .8 }, G.drop);
+    el('line', { x1: X0 - 10, y1: sy(yd, S), x2: sx(p.x) - 4, y2: sy(p.y, S), stroke: '#4B5E72', 'stroke-width': .6, 'stroke-dasharray': '2 3', opacity: .6 }, G.drop);
+  }
+}
+function markResult(S, P){
+  if (P.H > .3){
+    var ax = sx(P.vx * P.tUp), ay = sy(P.H, S);
+    el('line', { x1: ax, y1: ay, x2: ax, y2: sy(0, S), stroke: '#B07A1E', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, G.apex);
+    el('line', { x1: X0, y1: sy(0, S), x2: Math.min(VBW - 4, sx(P.R) + 8), y2: sy(0, S), stroke: '#8A8378', 'stroke-width': .8, 'stroke-dasharray': '3 4' }, G.apex);
+  }
+  var y = Math.min(GY + 13 + 1.2 * unit(10), VBH - 3.5), x1 = X0, x2 = sx(P.R), r = G.range;   /* خطّ المدى تحت أرقام المسافة مهما كبر خطّها */
+  el('line', { x1: x1, y1: y, x2: x2, y2: y, stroke: '#8A5E12', 'stroke-width': 1.6 }, r);
+  [x1, x2].forEach(function(x){ el('line', { x1: x, y1: y - 4, x2: x, y2: y + 3, stroke: '#8A5E12', 'stroke-width': 1.6 }, r); });
+}
+function drawTri(a){
+  var t = document.getElementById('tri'); if (!t) return; t.textContent = '';
+  var L = lastRun; if (!L) { el('text', { x: 100, y: 80, 'font-size': 11, fill: '#8A8378', 'text-anchor': 'middle' }, t).textContent = 'يظهر بعد الانطلاق'; return; }
+  var vx = L.vx, vy = (cur.vy != null ? cur.vy : L.vyI), s = Math.min(120 / Math.max(vx, .1), 100 / Math.max(Math.abs(vy), .1), 6);
+  var ox = 170, oy = vy < 0 ? 22 : 128;
+  var ex = ox - vx * s, ey = oy - vy * s;
+  var defs = el('defs', {}, t);
+  [['u1', '#0D345E'], ['u2', '#1F7A77'], ['u3', '#B07A1E']].forEach(function(m){ var mk = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: 'auto' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: m[1] }, mk); });
+  /* المحور الأفقيّ نحو اليسار في البطاقة كي تبقى الوسوم داخلها */
+  el('line', { x1: ox, y1: oy, x2: ex, y2: ey, stroke: '#B07A1E', 'stroke-width': 3.2, 'marker-end': 'url(#u3)' }, t);
+  el('line', { x1: ox, y1: oy, x2: ex, y2: oy, stroke: '#0D345E', 'stroke-width': 2.4, 'marker-end': 'url(#u1)' }, t);
+  if (Math.abs(vy) > .2) el('line', { x1: ex, y1: oy, x2: ex, y2: ey, stroke: '#1F7A77', 'stroke-width': 2.4, 'stroke-dasharray': '5 3', 'marker-end': 'url(#u2)' }, t);
+  BayanSim.svgMath(el('text', { x: (ox + ex) / 2, y: vy < 0 ? oy - 6 : oy + 15, 'font-size': 11, fill: '#0D345E', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, t), '⟦v_x = ' + f1(vx) + '⟧');
+  BayanSim.svgMath(el('text', { x: 196, y: vy < 0 ? 146 : 14, 'font-size': 11, fill: '#1F7A77', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, t), '⟦v_y = ' + f1(vy) + '⟧');
+  BayanSim.svgMath(el('text', { x: 196, y: vy < 0 ? 132 : 28, 'font-size': 11, fill: '#8A5E12', 'font-weight': 700, 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, t), '⟦v = ' + f1(Math.hypot(vx, vy)) + '⟧');
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var L = lastRun;
+  if (!L){ ['r-t', 'r-r', 'r-h', 'r-v'].forEach(function(id){ setRead(id, '—', 'يظهر بعد الانطلاق', true); }); return; }
+  setRead('r-t', f1(L.T) + ' s', L.h > 0 ? 'حتّى الأرض تحت السطح' : 'عودةٌ إلى مستوى الإطلاق');
+  setRead('r-r', f1(L.R) + ' m', 'من أسفل نقطة الإطلاق');
+  setRead('r-h', f1(L.H) + ' m', 'فوق نقطة الإطلاق');
+  setRead('r-v', f1(L.vI) + ' m/s', 'بزاوية ' + BayanSim.math('⟦' + f1(L.angI) + '°⟧') + ' تحت الأفق');
+}
+function hud(a, t, p){ a.hud.innerHTML = '<span>' + BayanSim.math('⟦t = ' + f1(t) + ' s⟧') + '</span><span>' + BayanSim.math('⟦x = ' + f1(p.x) + ' m⟧') + '</span>'; }
+function rest(a){
+  var S = a.S, P = phys(S); fit(S); drawStatic(a); clearRun(); cur = { t: 0 }; aim3(S.th);
+  var p = ballAt(S, P, 0, S.th === 0); hud(a, 0, p);
+}
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#D6E9F5"/><rect y="128" width="460" height="22" fill="#86B46B"/>' +
+  '<rect x="0" y="40" width="80" height="88" fill="#C9BBA4"/><rect x="0" y="37" width="84" height="4" fill="#7D6B55"/>' +
+  '<g fill="#E39A2D" opacity=".8"><circle cx="80" cy="34" r="4"/><circle cx="120" cy="37" r="4"/><circle cx="160" cy="46" r="4"/><circle cx="200" cy="61" r="4"/><circle cx="240" cy="83" r="4"/><circle cx="280" cy="111" r="4"/></g>' +
+  '<g fill="#8FA3B8"><circle cx="66" cy="34" r="4"/><circle cx="66" cy="37" r="4"/><circle cx="66" cy="46" r="4"/><circle cx="66" cy="61" r="4"/><circle cx="66" cy="83" r="4"/><circle cx="66" cy="111" r="4"/></g>' +
+  '<path d="M300,128 Q360,20 420,128" fill="none" stroke="#B07A1E" stroke-width="2" stroke-dasharray="3 4"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18"/><path d="M4 19C7 6 15 6 20 19" stroke-dasharray="2 3"/><circle cx="12" cy="9.5" r="2"/></svg>';
+
+var api = BayanSim.start({
+  title: 'حركة المقذوفات', sub: 'استقلال الحركتين وزمن الطيران والمدى', icon: ICON, art: ART,
+  voice: window.PM_VOICE, voiceBase: 'projectile-motion-voice/', intro: 'intro',
+  stageLabel: 'منظرٌ جانبيّ', runLabel: 'الانطلاق', resetLabel: 'إعادة الكرة',
+  sceneAspect: VBW / VBH, resize: function(){ lay(); },
+  state: { v0: 5, th: 0, h: 19.6 },
+  knobs: [
+    { id: 'v0', label: 'سرعة الإطلاق ⟦v_0⟧', color: '#0D345E', min: 2, max: 30, step: .1, fmt: function(v){ return f1(v) + ' m/s'; }, say: function(v){ return f1(v) + ' متر في الثانية'; } },
+    { id: 'th', label: 'زاوية الإطلاق ⟦θ⟧', color: '#B07A1E', min: 0, max: 75, step: 5, fmt: function(v){ return v + '°'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(v){ return v === 0 ? 'قذفٌ أفقيّ' : 'فوق الأفقي'; } },
+    { id: 'h', label: 'ارتفاع نقطة الإطلاق ⟦h⟧', color: '#2E9C99', min: 0, max: 44.1, step: 4.9, fmt: function(v){ return f1(v) + ' m'; }, say: function(v){ return f1(v) + ' متر'; },
+      sub: function(v){ return v < .05 ? 'من الأرض' : 'فوق الأرض'; } }
+  ],
+  logCols: [
+    { h: '⟦v_0⟧', f: function(r){ return f1(r.v0) + ' m/s'; } }, { h: '⟦θ⟧', f: function(r){ return r.th + '°'; } },
+    { h: '⟦h⟧', f: function(r){ return f1(r.h) + ' m'; } }, { h: '⟦T⟧', f: function(r){ return f1(r.T) + ' s'; } },
+    { h: '⟦R⟧', f: function(r){ return f1(r.R) + ' m'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الأسرع أفقياً', title: 'قذفٌ أفقيّ بجانب سقوطٍ حرّ', setup: { v0: 5, th: 0, h: 19.6 }, free: ['v0'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'fast', t: 'الأسرع يصل أوّلاً، ومداه أكبر' }, { k: 'quad', t: 'الزمن نفسه، والمدى أربعة أمثاله' }, { k: 'ok', t: 'الزمن نفسه، والمدى ضعفه' } ],
+      why: { fast: 'm1_fast', quad: 'm1_quad', ok: 'm1_ok' },
+      check: function(A){
+        var f = function(v){ return A.filter(function(r){ return r.th === 0 && near(r.h, 19.6) && near(r.v0, v); })[0]; };
+        var a = f(5), b = f(10); return a && b ? { a: a, b: b } : null; },
+      miss: function(r){ if (!r || r.th !== 0 || !near(r.h, 19.6)) return null; return { html: BayanSim.math('بقي تشغيلٌ واحد: ⟦v_0 = ' + (near(r.v0, 5) ? '10' : '5') + ' m/s⟧ للمقارنة.') }; },
+      result: function(p){ return BayanSim.math('بسرعة ⟦5 m/s⟧: ⟦T = ' + f1(p.a.T) + ' s⟧ و⟦R = ' + f1(p.a.R) + ' m⟧.<br>وبسرعة ⟦10 m/s⟧: ⟦T = ' + f1(p.b.T) + ' s⟧ و⟦R = ' + f1(p.b.R) + ' m⟧.'); } },
+    { key: 'm2', chip: '2 أعلى نقطة', title: 'قذفٌ بزاوية إلى المستوى نفسه', setup: { v0: 19.6, th: 30, h: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'zero', t: 'سرعتها صفر وعجلتها صفر' }, { k: 'ok', t: '⟦v = 17.0 m/s⟧ أفقية، و⟦a = 9.8 m/s^2⟧ لأسفل' }, { k: 'half', t: 'سرعتها صفر، وعجلتها ⟦9.8 m/s^2⟧ لأسفل' } ],
+      why: { zero: 'm2_zero', half: 'm2_half', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return near(r.v0, 19.6) && r.th === 30 && near(r.h, 0); })[0]; },
+      result: function(r){ return BayanSim.math('عند القمّة ⟦v_y = 0⟧ و⟦v_x = ' + f1(r.vx) + ' m/s⟧، بعد ⟦' + f1(r.tUp) + ' s⟧. الطيران ⟦' + f1(r.T) + ' s⟧ والمدى ⟦' + f1(r.R) + ' m⟧.'); } },
+    { key: 'm3', chip: '3 من ارتفاع', title: 'قذفٌ بزاوية من سطح مبنى', setup: { v0: 19.6, th: 30, h: 14.7 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'sym', t: '⟦2.0 s⟧، ضعف زمن الصعود' }, { k: 'horiz', t: '⟦1.7 s⟧، كقذفٍ أفقيّ من ⟦14.7 m⟧' }, { k: 'ok', t: '⟦3.0 s⟧' } ],
+      why: { sym: 'm3_sym', horiz: 'm3_horiz', ok: 'm3_ok' },
+      check: function(A){ return A.filter(function(r){ return near(r.v0, 19.6) && r.th === 30 && near(r.h, 14.7); })[0]; },
+      result: function(r){ return BayanSim.math('ارتطمت بعد ⟦' + f1(r.T) + ' s⟧ على بعد ⟦' + f1(r.R) + ' m⟧، لا بعد ⟦' + f1(2 * r.tUp) + ' s⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'قُذفت كرةٌ من سطحٍ ارتفاعه ⟦24.5 m⟧ بسرعة ⟦39.2 m/s⟧ بزاوية ⟦30°⟧ فوق الأفقي (⟦g = 9.8 m/s^2⟧). أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'تصل إلى الأرض بعد ⟦5.0 s⟧' },
+            { k: 'b', ok: false, t: 'تصل إلى الأرض بعد ⟦4.0 s⟧، ضعف زمن الصعود', why: 'ضعف زمن الصعود يعيدها إلى مستوى السطح فقط. والأرض أدنى بـ⟦24.5 m⟧: ⟦19.6t − 4.9t^2 = −24.5⟧ تعطي ⟦t = 5.0 s⟧.' },
+            { k: 'c', ok: true, t: 'سرعتها عند أعلى نقطة ⟦33.9 m/s⟧ أفقية' },
+            { k: 'd', ok: false, t: 'أقصى ارتفاع فوق السطح ⟦39.2 m⟧', why: 'هذا ⟦19.6 × 2.0⟧ بلا الحدّ ⟦½gt^2⟧. والصحيح ⟦19.6 × 2.0 − 4.9 × 2.0^2 = 19.6 m⟧.' } ],
+    summary: [ 'الحركتان مستقلّتان: الارتفاع و⟦g⟧ يحدّدان الزمن ⟦t = √(2y/g)⟧، والسرعة الأفقية تحدّد المدى ⟦x = v_0 t⟧.',
+               'عند القمّة ⟦v_y = 0⟧ وتبقى ⟦v_x = v_0 cos θ⟧، والعجلة ⟦g⟧ لأسفل طوال الطيران.',
+               'الطيران ضعف زمن الصعود عند الهبوط على مستوى الإطلاق فقط. ومن ارتفاع نحلّ ⟦v_0 sin θ t − ½gt^2 = −h⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'أيّ زاوية تعطي أكبر مدى من الأرض؟ وهل تبقى كذلك من سطح؟', 'زاويتان مجموعهما ⟦90°⟧ من الأرض: كيف يتقارن مداهما؟', 'مضاعفة الارتفاع أربع مرّات في القذف الأفقيّ: كم يتغيّر الزمن؟' ],
+    note: function(a){
+      var S = a.S, P = phys(S);
+      if (S.th === 0) return { html: BayanSim.math('قذفٌ أفقيّ: ⟦T = √(2h/g) = ' + f1(P.T) + ' s⟧ مهما كانت ⟦v_0⟧.') };
+      if (S.h < .05) return { html: BayanSim.math('على مستوى الإطلاق: ⟦T = 2t_{up} = ' + f1(P.T) + ' s⟧.') };
+      return { html: BayanSim.math('من ارتفاع: ⟦T = ' + f1(P.T) + ' s⟧، أكبر من ⟦2t_{up} = ' + f1(2 * P.tUp) + ' s⟧.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>مثلّث السرعة (m/s)</h3><svg id="tri" viewBox="0 0 200 150" role="img" aria-label="مركّبتا السرعة الأفقية والرأسية ومحصّلتهما"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">زمن الطيران ' + BayanSim.math('⟦T⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-r"><div class="k">المدى ' + BayanSim.math('⟦R⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-h"><div class="k">أقصى ارتفاع ' + BayanSim.math('⟦H⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">سرعة الارتطام</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    rest(a); drawKey = key(a.S);
+  },
+  reset: function(a){ lastRun = null; rest(a); drawKey = key(a.S); drawTri(a); drawReads(); },
+  change: function(a){
+    if (key(a.S) !== drawKey){ rest(a); drawKey = key(a.S); }
+    drawTri(a); drawReads();
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var S = { v0: a.S.v0, th: a.S.th, h: a.S.h }, P = phys(S), dropOn = S.th === 0, t = 0, last = 0, nf = 0, speed = BayanSim.reduced ? 3 : 1;
+      fit(S); drawStatic(a); clearRun(); drawKey = key(S); if (V) V.live = true;
+      function step(ts){
+        if (!last) last = ts;
+        t = Math.min(P.T, t + Math.min(.05, (ts - last) / 1000) * speed); last = ts;
+        while (nf * FLASH <= t + 1e-9){ flashDot(S, P, nf * FLASH, dropOn); nf++; }
+        var p = ballAt(S, P, t, dropOn); hud(a, t, p);
+        if (t < P.T){ requestAnimationFrame(step); return; }
+        markResult(S, P); if (V){ V.live = false; V.frame(); }
+        var r = { v0: S.v0, th: S.th, h: S.h, T: P.T, R: P.R, H: P.H, tUp: P.tUp, vx: P.vx, vyI: P.vyI, vI: P.vI, angI: P.angI };
+        lastRun = r; cur = { t: P.T };
+        a.live.textContent = 'ارتطمت الكرة بعد ' + f1(P.T) + ' ثانية على بعد ' + f1(P.R) + ' متر';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
