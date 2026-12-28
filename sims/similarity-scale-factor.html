@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معامل التشابه — أطوالٌ ومساحاتٌ على الشبكة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمعامل التشابه: مضلعٌ على شبكة مربعات يُكبَّر أو يُصغَّر بمعامل ك، فتظهر الأضلاع والمحيط مضروبةً في ك والمساحة في ك² والزوايا ثابتة، ومفتاح شدٍّ في اتجاهٍ واحد يصنع شكلاً غير مشابه. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس تشابه المضلعات والنسبة بين المساحات في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «معامل التشابه» · الرياضيات، الصف الأول الثانوي · 3-1-أ، 3-1-ب، 3-3-أ، 3-3-ب (lessons 130 131 135 136)
+  الأهداف: SM.DEF · SM.RATIO · SM.PERIM · SM.UNKNOWN · AR.TRI · AR.FINDSIDE · AR.POLY · AR.APPLY (ويلمس SM.CORRESP بألوان الأضلاع المتناظرة).
+  الترميز: mathStyle 'ar' (س ص، أ ب جـ د، أرقام مشرقية، ك معامل التشابه، سم وسم²، النسب ٣ : ٥).
+  المضلّعات على شبكة سنتيمترات: مثلثٌ قائم ٣-٤-٥، ومستطيل ٣×٢، وخماسيٌّ «بيت» (مربّع ٤×٢ فوقه مثلث قمّته ٢). الصورة = (ك س، ك ص)، والشدّ = (ك س، ص).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#F4F1EA}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="similarity-scale-factor-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 280;
+var C = 17;                    /* طول ضلع مربّع الشبكة = ١ سم */
+var BASE = 246;                /* خطّ القاعدة للمضلّعين */
+var IMG_R = 430, ORG_L = 481;  /* الصورة تُرسم إلى يسار الحدّ 430، والأصل إلى يمين 481 (ثلاثة مربّعات بينهما) */
+var CARD = [8, 10, 190, 262];  /* بطاقة المقارنة إلى اليسار */
+var SIDE = ['#0D345E', '#B07A1E', '#2E7F9C', '#7B4B94', '#5C6670'];
+var ORG_F = '#DCE7F2', IMG_F = '#F6E7C8';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function r2(x){ return Math.round(x * 100) / 100; }
+function n(x){ var v = r2(x); return BayanSim.num(v % 1 ? String(v) : v.toFixed(0)); }
+function r1(x){ return Math.round(x * 10) / 10; }
+function m(x){ var v = r2(x); return String(v); }   /* داخل ⟦…⟧: القالب يكتب الأرقام مشرقية */
+/* محيط الصورة كما يُعرض: في التشابه هو المحيط المعروض للأصل مضروباً في ك، فيتّفق الرقمان (١٣.٦٦ × ٣ = ٤٠.٩٨) */
+function pShow(r){ return r.sim ? r2(r2(r.p0) * r.k) : r.p1; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var SH = [
+  { name: 'المثلث', P: [[0, 3], [0, 0], [4, 0]], L: ['أ', 'ب', 'جـ'], ang: 2 },
+  { name: 'المستطيل', P: [[0, 2], [0, 0], [3, 0], [3, 2]], L: ['أ', 'ب', 'جـ', 'د'], ang: 2 },
+  { name: 'الخماسي', P: [[0, 2], [0, 0], [4, 0], [4, 2], [2, 4]], L: ['أ', 'ب', 'جـ', 'د', 'هـ'], ang: 3 }
+];
+function img(sh, sx, sy){ return SH[sh].P.map(function(p){ return [p[0] * sx, p[1] * sy]; }); }
+function side(P, i){ var a = P[i], b = P[(i + 1) % P.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }
+function perim(P){ var s = 0; for (var i = 0; i < P.length; i++) s += side(P, i); return s; }
+function area(P){ var s = 0; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
+function angle(P, i){ var p = P[i], a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length];
+  var u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]];
+  return Math.acos((u[0] * v[0] + u[1] * v[1]) / Math.hypot(u[0], u[1]) / Math.hypot(v[0], v[1])) * 180 / Math.PI; }
+function model(sh, k, st){
+  var P0 = SH[sh].P, P1 = img(sh, k, st ? 1 : k), ai = SH[sh].ang;
+  var rs = P0.map(function(_, i){ return side(P1, i) / side(P0, i); });
+  var sim = rs.every(function(x){ return Math.abs(x - rs[0]) < 1e-9; }) &&
+            P0.every(function(_, i){ return Math.abs(angle(P0, i) - angle(P1, i)) < 1e-6; });
+  return { sh: sh, k: k, st: st, P0: P0, P1: P1, p0: perim(P0), p1: perim(P1), a0: area(P0), a1: area(P1),
+           g0: angle(P0, ai), g1: angle(P1, ai), ab0: side(P0, 0), ab1: side(P1, 0), bc0: side(P0, 1), bc1: side(P1, 1), sim: sim };
+}
+
+/* مساحة الصورة ونسبة المساحتين و⟦ك^2⟧ جواب المهمّة ٢ (ك = ٣ لا ٩)، وتشغيل المهمّة ١ بـ⟦ك = 2⟧ يُظهر ⟦×4⟧:
+   فلا تظهر قبل توقّع المهمّة ٢، لا في بطاقة المقارنة ولا في القراءات والأعمدة ولا في عمود السجلّ */
+function showArea(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, TS = 1, A = null, shown = null, moving = false, grow = null;
+function X0(x){ return ORG_L + x * C; }
+function Y(y){ return BASE - y * C; }
+function poly(P, xf){ return P.map(function(p){ return xf(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }).join(' '); }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'شبكة مربعات: إلى اليمين المضلع الأصل، وإلى يساره صورته بعد التكبير، والأضلاع المتناظرة بلونٍ واحد، وبطاقة مقارنة للأطوال والمحيط والمساحة والزاوية' }, box);
+  svg.innerHTML = '<defs><linearGradient id="ssPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFAF6"/><stop offset="1" stop-color="#EFEBE2"/></linearGradient>' +
+    '<linearGradient id="ssImg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9EDD3"/><stop offset="1" stop-color="#F0D9A8"/></linearGradient>' +
+    '<filter id="ssShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter></defs>';
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#ssPaper)' }, svg);
+  G.grid = el('g', {}, svg);
+  for (var x = IMG_R; x >= 0; x -= C) el('line', { x1: x, y1: 0, x2: x, y2: VBH, stroke: '#DCD6CA', 'stroke-width': x === IMG_R ? 0 : .8 }, G.grid);
+  for (x = IMG_R + C; x <= VBW; x += C) el('line', { x1: x, y1: 0, x2: x, y2: VBH, stroke: '#DCD6CA', 'stroke-width': .8 }, G.grid);
+  for (var y = BASE; y >= 0; y -= C) el('line', { x1: 0, y1: y, x2: VBW, y2: y, stroke: '#DCD6CA', 'stroke-width': .8 }, G.grid);
+  for (y = BASE + C; y <= VBH; y += C) el('line', { x1: 0, y1: y, x2: VBW, y2: y, stroke: '#DCD6CA', 'stroke-width': .8 }, G.grid);
+  el('line', { x1: 0, y1: BASE, x2: VBW, y2: BASE, stroke: '#B9B1A2', 'stroke-width': 1.2 }, G.grid);
+  G.org = el('g', {}, svg); G.img = el('g', {}, svg); G.tags = el('g', {}, svg);
+  G.card = el('g', {}, svg);
+}
+/* وسم رأسٍ بعيداً عن مركز المضلّع */
+function vtag(P, xf, L, g, col){
+  var cx = 0, cy = 0; P.forEach(function(p){ cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length;
+  P.forEach(function(p, i){
+    var dx = xf(p[0]) - xf(cx), dy = Y(p[1]) - Y(cy), d = Math.hypot(dx, dy) || 1, off = 9 * TS;
+    var t = el('text', { x: (xf(p[0]) + dx / d * off).toFixed(1), y: (Y(p[1]) + dy / d * off + 4 * TS).toFixed(1), 'font-size': (11 * TS).toFixed(1), 'font-weight': 700, fill: col, 'text-anchor': 'middle',
+      stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+    t.textContent = L[i] + (col === '#8A5E12' ? '′' : '');
+  });
+}
+function drawPoly(g, P, xf, fill, ai, op){
+  g.textContent = '';
+  el('polygon', { points: poly(P, xf), fill: fill, 'fill-opacity': op == null ? 1 : op, stroke: 'none', filter: 'url(#ssShd)' }, g);
+  for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length];
+    el('line', { x1: xf(a[0]), y1: Y(a[1]), x2: xf(b[0]), y2: Y(b[1]), stroke: SIDE[i], 'stroke-width': 3.2, 'stroke-linecap': 'round' }, g); }
+  /* قوس الزاوية المقيسة */
+  var p = P[ai], q = P[(ai + P.length - 1) % P.length], s = P[(ai + 1) % P.length], rr = 11;
+  var u = [xf(q[0]) - xf(p[0]), Y(q[1]) - Y(p[1])], v = [xf(s[0]) - xf(p[0]), Y(s[1]) - Y(p[1])], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+  var x1 = xf(p[0]) + u[0] / lu * rr, y1 = Y(p[1]) + u[1] / lu * rr, x2 = xf(p[0]) + v[0] / lv * rr, y2 = Y(p[1]) + v[1] / lv * rr;
+  var sw = (u[0] * v[1] - u[1] * v[0]) > 0 ? 1 : 0;
+  el('path', { d: 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + rr + ',' + rr + ' 0 0 ' + sw + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1), fill: 'none', stroke: '#2C2C2A', 'stroke-width': 1.4 }, g);
+}
+function cur(){ var S = A.S; return model(S.sh, S.k, S.st); }
+function drawScene(){
+  var S = A.S, sh = SH[S.sh], P0 = sh.P;
+  var sx = grow ? grow.sx : (shown ? shown.k : 1), sy = grow ? grow.sy : (shown ? (shown.st ? 1 : shown.k) : 1);
+  var P1 = img(S.sh, sx, sy), w1 = Math.max.apply(null, P1.map(function(p){ return p[0]; }));
+  var xi = function(x){ return IMG_R - (w1 - x) * C; };
+  drawPoly(G.org, P0, X0, ORG_F, sh.ang);
+  drawPoly(G.img, P1, xi, 'url(#ssImg)', sh.ang, grow ? grow.fill : (shown ? 1 : .35));
+  G.tags.textContent = '';
+  vtag(P0, X0, sh.L, G.tags, '#0D345E');
+  vtag(P1, xi, sh.L, G.tags, '#8A5E12');
+  drawCard();
+}
+function drawCard(){
+  var g = G.card; g.textContent = '';
+  var S = A.S, r = shown && !grow ? shown : null, md = model(S.sh, S.k, S.st), sh = SH[S.sh];
+  var fs = 11 * TS, rh = fs + 12, x0 = CARD[0], w = CARD[2], xr = x0 + w - 8, c1 = x0 + 90, c2 = x0 + 36;
+  var rows = [
+    [sh.L[0] + ' ' + sh.L[1], md.ab0, r ? r.ab1 : null],
+    [sh.L[1] + ' ' + sh.L[2], md.bc0, r ? r.bc1 : null],
+    ['المحيط', md.p0, r ? pShow(r) : null],
+    ['المساحة', md.a0, r && showArea(A) ? r.a1 : null],
+    ['∠' + sh.L[sh.ang], r1(md.g0), r ? r1(r.g1) : null, '°']
+  ];
+  var h = 14 + rh * (rows.length + 2) + fs + 6;
+  el('rect', { x: x0, y: CARD[1], width: w, height: h, rx: 10, fill: '#fff', opacity: .95, filter: 'url(#ssShd)' }, g);
+  var y = CARD[1] + 8 + fs;
+  /* سطر العنوان: نوع التكبير ومعامله */
+  BayanSim.svgMath(el('text', { x: xr, y: y, 'font-size': fs, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start' }, g),
+    S.st ? 'شدٌّ أفقيّ ×' + m(S.k) : 'المعامل ⟦ك = ' + m(S.k) + '⟧');
+  y += rh;
+  var C1 = [], C2 = [], LB = [];
+  C1.push(el('text', { x: c1, y: y, 'font-size': fs, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, g)); C1[0].textContent = 'الأصل';
+  C2.push(el('text', { x: c2, y: y, 'font-size': fs, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, g)); C2[0].textContent = 'الصورة';
+  el('line', { x1: x0 + 8, y1: y + 5, x2: x0 + w - 8, y2: y + 5, stroke: '#E2DDD3', 'stroke-width': 1 }, g);
+  rows.forEach(function(rw, i){
+    y += rh;
+    LB.push(el('text', { x: xr, y: y, 'font-size': fs, fill: '#2C2C2A', 'text-anchor': 'start' }, g)); LB[i].textContent = rw[0];
+    C1.push(el('text', { x: c1, y: y, 'font-size': fs, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, g)); C1[i + 1].textContent = n(rw[1]) + (rw[3] || '');
+    C2.push(el('text', { x: c2, y: y, 'font-size': fs, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, g)); C2[i + 1].textContent = rw[2] == null ? '—' : n(rw[2]) + (rw[3] || '');
+  });
+  /* حين يكبُر الخطّ على الجوال يضيق العمودان على عنوانيهما (الأصل، الصورة): نوزّعهما على العرض المتاح بعد عمود الأسماء */
+  function tw(t){ try { return t.getComputedTextLength(); } catch (e){ return 0; } }
+  function wmax(a){ return Math.max.apply(null, a.map(tw)); }
+  var W1 = wmax(C1), W2 = wmax(C2), right = xr - wmax(LB) - 8, left = x0 + 6;
+  if (W1 && (c1 - W1 / 2 - (c2 + W2 / 2) < 8 || c1 + W1 / 2 > right)){
+    var gp = Math.max(2, (right - left - W1 - W2) / 3), n2 = left + gp + W2 / 2, n1 = n2 + W2 / 2 + gp + W1 / 2;
+    C1.forEach(function(t){ t.setAttribute('x', n1.toFixed(1)); }); C2.forEach(function(t){ t.setAttribute('x', n2.toFixed(1)); });
+  }
+  y += rh;
+  BayanSim.svgMath(el('text', { x: xr, y: y, 'font-size': fs * .92, fill: '#5F574B', 'text-anchor': 'start' }, g), 'بالسم والسم²');
+}
+
+/* ── القياسات ───────────────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var S = A.S, r = shown, ok = r && !grow;
+  setRead('r-k', S.st ? '—' : BayanSim.math('⟦' + m(S.k) + '⟧'), S.st ? 'الشكل غير مشابه' : 'الصورة إلى الأصل');
+  setRead('r-p', ok ? BayanSim.math('⟦' + m(r.p1 / r.p0) + '⟧') : '—', ok ? BayanSim.digits(n(pShow(r)) + ' ÷ ' + n(r.p0)) : 'بعد التكبير', !ok);
+  setRead('r-a', ok ? BayanSim.math('⟦' + m(r.a1 / r.a0) + '⟧') : '—', ok ? BayanSim.digits(n(r.a1) + ' ÷ ' + n(r.a0)) : 'بعد التكبير', !ok);
+  setRead('r-k2', S.st ? '—' : BayanSim.math('⟦' + m(S.k * S.k) + '⟧'), S.st ? 'لا معامل تشابه' : BayanSim.math('⟦' + m(S.k) + ' × ' + m(S.k) + '⟧'));
+  var on = showArea(A); ['r-a', 'r-k2'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; });
+  drawBars();
+}
+function drawBars(){
+  var box = document.getElementById('bars'); if (!box) return; box.textContent = '';
+  var r = shown && !grow ? shown : null;
+  var items = [['الطول', r ? r.ab1 / r.ab0 : 0, SIDE[0]], ['المحيط', r ? r.p1 / r.p0 : 0, SIDE[2]], ['المساحة', r ? r.a1 / r.a0 : 0, '#B07A1E']];
+  if (!showArea(A)) items.pop();
+  var mx = 9;
+  items.forEach(function(it, i){
+    var y = 30 + i * 46, wd = r ? Math.max(2, 140 * Math.min(it[1], mx) / mx) : 0;
+    el('text', { x: 252, y: y + 5, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = it[0];
+    el('rect', { x: 50, y: y - 8, width: 140, height: 16, rx: 3, fill: '#F3F1EE' }, box);
+    if (r) el('rect', { x: 190 - wd, y: y - 8, width: wd, height: 16, rx: 3, fill: it[2] }, box);
+    el('text', { x: 46, y: y + 5, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = r ? '×' + n(it[1]) : '—';
+  });
+  BayanSim.svgMath(el('text', { x: 130, y: 166, 'font-size': 11, fill: '#5F574B', 'text-anchor': 'middle' }, box), 'الصورة ÷ الأصل');
+}
+function hud(a){ a.hud.innerHTML = '<span>' + (moving ? 'التكبير جارٍ' : (shown ? 'اكتمل التكبير' : 'جاهز للتكبير')) + '</span>'; }
+function drawAll(a){ drawScene(); drawReads(); hud(a); }
+
+/* السجلّ: عمود المساحة «—» حتى توقّع المهمّة ٢، ثم يمتلئ لكلّ الصفوف */
+function syncLog(a){
+  var At = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    var td = tr.children[3]; if (At[i] && td) td.innerHTML = BayanSim.math(showArea(a) ? '⟦' + m(At[i].a0) + '⟧ ← ⟦' + m(At[i].a1) + '⟧' : '—');
+  });
+}
+/* ── بطاقة البداية والأيقونة ────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#F4F1EA"/>' +
+  '<g stroke="#DCD6CA" stroke-width="1">' + (function(){ var s = ''; for (var i = 0; i <= 460; i += 20) s += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="150"/>'; for (var j = 10; j <= 150; j += 20) s += '<line x1="0" y1="' + j + '" x2="460" y2="' + j + '"/>'; return s; })() + '</g>' +
+  '<polygon points="320,130 400,130 320,70" fill="#DCE7F2"/><path d="M320,70 L320,130" stroke="#0D345E" stroke-width="3"/><path d="M320,130 L400,130" stroke="#B07A1E" stroke-width="3"/><path d="M400,130 L320,70" stroke="#2E7F9C" stroke-width="3"/>' +
+  '<polygon points="60,130 220,130 60,10" fill="#F6E7C8"/><path d="M60,10 L60,130" stroke="#0D345E" stroke-width="4"/><path d="M60,130 L220,130" stroke="#B07A1E" stroke-width="4"/><path d="M220,130 L60,10" stroke="#2E7F9C" stroke-width="4"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20V14h6z"/><path d="M3 20V6l14 14z"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'معامل التشابه', sub: 'أطوالٌ ومساحاتٌ على الشبكة', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.SSF_VOICE, voiceBase: 'similarity-scale-factor-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'المضلع الأصل وصورته على شبكة السنتيمترات', runLabel: 'التكبير', resetLabel: 'إعادة الصورة',
+  dataLabel: 'النسب والقياسات',
+  state: { k: 2, sh: 0, st: 0 },
+  knobs: [
+    { id: 'k', label: 'المعامل ⟦ك⟧', color: '#0D345E', min: .5, max: 3, step: .5, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return BayanSim.num(v); },
+      sub: function(v){ return v < 1 ? 'تصغير' : (v > 1 ? 'تكبير' : 'الشكل نفسه'); } },
+    { id: 'sh', label: 'المضلع', color: '#7A8794', min: 0, max: 2, step: 1, fmt: function(v){ return SH[v].name; }, say: function(v){ return SH[v].name; } },
+    { id: 'st', label: 'نوع التكبير', color: '#7A8794', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'شدٌّ في اتجاهٍ واحد' : 'تكبيرٌ متشابه'; }, say: function(v){ return v ? 'شدٌّ في اتجاهٍ واحد' : 'تكبيرٌ متشابه'; },
+      sub: function(v){ return v ? 'الأفقيّ فقط يُضرب في المعامل' : 'كلّ الأبعاد تُضرب في المعامل'; } }
+  ],
+  logCols: [
+    { h: 'المضلع', f: function(r){ return SH[r.sh].name + (r.st ? ' مشدود' : ''); } },
+    { h: '⟦ك⟧', f: function(r){ return '⟦' + m(r.k) + '⟧'; } },
+    { h: 'المحيط', f: function(r){ return '⟦' + m(r.p0) + '⟧ ← ⟦' + m(pShow(r)) + '⟧'; } },
+    { h: 'المساحة', f: function(r){ return showArea(api) ? '⟦' + m(r.a0) + '⟧ ← ⟦' + m(r.a1) + '⟧' : '—'; } },
+    { h: 'متشابهان؟', f: function(r){ return r.sim ? 'نعم' : 'لا'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 محيط الصورة', title: 'كم يصير المحيط؟', setup: { sh: 0, k: 2, st: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'add', t: '⟦18 سم⟧: نضيف ⟦2⟧ إلى كلّ ضلع' }, { k: 'sq', t: '⟦48 سم⟧: المحيط يُضرب في ⟦ك^2⟧' }, { k: 'ok', t: '⟦24 سم⟧: المحيط يُضرب في ⟦ك⟧' } ],
+      why: { add: 'm1_add', sq: 'm1_sq', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.sh === 0 && r.k === 2 && !r.st; })[0]; },
+      result: function(r){ return BayanSim.math('المحيط ⟦' + m(r.p0) + '⟧ صار ⟦' + m(pShow(r)) + ' سم⟧، والزاوية ⟦جـ⟧ بقيت ⟦' + m(r1(r.g1)) + '°⟧ كما في الأصل.'); } },
+    { key: 'm2', chip: '2 المساحة تسعة أمثالها', title: 'أيّ معاملٍ يعطي المساحة المطلوبة؟', setup: { sh: 1, k: 1, st: 0 }, free: ['k'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'nine', t: '⟦ك = 9⟧، فالمساحة صارت ⟦9⟧ أمثالها' }, { k: 'ok', t: '⟦ك = 3⟧' }, { k: 'inv', t: '⟦ك = {1}/{3}⟧' } ],
+      why: { nine: 'm2_nine', ok: 'm2_ok', inv: 'm2_inv' },
+      check: function(At){ return At.filter(function(r){ return r.sh === 1 && !r.st && Math.abs(r.a1 - 54) < 1e-9; })[0]; },
+      miss: function(r){ if (!r || r.sh !== 1 || r.st || r.a1 >= 54) return null; return { clip: 'm2_less', html: BayanSim.math('بـ⟦ك = ' + m(r.k) + '⟧ صارت المساحة ⟦' + m(r.a1) + ' سم^2⟧، أصغر من ⟦54 سم^2⟧.') }; },
+      result: function(r){ return BayanSim.math('بـ⟦ك = ' + m(r.k) + '⟧ صارت المساحة ⟦' + m(r.a1) + ' سم^2⟧، أي ⟦ك^2 = ' + m(r.a1 / r.a0) + '⟧ أمثال الأصل.'); } },
+    { key: 'm3', chip: '3 زوايا متساوية فقط', title: 'هل تكفي الزوايا المتساوية؟', setup: { sh: 1, k: 2, st: 0 }, free: ['st'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'ang', t: 'نعم، فالزوايا المتناظرة متساوية' }, { k: 'dbl', t: 'لا، فزواياها صارت ⟦180°⟧' }, { k: 'ok', t: 'لا، فالأضلاع المتناظرة غير متناسبة' } ],
+      why: { ang: 'm3_ang', dbl: 'm3_dbl', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.sh === 1 && r.st && r.k === 2; })[0]; },
+      miss: function(r){ if (!r || r.st) return null; return { clip: 'm3_same', html: api.T('m3_same') }; },
+      result: function(r){ return BayanSim.math('نسبة ⟦' + SH[1].L[1] + ' ' + SH[1].L[2] + '⟧ صارت ⟦' + m(r.bc1 / r.bc0) + '⟧ ونسبة ⟦' + SH[1].L[0] + ' ' + SH[1].L[1] + '⟧ بقيت ⟦' + m(r.ab1 / r.ab0) + '⟧، والزوايا كلّها ⟦90°⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'مضلعان خماسيان متشابهان، مساحتاهما ⟦5 سم^2⟧ و⟦80 سم^2⟧، وطول ضلعٍ في الأصغر ⟦3 سم⟧. ما طول الضلع المناظر له في الأكبر؟',
+    opts: [ { k: 'a', ok: false, t: '⟦48 سم⟧', why: 'ضُرب الضلع في نسبة المساحتين ⟦16⟧. والأطوال تُضرب في جذرها: ⟦ك = √(16) = 4⟧.' },
+            { k: 'b', ok: true, t: '⟦12 سم⟧' },
+            { k: 'c', ok: false, t: '⟦0.75 سم⟧', why: 'قُلبت النسبة فصغُر الضلع، والمطلوب ضلع المضلع الأكبر: ⟦3 × 4 = 12 سم⟧.' },
+            { k: 'd', ok: false, t: 'لا يمكن إيجاده، فالقاعدة للمثلثات فقط', why: 'كلّ مضلعٍ يُقسم إلى مثلثاتٍ متشابهةٍ مثنى مثنى، فعلاقة ⟦ك^2⟧ تصحّ أيّاً كان عدد الأضلاع.' } ],
+    summary: [ 'في التكبير المتشابه بمعامل ⟦ك⟧ يُضرب كلّ طولٍ والمحيط في ⟦ك⟧، وتبقى الزوايا المتناظرة متساوية.',
+               'المساحة تُضرب في ⟦ك^2⟧، فمن نسبة المساحتين نأخذ جذرها لنصل إلى نسبة الأطوال.',
+               'التشابه شرطان معاً: زوايا متناظرة متساوية وأضلاع متناظرة متناسبة، ولا يكفي أحدهما في المضلعات.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'بمعامل ⟦{1}/{2}⟧: كم تصير المساحة من مساحة الأصل؟', 'خماسيٌّ بمعامل ⟦3⟧: هل تختلف نسبة المساحتين عن المستطيل؟', 'شدٌّ للمثلث في اتجاهٍ واحد: ماذا يحدث لزاويته ⟦جـ⟧؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && !L.sim) return { html: BayanSim.math('المشدود غير مشابه: نسبتا ضلعين ⟦' + m(L.ab1 / L.ab0) + '⟧ و⟦' + m(L.bc1 / L.bc0) + '⟧ مختلفتان.') };
+      if (L) return { html: BayanSim.math('آخر تكبير: ⟦ك = ' + m(L.k) + '⟧، والمساحة ⟦' + m(L.a1 / L.a0) + '⟧ أمثال الأصل.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>كم مرّةً صار كلٌّ منها؟</h3><svg id="bars" viewBox="0 0 260 176" role="img" aria-label="أعمدةٌ لنسبة الطول والمحيط والمساحة بين الصورة والأصل"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-k"><div class="k">معامل التشابه ' + BayanSim.math('⟦ك⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">نسبة المحيطين</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">نسبة المساحتين</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k2"><div class="k">مربّع المعامل ' + BayanSim.math('⟦ك^2⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    TS = BayanSim.textScale(svg, 10, 9);
+    drawAll(a);
+  },
+  resize: function(a){ if (!svg) return; TS = BayanSim.textScale(svg, 10, 9); if (!moving) drawAll(a); },
+  reset: function(a){ if (moving) return; shown = null; grow = null; drawAll(a); },
+  change: function(a){
+    if (moving) return;
+    var S = a.S;
+    if (shown && (shown.sh !== S.sh || shown.k !== S.k || shown.st !== S.st)) shown = null;
+    drawAll(a); syncLog(a);
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, r = model(S.sh, S.k, S.st), t0 = 0, dur = BayanSim.reduced ? .4 : 1.8;
+      shown = r; moving = true; grow = { sx: 1, sy: 1, fill: .35 }; hud(a);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        grow.sx = 1 + (r.k - 1) * e; grow.sy = r.st ? 1 : grow.sx; grow.fill = .35 + .65 * f;
+        drawScene();
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; grow = null; drawAll(a);
+        a.live.textContent = BayanSim.plain('اكتمل التكبير: المحيط ' + n(pShow(r)) + ' سم، ' + (showArea(a) ? 'والمساحة ' + n(r.a1) + ' سم مربع، ' : '') + 'و' + (r.sim ? 'الصورة تشابه الأصل.' : 'الصورة لا تشابه الأصل.'));
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

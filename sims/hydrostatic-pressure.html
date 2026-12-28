@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الضغط في باطن السائل</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للضغط في باطن السائل: ينزل الطالب مجسّ ضغطٍ في ماءٍ عذبٍ أو ماء البحر، ويغيّر العمق ومساحة سطح المجسّ، فيرى ضغط الماء والضغط الكلّي والقوة الضاغطة وحجم المثانة الهوائية لسمكة. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لدرس الضغط المائي في العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «الضغط في باطن السائل» · العلوم المتكاملة، الأول الثانوي · الدرسان 155 و152
+  الأهداف: P.HYDRO · P.TOTALP · P.PRESSDEF · B.PRESSADAPT. الترميز latin: أرقام غربية ووحدات لاتينية.
+  الثوابت: g = 9.8 m/s² · ρ(عذب) = 1000 kg/m³ · ρ(بحر) = 1025 kg/m³ · 1 atm = 101325 Pa.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>.scene{background:#CFE6F2}</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="hydrostatic-pressure-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var VBW = 600, VBH = 300, SURF = 46, K = 1.15;   // K: بكسل لكلّ متر عمق، فيكون قاع المقطع عند 200 m
+var G9 = 9.8, ATM = 101325, RHO = [1000, 1025], LIQ = ['ماء عذب', 'ماء البحر'];
+var NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function fA(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function phys(p){
+  var pw = RHO[p.liq] * G9 * p.h, pt = ATM + pw;
+  return { pw: pw, pt: pt, atm: pt / ATM, watm: pw / ATM, F: pt * p.A, vol: ATM / pt };
+}
+function fN(F){ return F >= 1e5 ? f1(F / 1000) + ' kN' : Math.round(F) + ' N'; }
+
+/* ── المشهد: مقطعٌ في الماء ─────────────────────────────── */
+var svg, G = {}, V, PR3, DISC, NEEDLE, BLAD, TANK, BODY, BODYF, curH = 0, shown = null, moving = false, bubbles = [];
+var DEFS = '<defs>' +
+  '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0F2"/><stop offset="1" stop-color="#E8F4FA"/></linearGradient>' +
+  '<linearGradient id="sea1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FA3C7"/><stop offset=".6" stop-color="#1F6E99"/><stop offset="1" stop-color="#0F3F63"/></linearGradient>' +
+  '<linearGradient id="sea0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CCBD9"/><stop offset=".6" stop-color="#4E9FB8"/><stop offset="1" stop-color="#2D6F88"/></linearGradient>' +
+  '<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDB485"/><stop offset="1" stop-color="#A88C5E"/></linearGradient>' +
+  '<linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8F9AA6"/><stop offset=".5" stop-color="#E9EEF2"/><stop offset="1" stop-color="#7D8894"/></linearGradient>' +
+  '<radialGradient id="fishG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#F6C770"/><stop offset="1" stop-color="#C8812A"/></radialGradient>' +
+  '<filter id="shd" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-color="#06263D" flood-opacity=".4"/></filter>' +
+  '</defs>';
+function Y(h){ return SURF + h * K; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مقطعٌ في الماء من السطح إلى عمق 200 متر، فيه مجسّ ضغطٍ وسمكةٌ بمثانةٍ هوائية' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: SURF, fill: 'url(#sky)' }, svg);
+  G.sea = el('rect', { x: 0, y: SURF, width: VBW, height: VBH - SURF, fill: 'url(#sea1)' }, svg);
+  el('path', { d: 'M0,' + (Y(200) + 4) + ' Q150,' + (Y(200) - 4) + ' 300,' + (Y(200) + 3) + ' T600,' + (Y(200)) + ' V300 H0 z', fill: 'url(#sand)' }, svg);
+  el('rect', { x: 0, y: SURF - 1, width: VBW, height: 3, fill: '#fff', opacity: .6 }, svg);
+  ['ruler', 'column', 'bub', 'cable', 'probe', 'fish', 'labels'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* المسطرة على اليسار: تدريجٌ كلّ 25 m ورقمٌ كلّ 50 m */
+  el('rect', { x: 4, y: SURF, width: 56, height: Y(200) - SURF, fill: '#fff', opacity: .16 }, G.ruler);
+  for (var h = 0; h <= 200; h += 25){
+    el('line', { x1: 50, y1: Y(h), x2: 58, y2: Y(h), stroke: '#fff', 'stroke-width': 1.2, opacity: .85 }, G.ruler);
+    if (h % 50 === 0 && h > 0) el('text', { x: 47, y: Y(h) + 4, 'font-size': 11, fill: '#fff', 'text-anchor': 'end', direction: 'ltr' }, G.ruler).textContent = h + ' m';
+  }
+  /* السطح والهواء */
+  G.air = el('text', { x: 592, y: 18, 'font-size': 12, fill: '#0D345E', 'text-anchor': 'start' }, G.labels);
+  BayanSim.svgMath(G.air, 'الهواء يضغط على السطح ⟦1 atm⟧');
+  G.liqT = el('text', { x: 66, y: VBH - 6, 'font-size': 12, fill: '#fff', 'text-anchor': 'end', stroke: '#5C4626', 'stroke-width': 3, 'paint-order': 'stroke' }, G.labels);
+  G.colT = el('text', { x: 0, y: SURF + 16, 'font-size': 10.5, fill: '#0D345E', 'text-anchor': 'middle', 'stroke-width': 4, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, G.labels);
+  G.colT.textContent = 'عمود الماء فوق المجسّ';
+  G.colRect = el('rect', { x: 0, y: SURF, width: 10, height: 10, fill: '#E8F6FF', opacity: .28, stroke: '#fff', 'stroke-dasharray': '4 4', 'stroke-width': 1 }, G.column);
+  G.cableL = el('line', { x1: 0, y1: 4, x2: 0, y2: SURF, stroke: '#2C2C2A', 'stroke-width': 1.4 }, G.cable);
+  /* موضع المجسّ في المقطع: خطٌّ بعرض القرص عند العمق؛ المجسّ نفسه مجسّمٌ في النافذة */
+  G.mark = el('rect', { x: 0, y: 0, width: 10, height: 3, rx: 1.5, fill: '#fff', opacity: .9 }, G.probe);
+  G.pill = el('rect', { x: 0, y: 0, width: 10, height: 20, rx: 10, fill: '#fff', opacity: .93 }, G.labels);
+  G.pT = el('text', { x: 0, y: 0, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, G.labels);
+  /* السمكة ومثانتها */
+  /* نافذة التكبير: المجسّ والسمكة عند العمق المختار، قطعٌ مجسّمة من القالب تُرسم مسطّحةً بالكاميرا نفسها إن لم يقدر الجهاز */
+  el('rect', { x: 412, y: 48, width: 186, height: 208, rx: 12, fill: '#0B3352', opacity: .35, stroke: '#fff', 'stroke-width': 1.4, 'stroke-opacity': .75 }, G.fish);
+  G.v3 = el('g', {}, svg); svg.insertBefore(G.v3, G.labels);
+  build3D();
+  G.fT = el('text', { x: 0, y: 0, 'font-size': 10.5, fill: '#fff', 'text-anchor': 'middle', stroke: '#0F3F63', 'stroke-width': 3, 'paint-order': 'stroke' }, G.labels);
+  for (var i = 0; i < 14; i++){
+    var b = { x: 80 + Math.random() * 500, y: Y(200) - Math.random() * 200, r: 1 + Math.random() * 2.2, v: 8 + Math.random() * 14 };
+    b.el = el('circle', { r: b.r.toFixed(1), fill: '#fff', opacity: .35 }, G.bub); bubbles.push(b);
+  }
+}
+function build3D(){
+  var B3 = BayanSim.three;
+  /* الكاميرا: fov 26، ارتفاع 13°، بُعد 9.2 من الهدف (0, 0.27, 0) — الحساب في NOTES.md */
+  /* ground: false — لا أرضيّة ظلٍّ في الماء: كانت تحجب كلّ ما تحت y = 0 من الموادّ الشفّافة (جسم السمكة ومثانتها) */
+  V = B3.view({ svg: svg, box: [416, 52, 178, 200], layer: G.v3, orbit: 24, ground: false,
+                camera: { fov: 26, target: [0, .27, 0], pos: [0, 2.34, 8.964] } });
+  TANK = V.add(B3.box(2.7, 3.25, 1.5, B3.mat('#7FC4E6', 'water', { opacity: .16 })).at(0, -1.4, 0));
+  /* المجسّ: قرصٌ فولاذيّ تتغيّر مساحته مع A، وفوقه جسمٌ صغير بمقياسٍ ومؤشّر، ويتدلّى من كابل */
+  PR3 = B3.group();
+  DISC = B3.cyl(1, .1, B3.M.steel); PR3.add(DISC);
+  PR3.add(B3.box(.42, .36, .42, B3.mat('#FFD34D', 'gloss'), { r: .05 }).at(0, .1, 0));
+  PR3.add(B3.cyl(.13, .03, B3.mat('#FFFFFF', 'matte')).turn(Math.PI / 2, 0, 0).at(0, .28, .2));
+  NEEDLE = B3.box(.016, .1, .012, B3.M.darksteel).at(0, .28, .235); PR3.add(NEEDLE);
+  PR3.add(B3.cyl(.02, .84, B3.M.darksteel).at(0, .46, 0));
+  V.add(PR3.at(0, .55, 0));
+  /* السمكة: جسمٌ بيضاويّ نصف شفّاف لتظهر المثانة الهوائية داخله. الكرة مدوّرةٌ ربع دورة ومشدودةٌ على محورها y،
+     والرسم المسطّح لا يرسم الكرة المشدودة ولا الشفافية، فله جسمٌ من كراتٍ متداخلة تحت المثانة (BODYF) */
+  var skin = B3.mat('#F2AC55', 'water', { opacity: .9 }), fin = B3.mat('#D9953A', 'gloss'), F3 = B3.group();
+  BODY = B3.sphere(.42, skin).turn(0, 0, Math.PI / 2).at(-.15, 0, 0); BODY.scale.set(1, 2.38, .81); F3.add(BODY);
+  BODYF = B3.group();
+  [[-.82, .2], [-.62, .3], [-.38, .38], [-.12, .42], [.14, .41], [.4, .35], [.64, .25]].forEach(function(q){ BODYF.add(B3.sphere(q[1], B3.mat('#E9A24C', 'gloss')).at(q[0], 0, 0)); });
+  F3.add(BODYF);
+  var tail = B3.cyl(.32, .5, fin, { rTop: 0 }).turn(0, 0, Math.PI / 2).at(1.3, 0, 0); tail.scale.set(1, 1, .25); F3.add(tail);
+  var dors = B3.cyl(.18, .3, fin, { rTop: 0 }).at(-.1, .34, 0); dors.scale.set(1, 1, .2); F3.add(dors);
+  F3.add(B3.sphere(.07, B3.mat('#FFFFFF', 'gloss')).at(-.92, .1, .2));
+  F3.add(B3.sphere(.035, B3.M.darksteel).at(-.95, .1, .26));
+  BLAD = B3.sphere(.3, B3.mat('#E8F7FF', 'glass', { opacity: .7 })).at(-.05, .04, 0); F3.add(BLAD);
+  V.add(F3.at(0, -.75, 0));
+}
+/* المثانة الهوائية جواب سؤال الختام (سمكةٌ تصعد في البحر)، فلا تظهر ولا يُكتب حجمها إلّا في التجربة الحرّة */
+function bladderOn(a){ return a.phase().lab; }
+function draw3D(P, A, on){
+  var r = .2 + .45 * Math.sqrt(A), s = Math.cbrt(P.vol);
+  BLAD.show(!!on);
+  /* في الرسم المسطّح: الحوض يُرسم معتماً فيحجب المجسّ، والجسم البيضاويّ دائرة؛ فيُخفيان ويظهر الجسم المسطّح */
+  TANK.show(V.ok); BODY.show(V.ok); BODYF.show(!V.ok);
+  DISC.scale.set(r, 1, r);
+  NEEDLE.turn(0, 0, 2.3 - 4.6 * Math.min(1, (P.atm - 1) / 20));
+  BLAD.scale.set(1.25 * s, .8 * s, .8 * s);
+  V.frame();
+}
+var PX = 260;   // موضع المجسّ أفقياً
+function draw(a){
+  var S = a.S, P = phys({ h: curH, liq: S.liq, A: S.A });
+  G.sea.setAttribute('fill', S.liq ? 'url(#sea1)' : 'url(#sea0)');
+  BayanSim.svgMath(G.liqT, LIQ[S.liq] + ' ⟦ρ = ' + RHO[S.liq] + ' kg/m^3⟧');
+  var w = Math.round(16 + 44 * Math.sqrt(S.A)), y = Y(curH);
+  G.mark.setAttribute('x', PX - w / 2); G.mark.setAttribute('width', w); G.mark.setAttribute('y', y - 3);
+  G.cableL.setAttribute('x1', PX); G.cableL.setAttribute('x2', PX); G.cableL.setAttribute('y2', y - 3);
+  G.colRect.setAttribute('x', PX - w / 2); G.colRect.setAttribute('width', w); G.colRect.setAttribute('height', Math.max(0, y - 4 - SURF));
+  G.colRect.style.display = curH > 12 ? '' : 'none';
+  G.colT.setAttribute('x', PX); G.colT.style.display = curH > 40 ? '' : 'none';
+  G.colT.setAttribute('stroke', S.liq ? '#56A8CB' : '#90CEDB');   /* هالةٌ بلون الماء تحت السطح، فلا يقطع الكابلُ الوسم */
+  G.colT.setAttribute('y', SURF + 16);
+  /* وسم الضغط يمين المجسّ، بشريطٍ يتّسع لنصّه */
+  BayanSim.svgMath(G.pT, '⟦P = ' + f2(P.atm) + ' atm⟧');
+  var tw = 90; try { tw = G.pT.getComputedTextLength() || 90; } catch(e){}
+  var lx = PX + 34 + tw / 2 + 9, ly = Math.min(Math.max(y, SURF + 34), Y(200) - 14);
+  G.pT.setAttribute('x', lx); G.pT.setAttribute('y', ly + 4);
+  G.pill.setAttribute('x', lx - tw / 2 - 9); G.pill.setAttribute('width', tw + 18); G.pill.setAttribute('y', ly - 10);
+  /* السمكة على العمق نفسه، ومثانتها تتمدّد كلّما قلّ الضغط الكلّي (بويل: V ∝ 1/P) */
+  var bOn = bladderOn(a);
+  draw3D(P, S.A, bOn);
+  G.fT.style.display = bOn ? '' : 'none';
+  var fx = 505, fw = 126;
+  G.fT.setAttribute('y', 270);
+  BayanSim.svgMath(G.fT, 'المثانة ⟦V/V_0 = ' + f2(P.vol) + '⟧');
+  try { fw = G.fT.getComputedTextLength() || 126; } catch(e){}
+  G.fT.setAttribute('x', Math.min(fx, VBW - fw / 2 - 4));
+  a.hud.innerHTML = '<span>' + BayanSim.math('⟦h = ' + Math.round(curH) + ' m⟧') + '</span>';
+}
+function moveBubbles(dt){
+  bubbles.forEach(function(b){ b.y -= b.v * dt; if (b.y < SURF + 4) b.y = Y(200) - 2; b.el.setAttribute('cx', b.x.toFixed(1)); b.el.setAttribute('cy', b.y.toFixed(1)); });
+}
+
+/* ── البطاقة الصغيرة: P مع العمق ─────────────────────────── */
+/* قبل الانطلاق في المهمّة لا تُرسم خطوط الضغط ولا تُكتب القراءات: الخطّان يجيبان «عند أيّ عمق؟» و«أيّ السائلين أكبر؟»، والقوة على السطح تجيب سؤال المساحة. تظهر أثناء الانطلاق وبعده، وفي التجربة الحرّة */
+function reveal(a){ return moving || !!shown || a.phase().lab; }
+function drawGraph(a){
+  var g = document.getElementById('pg'); if (!g) return; g.textContent = '';
+  var S = a.S, x0 = 40, x1 = 250, y0 = 150, y1 = 14, pmax = 22;
+  function gx(h){ return x0 + (x1 - x0) * h / 200; } function gy(p){ return y0 - (y0 - y1) * p / pmax; }
+  for (var p = 0; p <= 20; p += 5){
+    el('line', { x1: x0, y1: gy(p), x2: x1, y2: gy(p), stroke: '#EEECE8' }, g);
+    el('text', { x: x0 - 5, y: gy(p) + 3.5, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, g).textContent = p;
+  }
+  for (var h = 0; h <= 200; h += 50) el('text', { x: gx(h), y: y0 + 13, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, g).textContent = h;
+  el('line', { x1: x0, y1: y0, x2: x1, y2: y0, stroke: '#BCB7B1', 'stroke-width': 1.2 }, g);
+  el('line', { x1: x0, y1: y0, x2: x0, y2: y1, stroke: '#BCB7B1', 'stroke-width': 1.2 }, g);
+  /* خطّ السائل الآخر يقارن العذب بالبحر، وهو جواب المهمّة الثانية: لا يُرسم في الأولى ولا قبل توقّع الثانية */
+  var ph = a.phase(), both = ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred);
+  if (reveal(a)) [0, 1].forEach(function(l){
+    if (!both && l !== S.liq) return;
+    var q = phys({ h: 200, liq: l, A: 1 });
+    el('line', { x1: gx(0), y1: gy(1), x2: gx(200), y2: gy(q.atm), stroke: l ? '#0D345E' : '#2E9C99', 'stroke-width': l === S.liq ? 2.6 : 1.4, 'stroke-dasharray': l === S.liq ? '' : '5 4' }, g);
+  });
+  var c = phys({ h: curH, liq: S.liq, A: S.A });
+  el('circle', { cx: gx(curH), cy: gy(c.atm), r: 4.5, fill: '#B07A1E', stroke: '#fff', 'stroke-width': 1.5 }, g);
+  BayanSim.svgMath(el('text', { x: x1, y: y0 + 26, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'end', direction: 'ltr' }, g), '⟦h (m)⟧');
+  BayanSim.svgMath(el('text', { x: x0 + 6, y: y1 + 2, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start', direction: 'ltr' }, g), '⟦P (atm)⟧');
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var S = a.S, P = phys({ h: curH, liq: S.liq, A: S.A });
+  document.getElementById('r-v').style.display = bladderOn(a) ? '' : 'none';
+  if (!reveal(a)){ ['r-w', 'r-t', 'r-f', 'r-v'].forEach(function(id){ setRead(id, '—', 'يظهر بعد الانطلاق', true); }); return; }
+  setRead('r-w', BayanSim.math('⟦' + f1(P.pw / 1000) + ' kPa⟧'), 'نحو ' + BayanSim.math('⟦' + f1(P.watm) + ' atm⟧'));
+  setRead('r-t', BayanSim.math('⟦' + f2(P.atm) + ' atm⟧'), 'الماء والهواء معاً');
+  setRead('r-f', BayanSim.math('⟦' + fN(P.F) + '⟧'), 'على ' + BayanSim.math('⟦' + fA(S.A) + ' m^2⟧'));
+  setRead('r-v', BayanSim.math('⟦' + f2(P.vol) + '⟧'), 'بالنسبة إلى السطح');
+}
+function update(a){ draw(a); drawGraph(a); drawReads(a); }
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><defs><linearGradient id="aS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FA3C7"/><stop offset="1" stop-color="#0F3F63"/></linearGradient></defs>' +
+  '<rect width="460" height="24" fill="#CFE6F2"/><rect y="24" width="460" height="126" fill="url(#aS)"/><rect y="138" width="460" height="12" fill="#BFA474"/>' +
+  '<line x1="200" y1="0" x2="200" y2="92" stroke="#2C2C2A" stroke-width="1.5"/><rect x="176" y="24" width="48" height="66" fill="#E8F6FF" opacity=".25" stroke="#fff" stroke-dasharray="4 4"/><rect x="176" y="90" width="48" height="8" rx="2" fill="#DDE3E8"/><rect x="192" y="80" width="16" height="11" rx="3" fill="#FFD34D"/>' +
+  '<g transform="translate(330,96)"><path d="M-34,0 C-20,-17 18,-17 30,0 C18,17 -20,17 -34,0 z" fill="#E6A64B"/><path d="M30,0 L46,-12 L42,0 L46,12 z" fill="#D9953A"/><ellipse cx="2" cy="-2" rx="11" ry="6.5" fill="#E8F7FF"/><circle cx="-24" cy="-4" r="2.5" fill="#fff"/></g></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><path d="M3 7c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><path d="M12 7v9"/><path d="M8 18h8"/></svg>';
+
+function at(A, f){ return A.filter(f); }
+var api = BayanSim.start({
+  title: 'الضغط في باطن السائل', sub: 'العمق والكثافة والمساحة', icon: ICON, art: ART,
+  voice: window.HP_VOICE, voiceBase: 'hydrostatic-pressure-voice/', intro: 'intro',
+  stageLabel: 'مقطعٌ في الماء', runLabel: 'إنزال المجسّ', resetLabel: 'رفع المجسّ',
+  sceneAspect: VBW / VBH,
+  state: { h: 20, liq: 1, A: 0.2 },
+  knobs: [
+    { id: 'h', label: 'العمق ⟦h⟧', color: '#0D345E', min: 0, max: 200, step: 5, fmt: function(v){ return v + ' m'; }, say: function(v){ return v + ' متر'; } },
+    { id: 'liq', label: 'السائل', color: '#2E9C99', min: 0, max: 1, step: 1, fmt: function(v){ return LIQ[v]; }, say: function(v){ return LIQ[v]; },
+      sub: function(v){ return BayanSim.math('⟦ρ = ' + RHO[v] + ' kg/m^3⟧'); } },
+    { id: 'A', label: 'مساحة سطح المجسّ ⟦A⟧', color: '#B07A1E', min: 0.1, max: 1, step: 0.1, fmt: function(v){ return fA(v) + ' m²'; }, say: function(v){ return fA(v) + ' متر مربّع'; } }
+  ],
+  logCols: [
+    { h: '⟦h⟧', f: function(r){ return r.h + ' m'; } },
+    { h: 'السائل', f: function(r){ return LIQ[r.liq]; } },
+    { h: '⟦P_w⟧', f: function(r){ return f1(r.pw / 1000) + ' kPa'; } },
+    { h: '⟦P⟧', f: function(r){ return f2(r.atm) + ' atm'; } },
+    { h: '⟦F⟧', f: function(r){ return fN(r.F); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 ثلاثة أضعاف', title: 'ثلاثة أضعاف الضغط الجوي', setup: { h: 0, liq: 1, A: 0.2 }, free: ['h'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'atm', t: 'عند ⟦30 m⟧' }, { k: 'ok', t: 'عند ⟦20 m⟧' }, { k: 'area', t: 'يتوقّف على مساحة سطح المجسّ' } ],
+      why: { atm: 'm1_atm', ok: 'm1_ok', area: 'm1_area' },
+      check: function(A){ return at(A, function(r){ return r.liq === 1 && Math.abs(r.atm - 3) < 0.1; })[0] || null; },
+      miss: function(r){ if (!r) return null; return { clip: 'm1_go', html: BayanSim.math('عند ⟦' + r.h + ' m⟧ كان الضغط الكلّي ⟦' + f2(r.atm) + ' atm⟧.') }; },
+      result: function(r){ return BayanSim.math('عند ⟦' + r.h + ' m⟧: ضغط الماء ⟦' + f2(r.watm) + ' atm⟧، ومعه ⟦1 atm⟧ من الهواء، فالكلّي ⟦' + f2(r.atm) + ' atm⟧.'); } },
+    { key: 'm2', chip: '2 عذبٌ أم مالح', title: 'الماء العذب وماء البحر', setup: { h: 30, liq: 0, A: 0.2 }, free: ['liq'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'same', t: 'متساويان، فالعمق واحد' }, { k: 'ok', t: 'في ماء البحر أكبر' }, { k: 'fresh', t: 'في الماء العذب أكبر' } ],
+      why: { same: 'm2_same', ok: 'm2_ok', fresh: 'm2_fresh' },
+      check: function(A){ var a = at(A, function(r){ return r.mk === 'm2' && r.h === 30 && r.liq === 0; })[0], b = at(A, function(r){ return r.mk === 'm2' && r.h === 30 && r.liq === 1; })[0]; return a && b ? { a: a, b: b } : null; },
+      result: function(p){ return BayanSim.math('عند ⟦30 m⟧: العذب ⟦' + f1(p.a.pw / 1000) + ' kPa⟧، والبحر ⟦' + f1(p.b.pw / 1000) + ' kPa⟧.'); } },
+    { key: 'm3', chip: '3 الضغط والقوة', title: 'الضغط والقوة الضاغطة', setup: { h: 50, liq: 1, A: 0.2 }, free: ['A'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'area', t: 'يزيد الضغط ⟦P⟧ مع المساحة' }, { k: 'ok', t: '⟦P⟧ ثابت، و⟦F⟧ تزيد مع المساحة' }, { k: 'force', t: 'لا يتغيّر ⟦P⟧ ولا ⟦F⟧' } ],
+      why: { area: 'm3_area', ok: 'm3_ok', force: 'm3_force' },
+      check: function(A){ var B = at(A, function(r){ return r.mk === 'm3' && r.h === 50 && r.liq === 1; }); for (var i = 0; i < B.length; i++) for (var j = 0; j < B.length; j++) if (B[j].A > B[i].A + 1e-9) return { a: B[i], b: B[j] }; return null; },
+      result: function(p){ return BayanSim.math('⟦P = ' + f2(p.a.atm) + ' atm⟧ في الحالتين، و⟦F⟧ من ⟦' + fN(p.a.F) + '⟧ إلى ⟦' + fN(p.b.F) + '⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'سمكةٌ بمثانةٍ هوائية تصعد سريعاً من ⟦40 m⟧ في البحر إلى السطح. ماذا يحدث لحجم غاز المثانة تقريباً؟',
+    opts: [ { k: 'a', ok: true, t: 'يتمدّد نحو خمسة أضعاف' },
+            { k: 'b', ok: false, t: 'يتمدّد نحو أربعة أضعاف', why: 'أسقطنا الضغط الجوي: الكلّي عند ⟦40 m⟧ نحو ⟦5 atm⟧ لا ⟦4 atm⟧، وعند السطح ⟦1 atm⟧.' },
+            { k: 'c', ok: false, t: 'لا يتغيّر، فالغاز لا ينضغط', why: 'الغاز ينضغط ويتمدّد بسهولة بخلاف السوائل؛ ولهذا تملأ بعض أسماك الأعماق مثانتها بسوائل.' },
+            { k: 'd', ok: false, t: 'ينكمش إلى الخُمس', why: 'الضغط يقلّ بالصعود لا يزيد، والغاز يتمدّد كلّما قلّ الضغط عليه.' } ],
+    summary: [ 'ضغط الماء وزن عمود السائل فوق النقطة: ⟦P_w = ρgh⟧، يزيد بالعمق والكثافة، ولا يتعلّق بالمساحة.',
+               'الضغط الكلّي = الضغط الجوي + ضغط الماء؛ وفي البحر كلّ ⟦10 m⟧ تضيف نحو ⟦1 atm⟧.',
+               'القوة الضاغطة ⟦F = P × A⟧ بالنيوتن تكبر بالمساحة، وغاز المثانة يتمدّد إذا قلّ الضغط.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'عند أيّ عمقٍ يتضاعف حجم المثانة الهوائية بالصعود إلى السطح؟', 'كم يزيد الضغط في البحر على العذب عند ⟦200 m⟧؟', 'أيّ مساحةٍ تعطي قوّةً قدرها ⟦1 MN⟧ عند ⟦90 m⟧؟' ],
+    note: function(a){ var P = phys({ h: a.S.h, liq: a.S.liq, A: a.S.A }); return { html: BayanSim.math('عند ⟦' + a.S.h + ' m⟧ في ' + LIQ[a.S.liq] + ': ⟦P = ' + f2(P.atm) + ' atm⟧ و⟦F = ' + fN(P.F) + '⟧.') }; } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الضغط الكلّي مع العمق</h3><svg id="pg" viewBox="0 0 260 180" role="img" aria-label="خطّان للضغط الكلّي مع العمق: ماء البحر والماء العذب، ونقطةٌ عند عمق المجسّ"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-w"><div class="k">ضغط الماء ' + BayanSim.math('⟦P_w⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">الضغط الكلّي ' + BayanSim.math('⟦P⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-f"><div class="k">القوة ' + BayanSim.math('⟦F⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">المثانة ' + BayanSim.math('⟦V/V_0⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var lt = 0;
+    (function idle(ts){ var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts; if (!BayanSim.reduced) moveBubbles(dt); requestAnimationFrame(idle); })(0);
+    moveBubbles(0);
+  },
+  reset: function(a){ curH = 0; shown = null; moving = false; V.live = false; update(a); },
+  change: function(a){
+    if (moving) return;
+    var k = a.S.h + '|' + a.S.liq + '|' + a.S.A;
+    if (shown !== k) curH = 0;
+    update(a);
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, mk = a.phase().key, cfg = { h: S.h, liq: S.liq, A: S.A }, h0 = 0, t0 = 0, dur = BayanSim.reduced ? 300 : 600 + 8 * cfg.h;
+      moving = true; curH = 0; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var u = Math.min(1, (ts - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        curH = h0 + (cfg.h - h0) * e; update(a);
+        if (u < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false; curH = cfg.h; shown = cfg.h + '|' + cfg.liq + '|' + cfg.A; update(a);
+        var P = phys(cfg);
+        var r = { h: cfg.h, liq: cfg.liq, A: cfg.A, pw: P.pw, watm: P.watm, atm: P.atm, F: P.F, vol: P.vol, mk: mk };   /* mk: المهمّة التي جرى فيها التشغيل، فلا تُحسب في المهمّتين 2 و3 تشغيلاتُ مهمّةٍ سابقة */
+        a.live.textContent = 'عند ' + cfg.h + ' متر الضغط الكلّي ' + f2(P.atm) + ' ضغط جوي';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

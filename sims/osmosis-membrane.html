@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأسموزية عبر غشاءٍ شبه منفذ</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للأسموزية: أنبوبةٌ على شكل حرف U يفصل فرعيها غشاءٌ شبه منفذ، فيها محلولان مختلفا التركيز. جزيئات الماء تعبر الغشاء وجسيمات المذاب لا تعبر، ويرتفع مستوى السائل في فرع المحلول الأعلى تركيزاً حتى يتوازن، مع الضغط الأسموزي لكلّ محلول (π = cRT). يغيّر الطالب تركيزي المحلولين وحجم أحدهما ليرى أنّ الحجم لا يغيّر الاتّجاه، ثم يضع سمكةً في ماءٍ عذب أو ماء بحر ويرى تكيّفها. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرسي المحاليل المائية والتكيّفات في البيئة المائية في العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «الأسموزية عبر غشاءٍ شبه منفذ» · العلوم المتكاملة، الأول الثانوي (مقرّر 12) · الدرسان 150 و152
+  الأهداف: S.OSMO · S.OSMOPRESS · B.OSMOFRESH · B.OSMOSALT (ويلمس B.MIGRATE).
+  الترميز كما في اختبار الدرس 150: أرقامٌ غربية، «مول/لتر» و«مل»، والمحلولان «أ» و«ب»، وسؤال الختام «ع» و«ك».
+  النموذج: المذاب لا يعبر؛ صافي انتقال الماء x يتوقّف حين c_ب − c_أ = κ (h_ب − h_أ)، κ مُصغَّر، والتفاصيل في NOTES.md.
+  π = cRT مع R = 0.0821 L·atm/(mol·K) وT = 298 K.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="osmosis-membrane-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var RUN = 6;                                  /* ثوانٍ حقيقيّة لكلّ تشغيل */
+var COL_A = '#0D345E', COL_B = '#8A5E12', SOL = '#E0A030', WATER = '#2E86C1';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+var TS = 1;                                   /* تكبير نصّ المشهد ليظهر أصغره 9 px على الجوال */
+function fs(x){ return +(x * TS).toFixed(2); }
+function conc(c){ return f2(c) + ' مول/لتر'; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+/* فرعا الأنبوبة قائمان؛ «ب» نصف قطره RB وحجمه 100 مل، و«أ» نصف قطره يتبع حجمه فيبدأ المستويان متساويين */
+var RB = .55, H0 = 2.3, KAP = .5, VB0 = 100, RT = .0821 * 298, XA = 1.7, ARMH = 3.9, CY = .5, RC = .42;
+function rA(VA){ return RB * Math.sqrt(VA / VB0); }
+var KV = VB0 / (Math.PI * RB * RB * H0);          /* مل لكلّ وحدة حجمٍ في المشهد */
+/* الحالة بعد انتقال x مل من الماء من «أ» إلى «ب» (سالبٌ إن كان من «ب» إلى «أ») */
+function stateX(p, x){
+  var ra = rA(p.VA), nA = p.cA * p.VA / 1000, nB = p.cB * VB0 / 1000, VA = p.VA - x, VB = VB0 + x;
+  var hA = H0 - x / (KV * Math.PI * ra * ra), hB = H0 + x / (KV * Math.PI * RB * RB);
+  var cA = nA * 1000 / VA, cB = nB * 1000 / VB;
+  return { x: x, VA: VA, VB: VB, cA: cA, cB: cB, hA: hA, hB: hB, f: (cB - cA) - KAP * (hB - hA) };
+}
+/* التوازن: فرق الضغط الأسموزي يقابله فرق المستوى (الضغط الهيدروستاتيكي) */
+function equil(p){
+  var f0 = stateX(p, 0).f; if (Math.abs(f0) < 1e-9) return 0;
+  var lo = 0, hi = f0 > 0 ? 99 : -99;
+  for (var i = 0; i < 80; i++){ var m = (lo + hi) / 2; if (stateX(p, m).f * f0 > 0) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+function pi(c){ return c * RT; }
+function dirText(x){ return Math.abs(x) < .05 ? 'لا صافي انتقال للماء' : (x > 0 ? 'من «أ» إلى «ب»' : 'من «ب» إلى «أ»'); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, A = null, ARM_A = null, LIQ_A = null, LIQ_B = null, M3 = null, SOLS = [];
+var P = { cA: .1, cB: .5, VA: 100 }, cur = stateX(P, 0), shown = null, moving = false, flowP = null;
+var waters = [], solutes = [];
+var DEFS = '<defs>' +
+  '<linearGradient id="omWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="omBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<linearGradient id="omFish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E9DB3"/><stop offset=".55" stop-color="#B9CEDB"/><stop offset="1" stop-color="#E8EFF3"/></linearGradient>' +
+  '<linearGradient id="omFresh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3F2FA"/><stop offset="1" stop-color="#C9E6F5"/></linearGradient>' +
+  '<linearGradient id="omSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD9EE"/><stop offset="1" stop-color="#7FA9CF"/></linearGradient>' +
+  '<filter id="omShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '<marker id="omArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + WATER + '"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليمين أنبوبةٌ على شكل حرف U يفصل فرعيها غشاءٌ شبه منفذ وفيها محلولان، وإلى اليسار بطاقة الضغط الأسموزي لكلّ محلول' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#omWall)' }, svg);
+  el('rect', { x: 0, y: 262, width: VBW, height: 38, fill: 'url(#omBench)' }, svg);
+  el('rect', { x: 0, y: 262, width: VBW, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: 6, y: 8, width: 230, height: 248, rx: 10, fill: '#fff', filter: 'url(#omShd)' }, svg);
+  G.panel = el('g', {}, svg);
+  G.v3 = el('g', {}, svg);
+  G.tags = el('g', {}, svg);
+  G.flow = el('g', {}, svg);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [244, 40, 350, 216], layer: G.v3, orbit: 24,
+                camera: { fov: 26, target: [0, 1.85, 0], pos: [0, 4.24, 11.25] } });
+  V.add(B3.box(6.6, .25, 2.5, B3.M.wood, { r: .06 }).at(0, -.25, 0));
+  /* الوصلة السفلية والغشاء */
+  V.add(B3.cyl(RC, 2 * XA, B3.mat('#E4F2F8', 'glass', { opacity: .3 }), { open: true }).turn(0, 0, Math.PI / 2).at(XA, CY, 0));
+  V.add(B3.cyl(RC - .05, 2 * XA, B3.mat('#7FC4E6', 'water', { opacity: .78 })).turn(0, 0, Math.PI / 2).at(XA, CY, 0));
+  V.add(B3.cyl(RC + .1, .09, B3.mat('#B5833A', 'gloss', { rough: .5 })).turn(0, 0, Math.PI / 2).at(.035, CY, 0));
+  /* الفرعان: قطعٌ بنصف قطر 1 تُكبَّر أفقياً بحسب الحجم */
+  function arm(x){
+    var g = B3.group();
+    g.add(B3.cyl(1, .08, B3.mat('#D6E8EF', 'glass', { opacity: .35 })));
+    g.add(B3.cyl(1, ARMH, B3.M.glass, { open: true }));
+    g.add(B3.ring(1, .04, B3.mat('#E9F4F8', 'glass', { opacity: .45 })).at(0, ARMH, 0));
+    var liq = B3.cyl(.93, 1, B3.M.water).at(0, .08, 0); g.add(liq);
+    V.add(g.at(x, 0, 0));
+    return { g: g, liq: liq };
+  }
+  var a = arm(XA), b = arm(-XA);
+  ARM_A = a.g; LIQ_A = a.liq; LIQ_B = b.liq;
+  b.g.scale.set(RB, 1, RB);
+  M3 = V.add(B3.molecules('H2O', 20, { scale: .5 }));
+  for (var i = 0; i < 20; i++){
+    var side = i % 2 ? 1 : -1;
+    waters.push({ x: side * (.2 + Math.random() * 1), y: CY, z: 0, vx: 0, vy: 0, vz: 0, r: [Math.random() * 6, Math.random() * 6, 0], w: [0, 0, 0] });
+  }
+  for (var j = 0; j < 60; j++){
+    var s = B3.sphere(.085, B3.mat(SOL, 'gloss', { rough: .3 }));
+    V.add(s); SOLS.push(s); solutes.push({ side: 0, x: 0, y: 0, z: 0, on: false });
+  }
+}
+/* موضعٌ عشوائيّ لجسيم مذابٍ في جهته: في الفرع أو في نصف الوصلة */
+function placeSolute(o){
+  var sgn = o.side, ra = (sgn > 0 ? rA(P.VA) : RB) * .93 - .14, h = sgn > 0 ? cur.hA : cur.hB;
+  if (Math.random() < .72){
+    var t = Math.random() * 2 * Math.PI, rr = Math.sqrt(Math.random()) * ra;
+    o.x = sgn * XA + rr * Math.cos(t); o.z = rr * Math.sin(t); o.y = .2 + Math.random() * (h - .35);
+  } else {
+    o.x = sgn * (.16 + Math.random() * (XA - .3)); o.y = CY + (Math.random() - .5) * .5; o.z = (Math.random() - .5) * .5;
+  }
+}
+function setupParticles(){
+  var nA = Math.min(30, Math.round(P.cA * P.VA / 10)), nB = Math.min(30, Math.round(P.cB * VB0 / 10));
+  solutes.forEach(function(o, i){
+    o.on = i < nA || (i >= 30 && i < 30 + nB); o.side = i < 30 ? 1 : -1;
+    if (o.on) placeSolute(o);
+    SOLS[i].show(o.on);
+  });
+}
+function setLevels(){
+  var ra = rA(P.VA);
+  ARM_A.scale.set(ra, 1, ra);
+  LIQ_A.scale.set(1, Math.max(.01, cur.hA - .08), 1);
+  LIQ_B.scale.set(1, Math.max(.01, cur.hB - .08), 1);
+}
+/* حركة الجسيمات: الماء يعبر الغشاء، والمذاب يرتدّ عنه */
+function moveParts(dt){
+  var run = moving && flowP, pa = run ? .55 * (1 - .6 * cur.cA) : .4, pb = run ? .55 * (1 - .6 * cur.cB) : .4;
+  waters.forEach(function(m, i){
+    var sp = .9;
+    m.vx += (Math.random() - .5) * sp * 2; m.vy += (Math.random() - .5) * sp * 2; m.vz += (Math.random() - .5) * sp * 2;
+    var v = Math.hypot(m.vx, m.vy, m.vz) || 1; m.vx *= sp / v; m.vy *= sp / v; m.vz *= sp / v;
+    var nx = m.x + m.vx * dt, ny = m.y + m.vy * dt, nz = m.z + m.vz * dt;
+    if (nx * m.x < 0 || (m.x === 0)){
+      var p = m.x > 0 ? pa : pb;
+      if (Math.random() > p){ nx = m.x; m.vx = -m.vx; }
+    }
+    if (Math.abs(nx) > XA - .35){ nx = Math.sign(nx) * (XA - .35); m.vx = -m.vx; }
+    var dy = ny - CY, rr = Math.hypot(dy, nz), lim = RC - .2;
+    if (rr > lim){ ny = CY + dy / rr * lim; nz = nz / rr * lim; m.vy = -m.vy; m.vz = -m.vz; }
+    m.x = nx; m.y = ny; m.z = nz;
+    for (var b = 0; b < 3; b++){ m.w[b] += (Math.random() - .5) * 1.2; m.w[b] = Math.max(-2, Math.min(2, m.w[b])); m.r[b] += m.w[b] * dt; }
+    M3.set(i, m.x, m.y, m.z, m.r[0], m.r[1], m.r[2]);
+  });
+  solutes.forEach(function(o, i){
+    if (!o.on) return;
+    var j = .35 * dt;
+    o.x += (Math.random() - .5) * j * 2; o.y += (Math.random() - .5) * j * 2; o.z += (Math.random() - .5) * j * 2;
+    var sgn = o.side, inArm = Math.abs(o.x - sgn * XA) < (sgn > 0 ? rA(P.VA) : RB) && o.y > CY + RC - .1, h = sgn > 0 ? cur.hA : cur.hB;
+    if (sgn * o.x < .14) o.x = sgn * .14;
+    if (o.y > h - .12) o.y = h - .12;
+    if (o.y < .16) o.y = .16;
+    if (!inArm){
+      var ra = (sgn > 0 ? rA(P.VA) : RB) * .93 - .14, dx = o.x - sgn * XA;
+      if (Math.abs(dx) > ra){ var dy = o.y - CY, rr = Math.hypot(dy, o.z), lim = RC - .14; if (rr > lim){ o.y = CY + dy / rr * lim; o.z = o.z / rr * lim; } }
+      if (Math.abs(o.x) > XA + ra) o.x = sgn * (XA + ra);
+    } else {
+      var ra2 = (sgn > 0 ? rA(P.VA) : RB) * .93 - .14, dx2 = o.x - sgn * XA, d = Math.hypot(dx2, o.z);
+      if (d > ra2){ o.x = sgn * XA + dx2 / d * ra2; o.z = o.z / d * ra2; }
+    }
+    SOLS[i].at(o.x, o.y, o.z);
+  });
+  V.frame();
+}
+
+/* ── الوسوم في SVG ───────────────────────────────────────── */
+function fishMode(a){ var ph = a && a.phase ? a.phase() : null; return !!(ph && ph.key === 'm3'); }
+function drawTags(){
+  var g = G.tags; g.textContent = ''; var tags = [];
+  [[488, '«أ»', cur.cA, COL_A], [350, '«ب»', cur.cB, COL_B]].forEach(function(t){
+    var a = el('text', { x: t[0], y: 0, 'font-size': fs(12.5), 'font-weight': 800, fill: t[3], 'text-anchor': 'middle' }, g); a.textContent = t[1];
+    var b = el('text', { x: t[0], y: 0, 'font-size': fs(10.5), 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, g); b.textContent = conc(t[2]);
+    stack([{ t: [a], gap: 1 }, { t: [b] }], 3);
+    tags.push([a, b]);
+  });
+  unclashTags(tags[0], tags[1]);
+}
+/* حين يكبّر القالب الخطّ في مشهدٍ قصير (الجوال قبل التشغيل) يتلامس تركيزا «أ» و«ب»: يتباعد الوسمان أفقياً بقدر التلامس وفسحةٍ صغيرة،
+   ولا يتحرّكان ما لم يتلامسا */
+function unclashTags(tA, tB){
+  function bb(t){ try { var b = t.getBBox(); return b.width ? b : null; } catch (e){ return null; } }
+  var ra = bb(tA[1]), rb = bb(tB[1]); if (!ra || !rb) return;
+  var ctm = svg.getScreenCTM && svg.getScreenCTM(), px = ctm && ctm.a ? 1 / ctm.a : 1;   /* بكسلٌ على الشاشة بوحدات الرسم */
+  if (!(rb.x < ra.x + ra.width + px && ra.x < rb.x + rb.width + px && rb.y < ra.y + ra.height && ra.y < rb.y + rb.height)) return;
+  var d = (rb.x + rb.width - ra.x + 4 * px) / 2;   /* «ب» إلى اليسار و«أ» إلى اليمين */
+  [[tA, d], [tB, -d]].forEach(function(p){ p[0].forEach(function(t){ t.setAttribute('x', (parseFloat(t.getAttribute('x')) + p[1]).toFixed(1)); }); });
+}
+function drawFlow(){
+  var g = G.flow; g.textContent = '';
+  var has = moving || shown, x = cur.x, cx = 419;
+  var txt = !has ? 'نبدأ لنرى اتّجاه الماء عبر الغشاء' : (Math.abs(x) < .05 ? 'لا صافي انتقال للماء' : 'صافي انتقال الماء ' + dirText(x) + ' · ' + Math.round(Math.abs(x)) + ' مل');
+  var ph = Math.max(24, fs(11) * 1.45), py = 281 - ph / 2;
+  var pill = el('rect', { x: cx - 100, y: py, width: 200, height: ph, rx: ph / 2, fill: '#fff', opacity: .95 }, g);
+  var t = el('text', { x: cx, y: 281 + fs(11) * .36, 'font-size': fs(11), 'font-weight': 700, fill: has && Math.abs(x) >= .05 ? WATER : '#5F574B', 'text-anchor': 'middle' }, g);
+  t.textContent = txt;
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  w = Math.max(140, Math.round((w || txt.length * 6.2) + 22));
+  var arrow = has && Math.abs(x) >= .05, aw = arrow ? 30 : 0;
+  cx = Math.max(240 + (w + aw) / 2, Math.min(596 - (w + aw) / 2, 419));
+  pill.setAttribute('x', cx - (w + aw) / 2); pill.setAttribute('width', w + aw);
+  t.setAttribute('x', cx + aw / 2);
+  if (arrow){
+    /* «ب» إلى يسار المشهد و«أ» إلى يمينه: السهم يشير إلى الفرع الذي يذهب إليه الماء */
+    var x0 = cx - (w + aw) / 2 + 8, x1 = x0 + 20;
+    el('line', x > 0 ? { x1: x1, y1: 281, x2: x0, y2: 281 } : { x1: x0, y1: 281, x2: x1, y2: 281 }, g).setAttribute('style', 'stroke:' + WATER + ';stroke-width:2.6;marker-end:url(#omArr)');
+  }
+}
+/* صفوف نصٍّ تُرصّ رأسياً من حجم خطّها الفعليّ (بعد أرضية القالب)، فلا يركب سطرٌ سطراً على الجوال */
+function fsz(t){ return parseFloat(t.getAttribute('font-size')) || 12; }
+function rowH(r){ if (r.h != null) return r.h; var m = 0; r.t.forEach(function(t){ m = Math.max(m, fsz(t)); }); return m * 1.33; }
+function stack(rows, y, bottom){
+  if (BayanSim.fitText) BayanSim.fitText();
+  var gaps = 0, used = 0; rows.forEach(function(r){ used += rowH(r); gaps += r.gap || 0; });
+  var k = bottom && gaps ? Math.max(1, Math.min(2.6, (bottom - y - used) / gaps)) : 1;
+  rows.forEach(function(r){
+    if (r.h != null){ r.place(y); y += r.h + (r.gap || 0) * k; return; }
+    var m = rowH(r) / 1.33; y += m * .95;
+    r.t.forEach(function(t){ t.setAttribute('y', y.toFixed(1)); });
+    y += m * .38 + (r.gap || 0) * k;
+  });
+  return y;
+}
+/* قبل البدء في المهمّة لا تُكتب قيمتا π ولا أيّهما أعلى: هما يجيبان «إلى أين ينتقل الماء؟». تظهران أثناء الانتقال وبعده، وفي التجربة الحرّة */
+function revealPi(){ return moving || !!shown || !!(A && A.phase && A.phase().lab); }
+function drawPanel(){
+  var g = G.panel; g.textContent = '';
+  var rv = revealPi();
+  if (fishMode(A)) return drawFish(g);
+  function T(size, w, fill, anchor, x){ return el('text', { x: x || 222, y: 0, 'font-size': fs(size), 'font-weight': w, fill: fill, 'text-anchor': anchor || 'start' }, g); }
+  var t1 = T(12.5, 800, '#2C2C2A'); t1.textContent = 'الضغط الأسموزي';
+  var t2 = T(11, 400, '#5F574B'); BayanSim.svgMath(t2, '⟦π = cRT⟧ عند ⟦25 °C⟧');
+  var rows = [{ t: [t1], gap: 2 }, { t: [t2], gap: 9 }], mx = pi(1.0), bh = 12;
+  [['«أ»', cur.cA, COL_A], ['«ب»', cur.cB, COL_B]].forEach(function(r){
+    var n = T(12, 800, r[2]); BayanSim.svgMath(n, r[0] + (rv ? '  ⟦π = ' + f1(pi(r[1])) + ' atm⟧' : '  ⟦π⟧ بعد البدء'));
+    rows.push({ t: [n], gap: 3 });
+    rows.push({ h: bh, gap: 9, place: function(y){
+      el('rect', { x: 20, y: y, width: 202, height: bh, rx: 3, fill: '#F3F1EE' }, g);
+      if (!rv) return;
+      var bw = Math.max(1.5, 202 * pi(r[1]) / mx);
+      el('rect', { x: 222 - bw, y: y, width: bw, height: bh, rx: 3, fill: r[2], opacity: .85 }, g);
+    } });
+  });
+  var d = cur.cB - cur.cA, msg = !rv ? 'نقارن الضغطين بعد البدء' : Math.abs(d) < .005 ? 'الضغطان متساويان' : (d > 0 ? '«ب» ضغطه أعلى' : '«أ» ضغطه أعلى');
+  var box = el('rect', { x: 18, y: 0, width: 206, height: 26, rx: 8, fill: '#EEF5FA' }, g);
+  var tm = T(11.5, 700, '#0D345E', 'middle', 121); tm.textContent = msg;
+  if (BayanSim.fitText) BayanSim.fitText();
+  var mh = Math.max(26, fsz(tm) * 1.33 + 8);
+  rows.push({ h: mh, place: function(y){ box.setAttribute('y', y); box.setAttribute('height', mh); tm.setAttribute('y', (y + mh / 2 + fsz(tm) * .3).toFixed(1)); } });
+  stack(rows, 14, 250);
+}
+/* بطاقة السمكة: «أ» سوائل جسمها و«ب» الوسط حولها */
+function drawFish(g){
+  var c = P.cB, done = shown && shown.cB === P.cB && shown.cA === P.cA, salt = c > P.cA + .005, fresh = c < P.cA - .005;
+  function T(size, w, fill, anchor, x){ return el('text', { x: x || 222, y: 0, 'font-size': fs(size), 'font-weight': w, fill: fill, 'text-anchor': anchor || 'start' }, g); }
+  var bg = el('rect', { x: 12, y: 40, width: 218, height: 104, rx: 8, fill: salt ? 'url(#omSea)' : 'url(#omFresh)' }, g);
+  var fishG = el('g', {}, g);
+  var tt = T(12.5, 800, '#2C2C2A'); tt.textContent = 'سمكةٌ في الوسط «ب»';
+  var tm = T(10.5, 700, '#0D345E'); tm.textContent = salt ? 'الوسط مالح' : (fresh ? 'الوسط عذب' : 'الوسط بتركيز جسمها');
+  var lines = !done ? ['نبدأ لنرى ما يحدث للماء']
+            : salt ? ['يخرج الماء من جسمها', 'تشرب ماء البحر', 'تطرح الأملاح بالخياشيم', 'بولٌ قليلٌ مركّز']
+            : fresh ? ['يدخل الماء جسمها', 'بولٌ كثيرٌ مخفّف', 'تستعيد الأملاح بالنقل النشط']
+            : ['لا صافي انتقال للماء'];
+  var lt = lines.map(function(s, i){
+    var t = !done ? T(11, 400, '#5F574B', 'middle', 121) : T(i ? 10.5 : 11.5, i ? 400 : 800, i ? '#2C2C2A' : WATER);
+    t.textContent = (done && i ? '· ' : '') + s; return t;
+  });
+  if (BayanSim.fitText) BayanSim.fitText();
+  /* السطور أسفل البطاقة، والسمكة تأخذ ما بقي بين العنوان وأوّلها */
+  var top = stack([{ t: [tt] }], 10) + 4, linesH = 0;
+  lt.forEach(function(t){ linesH += fsz(t) * 1.33 + 1; });
+  var fh = Math.max(64, Math.min(104, 252 - linesH - 6 - top));
+  bg.setAttribute('y', top.toFixed(1)); bg.setAttribute('height', fh.toFixed(1));
+  stack([{ t: [tm] }], top + 2);
+  var k = fh / 104, fx = 118, fy = 98;
+  fishG.setAttribute('transform', 'translate(121 ' + (top + fh / 2 + 3 * k).toFixed(1) + ') scale(' + k.toFixed(3) + ') translate(-121 -92)');
+  /* السمكة متّجهةٌ إلى اليمين */
+  el('path', { d: 'M' + (fx - 50) + ',' + fy + ' L' + (fx - 74) + ',' + (fy - 20) + ' L' + (fx - 70) + ',' + fy + ' L' + (fx - 74) + ',' + (fy + 20) + ' z', fill: '#6F8FA6' }, fishG);
+  el('ellipse', { cx: fx, cy: fy, rx: 56, ry: 23, fill: 'url(#omFish)', stroke: '#56748A', 'stroke-width': 1.2 }, fishG);
+  el('path', { d: 'M' + (fx + 20) + ',' + (fy - 16) + ' Q' + (fx + 12) + ',' + fy + ' ' + (fx + 20) + ',' + (fy + 16), fill: 'none', stroke: '#C0392B', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, fishG);
+  el('circle', { cx: fx + 36, cy: fy - 6, r: 4, fill: '#fff', stroke: '#2C3E50', 'stroke-width': 1 }, fishG);
+  el('circle', { cx: fx + 37, cy: fy - 6, r: 2, fill: '#1B2631' }, fishG);
+  if (!done){
+    var q = el('text', { x: fx, y: fy + 5, 'font-size': 16, 'font-weight': 800, fill: '#0D345E', 'text-anchor': 'middle' }, fishG); q.textContent = '؟';
+  } else if (salt || fresh){
+    [[-24, -30], [24, -30], [0, 34]].forEach(function(o){
+      var x0 = fx + o[0], yIn = fy + (o[1] < 0 ? -21 : 21), yOut = fy + o[1];
+      el('line', fresh ? { x1: x0, y1: yOut, x2: x0, y2: yIn } : { x1: x0, y1: yIn, x2: x0, y2: yOut }, fishG).setAttribute('style', 'stroke:' + WATER + ';stroke-width:2.6;marker-end:url(#omArr)');
+    });
+  }
+  stack(lt.map(function(t){ return { t: [t], gap: 1 }; }), top + fh + 5);
+}
+
+/* ── القراءات ───────────────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var has = moving || !!shown;
+  var rv = revealPi();
+  setRead('r-a', conc(cur.cA), rv ? BayanSim.math('⟦π = ' + f1(pi(cur.cA)) + ' atm⟧') : BayanSim.math('⟦π⟧ بعد البدء'));
+  setRead('r-b', conc(cur.cB), rv ? BayanSim.math('⟦π = ' + f1(pi(cur.cB)) + ' atm⟧') : BayanSim.math('⟦π⟧ بعد البدء'));
+  setRead('r-x', Math.round(Math.abs(cur.x)) + ' مل', has ? dirText(cur.x) : 'قبل البدء', !has);
+  setRead('r-v', Math.round(cur.VA) + ' · ' + Math.round(cur.VB) + ' مل', '«أ» · «ب»');
+  var box = document.getElementById('cbars'); if (!box) return; box.textContent = '';
+  var c0 = [P.cA, P.cB], c1 = [cur.cA, cur.cB], nm = ['«أ»', '«ب»'], cols = [COL_A, COL_B];
+  for (var i = 0; i < 2; i++){
+    var y = 30 + i * 64;
+    el('text', { x: 250, y: y, 'font-size': 12, 'font-weight': 800, fill: cols[i], 'text-anchor': 'start' }, box).textContent = nm[i];
+    [['البداية', c0[i], .35], ['الآن', c1[i], .9]].forEach(function(r, k){
+      var yy = y + 8 + k * 20, bw = Math.max(1.5, 150 * r[1] / 1.0);
+      el('text', { x: 250, y: yy + 11, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, box).textContent = r[0];
+      el('rect', { x: 50, y: yy, width: 150, height: 14, rx: 3, fill: '#F3F1EE' }, box);
+      el('rect', { x: 200 - bw, y: yy, width: bw, height: 14, rx: 3, fill: cols[i], opacity: r[2] }, box);
+      el('text', { x: 44, y: yy + 11, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, box).textContent = f2(r[1]);
+    });
+  }
+}
+function hud(a){ a.hud.innerHTML = moving ? '<span>الماء يعبر الغشاء</span>' : '<span>' + (shown ? 'بلغ الاتّزان' : 'جاهز للبدء') + '</span>'; }
+function drawAll(a){ setLevels(); drawTags(); drawFlow(); drawPanel(); drawReads(); if (a) hud(a); }
+function sync(a){
+  var S = a.S;
+  if (S.cA !== P.cA || S.cB !== P.cB || S.VA !== P.VA){
+    P = { cA: S.cA, cB: S.cB, VA: S.VA }; cur = stateX(P, 0); shown = null; setupParticles();
+  }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+/* كما في المشهد: «ب» إلى اليسار و«أ» إلى اليمين، والماء ينتقل من «أ» إلى «ب» فيرتفع مستوى «ب» */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/><g transform="translate(460 0) scale(-1 1)">' +
+  '<path d="M150,20 V110 Q150,122 162,122 H298 Q310,122 310,110 V20" fill="none" stroke="#7F98A8" stroke-width="16" stroke-linejoin="round"/>' +
+  '<path d="M150,62 V110 Q150,122 162,122 H298 Q310,122 310,110 V44" fill="none" stroke="#7FC4E6" stroke-width="12" stroke-linejoin="round"/>' +
+  '<rect x="227" y="108" width="6" height="26" rx="2" fill="#B5833A"/>' +
+  '<circle cx="306" cy="70" r="3.4" fill="#E0A030"/><circle cx="312" cy="88" r="3.4" fill="#E0A030"/><circle cx="305" cy="102" r="3.4" fill="#E0A030"/><circle cx="153" cy="96" r="3.4" fill="#E0A030"/>' +
+  '<path d="M190,92 H264" stroke="#2E86C1" stroke-width="3" marker-end="url(#a)"/><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E86C1"/></marker></defs>' +
+  '</g><text x="310" y="15" font-size="14" font-weight="800" fill="#0D345E" text-anchor="middle">«أ»</text><text x="150" y="15" font-size="14" font-weight="800" fill="#8A5E12" text-anchor="middle">«ب»</text>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v13a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V3"/><path d="M12 13v8"/></svg>';
+
+function same(r, cA, cB){ return Math.abs(r.cA - cA) < 1e-6 && Math.abs(r.cB - cB) < 1e-6; }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الأسموزية عبر غشاءٍ شبه منفذ', sub: 'اتّجاه الماء وتكيّف السمكة', icon: ICON, art: ART,
+  voice: window.OSM_VOICE, voiceBase: 'osmosis-membrane-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  resize: function(a){ var k = BayanSim.textScale(svg, 10.5); if (Math.abs(k - TS) > .02){ TS = k; drawAll(a); } },
+  stageLabel: 'أنبوبةٌ على شكل حرف U يفصل فرعيها غشاءٌ شبه منفذ', runLabel: 'البدء', resetLabel: 'إعادة المحلولين',
+  dataLabel: 'التركيز والقياسات',
+  state: { cA: .1, cB: .5, VA: 100 },
+  knobs: [
+    { id: 'cA', label: 'تركيز «أ» (مول/لتر)', color: COL_A, min: 0, max: .8, step: .1, fmt: function(v){ return f1(v) + ' مول/لتر'; }, say: function(v){ return f1(v) + ' مول لكل لتر'; } },
+    { id: 'cB', label: 'تركيز «ب» (مول/لتر)', color: COL_B, min: 0, max: 1, step: .1, fmt: function(v){ return f1(v) + ' مول/لتر'; }, say: function(v){ return f1(v) + ' مول لكل لتر'; },
+      sub: function(v){ return v === 0 ? 'ماءٌ نقيّ أو عذب' : (v >= .8 ? 'قريبٌ من ماء البحر' : ' '); } },
+    { id: 'VA', label: 'حجم «أ» (مل)، و«ب» 100 مل', color: '#7A8794', min: 100, max: 400, step: 50, fmt: function(v){ return v + ' مل'; }, say: function(v){ return v + ' ملّيلتر'; } }
+  ],
+  logCols: [
+    { h: 'تركيز «أ»', f: function(r){ return f1(r.cA); } }, { h: 'تركيز «ب»', f: function(r){ return f1(r.cB); } },
+    { h: 'حجم «أ»', f: function(r){ return r.VA + ' مل'; } },
+    { h: 'صافي الماء', f: function(r){ return Math.abs(r.x) < .05 ? 'لا انتقال' : (r.x > 0 ? 'إلى «ب»' : 'إلى «أ»') + ' · ' + Math.round(Math.abs(r.x)) + ' مل'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 إلى أين ينتقل الماء؟', title: 'إلى أين ينتقل الماء؟', setup: { cA: .1, cB: .5, VA: 100 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'rev', t: 'من «ب» إلى «أ»، فيرتفع مستوى «أ»' }, { k: 'ok', t: 'من «أ» إلى «ب»، فيرتفع مستوى «ب»' }, { k: 'sol', t: 'يعبر المذاب من «ب» إلى «أ» حتى يتساوى التركيز' } ],
+      why: { rev: 'm1_rev', ok: 'm1_ok', sol: 'm1_sol' },
+      check: function(At){ return At.filter(function(r){ return same(r, .1, .5) && r.VA === 100; })[0]; },
+      result: function(r){ return 'انتقل ' + Math.round(r.x) + ' مل من الماء ' + dirText(r.x) + '، فارتفع مستوى «ب» ثم توقّف.'; } },
+    { key: 'm2', chip: '2 هل يغيّر الحجم الاتّجاه؟', title: 'هل يغيّر الحجم الاتّجاه؟', setup: { cA: .2, cB: .5, VA: 400 }, free: ['VA'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'vol', t: 'إلى «أ»، لأنّ حجمه أكبر' }, { k: 'amt', t: 'إلى «أ»، لأنّ مذابه الكلّيّ أكثر' }, { k: 'ok', t: 'إلى «ب»، لأنّه أعلى تركيزاً' } ],
+      why: { vol: 'm2_vol', amt: 'm2_amt', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return same(r, .2, .5) && r.VA > 100; })[0]; },
+      miss: function(r){ if (!r || !same(r, .2, .5) || r.VA > 100) return null; return { html: 'الحجمان هنا متساويان، والمطلوب «أ» أكبر حجماً من «ب».' }; },
+      result: function(r){ return 'حجم «أ» ' + r.VA + ' مل، ومع ذلك انتقل الماء ' + dirText(r.x) + ': ' + Math.round(r.x) + ' مل.'; } },
+    { key: 'm3', chip: '3 سمكةٌ في ماء البحر', title: 'سمكةٌ في ماء البحر', setup: { cA: .3, cB: 0, VA: 100 }, free: ['cB'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'fresh', t: 'تطرح بولاً كثيراً مخفّفاً' }, { k: 'in', t: 'لا شيء، فماء البحر يدخل جسمها' }, { k: 'ok', t: 'تشرب ماء البحر وتطرح الأملاح بالخياشيم' } ],
+      why: { fresh: 'm3_fresh', in: 'm3_in', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return Math.abs(r.cA - .3) < 1e-6 && r.cB >= .8 - 1e-6; })[0]; },
+      miss: function(r){
+        if (!r || r.cB >= .8 - 1e-6) return null;
+        if (r.cB < .3 - 1e-6) return { clip: 'm3_freshrun', html: api.T('m3_freshrun') + ' المطلوب ماء البحر.' };
+        return { html: 'الوسط لم يبلغ ملوحة ماء البحر بعد (0.8 مول/لتر أو أكثر).' };
+      },
+      result: function(r){ return 'خرج ' + Math.round(Math.abs(r.x)) + ' مل من الماء من سوائل الجسم «أ» إلى ماء البحر «ب».'; } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'غشاءٌ شبه منفذ بين محلولين من السكر: «ع» حجمه 300 مل وتركيزه 0.15 مول/لتر، و«ك» حجمه 60 مل وتركيزه 0.45 مول/لتر. أيّ العبارات تصحّ؟',
+    opts: [ { k: 'v', ok: false, t: 'الماء ينتقل إلى «ع»، لأنّه أكبر حجماً', why: 'الحجم لا يحدّد الاتّجاه. «ك» أعلى تركيزاً، فالماء ينتقل إليه مهما كان حجم «ع».' },
+            { k: 'a', ok: true, t: 'الماء ينتقل إلى «ك»، و«ك» أعلى ضغطاً أسموزياً' },
+            { k: 'n', ok: false, t: 'الماء ينتقل إلى «ع»، لأنّ مذابه الكلّيّ أكثر', why: 'في «ع» مذابٌ أكثر في المجموع (0.045 مول مقابل 0.027 مول)، لكنّ الحاكم هو التركيز، و«ك» أعلى تركيزاً.' },
+            { k: 'p', ok: false, t: 'الماء ينتقل إلى «ك»، وانتقاله هو الضغط الأسموزي', why: 'انتقال الماء هو الأسموزية (ظاهرة)، والضغط الأسموزي مقدارٌ ينشأ من التركيز وهو سبب الانتقال.' } ],
+    summary: [ 'ينتقل الماء عبر الغشاء شبه المنفذ من المحلول الأقلّ تركيزاً إلى الأعلى تركيزاً، والمذاب لا يعبر.',
+               'التركيز وحده يحدّد الاتّجاه، لا الحجم ولا كمية المذاب الكلّية. والضغط الأسموزي يزيد بزيادة التركيز ⟦π = cRT⟧.',
+               'سمكة العذب يدخلها الماء فتطرح بولاً كثيراً مخفّفاً، وسمكة البحر تفقده فتشرب ماء البحر وتطرح الأملاح وبولها قليل.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نجعل التركيزين متساويين: هل يعبر الماء؟', 'نعكس التركيزين: هل ينعكس الاتّجاه؟', 'السلمون يهاجر من النهر إلى البحر: «أ» 0.3 و«ب» من 0 إلى 1.0' ],
+    note: function(a){
+      var L = a.last();
+      if (L && Math.abs(L.cA - L.cB) < 1e-6) return { clip: 'lab_eq' };
+      if (L) return { html: 'آخر تشغيل: ' + dirText(L.x) + '، ' + Math.round(Math.abs(L.x)) + ' مل.' };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>التركيز (مول/لتر)</h3><svg id="cbars" viewBox="0 0 270 150" role="img" aria-label="تركيز كلّ محلولٍ في البداية والآن"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-a"><div class="k">المحلول «أ»</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-b"><div class="k">المحلول «ب»</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-x"><div class="k">الماء المنتقل</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">الحجمان الآن</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    sync(a); setupParticles(); drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving) moveParts(dt);
+      requestAnimationFrame(idle);
+    })(0);
+    moveParts(0);
+  },
+  reset: function(a){ if (moving) return; sync(a); cur = stateX(P, 0); shown = null; setupParticles(); drawAll(a); moveParts(0); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); moveParts(0); },
+  run: function(a){
+    return new Promise(function(done){
+      sync(a); cur = stateX(P, 0); shown = null; setupParticles();
+      var xs = equil(P), t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN, cfg = { cA: P.cA, cB: P.cB, VA: P.VA };
+      moving = true; flowP = true; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        /* اقترابٌ رتيب من التوازن: يتباطأ ثم يتوقّف، ولا ينعكس */
+        cur = stateX(P, xs * (1 - Math.exp(-5 * f)) / (1 - Math.exp(-5)));
+        setLevels(); drawTags(); drawFlow(); drawPanel(); drawReads(); hud(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; flowP = null; V.live = false;
+        cur = stateX(P, xs);
+        var r = { cA: cfg.cA, cB: cfg.cB, VA: cfg.VA, x: xs, cAe: cur.cA, cBe: cur.cB };
+        shown = r; drawAll(a);
+        a.live.textContent = Math.abs(xs) < .05 ? 'التركيزان متساويان، فلا صافي انتقال للماء.' : 'انتقل ' + Math.round(Math.abs(xs)) + ' مل من الماء ' + dirText(xs) + ' ثم توقّف.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
