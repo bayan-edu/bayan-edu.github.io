@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b356";
+export const BUILD = "b361";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -287,7 +287,7 @@ export const KINDS = { pdf:'ملف للقراءة', video:'شرح مرئي', aud
                        simulation:'محاكاة تفاعلية' };
 /* 🆕 b271 · وأسماؤها في المادّة الإنجليزيّة (`enSubject` أدناه) — بالمفاتيح نفسِها، فنمطٌ جديدٌ يُضاف إلى الاثنين معاً،
    وما غاب هنا يعود إلى العربيّ لا إلى الفراغ (`KINDS_EN[k] || KINDS[k]`) */
-export const KINDS_EN = { pdf:'Reading file', video:'Video lesson', audio:'Audio clip',
+export const KINDS_EN = { pdf:'PDF file', video:'Video lesson', audio:'Audio clip',
                           image:'Picture', link:'Outside link', text:'Reading text',
                           quiz:'Quiz', recording:'Voice recording',
                           mindmap:'Mind map', infographic:'Infographic',

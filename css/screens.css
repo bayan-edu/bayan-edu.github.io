@@ -6244,6 +6244,12 @@ button.cp-fact:hover{color:var(--accent)}
 .cp-gap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cp-gap.off{cursor:default;font-weight:400}
 .cp-gap .ic{width:14px;height:14px}
+/* b361 · «+» بجوار عدد المصادر: يفتح نموذجَ الإضافة مباشرةً — دائرةٌ صغيرةٌ بلون التفاعل، لا مغرةُ الناقص */
+.cp-plus{display:inline-grid;place-items:center;width:24px;height:24px;margin-inline-start:-4px;padding:0;border-radius:999px;
+  border:1px solid var(--line-strong);background:none;color:var(--text-muted);cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.cp-plus:hover{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.cp-plus:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cp-plus .ic{width:13px;height:13px}
 .cp-open{width:34px;height:34px;align-self:center;transform:scaleX(-1)}
 #app[dir=ltr] .cp-title,#app[dir=ltr] .cp-utitle,#app[dir=ltr] .cp-ltitle,#app[dir=ltr] .cp-ulname{text-align:left}
 #app[dir=ltr] .cp-open{transform:none}
@@ -6406,6 +6412,9 @@ button.ld-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
   border:1.5px dashed var(--line-strong);border-radius:14px;background:none;cursor:pointer;
   font-family:'Almarai';font-weight:700;font-size:var(--fs-meta);color:var(--accent)}
 .ld-add .ic{width:17px;height:17px}
+/* b361 · «إضافة مصدر» و«إضافة اختبار اختياري» صفّاً واحداً، وينكسران على الضيّق */
+.ld-adds{display:flex;flex-wrap:wrap;gap:0 10px}
+.ld-adds .ld-add{flex:1 1 220px;width:auto}
 .ld-add:hover{background:var(--accent-soft);border-color:var(--accent-line)}
 
 .ld-extra{margin-top:22px;padding:16px;border-radius:16px;background:var(--fill-soft);border:1px solid var(--line)}

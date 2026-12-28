@@ -41,7 +41,10 @@ const subjOf = course => (S.tree?.subjects || []).find(s => String(s.id) === Str
 /* 🆕 b228 · و`open` يفتح نموذجَ مصدرٍ بعينه بعد التحميل — أيقونةُ المقطع الصوتيّ في «دروس المقرَّر» (`editor.js`).
    وبحكم القائمة نفسِه: من يعدّله يحرّره، ومن لا يعدّله يعاينه (`canEdit`) · والرجوعُ منه إلى مصادر الدرس كما لو فُتح
    من قائمتها. ومصدرٌ لم يُوجد (حُذف من نافذةٍ أخرى) ⇒ القائمةُ نفسُها، لا نموذجٌ فارغ */
-export async function openItems(course, lesson, { open = null } = {}){
+/* 🆕 b361 · و`add` يفتح نموذجَ «إضافة مصدر» مباشرةً — زرُّ «إضافة مصدر» وزرُّ «+» بجوار عدد المصادر في «دروس المقرَّر».
+   ملاحظةُ المالك (٢٨ ديسمبر): الزرُّ يعد بالإضافة فيفتح صفحةَ الدرس، فيُضغط ثانيةً. والرجوعُ من النموذج إلى صفحة الدرس
+   كما لو فُتح منها، والحفظُ يعود إليها — وبحكمها: المشرفُ يضيف معتمداً، وغيرُه باسمه. */
+export async function openItems(course, lesson, { open = null, add = false } = {}){
   ctx = { course, lesson };
   ORIGIN = { course, lesson };
   nav('editor'); setWide(true);
@@ -71,6 +74,7 @@ export async function openItems(course, lesson, { open = null } = {}){
   STRANDS = strands || [];
   const it1 = open != null ? (D.items || []).find(x => String(x.id) === String(open)) : null;
   if(it1 && it1.kind !== 'quiz'){ form(it1, undefined, !canEdit(it1)); scrollTop(); return; }
+  if(add){ form(null, !!D.curate); scrollTop(); return; }
   render();
 }
 
@@ -242,7 +246,13 @@ function render(){
         : empty('subjects', tr('لا مصادر بعد', 'No resources yet'), tr('الدرس يبدأ عند الطالب بما يتعلّم منه، ثمّ يُختبر فيه.',
                 'Students start the lesson with what they learn from, then take the quiz on it.'),
                 cur ? `<button type="button" class="btn ghost" data-add="1">${icon('plus')}${tr('إضافة مصدر', 'Add a resource')}</button>` : '')}
-      ${cur && off.length ? `<button type="button" class="ld-add" data-add="1">${icon('plus')}<span>${tr('إضافة مصدر', 'Add a resource')}</span></button>` : ''}
+      ${/* 🆕 b361 · واختبارٌ اختياريّ من هنا — طلبُ المالك (٢٨ ديسمبر): «إضافة quiz إضافيّ غير إلزاميّ من صفحة المصادر».
+            وهو تدريبٌ باسم المشرف (`official=false`) لا بندٌ معتمد: `import_quiz` يعرف اختبارَ الدرس بـ`created_by is null`،
+            فاختبارٌ معتمدٌ ثانٍ يلتبس بالأوّل عند الاستيراد. فيقع في «إضافات المعلمين»، ولا يُحتسب ولا يحجب (`save_item`). */''}
+      ${cur ? `<div class="ld-adds">
+          ${off.length ? `<button type="button" class="ld-add" data-add="1">${icon('plus')}<span>${tr('إضافة مصدر', 'Add a resource')}</span></button>` : ''}
+          <button type="button" class="ld-add" data-add="0" data-start="quiz">${icon('quiz')}<span>${tr('إضافة اختبار اختياري', 'Add an optional quiz')}</span></button>
+        </div>` : ''}
       ${ext.length || !cur ? `<div class="ld-extra">
           <div class="ld-xh"><b>${tr('إضافات المعلمين', 'Added by teachers')}</b>
             <span>${tr('إثراء لا يُحتسب في البوّابة ولا يحجب الانتقال، ونتائجه تُسجَّل في سجلّ الطالب.',
@@ -352,7 +362,7 @@ function bind(){
     const el = e.target.closest('button');
     if(!el || el.disabled) return;
     const d = el.dataset;
-    if(d.add)  return form(null, d.add === '1');
+    if(d.add)  return form(null, d.add === '1', false, d.start);
     if(d.ed)   return form(find(d.ed));
     if(d.pv)   return form(find(d.pv), undefined, true);
     if(d.quiz) return openQuiz(ctx.course, { ...L, quiz_id: +d.quiz, has_quiz: true });
@@ -594,10 +604,10 @@ function markKey(){
     o.classList.toggle('on', !!o.querySelector('input[name="gk"]')?.checked));
 }
 
-function form(item, official, ro){
+function form(item, official, ro, start = null){
   const isNew = !item;
   const off   = isNew ? official : item.official;
-  let k = kind(item?.kind || 'pdf');
+  let k = kind(item?.kind || start || 'pdf');   // 🆕 b361 · `start` نمطٌ يُختار سلفاً («إضافة اختبار اختياري»)
   const dis = ro ? ' disabled' : '';     // الحقول تُقرأ ولا تُكتب
   /* 🆕 b231 · وما كُتب يبقى حين يتبدّل النمط: كان التبديلُ يرسم النموذجَ من جديد فارغاً، فيضيع عنوانٌ كُتب قبل اختيار
      النمط — والإطارُ المنفصل يدعو إلى الاختيار بعد الكتابة كما يدعو إليه قبلها. ويُحفظ كلُّ حقلٍ رُئي ولو غاب عن النمط

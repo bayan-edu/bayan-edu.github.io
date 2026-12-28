@@ -749,11 +749,13 @@ export async function openCourse(course){
     const r = ready(l), cur = course.curate && !l.borrowed, rs = res(l);
     const f = [];
     /* المصادرُ عدُّها وأيقوناتُها معاً: العددُ يفتح شاشتَها، وكلُّ أيقونةٍ تفتح مصدرَها (b150 · «غذاءُ الدرس بنظرة») */
+    /* 🆕 b361 · و«+» بجوار العدد يفتح نموذجَ الإضافة مباشرةً، كزرّ «إضافة مصدر» حين لا مصدر (`openItems` · `add`) */
     if(rs.length) f.push(`<span class="cp-res">${fact(l.borrowed ? null : `data-it="${l.id}"`,
-        icon('subjects'), cnt(rs.length, ['مصدر واحد', 'مصدران', 'مصادر', 'مصدراً'], ['resource', 'resources']))}<span class="cp-kico">${
+        icon('subjects'), cnt(rs.length, ['مصدر واحد', 'مصدران', 'مصادر', 'مصدراً'], ['resource', 'resources']))}${l.borrowed ? ''
+        : `<button type="button" class="cp-plus" data-it-add="${l.id}" aria-label="${tr('إضافة مصدر', 'Add a resource')}" data-tip="${tr('إضافة مصدر', 'Add a resource')}">${icon('plus')}</button>`}<span class="cp-kico">${
         rs.map(i => `<button type="button" class="kic" data-ed-it="${i.id}" data-tip="${escA(i.title)}"
           aria-label="${escA(((EN && KINDS_EN[i.kind]) || KINDS[i.kind] || i.kind) + ' · ' + i.title)}">${ICONS[i.kind] || '•'}</button>`).join('')}</span></span>`);
-    else f.push(l.borrowed ? gapTxt(tr('بلا مصدر', 'No resources')) : gapBtn(`data-it="${l.id}"`, tr('إضافة مصدر', 'Add a resource')));
+    else f.push(l.borrowed ? gapTxt(tr('بلا مصدر', 'No resources')) : gapBtn(`data-it-add="${l.id}"`, tr('إضافة مصدر', 'Add a resource')));
 
     if(r.quiz) f.push(fact(cur ? `data-q="${l.id}"` : null, icon('quiz'), tr('الاختبار', 'Quiz')));
     else f.push(cur ? gapBtn(`data-q="${l.id}"`, tr('إضافة اختبار', 'Add a quiz')) : gapTxt(tr('بلا اختبار', 'No quiz')));
@@ -1066,6 +1068,7 @@ export async function openCourse(course){
       if(d.newin !== undefined)
         return editLesson(course, null, { unit_id: d.newin || null, position: Number(d.pos) || null, term: Number(d.term) || 0 });
       if(d.q) return openQuiz(course, find(d.q));
+      if(d.itAdd) return openItems(course, find(d.itAdd), { add: true });
       if(d.it) return openItems(course, find(d.it));
       if(d.edDeck) return openCards(course, d.edDeck);
       /* 🆕 b298 · والدرسُ يُفتح على صفحته (`editor_items.js`) — وفيها تفاصيلُه التي كانت شاشةَ «تحرير الدرس» */
