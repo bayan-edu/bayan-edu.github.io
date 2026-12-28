@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المميّز وشكل المنحنى</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للمميّز في المعادلة التربيعية. يحرّك الطالب المعاملات أ وب وجـ، ويتوقّع من إشارة المميّز عدد نقاط تقاطع المنحنى مع محور السينات، ثم يرسم المنحنى ويقرأ المميّز على مقياسٍ ملوّن ونوع الجذرين: حقيقيان مختلفان أو متساويان أو مركّبان مترافقان، ونسبيّتهما حين يكون المميّز مربعاً كاملاً. ثلاث مهمّات وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس المميّز في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «المميّز وشكل المنحنى» · الرياضيات، الصف الأول الثانوي · الدروس 1-2-أ و1-2-ب و1-2-جـ (lessons 97، 98، 99)
+  الأهداف: QD.DISCVAL · QD.DISCTYPE · QD.FINDK · QD.PERFSQ · QD.CPXROOTS (ويلمس QD.STDFORM).
+  الترميز كما في أغلب أسئلة الاختبار: x وy لاتينيتان وأرقام غربية، والمعاملات أ وب وجـ، وΔ = ب² − 4أجـ، والمجهول ك، والتخيلي ت.
+  المشهد رسمٌ بيانيّ مسطّح (لا جسم يُفهم بحجمه)، والسبب في NOTES.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#EEF1EC}
+.calc p{margin:.12em 0;line-height:1.5}
+.calc .nt{font-size:.82em;color:#5F574B}
+.calc .q{color:#8A8378}
+#r-r .v{font-size:15px;line-height:1.15}
+.narrow #r-r .v{font-size:14px}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="quadratic-discriminant-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var X0 = -6, X1 = 6, Y0 = -10, Y1 = 10, PL = 40, PR = 430, PT = 14, PB = 278;
+var GX = 514, GW = 18, GC = 150, GU = 10, GMAX = 12;          // مقياس Δ: الموضع ∝ إشارة Δ × √|Δ|
+var INK = '#24324A', POS = '#2E9C99', ZERO = '#B07A1E', NEG = '#5B5FA8';
+function sx(x){ return PL + (x - X0) / (X1 - X0) * (PR - PL); }
+function sy(y){ return PB - (y - Y0) / (Y1 - Y0) * (PB - PT); }
+function gy(D){ var s = Math.min(GMAX, Math.sqrt(Math.abs(D))); return GC - (D < 0 ? -s : s) * GU; }
+/* الترميز المصريّ (mathStyle: 'ar'): القالب يكتب ما في ⟦…⟧ كما في اختبارات بيان (س ص، أرقام مشرقية، الصيغة من اليمين).
+   وما يُكتب هنا بـ textContent من أرقام يمرّ بـ BayanSim.num، والحروف تُكتب داخل ⟦…⟧. */
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج ──────────────────────────────────────────── */
+function gcd(x, y){ x = Math.abs(x); y = Math.abs(y); while (y){ var t = y; y = x % y; x = t; } return x || 1; }
+function frac(p, q){
+  if (q < 0){ p = -p; q = -q; }
+  var g = gcd(p, q); p /= g; q /= g;
+  if (q === 1) return String(p);
+  return (p < 0 ? '-' : '') + '{' + Math.abs(p) + '}/{' + q + '}';
+}
+function surd(n){ var k = 1; for (var i = 2; i * i <= n; i++) while (n % (i * i) === 0){ n /= i * i; k *= i; } return { k: k, m: n }; }
+function dec(v){ var s = String(Math.round(v * 100) / 100); return s === '-0' ? '0' : s; }
+function model(a, b, c){
+  var r = { a: a, b: b, c: c };
+  if (a === 0){ r.lin = true; r.n = b !== 0 ? 1 : 0; r.xs = b !== 0 ? [-c / b] : []; r.txt = b !== 0 ? '⟦x = ' + frac(-c, b) + '⟧' : c === 0 ? 'كلّ عدد حقيقيّ' : 'لا حلّ';
+    r.all = b === 0 && c === 0; /* y = 0 هو محور السينات نفسه */ r.lbl = r.xs.map(function(x){ return 'x = ' + dec(x); }); return r; }
+  var D = b * b - 4 * a * c, s, k, g, p, q;
+  r.D = D; r.n = D > 0 ? 2 : D === 0 ? 1 : 0; r.sq = D > 0 && Number.isInteger(Math.sqrt(D));
+  r.vx = -b / (2 * a); r.vy = c - b * b / (4 * a); r.xs = []; r.lbl = [];
+  if (D > 0){
+    s = Math.sqrt(D);
+    r.xs = [(-b - s) / (2 * a), (-b + s) / (2 * a)].sort(function(u, v){ return u - v; });
+    if (r.sq){
+      var f = [frac(-b - s, 2 * a), frac(-b + s, 2 * a)];
+      if ((-b - s) / (2 * a) > (-b + s) / (2 * a)) f.reverse();
+      r.txt = '⟦x = ' + f[0] + '⟧ و⟦x = ' + f[1] + '⟧';
+      r.lbl = r.xs.map(function(x){ return 'x = ' + dec(x); });
+    } else {
+      k = surd(D); g = gcd(gcd(b, k.k), 2 * a); p = -b / g; q = 2 * a / g;
+      if (q < 0){ p = -p; q = -q; }
+      var rad = (k.k / g === 1 ? '' : k.k / g) + '√(' + k.m + ')', num = (p !== 0 ? p + ' ± ' : '± ') + rad;
+      r.txt = '⟦x = ' + (q === 1 ? num : '{' + num + '}/{' + q + '}') + '⟧';
+      r.lbl = r.xs.map(function(x){ return 'x ≈ ' + dec(x); });
+      r.approx = '⟦≈ ' + dec(r.xs[0]) + '⟧ و⟦' + dec(r.xs[1]) + '⟧';
+    }
+  } else if (D === 0){
+    r.xs = [-b / (2 * a)]; r.txt = '⟦x = ' + frac(-b, 2 * a) + '⟧'; r.lbl = ['x = ' + dec(r.xs[0])];
+  } else {
+    k = surd(-D); g = gcd(k.k, 2 * a); var kk = k.k / g, qq = Math.abs(2 * a) / g, im;
+    if (k.m === 1) im = qq === 1 ? (kk === 1 ? '' : kk) + 'ت' : '{' + kk + '}/{' + qq + '}ت';
+    else im = qq === 1 ? (kk === 1 ? '' : kk) + '√(' + k.m + ')ت' : '{' + (kk === 1 ? '' : kk) + '√(' + k.m + ')}/{' + qq + '}ت';
+    r.txt = '⟦x = ' + (b !== 0 ? frac(-b, 2 * a) + ' ± ' : '± ') + im + '⟧';
+    r.cpx = r.txt.slice(1, -1);
+    /* في الرسم لا تُصفّ الكسور، فإن كان في الجذرين كسرٌ أو جذرٌ أصمّ كُتبا بعددين عشريين */
+    r.svg = /[{√]/.test(r.txt) ? '⟦x ≈ ' + (b !== 0 ? dec(-b / (2 * a)) + ' ± ' : '± ') + dec(Math.sqrt(-D) / Math.abs(2 * a)) + 'ت⟧' : r.txt;
+  }
+  return r;
+}
+function term(v, s, first){ if (v === 0) return ''; var m = Math.abs(v), sg = v < 0 ? (first ? '-' : ' − ') : (first ? '' : ' + '); return sg + (m === 1 && s ? '' : m) + s; }
+function poly(a, b, c, cName){
+  var t = term(a, 'x^2', true), f = !t;
+  var tb = term(b, 'x', f); t += tb; f = f && !tb;
+  if (cName) t += (f ? '' : ' + ') + cName; else t += term(c, '', f);
+  return t || '0';
+}
+function shown(a){
+  var ph = a.phase(); if (ph.lab || ph.quiz || ph.solved) return true;
+  var L = a.last(), S = a.S; return !!(L && L.a === S.a && L.b === S.b && L.c === S.c);
+}
+function inM2(){ return !!(api && api.phase && api.phase().key === 'm2'); }
+/* الجذران المركّبان المترافقان جواب المهمّة الثالثة، وتشغيل المهمّة الأولى الثاني (⟦جـ⟧ صحيح ≥ ⟦2⟧) ومحاولات ⟦ك > 9⟧ في الثانية
+   مميّزها سالب دائماً: فيهما يُكتب «لا جذور حقيقية» وحده، والجذران المركّبان من المهمّة الثالثة */
+function cpxOn(){ var ph = api && api.phase ? api.phase() : { key: 'm1' }; return ph.lab || ph.quiz || ph.key === 'm3'; }
+
+/* ── المشهد ──────────────────────────────────────────── */
+var svg, G = {}, gNow = null, FS = 1;   // FS: تكبير الوسوم حين يصغر المشهد (الجوال)
+var DEFS = '<defs>' +
+  '<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F4F2EC"/></linearGradient>' +
+  '<linearGradient id="gpos" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#CFEAE8"/><stop offset="1" stop-color="#2E9C99"/></linearGradient>' +
+  '<linearGradient id="gneg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9DAF0"/><stop offset="1" stop-color="#5B5FA8"/></linearGradient>' +
+  '<filter id="shd" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#24324A" flood-opacity=".22"/></filter>' +
+  '<clipPath id="plotclip"><rect x="' + PL + '" y="' + PT + '" width="' + (PR - PL) + '" height="' + (PB - PT) + '"/></clipPath>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مستوى إحداثيّ عليه منحنى الدالة التربيعية ومحور السينات، وبجانبه مقياسٌ ملوّن لقيمة المميّز' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: PL, y: PT, width: PR - PL, height: PB - PT, rx: 6, fill: 'url(#paper)', stroke: '#D9D5CC', filter: 'url(#shd)' }, svg);
+  var gr = el('g', { stroke: '#ECE9E2', 'stroke-width': 1 }, svg), x, y;
+  for (x = X0 + 1; x < X1; x++) el('line', { x1: sx(x), y1: PT, x2: sx(x), y2: PB }, gr);
+  for (y = Y0 + 2; y < Y1; y += 2) el('line', { x1: PL, y1: sy(y), x2: PR, y2: sy(y) }, gr);
+  el('line', { x1: PL, y1: sy(0), x2: PR, y2: sy(0), stroke: '#5F574B', 'stroke-width': 1.6 }, svg);
+  el('line', { x1: sx(0), y1: PT, x2: sx(0), y2: PB, stroke: '#8A8378', 'stroke-width': 1.2 }, svg);
+  for (x = X0; x <= X1; x += 2){ var tx = el('text', { x: sx(x), y: PB + 14, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, svg); tx.textContent = BayanSim.num(x); if (x === X0) TK.xLow = tx; }
+  [10, 5, -5, -10].forEach(function(v){ var ty = el('text', { x: PL - 5, y: sy(v) + 3.5, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, svg); ty.textContent = BayanSim.num(v); if (v === Y0) TK.yLow = ty; });
+  BayanSim.svgMath(el('text', { x: PR - 8, y: sy(0) - 6, 'font-size': 13, fill: '#5F574B', 'text-anchor': 'middle' }, svg), '⟦x⟧');
+  TK.yName = BayanSim.svgMath(el('text', { x: sx(0) - 10, y: PT + 13, 'font-size': 13, fill: '#5F574B', 'text-anchor': 'middle' }, svg), '⟦y⟧');
+  ['axis', 'curve', 'roots', 'labels', 'gauge', 'needle'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.axis.setAttribute('clip-path', 'url(#plotclip)'); G.curve.setAttribute('clip-path', 'url(#plotclip)');
+  /* المقياس */
+  var g = G.gauge;
+  el('rect', { x: GX, y: GC - GMAX * GU, width: GW, height: GMAX * GU, fill: 'url(#gpos)', rx: 3 }, g);
+  el('rect', { x: GX, y: GC, width: GW, height: GMAX * GU, fill: 'url(#gneg)', rx: 3 }, g);
+  el('rect', { x: GX, y: GC - GMAX * GU, width: GW, height: 2 * GMAX * GU, fill: 'none', stroke: '#BCB7B1', rx: 3 }, g);
+  for (var s = 2; s <= GMAX; s += 2){
+    [1, -1].forEach(function(sg){
+      var yy = GC - sg * s * GU;
+      el('line', { x1: GX + GW, y1: yy, x2: GX + GW + 5, y2: yy, stroke: '#8A8378', 'stroke-width': 1 }, g);
+      var tg = el('text', { x: GX + GW + 8, y: yy + 3.5, 'font-size': 9.5, fill: sg > 0 ? '#1F7A77' : '#4A4E8F', 'text-anchor': 'start', direction: 'ltr' }, g); tg.textContent = BayanSim.num(sg * s * s);
+      if (s === GMAX && sg < 0) TK.gLow = tg;
+      if (s % 4) (TK.gOdd = TK.gOdd || []).push(tg);   /* ±٤ و±٣٦ و±١٠٠: تُخفى إن تلاصقت أرقام المقياس */
+    });
+  }
+  el('line', { x1: GX - 4, y1: GC, x2: GX + GW + 5, y2: GC, stroke: ZERO, 'stroke-width': 3 }, g);
+  TK.gZero = el('text', { x: GX + GW + 8, y: GC + 3.5, 'font-size': 10, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'start', direction: 'ltr' }, g); TK.gZero.textContent = BayanSim.num(0);
+  BayanSim.svgMath(el('text', { x: GX + GW / 2, y: 22, 'font-size': 14, 'font-weight': 700, fill: INK, 'text-anchor': 'middle' }, g), '⟦Δ⟧');
+  TK.cap = el('text', { x: GX + GW / 2, y: 290, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, g); TK.cap.textContent = 'مقياس المميّز';
+}
+/* حين يكبّر القالب الخطّ على الجوال: رقم ‎−١٠ في الزاوية يلاصق ‎−٦، و‎−١٤٤ يلاصق عنوان المقياس، واسم المحور ص قد تغطّيه بطاقة المعادلة،
+   وأرقام مقياس Δ تتلاصق إن صغر المشهد. الأربعة ثانويّة، فيُخفى كلٌّ منها ما دام يصطدم (ومن المقياس رقمٌ ويبقى رقم: ٠ و±١٦ و±٦٤ و±١٤٤)، ويعود حين يتّسع المشهد */
+var TK = {};
+function declutter(){
+  if (!TK.cap) return;
+  if (BayanSim.fitText) BayanSim.fitText();
+  function bb(t){ try { var b = t && t.style.display !== 'none' ? t.getBBox() : null; return b && b.width ? b : null; } catch (e){ return null; } }
+  function hit(a, b){ return !!(a && b) && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; }
+  [TK.yLow, TK.gLow, TK.yName].concat(TK.gOdd || []).forEach(function(t){ if (t) t.style.display = ''; });
+  var ctm = svg.getScreenCTM && svg.getScreenCTM(), px = ctm && ctm.a ? 1 / ctm.a : 1, gs = (TK.gOdd || []).concat([TK.gZero]).map(bb);   /* تراكبٌ يزيد على ¾ بكسل */
+  function deep(a, b){ return !!(a && b) && a.x < b.x + b.width - .75 * px && b.x < a.x + a.width - .75 * px && a.y < b.y + b.height - .75 * px && b.y < a.y + a.height - .75 * px; }
+  if (gs.some(function(b, i){ return gs.some(function(c, j){ return i !== j && deep(b, c); }); })) TK.gOdd.forEach(function(t){ t.style.display = 'none'; });
+  if (hit(bb(TK.yLow), bb(TK.xLow))) TK.yLow.style.display = 'none';
+  if (hit(bb(TK.gLow), bb(TK.cap))) TK.gLow.style.display = 'none';
+  var yb = bb(TK.yName);
+  if ([].slice.call(G.labels.querySelectorAll('rect')).some(function(r){ return hit(yb, bb(r)); })) TK.yName.style.display = 'none';
+}
+/* وسمٌ على بطاقة بيضاء تتّسع لنصّها؛ align: 'mid' أو 'left' (الحافة اليسرى عند x) أو 'right' */
+function pill(parent, x, y, s, o){
+  o = o || {};
+  var fs = (o.fs || 11) * FS, hh = Math.round(20 * Math.max(1, FS * .92));
+  var g = el('g', {}, parent), r = el('rect', { y: y - hh / 2, height: hh, rx: hh / 2, fill: o.bg || '#fff', opacity: .94, stroke: o.line || '#D9D5CC' }, g);
+  var t = el('text', { x: x, y: y + fs * .36, 'font-size': fs, 'font-weight': o.bold ? 700 : 400, fill: o.color || INK, 'text-anchor': 'middle' }, g);
+  BayanSim.svgMath(t, s);
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  if (!w) w = BayanSim.plain(s).length * fs * .56;
+  var cx = o.align === 'left' ? x + w / 2 + 9 : o.align === 'right' ? x - w / 2 - 9 : x;
+  if (o.min != null) cx = Math.max(o.min + w / 2 + 9, cx);
+  if (o.max != null) cx = Math.min(o.max - w / 2 - 9, cx);
+  t.setAttribute('x', cx); r.setAttribute('x', cx - w / 2 - 9); r.setAttribute('width', w + 18);
+  return g;
+}
+function curvePath(m){
+  var d = '', n = 0;
+  for (var x = X0; x <= X1 + 1e-9; x += 0.05){
+    var y = m.a * x * x + m.b * x + m.c, Y = Math.max(-40, Math.min(VBH + 40, sy(y)));
+    d += (n++ ? 'L' : 'M') + sx(x).toFixed(1) + ',' + Y.toFixed(1);
+  }
+  return d;
+}
+function badge(m){
+  if (m.lin) return '⟦أ = 0⟧: المعادلة ليست تربيعية';
+  if (m.D > 0) return m.sq ? '⟦Δ⟧ مربع كامل: الجذران نسبيان' : '⟦Δ⟧ ليس مربعاً كاملاً: جذران غير نسبيين';
+  if (m.D === 0) return '⟦Δ = 0⟧: جذران متساويان';
+  return cpxOn() ? '⟦Δ⟧ سالب: جذران مركّبان مترافقان' : '⟦Δ⟧ سالب: لا جذور حقيقية';
+}
+function eqText(a){
+  var S = a.S;
+  if (inM2()) return '⟦y = ' + poly(S.a, S.b, S.c, 'ك') + '⟧  حيث  ⟦ك = ' + S.c + '⟧';
+  return '⟦y = ' + poly(S.a, S.b, S.c) + '⟧';
+}
+function draw(a, m, anim){
+  ['axis', 'curve', 'roots', 'labels', 'needle'].forEach(function(k){ G[k].textContent = ''; });
+  G.roots.style.opacity = 1; G.labels.style.opacity = 1;
+  pill(G.labels, PR - 8, PT + 16, eqText(a), { align: 'right', fs: 12, bold: true });
+  if (!m){
+    pill(G.labels, (PL + PR) / 2, sy(5), 'يُرسم المنحنى عند الانطلاق', { color: '#5F574B', fs: 11 });
+    pill(G.needle, GX - 10, GC, '⟦Δ = ؟⟧', { align: 'right', fs: 11, color: '#5F574B' });
+    gNow = null; declutter(); return null;
+  }
+  pill(G.labels, PR - 8, PT + 16 + 24 * FS, badge(m), { align: 'right', fs: 10.5, color: m.lin ? '#5F574B' : m.D > 0 ? '#1F7A77' : m.D === 0 ? '#8A5E12' : '#4A4E8F' });
+  if (!m.lin) el('line', { x1: sx(m.vx), y1: PT, x2: sx(m.vx), y2: PB, stroke: '#B9B3A8', 'stroke-width': 1.1, 'stroke-dasharray': '4 4' }, G.axis);
+  el('path', { d: curvePath(m), fill: 'none', stroke: '#FFFFFF', 'stroke-width': 6, 'stroke-linejoin': 'round', opacity: .8 }, G.curve);
+  var path = el('path', { d: curvePath(m), fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, G.curve);
+  /* الجذور الحقيقية على المحور، أو المركّبان عند محور التماثل */
+  var y0 = sy(0), lab = [];
+  m.xs.forEach(function(x, i){
+    var X = sx(x), inside = x >= X0 && x <= X1;
+    if (inside){
+      if (m.n === 1 && !m.lin) el('circle', { cx: X, cy: y0, r: 9, fill: 'none', stroke: ZERO, 'stroke-width': 2, opacity: .6 }, G.roots);
+      el('circle', { cx: X, cy: y0, r: 5.5, fill: '#fff', stroke: m.n === 1 && !m.lin ? ZERO : POS, 'stroke-width': 3 }, G.roots);
+    }
+    lab.push({ X: Math.max(PL + 2, Math.min(PR - 2, X)), s: '⟦' + (inside || x < X0 ? '' : '→ ') + m.lbl[i] + (inside || x > X1 ? '' : ' ←') + '⟧' });
+  });
+  var dy = 19 * FS;
+  if (lab.length === 2 && lab[1].X - lab[0].X < 74 * FS){ lab[0].y = y0 + dy; lab[1].y = y0 - dy; }
+  lab.forEach(function(L){ pill(G.labels, L.X, L.y || y0 + dy, L.s, { fs: 10.5, min: PL + 2, max: PR - 2, color: '#1F5E5C' }); });
+  if (!m.lin && m.D < 0){
+    var up = m.vy > 0, Xv = sx(m.vx);
+    el('circle', { cx: Math.max(PL, Math.min(PR, Xv)), cy: y0, r: 4, fill: NEG }, G.roots);
+    pill(G.labels, Math.max(PL + 2, Math.min(PR - 2, Xv)), up ? y0 + 19 * FS : y0 - 19 * FS, cpxOn() ? 'لا تقاطع: ' + m.svg : 'لا تقاطع', { fs: 10.5, min: PL + 2, max: PR - 2, color: '#4A4E8F' });
+  }
+  declutter();
+  /* الإبرة */
+  var target = m.lin ? null : gy(m.D);
+  function needleAt(yy){
+    G.needle.textContent = '';
+    if (yy == null){ pill(G.needle, GX - 10, GC, '⟦Δ⟧ غير معرّف', { align: 'right', fs: 10.5, color: '#5F574B' }); return; }
+    var ng = el('g', { transform: 'translate(0,' + yy.toFixed(1) + ')' }, G.needle);
+    el('path', { d: 'M' + (GX - 9) + ',-6 L' + (GX + 1) + ',0 L' + (GX - 9) + ',6 z', fill: INK }, ng);
+    el('line', { x1: GX, y1: 0, x2: GX + GW, y2: 0, stroke: INK, 'stroke-width': 2 }, ng);
+    pill(ng, GX - 12, 0, '⟦Δ = ' + m.D + '⟧', { align: 'right', fs: 10.5, bold: true, color: m.D > 0 ? '#1F5E5C' : m.D === 0 ? '#8A5E12' : '#3F4380' });
+  }
+  if (!anim || BayanSim.reduced){ needleAt(target); gNow = target; return null; }
+  /* الحركة: المنحنى يُرسم من اليسار، والإبرة تنزلق، ثم تظهر الجذور */
+  var Lp = 0; try { Lp = path.getTotalLength(); } catch (e) {}
+  G.roots.style.opacity = 0; G.labels.style.opacity = 0;
+  if (Lp){ path.setAttribute('stroke-dasharray', Lp); path.setAttribute('stroke-dashoffset', Lp); }
+  var from = gNow == null ? GC : gNow;
+  return new Promise(function(done){
+    var t0 = 0, DUR = 1200;
+    function step(ts){
+      if (!t0) t0 = ts;
+      var k = Math.min(1, (ts - t0) / DUR), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (Lp) path.setAttribute('stroke-dashoffset', (Lp * (1 - e)).toFixed(1));
+      if (target != null) needleAt(from + (target - from) * e); else needleAt(null);
+      if (k < 1){ requestAnimationFrame(step); return; }
+      path.removeAttribute('stroke-dasharray'); path.removeAttribute('stroke-dashoffset');
+      G.roots.style.opacity = 1; G.labels.style.opacity = 1; gNow = target; done();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ── حساب المميّز والقراءات ───────────────────────────── */
+function br(v){ return v < 0 ? '(' + v + ')' : String(v); }
+function drawCalc(a, show){
+  var S = a.S, box = document.getElementById('calc'); if (!box) return;
+  var h = '<p>' + BayanSim.math('⟦Δ = ب² − 4أجـ⟧') + '</p>';
+  if (S.a === 0){ box.innerHTML = h + '<p class="nt">' + BayanSim.math('عند ⟦أ = 0⟧ لا تكون المعادلة تربيعية.') + '</p>'; return; }
+  h += '<p>' + BayanSim.math('⟦= (' + S.b + ')² − 4(' + S.a + ')(' + S.c + ')⟧') + '</p>';
+  if (show){
+    var B2 = S.b * S.b, T = -4 * S.a * S.c;
+    h += '<p>' + BayanSim.math('⟦= ' + B2 + (T >= 0 ? ' + ' + T : ' − ' + (-T)) + ' = ' + (B2 + T) + '⟧') + '</p>';
+    h += '<p class="nt">' + BayanSim.math(S.c === 0 ? '⟦جـ = 0⟧، فالحدّ ⟦−4أجـ⟧ صفر.' : S.a * S.c < 0 ? 'اختلفت إشارتا ⟦أ⟧ و⟦جـ⟧، فالحدّ ⟦−4أجـ⟧ موجب.' : 'اتّفقت إشارتا ⟦أ⟧ و⟦جـ⟧، فالحدّ ⟦−4أجـ⟧ سالب.') + '</p>';
+  } else h += '<p class="q">= ؟ يظهر بعد الرسم</p>';
+  box.innerHTML = h;
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = BayanSim.math(v); e.querySelector('.s').innerHTML = s ? BayanSim.math(s) : '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(m){
+  if (!m){ ['r-d', 'r-n', 'r-t', 'r-r'].forEach(function(id){ setRead(id, '—', 'يظهر بعد الرسم', true); }); return; }
+  if (m.lin){ setRead('r-d', '—', 'لا مميّز للخطّ'); setRead('r-n', m.all ? 'كلّها' : String(m.n), m.all ? 'المنحنى هو المحور نفسه' : 'مع محور السينات'); setRead('r-t', 'من الدرجة الأولى', ''); setRead('r-r', m.txt, ''); return; }
+  setRead('r-d', '⟦' + m.D + '⟧', m.D > 0 ? (m.sq ? 'موجب، مربع كامل' : 'موجب، ليس مربعاً كاملاً') : m.D === 0 ? 'صفر' : 'سالب');
+  setRead('r-n', String(m.n), m.n === 1 ? 'يمسّ المحور' : 'مع محور السينات');
+  if (m.D < 0 && !cpxOn()){ setRead('r-t', 'لا جذور حقيقية', 'لأنّ ⟦Δ⟧ سالب'); setRead('r-r', '—', 'لا جذر حقيقيّ'); return; }
+  setRead('r-t', m.D > 0 ? 'حقيقيان مختلفان' : m.D === 0 ? 'حقيقيان متساويان' : 'مركّبان مترافقان', m.D > 0 ? (m.sq ? 'نسبيان' : 'غير نسبيين') : m.D === 0 ? 'جذرٌ مكرّر' : 'غير حقيقيين');
+  setRead('r-r', m.txt, m.approx || '');
+}
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><linearGradient id="ap" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#CFEAE8"/><stop offset="1" stop-color="#2E9C99"/></linearGradient><linearGradient id="an" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9DAF0"/><stop offset="1" stop-color="#5B5FA8"/></linearGradient></defs>' +
+  '<rect width="460" height="150" fill="#EEF1EC"/><rect x="20" y="10" width="340" height="130" rx="6" fill="#fff" stroke="#D9D5CC"/>' +
+  '<line x1="20" y1="90" x2="360" y2="90" stroke="#5F574B" stroke-width="1.5"/><line x1="190" y1="10" x2="190" y2="140" stroke="#8A8378"/>' +
+  '<path d="M60,14 Q130,180 200,14" fill="none" stroke="#24324A" stroke-width="3"/><path d="M150,20 Q215,150 280,20" fill="none" stroke="#24324A" stroke-width="2" stroke-dasharray="5 5" opacity=".45"/><path d="M230,20 Q290,200 350,20" fill="none" stroke="#24324A" stroke-width="2" opacity=".3"/>' +
+  '<circle cx="96" cy="90" r="5" fill="#fff" stroke="#2E9C99" stroke-width="3"/><circle cx="164" cy="90" r="5" fill="#fff" stroke="#2E9C99" stroke-width="3"/>' +
+  '<rect x="400" y="15" width="18" height="60" rx="3" fill="url(#ap)"/><rect x="400" y="75" width="18" height="60" rx="3" fill="url(#an)"/><line x1="396" y1="75" x2="422" y2="75" stroke="#B07A1E" stroke-width="3"/>' +
+  '<path d="M382,44 L394,50 L382,56 z" fill="#24324A"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#24324A" stroke-width="1.8" stroke-linecap="round"><path d="M3 15h18"/><path d="M5 4c2 14 12 14 14 0"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'المميّز وشكل المنحنى', sub: 'نوع جذري المعادلة التربيعية', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.QD_VOICE, voiceBase: 'quadratic-discriminant-voice/', intro: 'intro',
+  stageLabel: 'المستوى الإحداثيّ', runLabel: 'رسم المنحنى', resetLabel: 'مسح الرسم', dataLabel: 'المميّز والجذران',
+  sceneAspect: VBW / VBH,
+  state: { a: 2, b: 3, c: -2 },
+  knobs: [
+    { id: 'a', label: 'المعامل ⟦أ⟧ (معامل ⟦x^2⟧)', color: '#24324A', min: -3, max: 3, step: 1, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return String(v); },
+      sub: function(v){ return v === 0 ? 'ليست تربيعية عند الصفر' : v > 0 ? 'المنحنى مفتوح إلى الأعلى' : 'المنحنى مفتوح إلى الأسفل'; } },
+    { id: 'b', label: 'المعامل ⟦ب⟧ (معامل ⟦x⟧)', color: '#2E9C99', min: -8, max: 8, step: 1, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return String(v); } },
+    { id: 'c', label: 'الحدّ المطلق ⟦جـ⟧', color: '#B07A1E', min: -10, max: 10, step: 1, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return String(v); },
+      sub: function(){ return inM2() ? 'في هذه المهمّة ⟦جـ = ك⟧' : 'يرفع المنحنى أو يخفضه'; } }
+  ],
+  logCols: [
+    { h: '⟦أ⟧', f: function(r){ return '⟦' + r.a + '⟧'; } }, { h: '⟦ب⟧', f: function(r){ return '⟦' + r.b + '⟧'; } },
+    { h: '⟦جـ⟧', f: function(r){ return '⟦' + r.c + '⟧'; } }, { h: '⟦Δ⟧', f: function(r){ return r.lin ? '—' : '⟦' + r.D + '⟧'; } },
+    { h: 'التقاطع', f: function(r){ return String(r.n); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 كم نقطة تقاطع؟', title: 'إشارة المميّز ونقاط التقاطع', setup: { a: 2, b: 3, c: -2 }, free: ['c'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok', hint: 'm1_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: 'نقطتان، لأنّ ⟦Δ = 25⟧' }, { k: 'sign', t: 'لا يقطعه، لأنّ ⟦Δ = −7⟧' }, { k: 'one', t: 'نقطة واحدة يمسّه فيها' } ],
+      why: { ok: 'm1_ok', sign: 'm1_sign', one: 'm1_one' },
+      check: function(A){
+        var base = A.filter(function(r){ return r.a === 2 && r.b === 3 && r.c === -2; })[0];
+        var other = A.filter(function(r){ return r.a === 2 && r.b === 3 && r.n !== 2; })[0];
+        return base && other ? { a: base, b: other } : null; },
+      miss: function(r, a){
+        if (!r || r.a !== 2 || r.b !== 3) return null;
+        var base = a.attempts().some(function(x){ return x.a === 2 && x.b === 3 && x.c === -2; });
+        var k = r.c === -2 ? 'm1_more' : r.n === 2 ? 'm1_still' : base ? null : 'm1_base';
+        return k ? { clip: k, html: a.T(k) } : null; },
+      result: function(p){ return BayanSim.math('عند ⟦جـ = −2⟧: ⟦Δ = 25⟧ ونقطتا تقاطع.<br>وعند ⟦جـ = ' + p.b.c + '⟧: ⟦Δ = ' + p.b.D + '⟧ و' + (p.b.n === 1 ? 'نقطة تماسّ واحدة.' : 'لا تقاطع.')); } },
+    { key: 'm2', chip: '2 قيمة ك', title: 'متى يكون الجذران مختلفين؟', setup: { a: 1, b: -6, c: 5 }, free: ['c'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: '⟦ك < 9⟧' }, { k: 'eq', t: '⟦ك = 9⟧ وحدها' }, { k: 'flip', t: '⟦ك > 9⟧' } ],
+      why: { ok: 'm2_ok', eq: 'm2_eq', flip: 'm2_flip' },
+      check: function(A){
+        var t = A.filter(function(r){ return r.a === 1 && r.b === -6 && r.c === 9; })[0];
+        var l = A.filter(function(r){ return r.a === 1 && r.b === -6 && r.c < 9; })[0];
+        return t && l ? { t: t, l: l } : null; },
+      miss: function(r, a){
+        if (!r || r.a !== 1 || r.b !== -6) return null;
+        var k = r.c > 9 ? 'm2_over' : r.c === 9 ? 'm2_below' : 'm2_find';
+        return { clip: k, html: a.T(k) }; },
+      result: function(p){ return BayanSim.math('عند ⟦ك = 9⟧: ⟦Δ = 0⟧ ويمسّ المنحنى المحور.<br>وعند ⟦ك = ' + p.l.c + '⟧: ⟦Δ = ' + p.l.D + '⟧ ونقطتان.'); } },
+    { key: 'm3', chip: '3 الجذر الآخر', title: 'المميّز السالب والجذران', setup: { a: 1, b: -4, c: 3 }, free: ['c'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: '⟦2 − 2ت⟧' }, { k: 'real', t: '⟦−2 + 2ت⟧' }, { k: 'neg', t: '⟦−2 − 2ت⟧' } ],
+      why: { ok: 'm3_ok', real: 'm3_real', neg: 'm3_neg' },
+      check: function(A){ return A.filter(function(r){ return r.a === 1 && r.b === -4 && r.c === 8; })[0]; },
+      miss: function(r, a){
+        if (!r || r.a !== 1 || r.b !== -4) return null;
+        if (r.D >= 0) return { clip: 'm3_more', html: a.T('m3_more') };
+        return { clip: 'm3_near', html: a.T('m3_near') + ' ' + BayanSim.math('(' + r.txt + ')') }; },
+      result: function(r){ return BayanSim.math('عند ⟦جـ = 8⟧: ⟦Δ = −16⟧، والجذران ⟦2 + 2ت⟧ و⟦2 − 2ت⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'معاملات المعادلة ⟦2x^2 + x − 6 = 0⟧ أعداد نسبية. أيّ عبارتين صحيحتان عن جذريها؟',
+    opts: [ { k: 'a', ok: true, t: '⟦Δ = 49⟧، فالجذران حقيقيان مختلفان' },
+            { k: 'b', ok: false, t: '⟦Δ = −47⟧، فالجذران مركّبان مترافقان', why: '⟦−47⟧ من ⟦1 − 48⟧. لكنّ ⟦أ × جـ = 2 × (−6)⟧ سالب، فالحدّ ⟦−4أجـ = +48⟧ و⟦Δ = 1 + 48 = 49⟧.' },
+            { k: 'c', ok: true, t: 'الجذران نسبيان، لأنّ ⟦Δ⟧ مربع كامل' },
+            { k: 'd', ok: false, t: 'لو كان ⟦Δ = 45⟧ لبقي الجذران نسبيين لأنّه موجب', why: '⟦√(45) = 3√(5)⟧ أصمّ، فالجذران غير نسبيين. النسبيّة تحتاج شرطين: ⟦Δ⟧ موجب ومربع كامل، ك⟦49⟧.' } ],
+    summary: [ '⟦Δ = ب² − 4أجـ⟧ نعوّض فيه بأقواس، و⟦−4أجـ⟧ موجب متى اختلفت إشارتا ⟦أ⟧ و⟦جـ⟧.',
+               'إشارة ⟦Δ⟧ تعطي عدد نقاط التقاطع: موجب نقطتان، وصفر تماسّ، وسالب لا تقاطع. وشرط «مختلفان» فترةٌ لا قيمة.',
+               '⟦Δ⟧ موجب ومربع كامل: جذران نسبيان. و⟦Δ⟧ سالب: جذران مترافقان يتّفقان في الجزء الحقيقي.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'متى يكون ⟦Δ⟧ موجباً أيّاً كانت ⟦ب⟧؟', 'معادلةٌ ⟦Δ⟧ فيها ⟦25⟧ وأخرى ⟦20⟧: بماذا يختلف الجذران؟', 'هل يغيّر قلبُ إشارات المعاملات الثلاثة قيمةَ ⟦Δ⟧؟' ],
+    note: function(a){
+      var S = a.S;
+      if (S.a === 0) return { clip: 'lab_lin' };
+      var m = model(S.a, S.b, S.c);
+      if (S.a * S.c < 0) return { html: BayanSim.math('إشارتا ⟦أ⟧ و⟦جـ⟧ مختلفتان، ف⟦−4أجـ⟧ موجب و⟦Δ⟧ موجبٌ مهما كانت ⟦ب⟧.') };
+      if (m.D < 0) return { html: BayanSim.math('⟦Δ = ' + m.D + '⟧ سالب: الجذران ' + m.txt + '، مترافقان.') };
+      return { html: BayanSim.math('⟦Δ = ' + m.D + '⟧: ' + (m.D === 0 ? 'جذران متساويان.' : m.sq ? 'مربع كامل، فالجذران نسبيان.' : 'ليس مربعاً كاملاً، فالجذران غير نسبيين.')) };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>حساب المميّز</h3><div class="calc" id="calc"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-d"><div class="k">المميّز ' + BayanSim.math('⟦Δ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">نقاط التقاطع</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">نوع الجذرين</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-r"><div class="k">الجذران</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+  },
+  reset: function(a){ gNow = null; },
+  /* المشهد بعرض 600 يُرى على الجوال بنحو 0.6 من حجمه: وسمٌ بخطّ 10.5 يصير نحو 6.5px. نكبّر الوسوم حتى 9.5px تقريباً */
+  resize: function(a){
+    var w = a.scene.clientWidth || 600, k = Math.max(1, Math.min(1.5, 9.5 * VBW / (10.5 * w)));
+    if (Math.abs(k - FS) < .02){ declutter(); return; } FS = k;
+    var S = a.S, sh = shown(a); draw(a, sh ? model(S.a, S.b, S.c) : null, false);
+  },
+  change: function(a){
+    var S = a.S, sh = shown(a), m = sh ? model(S.a, S.b, S.c) : null;
+    draw(a, m, false); drawCalc(a, sh); drawReads(m);
+    /* بعد سؤال الختام يعود المشهد على الجوال بعد هذا الرسم، فتُعاد إزاحة الأرقام المتلاصقة بحجمه الظاهر */
+    requestAnimationFrame(function(){ requestAnimationFrame(declutter); });
+  },
+  run: function(a){
+    var S = a.S, m = model(S.a, S.b, S.c);
+    drawCalc(a, true); drawReads(null);
+    var p = draw(a, m, true);
+    return Promise.resolve(p).then(function(){
+      a.live.textContent = m.lin ? 'المعادلة من الدرجة الأولى.' : 'المميّز ' + BayanSim.num(m.D) + '، وعدد نقاط التقاطع ' + BayanSim.num(m.n) + '. ' + (m.D < 0 && !cpxOn() ? 'لا جذور حقيقية.' : BayanSim.plain(m.txt));
+      return m;
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

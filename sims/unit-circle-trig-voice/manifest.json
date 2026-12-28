@@ -1,0 +1,132 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "1b2311a8d731998b",
+   "ms": 11256,
+   "bytes": 67728
+  },
+  "m1_ask": {
+   "hash": "a8ec30771f7937a4",
+   "ms": 11856,
+   "bytes": 71328
+  },
+  "m1_go": {
+   "hash": "77cf252bfea96904",
+   "ms": 7992,
+   "bytes": 48144
+  },
+  "m1_y": {
+   "hash": "a3a25de1d9f7dc77",
+   "ms": 14040,
+   "bytes": 84432
+  },
+  "m1_pos": {
+   "hash": "510e4c1e39b1b1e8",
+   "ms": 13608,
+   "bytes": 81840
+  },
+  "m1_ok": {
+   "hash": "050bf2e39e841773",
+   "ms": 9984,
+   "bytes": 60096
+  },
+  "m2_ask": {
+   "hash": "372780e83bb3f5b4",
+   "ms": 12024,
+   "bytes": 72336
+  },
+  "m2_go": {
+   "hash": "0dc77bd3e30ad042",
+   "ms": 7488,
+   "bytes": 45120
+  },
+  "m2_q2": {
+   "hash": "fbaa331c57e12380",
+   "ms": 10920,
+   "bytes": 65712
+  },
+  "m2_q3": {
+   "hash": "7cb93c7adcb7c598",
+   "ms": 11112,
+   "bytes": 66864
+  },
+  "m2_ok": {
+   "hash": "550df46d36296d2f",
+   "ms": 10752,
+   "bytes": 64704
+  },
+  "m2_why": {
+   "hash": "ae227806a4a4920b",
+   "ms": 12408,
+   "bytes": 74640
+  },
+  "m2_hint": {
+   "hash": "d6d60eb52417c99e",
+   "ms": 6792,
+   "bytes": 40944
+  },
+  "m2_miss": {
+   "hash": "8a8618c059e0d42c",
+   "ms": 2976,
+   "bytes": 18048
+  },
+  "m3_ask": {
+   "hash": "3b57138acd9ab100",
+   "ms": 6672,
+   "bytes": 40224
+  },
+  "m3_go": {
+   "hash": "82e5a9edb1e29c32",
+   "ms": 11952,
+   "bytes": 71904
+  },
+  "m3_one": {
+   "hash": "49c07dd42f37b5e0",
+   "ms": 14664,
+   "bytes": 88176
+  },
+  "m3_zero": {
+   "hash": "40c06f2a2e7db195",
+   "ms": 10368,
+   "bytes": 62400
+  },
+  "m3_ok": {
+   "hash": "7e1d01b5b1a11a10",
+   "ms": 13872,
+   "bytes": 83424
+  },
+  "m3_far": {
+   "hash": "17e9de79a0f78b4c",
+   "ms": 5616,
+   "bytes": 33888
+  },
+  "q_ask": {
+   "hash": "b282b244e1955cb7",
+   "ms": 5928,
+   "bytes": 35760
+  },
+  "q_right": {
+   "hash": "3615f767dd3a11b6",
+   "ms": 9096,
+   "bytes": 54768
+  },
+  "q_wrong": {
+   "hash": "9667bbf62a15f87a",
+   "ms": 7776,
+   "bytes": 46848
+  },
+  "lab": {
+   "hash": "0a92fb2881c68633",
+   "ms": 6504,
+   "bytes": 39261
+  },
+  "lab_undef": {
+   "hash": "1f082c5515b2a980",
+   "ms": 8568,
+   "bytes": 51600
+  }
+ }
+}

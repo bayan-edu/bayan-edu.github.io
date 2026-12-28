@@ -1,0 +1,127 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "6ced7be30c2c213a",
+   "ms": 13032,
+   "bytes": 78192
+  },
+  "m1_ask": {
+   "hash": "657d5d4734789fe4",
+   "ms": 7632,
+   "bytes": 45792
+  },
+  "m1_go": {
+   "hash": "b48f18457b938881",
+   "ms": 7152,
+   "bytes": 42912
+  },
+  "m1_low": {
+   "hash": "41ea15a2b4aceea5",
+   "ms": 6288,
+   "bytes": 37728
+  },
+  "m1_ok": {
+   "hash": "c381223c794c19ef",
+   "ms": 10848,
+   "bytes": 65088
+  },
+  "m1_rain": {
+   "hash": "549d29bb060837f7",
+   "ms": 9024,
+   "bytes": 54144
+  },
+  "m1_cond": {
+   "hash": "d8f650cea87892b0",
+   "ms": 10680,
+   "bytes": 64080
+  },
+  "m2_ask": {
+   "hash": "aad6dc4a87bfcd7b",
+   "ms": 7584,
+   "bytes": 45504
+  },
+  "m2_go": {
+   "hash": "8844c7a542919013",
+   "ms": 7032,
+   "bytes": 42192
+  },
+  "m2_more": {
+   "hash": "8772ad7937fd6a8b",
+   "ms": 6624,
+   "bytes": 39744
+  },
+  "m2_ok": {
+   "hash": "b7104bb7614f98ab",
+   "ms": 15048,
+   "bytes": 90288
+  },
+  "m2_cond": {
+   "hash": "059e798b7c8a0374",
+   "ms": 10128,
+   "bytes": 60768
+  },
+  "m2_inf": {
+   "hash": "3ad794251c64fbe3",
+   "ms": 11184,
+   "bytes": 67104
+  },
+  "m3_ask": {
+   "hash": "6561cced56048697",
+   "ms": 7752,
+   "bytes": 46512
+  },
+  "m3_go": {
+   "hash": "c45ba01c60418f1d",
+   "ms": 6264,
+   "bytes": 37584
+  },
+  "m3_soil": {
+   "hash": "418882b103298f33",
+   "ms": 5160,
+   "bytes": 30960
+  },
+  "m3_ok": {
+   "hash": "cd4dd7ca6b780c40",
+   "ms": 13968,
+   "bytes": 83808
+  },
+  "m3_same": {
+   "hash": "10adc4f9ef2ee72c",
+   "ms": 11856,
+   "bytes": 71136
+  },
+  "m3_more": {
+   "hash": "af417ceae8484a2e",
+   "ms": 13320,
+   "bytes": 79920
+  },
+  "q_ask": {
+   "hash": "3152d1943404998c",
+   "ms": 3312,
+   "bytes": 19872
+  },
+  "q_right": {
+   "hash": "ea169fc59fdf3c7a",
+   "ms": 8448,
+   "bytes": 50688
+  },
+  "q_wrong": {
+   "hash": "37aabfe79462dd5a",
+   "ms": 7704,
+   "bytes": 46224
+  },
+  "lab": {
+   "hash": "37d54f0f31a1512e",
+   "ms": 9360,
+   "bytes": 56160
+  },
+  "lab_city": {
+   "hash": "30115a0bd1e88799",
+   "ms": 6912,
+   "bytes": 41472
+  }
+ }
+}

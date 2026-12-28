@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المتتابعة الحسابية: درجاتٌ متساوية</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للمتتابعة الحسابية: حدود المتتابعة درجاتٌ ارتفاعاتها قيم الحدود، وبينها أسهم «+ د» يُعدّ منها (ن − ١) خطوة، ومنحنى المجموع التراكمي م_ن يبلغ أقصاه عند آخر حدٍّ موجب. يغيّر الطالب الحدّ الأول أ والأساس د (منه السالب والكسري) وعدد الحدود ن، ويتوقّع قبل التشغيل. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس المتتابعة الحسابية في رياضيات الصف الثاني الثانوي.">
+<!--
+  محاكاة «المتتابعة الحسابية: درجاتٌ متساوية» · الرياضيات، الصف الثاني الثانوي (الطب وعلوم الحياة)
+  الدروس 372 (2-2) و373 (2-3) و374 (2-4) و376 (2-6).
+  الأهداف: AS.IDENTIFY · AS.NTERM · AS.TWOTERMS · AS.RANK · AS.FIRSTOVER · AS.SUM · AS.MAXSUM.
+  الترميز كما في اختبار الدروس: أرقامٌ مشرقية، الحدّ أ_ن، الحدّ الأول أ، الأساس د، الرتبة ن، المجموع م_ن، الحدّ الأخير ل.
+  أ_ن = أ + (ن − ١)د ، م_ن = ½ن(أ + ل) = ½ن{٢أ + (ن − ١)د} ، د = الحدّ اللاحق − السابق.
+  القالب لا يجعل الحرف العربيّ متغيّراً بحرفٍ سفليّ داخل ⟦…⟧، فيُكتب «أ_ن» كما يُكتب في أسئلة الاختبار نفسها.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#E4E8EC}
+.datarow.one{grid-template-columns:minmax(0,1fr)}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="arithmetic-sequence-steps-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var X0 = 52, X1 = 588, Y0 = 60, Y1 = 250, YR = 266, YA = 273;   // مساحة الدرجات، وصفّ الرتب، وصفّ الأسهم
+var UP = '#2E9C99', DOWN = '#B07A1E', INK = '#2C2C2A', NAVY = '#0D345E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── الأرقام المشرقية ──────────────────────────────────── */
+var DG = '٠١٢٣٤٥٦٧٨٩';
+/* كما يكتبها محرّك اختبارات بيان: كلّ رقمٍ مشرقيّ، والنقطة العشرية «.» كما هي */
+function east(s){ return String(s).replace(/[0-9]/g, function(c){ return DG.charAt(+c); }); }
+function rnd(x){ return Math.round(x * 2) / 2; }
+/* نصٌّ عاديّ: صحيحٌ أو نصفٌ (−٣/٢)، والسالب بـ «−» قبل الرقم */
+function ar(x){
+  x = rnd(x); if (Object.is(x, -0) || x === 0) return '٠';
+  var s = x < 0 ? '−' : '', v = Math.abs(x);
+  return s + (v % 1 ? east(v * 2) + '/٢' : east(v));
+}
+/* داخل ⟦…⟧: النصف كسرٌ مكدّس */
+function arM(x){
+  x = rnd(x); if (x === 0) return '٠';
+  var s = x < 0 ? '−' : '', v = Math.abs(x);
+  return s + (v % 1 ? '{' + east(v * 2) + '}/{٢}' : east(v));
+}
+function par(x){ return rnd(x) < 0 ? '(' + ar(x) + ')' : ar(x); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function term(a, d, k){ return a + (k - 1) * d; }                 // أ_ن = أ + (ن − ١)د
+function sumN(a, d, n){ return n * (2 * a + (n - 1) * d) / 2; }   // م_ن = ½ن{٢أ + (ن − ١)د}
+function seq(a, d, n){
+  var t = [], s = [], acc = 0;
+  for (var k = 1; k <= n; k++){ var v = term(a, d, k); acc += v; t.push(v); s.push(acc); }
+  return { t: t, s: s };
+}
+/* أكبر مجموعٍ بين م_١ … م_ن المعروضة، والرتب التي يتحقّق عندها */
+function peak(s){
+  var mx = Math.max.apply(null, s), at = [];
+  s.forEach(function(v, i){ if (Math.abs(v - mx) < 1e-9) at.push(i + 1); });
+  return { v: mx, at: at };
+}
+
+/* المجموع ⟦م_ن⟧ جواب المهمّة ٣ (أقصاه عند آخر حدٍّ موجب)، وتشغيل المهمّة ٢ يمرّ به: يصعد إلى ⟦م_٨ = ١٢٠⟧ ثم ينزل.
+   فبطاقة المجموع في المشهد ومنحناه وقراءته وعمود السجلّ تظهر بعد توقّع المهمّة ٣، وفي الختام والتجربة الحرّة. */
+function showSum(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || (ph.key === 'm3' && !!ph.pred); }
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = null, cur = { a: -3, d: 4, n: 15, shown: 1 }, moving = false;
+/* مقياس نصوص المشهد: يكبر حين يضيق الرسم (الجوال) فتبقى البطاقات والقيم والرتب مقروءة */
+var FS = 1;
+function fsUpdate(){ var w = 0; try { w = svg.getBoundingClientRect().width; } catch (e) {} FS = w && w < 520 ? 1.45 : 1; }
+var DEFS = '<defs>' +
+  '<linearGradient id="asWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F3F5"/><stop offset="1" stop-color="#D6DCE2"/></linearGradient>' +
+  '<linearGradient id="asUp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3FB3AF"/><stop offset=".55" stop-color="#2E9C99"/><stop offset="1" stop-color="#22807D"/></linearGradient>' +
+  '<linearGradient id="asDown" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#CF9A3E"/><stop offset=".55" stop-color="#B07A1E"/><stop offset="1" stop-color="#8C6115"/></linearGradient>' +
+  '<linearGradient id="asTopU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FE0DC"/><stop offset="1" stop-color="#5CC4BF"/></linearGradient>' +
+  '<linearGradient id="asTopD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0CD8C"/><stop offset="1" stop-color="#DDAA55"/></linearGradient>' +
+  '<filter id="asShd" x="-30%" y="-10%" width="160%" height="130%"><feDropShadow dx="2" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '<marker id="asArr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5F574B"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'درجاتٌ متتالية ارتفاع كلٍّ منها قيمة حدٍّ من المتتابعة، وتحتها رتب الحدود وأسهم الإضافة بين كلّ حدّين' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#asWall)' }, svg);
+  el('rect', { x: 6, y: 50, width: VBW - 12, height: VBH - 54, rx: 10, fill: '#fff', opacity: .9, filter: 'url(#asShd)' }, svg);
+  ['grid', 'bars', 'vals', 'ranks', 'arrows'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* بطاقتا القانون والمجموع أعلى المشهد */
+  G.fCard = el('rect', { x: 10, y: 8, width: 200, height: 34, rx: 9, fill: '#fff', filter: 'url(#asShd)' }, svg);
+  G.fT = el('text', { x: 190, y: 30, 'font-size': 13, 'font-weight': 700, fill: NAVY, 'text-anchor': 'start' }, svg);
+  G.sCard = el('rect', { x: 400, y: 8, width: 190, height: 34, rx: 9, fill: '#fff', filter: 'url(#asShd)' }, svg);
+  G.sT = el('text', { x: 580, y: 30, 'font-size': 13, 'font-weight': 700, fill: INK, 'text-anchor': 'start' }, svg);
+}
+/* عرض البطاقة على قدر نصّها؛ fx طرفها الثابت، side: 1 تمتدّ يميناً، −1 يساراً */
+function fit(rect, text, fx, side, minW){
+  var w = 0; try { w = text.getComputedTextLength(); } catch (e) {}
+  w = Math.max(minW, Math.round((w || minW) + 22));
+  rect.setAttribute('width', w); rect.setAttribute('x', side > 0 ? fx : fx - w);
+  text.setAttribute('x', side > 0 ? fx + w - 11 : fx - 11);
+}
+function scaleOf(vals){
+  var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
+  if (hi - lo < 1) hi = lo + 1;
+  var padT = hi > 0 ? 16 : 4, padB = lo < 0 ? 16 : 0;
+  return function(v){ return Y0 + padT + (Y1 - padB - Y0 - padT) * (hi - v) / (hi - lo); };
+}
+function drawScene(){
+  fsUpdate();
+  var S = cur, q = seq(S.a, S.d, S.n), gy = scaleOf(q.t);
+  var slot = (X1 - X0) / S.n, bw = Math.min(30, slot * .62), dep = Math.min(7, bw * .3), y0 = gy(0);
+  G.grid.textContent = ''; G.bars.textContent = ''; G.vals.textContent = ''; G.ranks.textContent = ''; G.arrows.textContent = '';
+  /* خطّ الصفر */
+  el('line', { x1: X0 - 6, y1: y0, x2: X1, y2: y0, stroke: '#9A938A', 'stroke-width': 1.4 }, G.grid);
+  G.zero = el('text', { x: X0 - 10, y: y0 + 4, 'font-size': 11 * FS, fill: '#8A8378', 'text-anchor': 'start' }, G.grid); G.zero.textContent = '٠';
+  G.nLab = el('text', { x: X0 - 10, y: YR + 4, 'font-size': 11 * FS, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'start' }, G.ranks); G.nLab.textContent = 'ن';
+  var showAll = S.n <= (FS > 1 ? 9 : 12);
+  for (var k = 1; k <= S.n; k++){
+    var cx = X0 + slot * (k - .5), v = q.t[k - 1], on = k <= S.shown;
+    el('text', { x: cx, y: YR + 4, 'font-size': (S.n > 15 ? 10 : 11) * FS, fill: on ? '#5F574B' : '#BDB7AF', 'text-anchor': 'middle' }, G.ranks).textContent = east(k);
+    if (k > 1){
+      /* سهم «+ د» من رتبةٍ إلى التي تليها: عددها (ن − ١) */
+      var xa = X0 + slot * (k - 1.5) + 5, xb = cx - 5, lit = k <= S.shown;
+      el('path', { d: 'M' + xa.toFixed(1) + ',' + YA + ' Q' + ((xa + xb) / 2).toFixed(1) + ',' + (YA + 11) + ' ' + xb.toFixed(1) + ',' + YA, fill: 'none', stroke: lit ? '#5F574B' : '#D3CEC7', 'stroke-width': 1.3, 'marker-end': lit ? 'url(#asArr)' : '' }, G.arrows);
+      if (S.n <= 10 && lit) el('text', { x: (xa + xb) / 2, y: YA + 16, 'font-size': 9.5 * FS, fill: '#5F574B', 'text-anchor': 'middle' }, G.arrows).textContent = '+د';
+    }
+    if (!on) continue;
+    var grow = (k === S.shown && S.grow != null) ? S.grow : 1, vv = v * grow, yt = gy(vv), up = v >= 0;
+    var top = Math.min(yt, y0), h = Math.abs(yt - y0), x = cx - bw / 2, last = k === S.n && S.shown === S.n;
+    var g = el('g', { filter: 'url(#asShd)' }, G.bars);
+    if (h > .5){
+      /* وجه جانبيّ ووجه علويّ يجعلان العمود درجةً لها عمق */
+      el('path', { d: 'M' + (x + bw) + ',' + top + ' l' + dep + ',' + (-dep * .7) + ' v' + h + ' l' + (-dep) + ',' + (dep * .7) + ' z', fill: up ? '#1C6B69' : '#7A5410' }, g);
+      el('path', { d: 'M' + x + ',' + top + ' l' + dep + ',' + (-dep * .7) + ' h' + bw + ' l' + (-dep) + ',' + (dep * .7) + ' z', fill: up ? 'url(#asTopU)' : 'url(#asTopD)' }, g);
+    }
+    el('rect', { x: x, y: top, width: bw, height: Math.max(.8, h), fill: up ? 'url(#asUp)' : 'url(#asDown)', stroke: last ? NAVY : 'none', 'stroke-width': last ? 1.6 : 0 }, g);
+    /* قيمة الحدّ فوق الدرجة الموجبة وتحت السالبة؛ كلّها إن قلّت الحدود، وإلّا الأول والأخير وأوّل حدٍّ يغيّر إشارته */
+    var flip = k > 1 && (q.t[k - 2] >= 0) !== (v >= 0);
+    if (grow === 1 && (showAll || k === S.shown || ((k === 1 || flip) && S.shown - k >= 3))){
+      var vt = el('text', { x: cx + dep / 2, y: up ? Math.min(yt, y0) - dep - 4 : Math.max(yt, y0) + 13, 'font-size': (S.n > 12 ? 10.5 : 11.5) * FS, 'font-weight': 700, fill: up ? '#1C6B69' : '#7A5410', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, G.vals);
+      vt.textContent = ar(v);
+      if (k === 1 || k === S.shown) vt.setAttribute('data-dup', 1);   /* قيمته مكتوبةٌ أيضاً في بطاقة القانون */
+    }
+  }
+  drawCards();
+  declutter();
+}
+/* بعد أن يكبّر القالب الخطّ (الجوال، ومشهد الأفكار الصغير): «٠» يرتفع فوق خطّ الصفر إن لامس «ن» في صفّ الرتب،
+   وقيمة الحدّ الأول أو الأخير الظاهر تُخفى إن ركبت نصّ القانون أو رقماً في صفّ الرتب، أو غطّتها بطاقة القانون، فهي مكتوبةٌ في القانون نفسه */
+function declutter(){
+  if (BayanSim.fitText) BayanSim.fitText();
+  function bb(t){ try { if (!t || t.style.display === 'none') return null; var b = t.getBBox(); return b.width ? b : null; } catch (e){ return null; } }
+  function hit(a, b, m){ return !!(a && b) && a.x < b.x + b.width + m && b.x < a.x + a.width + m && a.y < b.y + b.height + m && b.y < a.y + a.height + m; }
+  var ctm = svg.getScreenCTM && svg.getScreenCTM(), px = ctm && ctm.a ? 1 / ctm.a : 1;   /* بكسلٌ على الشاشة بوحدات الرسم */
+  var zb = bb(G.zero), nb = bb(G.nLab);
+  if (hit(zb, nb, px)) G.zero.setAttribute('y', (parseFloat(G.zero.getAttribute('y')) - (zb.y + zb.height - nb.y) - 2 * px).toFixed(1));
+  var txt = [G.fT, G.sT].map(bb).concat([].map.call(G.ranks.querySelectorAll('text'), bb)).filter(Boolean), cards = [G.fCard, G.sCard].map(bb).filter(Boolean);
+  [].forEach.call(G.vals.querySelectorAll('text[data-dup]'), function(t){ var b = bb(t);
+    if (txt.some(function(o){ return hit(b, o, -.75 * px); }) || cards.some(function(o){ return hit(b, o, -.4 * b.height); })) t.style.display = 'none'; });
+}
+function drawCards(){
+  var S = cur, k = S.shown, v = term(S.a, S.d, k), sm = sumN(S.a, S.d, k);
+  /* القانون بأرقام الحدّ الظاهر الأخير: نصٌّ عربيّ خالص يُقرأ من اليمين كما في الاختبار */
+  BayanSim.svgMath(G.fT, k === 1 ? '⟦أ_١ = ' + ar(S.a) + '⟧' : '⟦أ_{' + east(k) + '} = ' + ar(S.a) + ' + ' + east(k - 1) + ' × ' + par(S.d) + ' = ' + ar(v) + '⟧');
+  BayanSim.svgMath(G.sT, '⟦م_{' + east(k) + '} = ' + ar(sm) + '⟧');
+  var on = showSum(A); G.sCard.style.display = on ? '' : 'none'; G.sT.style.display = on ? '' : 'none';
+  var ch = Math.round(34 + (FS - 1) * 22), ty = Math.round(30 + (FS - 1) * 12);
+  [G.fCard, G.sCard].forEach(function(r){ r.setAttribute('y', FS > 1 ? 5 : 8); r.setAttribute('height', ch); });
+  [G.fT, G.sT].forEach(function(t){ t.setAttribute('font-size', 13 * FS); t.setAttribute('y', ty); });
+  if (BayanSim.fitText) BayanSim.fitText();   /* البطاقة على قدر النصّ بعد أن يكبّره القالب، لا قبله */
+  fit(G.fCard, G.fT, 10, 1, 90); if (on) fit(G.sCard, G.sT, 590, -1, 90);
+}
+
+/* ── منحنى المجموع والقراءات ───────────────────────────── */
+function drawSums(){
+  var box = document.getElementById('sums'); if (!box) return; box.textContent = '';
+  var card = box.parentNode, on = showSum(A); card.style.display = on ? '' : 'none'; card.parentNode.classList.toggle('one', !on);
+  if (!on) return;
+  var S = cur, n = S.shown, q = seq(S.a, S.d, n), s = q.s;
+  var lo = Math.min(0, Math.min.apply(null, s)), hi = Math.max(0, Math.max.apply(null, s)); if (hi - lo < 1) hi = lo + 1;
+  var gx = function(k){ return 30 + 216 * (n === 1 ? .5 : (k - 1) / (n - 1)); };
+  var gy = function(v){ return 22 + 122 * (hi - v) / (hi - lo); };
+  el('line', { x1: 22, y1: gy(0), x2: 252, y2: gy(0), stroke: '#9A938A', 'stroke-width': 1 }, box);
+  el('text', { x: 18, y: gy(0) + 4, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'start' }, box).textContent = '٠';
+  el('polyline', { points: s.map(function(v, i){ return gx(i + 1).toFixed(1) + ',' + gy(v).toFixed(1); }).join(' '), fill: 'none', stroke: NAVY, 'stroke-width': 2 }, box);
+  var p = peak(s);
+  s.forEach(function(v, i){ var isP = p.at.indexOf(i + 1) >= 0; el('circle', { cx: gx(i + 1), cy: gy(v), r: isP ? 4.2 : 2.6, fill: isP ? '#fff' : NAVY, stroke: NAVY, 'stroke-width': isP ? 2.2 : 0 }, box); });
+  /* وسم الأقصى فوق نقطته، داخل البطاقة */
+  var px = gx(p.at[0]), lab = 'الأكبر م_' + p.at.map(east).join('، م_') + ' = ' + ar(p.v);
+  var tx = Math.max(10 + lab.length * 3.3, Math.min(250 - lab.length * 3.3, px));
+  BayanSim.svgMath(el('text', { x: tx, y: Math.max(14, gy(p.v) - 9), 'font-size': 10.5, 'font-weight': 700, fill: NAVY, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, box),
+    'الأكبر ' + p.at.map(function(k){ return '⟦م_{' + east(k) + '}⟧'; }).join('، ').replace(/⟧$/, ' = ' + ar(p.v) + '⟧'));
+  el('text', { x: 236, y: 166, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, box).textContent = 'ن = ' + east(n);
+  el('text', { x: 36, y: 166, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'middle' }, box).textContent = 'ن = ١';
+}
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; }
+function drawReads(){
+  var S = cur, k = S.shown, v = term(S.a, S.d, k);
+  setRead('r-t', BayanSim.math('⟦' + arM(v) + '⟧'), 'الحدّ رقم ' + east(k));
+  setRead('r-d', BayanSim.math('⟦' + arM(S.d) + '⟧'), S.d > 0 ? 'الدرجات تصعد' : S.d < 0 ? 'الدرجات تنزل' : 'الدرجات مستوية');
+  setRead('r-s', BayanSim.math('⟦' + arM(sumN(S.a, S.d, k)) + '⟧'), 'مجموع ' + east(k) + ' من الحدود');
+  var rs = document.getElementById('r-s'); if (rs) rs.style.display = showSum(A) ? '' : 'none';
+  setRead('r-k', BayanSim.math('⟦' + east(k - 1) + '⟧'), 'سهماً من الأول');
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>نضيف الدرجات</span><span>' + BayanSim.math('⟦ن = ' + east(cur.shown) + '⟧') + '</span>' : '<span>' + (cur.shown === cur.n && cur.n > 1 ? 'اكتملت الدرجات' : 'جاهز للانطلاق') + '</span>';
+}
+function drawAll(a){ drawScene(); drawSums(); drawReads(); if (a) hud(a); }
+function sync(a){
+  var S = a.S;
+  if (S.a !== cur.a || S.d !== cur.d || S.n !== cur.n){ cur = { a: S.a, d: S.d, n: S.n, shown: 1 }; }
+}
+
+/* السجلّ: عمود ⟦م_ن⟧ «—» حتى توقّع المهمّة ٣، ثم يمتلئ لكلّ الصفوف */
+function syncLog(a){
+  var At = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    var td = tr.children[4]; if (At[i] && td) td.innerHTML = BayanSim.math(showSum(a) ? '⟦' + arM(At[i].S) + '⟧' : '—');
+  });
+}
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect x="20" y="14" width="420" height="122" rx="10" fill="#fff"/>' +
+  '<line x1="40" y1="112" x2="420" y2="112" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<g fill="#2E9C99"><rect x="56" y="88" width="26" height="24"/><rect x="104" y="72" width="26" height="40"/><rect x="152" y="56" width="26" height="56"/><rect x="200" y="40" width="26" height="72"/></g>' +
+  '<g fill="#B07A1E"><rect x="248" y="56" width="26" height="56"/><rect x="296" y="76" width="26" height="36"/><rect x="344" y="96" width="26" height="16"/><rect x="392" y="112" width="26" height="12"/></g>' +
+  '<path d="M74,124 Q93,134 112,124 M122,124 Q141,134 160,124 M170,124 Q189,134 208,124" fill="none" stroke="#5F574B" stroke-width="1.6"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20h18"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'المتتابعة الحسابية', sub: 'درجاتٌ متساوية', icon: ICON, art: ART,
+  mathStyle: 'ar',   /* الترميز المصريّ كما في اختبارات الرياضيات: س ص وأرقام ٠–٩ */
+  voice: window.AS_VOICE, voiceBase: 'arithmetic-sequence-steps-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'درجات الحدود ورتبها', runLabel: 'الانطلاق', resetLabel: 'إعادة الدرجات',
+  dataLabel: 'المجموع والقياسات',
+  state: { a: -3, d: 4, n: 15 },
+  knobs: [
+    { id: 'a', label: 'الحدّ الأول ⟦أ⟧', color: '#0D345E', min: -10, max: 50, step: 1, fmt: function(v){ return '⟦' + arM(v) + '⟧'; }, say: function(v){ return ar(v); } },
+    { id: 'd', label: 'الأساس ⟦د⟧', color: '#2E9C99', min: -6, max: 6, step: 0.5, fmt: function(v){ return '⟦' + arM(v) + '⟧'; }, say: function(v){ return ar(v); },
+      sub: function(v){ return v > 0 ? 'كلّ درجةٍ أعلى من سابقتها' : v < 0 ? 'كلّ درجةٍ أدنى من سابقتها' : 'الحدود كلّها متساوية'; } },
+    { id: 'n', label: 'عدد الحدود ⟦ن⟧', color: '#7A8794', min: 1, max: 20, step: 1, fmt: function(v){ return '⟦' + east(v) + '⟧'; }, say: function(v){ return east(v); } }
+  ],
+  logCols: [
+    { h: '⟦أ⟧', f: function(r){ return '⟦' + arM(r.a) + '⟧'; } }, { h: '⟦د⟧', f: function(r){ return '⟦' + arM(r.d) + '⟧'; } },
+    { h: '⟦ن⟧', f: function(r){ return '⟦' + east(r.n) + '⟧'; } }, { h: 'الأخير ⟦ل⟧', f: function(r){ return '⟦' + arM(r.last) + '⟧'; } },
+    { h: '⟦م_ن⟧', f: function(r){ return showSum(api) ? '⟦' + arM(r.S) + '⟧' : '—'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '١ الحدّ الخامس عشر', title: 'كم خطوةً إلى الحدّ الخامس عشر؟', setup: { a: -3, d: 4, n: 5 }, free: ['n'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 's57', t: '⟦١٥⟧ خطوة، فالحدّ ⟦٥٧⟧' }, { k: 'ok', t: '⟦١٤⟧ خطوة، فالحدّ ⟦٥٣⟧' }, { k: 'neg', t: '⟦١٤⟧ خطوة، فالحدّ ⟦−٥٩⟧' } ],
+      why: { s57: 'm1_s57', ok: 'm1_ok', neg: 'm1_neg' },
+      check: function(At){ return At.filter(function(r){ return r.a === -3 && r.d === 4 && r.n === 15; })[0] || null; },
+      miss: function(r){ if (!r || r.n === 15) return null; return { clip: 'm1_n', html: api.T('m1_n') }; },
+      result: function(r){ return BayanSim.math('بين الحدّ الأول والخامس عشر ⟦١٤⟧ سهماً، فيكون ⟦أ_١٥ = −٣ + ١٤ × ٤ = ' + arM(r.last) + '⟧.'); } },
+    { key: 'm2', chip: '٢ أوّل حدٍّ سالب', title: 'أوّل حدٍّ سالب', setup: { a: 29, d: -4, n: 6 }, free: ['n'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'round', t: 'الثامن، فـ ⟦٨.٢٥⟧ أقرب إلى ⟦٨⟧' }, { k: 'ok', t: 'التاسع' }, { k: 'never', t: 'لا يوجد، فالحدود تقترب من الصفر فقط' } ],
+      why: { round: 'm2_round', ok: 'm2_ok', never: 'm2_never' },
+      check: function(At){ return At.filter(function(r){ return r.a === 29 && r.d === -4 && r.n >= 9; })[0] || null; },
+      miss: function(r){ if (!r || r.n >= 9) return null; return { clip: 'm2_more', html: api.T('m2_more') }; },
+      result: function(r){ return BayanSim.math('⟦أ_٨ = ١⟧ موجبٌ بينما ⟦أ_٩ = −٣⟧ سالب، فأوّل حدٍّ سالب هو التاسع.'); } },
+    { key: 'm3', chip: '٣ أكبر مجموع', title: 'متى يبلغ المجموع أقصاه؟', setup: { a: 38, d: -5, n: 5 }, free: ['n'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: 'عند ⟦ن = ٨⟧، آخر حدٍّ موجب' }, { k: 'spos', t: 'عند ⟦ن = ١٦⟧، آخر مجموعٍ موجب' }, { k: 'all', t: 'يزيد ما زادت الحدود، فعند ⟦ن = ٢٠⟧' } ],
+      why: { ok: 'm3_ok', spos: 'm3_spos', all: 'm3_all' },
+      check: function(At){ return At.filter(function(r){ return r.a === 38 && r.d === -5 && r.n >= 9; })[0] || null; },
+      miss: function(r){ if (!r || r.n >= 9) return null; return { clip: 'm3_short', html: api.T('m3_short') }; },
+      result: function(r){ return BayanSim.math('بلغ المجموع أقصاه ⟦م_٨ = ١٦٤⟧ عند آخر حدٍّ موجب ⟦أ_٨ = ٣⟧، ثم نزل إلى ⟦م_' + east(r.n) + ' = ' + arM(r.S) + '⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'متتابعةٌ حسابية حدّها الأول ⟦٣٥⟧ وأساسها ⟦−٤⟧. ما عدد الحدود من أوّلها الذي يجعل مجموعها أكبر ما يمكن، وما ذلك المجموع؟',
+    opts: [ { k: 'a', ok: true, t: '⟦ن = ٩⟧، والمجموع ⟦١٧١⟧' },
+            { k: 'b', ok: false, t: '⟦ن = ١٨⟧، والمجموع ⟦١٨⟧', why: 'هذا آخر ⟦ن⟧ يحقّق ⟦م_ن > ٠⟧، لا أكبر مجموع. الأكبر يحدّده ⟦أ_ن > ٠⟧: ⟦٣٩ − ٤ن > ٠⟧ فآخر حدٍّ موجب التاسع.' },
+            { k: 'c', ok: false, t: '⟦ن = ١٠⟧، والمجموع ⟦١٧٠⟧', why: 'قُرّب ⟦٩.٧٥⟧ لأقرب عدد. لكنّ ⟦أ_١٠ = −١⟧ سالب، فإضافته تُنقص المجموع من ⟦١٧١⟧ إلى ⟦١٧٠⟧.' },
+            { k: 'd', ok: false, t: '⟦ن = ٩⟧، والمجموع ⟦٣⟧', why: '⟦٣⟧ قيمة الحدّ التاسع وحده. المجموع ⟦م_٩ = ½ × ٩ × (٣٥ + ٣) = ١٧١⟧.' } ],
+    summary: [ 'من الحدّ الأول إلى الحدّ ⟦ن⟧ ⟦(ن − ١)⟧ خطوة، فـ ⟦أ_ن = أ + (ن − ١)د⟧، والأساس ⟦د⟧ هو الحدّ اللاحق مطروحاً منه السابق.',
+               'رتبة أوّل حدٍّ يعبر قيمةً هي أوّل عددٍ طبيعيّ يحقّق المتباينة، لا أقرب عددٍ إلى حلّها.',
+               'إذا كان الحدّ الأول موجباً والأساس سالباً بلغ ⟦م_ن = ½ن(أ + ل)⟧ أقصاه عند آخر حدٍّ موجب، فنحلّ ⟦أ_ن > ٠⟧ لا ⟦م_ن > ٠⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نجعل ⟦د = −{١}/{٢}⟧: كم حدّاً حتّى نصل إلى أوّل حدٍّ سالب؟', 'أوّلها ⟦٢٤⟧ وأساسها ⟦−٤⟧: عند أيّ رتبتين يتساوى أكبر مجموع؟', 'نضاعف ⟦ن⟧: هل يتضاعف المجموع إذا كان الأساس صفراً؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.d < 0 && L.t.some(function(v, i){ return i > 0 && Math.abs(v) < 1e-9; })) return { clip: 'lab_zero' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: الحدّ الأخير ⟦ل = ' + arM(L.last) + '⟧ والمجموع ⟦م_' + east(L.n) + ' = ' + arM(L.S) + '⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>المجموع التراكمي ' + BayanSim.math('⟦م_ن⟧') + '</h3><svg id="sums" viewBox="0 0 260 176" role="img" aria-label="منحنى مجموع أول ن حدّاً مع ازدياد ن، وأعلى نقطةٍ فيه معلَّمة"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">الحدّ ' + BayanSim.math('⟦أ_ن⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-d"><div class="k">الأساس ' + BayanSim.math('⟦د⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-s"><div class="k">المجموع ' + BayanSim.math('⟦م_ن⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">الخطوات ' + BayanSim.math('⟦ن − ١⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    sync(a); drawAll(a);
+  },
+  resize: function(a){ if (!moving) drawAll(a); },
+  reset: function(a){ if (moving) return; sync(a); cur.shown = 1; cur.grow = null; drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); syncLog(a); },
+  run: function(a){
+    return new Promise(function(done){
+      sync(a); cur.shown = 1; cur.grow = 0;
+      var n = cur.n, per = BayanSim.reduced ? .08 : Math.min(.4, 5.5 / n), t0 = 0;
+      moving = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var el_ = (ts - t0) / 1000 / per, k = Math.min(n, 1 + Math.floor(el_)), f = el_ - Math.floor(el_);
+        cur.shown = k; cur.grow = k >= n && el_ >= n ? null : Math.min(1, f * 1.6);
+        drawScene(); drawSums(); drawReads(); hud(a);
+        if (el_ < n){ requestAnimationFrame(step); return; }
+        moving = false; cur.shown = n; cur.grow = null;
+        var q = seq(cur.a, cur.d, n);
+        var r = { a: cur.a, d: cur.d, n: n, t: q.t, last: q.t[n - 1], S: q.s[n - 1] };
+        drawAll(a);
+        a.live.textContent = 'اكتملت ' + east(n) + ' درجة: الحدّ الأخير ' + ar(r.last) + (showSum(a) ? '، والمجموع ' + ar(r.S) : '') + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

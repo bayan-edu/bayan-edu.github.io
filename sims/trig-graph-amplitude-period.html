@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منحنى الجيب: السعة والدورة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمنحنى الجيب ص = ك + أ جا(ب س): نقطةٌ تدور على دائرة ويرسم ارتفاعها المنحنى. يحرّك الطالب أ وب والثابت ك، ويتوقّع قبل التشغيل، ثم يقرأ القيمتين العظمى والصغرى والمدى والدورة. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لدرسي التمثيل البياني لدالتي الجيب وجيب التمام ومدى الدالة المثلثية ودورتها في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «منحنى الجيب: السعة والدورة» · رياضيات الأول الثانوي · الدرسان 125 و126
+  الأهداف: TG.PERIOD · TG.RANGE (وجزءٌ من TG.DRAWSC وTG.READGRAPH). الترميز المصريّ (mathStyle: 'ar').
+  النموذج: ص = ك + أ جا(ب س)، س بالدرجات في [0°، 360°]، الدورة 360°/|ب|، المدى [ك − |أ| ، ك + |أ|].
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#F4F1EA}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="trig-graph-amplitude-period-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 278;
+var GX0 = 200, GX1 = 586, Y0 = 136, SY = 17;      // محور س من GX0 (0°) إلى GX1 (360°)، وص = 0 عند Y0، و17 وحدة لكلّ وحدة
+var CX = 88;                                       // مركز الدائرة أفقياً
+var AMB = '#B07A1E', INK = '#0D345E', TEAL = '#1F7A77', GRAY = '#8A8378';
+var rad = function(d){ return d * Math.PI / 180; };
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function N(x){ return BayanSim.num(x); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function f(p, x){ return p.k + p.a * (p.fn ? Math.cos(rad(p.b * x)) : Math.sin(rad(p.b * x))); }   /* fn = 1: جتا */
+function model(p){ var A = Math.abs(p.a); return { mx: p.k + A, mn: p.k - A, per: 360 / p.b, amp: A, cyc: p.b }; }
+function X(x){ return GX0 + (GX1 - GX0) * x / 360; }
+function Y(y){ return Y0 - y * SY; }
+/* ص = ك + أ جا ب س بصيغة الاختبار: «١ + ٣ جا ٢س»، والسالب «١ − ٣ جا ٢س» */
+function rule(p){
+  var s = '', aa = Math.abs(p.a), bs = p.b === 1 ? '' : String(p.b);
+  if (p.a === 0) return '⟦y = ' + (p.k < 0 ? '-' + (-p.k) : p.k) + '⟧';
+  var term = (aa === 1 ? '' : aa + ' ') + (p.fn ? 'cos ' : 'sin ') + bs + 'x';
+  if (p.k !== 0) s = (p.k < 0 ? '-' + (-p.k) : p.k) + (p.a < 0 ? ' - ' : ' + ') + term;
+  else s = (p.a < 0 ? '-' : '') + term;
+  return '⟦y = ' + s + '⟧';
+}
+function rangeT(m){ return '⟦[' + (m.mn < 0 ? '-' + (-m.mn) : m.mn) + ' , ' + (m.mx < 0 ? '-' + (-m.mx) : m.mx) + ']⟧'; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, FS = 1, trace = null, prog = 0, running = false;
+var DEFS = '<defs>' +
+  '<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFAF6"/><stop offset="1" stop-color="#EFEBE1"/></linearGradient>' +
+  '<radialGradient id="disc" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4ECF2"/></radialGradient>' +
+  '<radialGradient id="dot" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#F6D9A0"/><stop offset="1" stop-color="#B07A1E"/></radialGradient>' +
+  '<linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2E9C99" stop-opacity=".35"/><stop offset="1" stop-color="#2E9C99" stop-opacity=".18"/></linearGradient>' +
+  '<filter id="shd" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1" dy="1.6" stdDeviation="1.4" flood-color="#3B3328" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'دائرةٌ تدور عليها نقطة، وبجانبها منحنى ارتفاع النقطة على محورَي س وص' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#paper)' }, svg);
+  ['grid', 'ref', 'lines', 'curve', 'circle', 'proj', 'labels', 'sw'].forEach(function(k){ G[k] = el('g', {}, svg); });
+}
+function txt(parent, x, y, size, attrs){
+  var a = { x: x, y: y, 'font-size': (size * FS).toFixed(1), stroke: '#FBFAF6', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+  for (var k in attrs) a[k] = attrs[k];
+  return el('text', a, parent);
+}
+function drawGrid(){
+  var g = G.grid; g.textContent = '';
+  var phone = FS > 1.2;
+  for (var x = 0; x <= 360; x += 45) el('line', { x1: X(x), y1: Y(6.4), x2: X(x), y2: Y(-6.4), stroke: x % 90 ? '#EEEAE1' : '#E2DDD2', 'stroke-width': 1 }, g);
+  for (var y = -6; y <= 6; y++) el('line', { x1: GX0, y1: Y(y), x2: GX1, y2: Y(y), stroke: y % 2 ? '#F0ECE4' : '#E2DDD2', 'stroke-width': 1 }, g);
+  el('line', { x1: GX0 - 4, y1: Y0, x2: GX1 + 8, y2: Y0, stroke: '#6E675C', 'stroke-width': 1.4 }, g);
+  el('line', { x1: GX0, y1: Y(6.6), x2: GX0, y2: Y(-6.6), stroke: '#6E675C', 'stroke-width': 1.4 }, g);
+  el('path', { d: 'M' + (GX1 + 12) + ',' + Y0 + ' l-7,-3.5 v7 z', fill: '#6E675C' }, g);
+  el('path', { d: 'M' + GX0 + ',' + (Y(6.6) - 6) + ' l-3.5,7 h7 z', fill: '#6E675C' }, g);
+  txt(g, GX1 + 6, Y0 - 8, 12, { fill: '#4B453C', 'font-weight': 700, 'text-anchor': 'middle' }).textContent = 'س';
+  txt(g, GX0 + 12, Y(6.6) + 4, 12, { fill: '#4B453C', 'font-weight': 700, 'text-anchor': 'middle' }).textContent = 'ص';
+  [90, 180, 270, 360].forEach(function(x){
+    if (phone && x % 180) return;
+    txt(g, X(x) - (x === 360 ? 10 * FS : 0), Y0 + 13 * FS, 10, { fill: '#5F574B', 'text-anchor': 'middle' }).textContent = N(x) + '°';
+  });
+  for (var yy = -6; yy <= 6; yy += 2){
+    if (!yy) continue;
+    txt(g, GX0 - 5, Y(yy) + 3.5 * FS, 10, { fill: '#5F574B', 'text-anchor': 'start' }).textContent = N(yy);
+  }
+  /* الصفر مع أرقام المحور ص عند مستوى المحور س، فلا يلاصق ‎−٢ حين يقصر الرسم */
+  txt(g, GX0 - 5, Y0 + 3.5 * FS, 10, { fill: '#5F574B', 'text-anchor': 'start' }).textContent = N(0);
+  refFn = -1;
+}
+/* المرجع الباهت ص = جا س (أو جتا س حين يُختار جتا) */
+var refFn = -1;
+function drawRef(fn){
+  fn = fn ? 1 : 0; if (fn === refFn) return; refFn = fn;
+  var r = G.ref; r.textContent = '';
+  el('path', { d: pathOf({ a: 1, b: 1, k: 0, fn: fn }, 360), fill: 'none', stroke: '#B5AEA3', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, r);
+  /* مفتاح المرجع أعلى يسار الرسم، بعيداً عن المنحنى ووسم المحور ص */
+  var lx = GX0 + 28, ly = 15 * FS;
+  el('line', { x1: lx, y1: ly - 4 * FS, x2: lx + 18, y2: ly - 4 * FS, stroke: '#B5AEA3', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, r);
+  BayanSim.svgMath(txt(r, lx + 24, ly, 11, { fill: GRAY, 'text-anchor': 'end' }), fn ? '⟦y = cos x⟧' : '⟦y = sin x⟧');  /* من اليمين: نهاية النصّ (يساره) عند lx + 24 فيمتدّ يميناً */
+}
+function pathOf(p, upto){
+  var d = '', n = Math.max(2, Math.ceil(upto * 2));
+  for (var i = 0; i <= n; i++){ var x = upto * i / n; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(f(p, x)).toFixed(1); }
+  return d;
+}
+function same(p, q){ return p && q && p.a === q.a && p.b === q.b && p.k === q.k && !p.fn === !q.fn; }
+/* الدائرة والنقطة والإسقاط عند س = x */
+function drawCircle(p, x){
+  var c = G.circle, pr = G.proj; c.textContent = ''; pr.textContent = '';
+  var R = Math.abs(p.a) * SY, cy = Y(p.k);
+  el('line', { x1: CX - 78, y1: cy, x2: CX + 78, y2: cy, stroke: '#D5CFC4', 'stroke-width': 1 }, c);
+  el('line', { x1: CX, y1: Y(6.4), x2: CX, y2: Y(-6.4), stroke: '#E2DDD2', 'stroke-width': 1 }, c);
+  if (R > 0){
+    el('circle', { cx: CX, cy: cy, r: R, fill: 'url(#disc)', stroke: INK, 'stroke-width': 1.6, filter: 'url(#shd)' }, c);
+    var s0 = p.fn ? Math.PI / 2 : 0, th = rad(p.b * x) + s0, px = CX + p.a * SY * Math.cos(th), py = cy - p.a * SY * Math.sin(th);
+    el('line', { x1: CX, y1: cy, x2: px, y2: py, stroke: INK, 'stroke-width': 1.4 }, c);
+    if (x > 0){
+      var a1 = (th - s0) % (2 * Math.PI), rr = Math.min(12, R * .5), big = a1 > Math.PI ? 1 : 0;
+      if (p.a > 0 && a1 > .05) el('path', { d: 'M' + (CX + rr * Math.cos(s0)) + ',' + (cy - rr * Math.sin(s0)) + ' A' + rr + ',' + rr + ' 0 ' + big + ' 0 ' + (CX + rr * Math.cos(s0 + a1)) + ',' + (cy - rr * Math.sin(s0 + a1)), fill: 'none', stroke: AMB, 'stroke-width': 1.2 }, c);
+    }
+    var gx = X(x), gy = Y(f(p, x));
+    el('line', { x1: px, y1: py, x2: gx, y2: gy, stroke: AMB, 'stroke-width': 1.2, 'stroke-dasharray': '3 3', opacity: .8 }, pr);
+    el('line', { x1: gx, y1: Y0, x2: gx, y2: gy, stroke: AMB, 'stroke-width': 1, opacity: .45 }, pr);
+    el('circle', { cx: px, cy: py, r: 5, fill: 'url(#dot)', stroke: '#7A520E', 'stroke-width': 1, filter: 'url(#shd)' }, pr);
+    el('circle', { cx: gx, cy: gy, r: 4.2, fill: 'url(#dot)', stroke: '#7A520E', 'stroke-width': 1 }, pr);
+  } else {
+    el('circle', { cx: CX, cy: cy, r: 5, fill: 'url(#dot)', stroke: '#7A520E', 'stroke-width': 1 }, pr);
+  }
+  el('circle', { cx: CX, cy: cy, r: 2.2, fill: INK }, c);
+}
+function drawCurve(p, upto, done){
+  var cv = G.curve, ln = G.lines, lb = G.labels; cv.textContent = ''; ln.textContent = ''; lb.textContent = '';
+  /* القاعدة الحاليّة أعلى الرسم */
+  BayanSim.svgMath(txt(lb, GX1, 15 * FS, 12, { fill: '#8A5E12', 'font-weight': 700, 'text-anchor': 'start' }), rule(p));  /* من اليمين: يبدأ عند GX1 ويمتدّ يساراً، والسالب في أوّله يبقى قبل الرقم */
+  if (!p || upto <= 0) return;
+  el('path', { d: pathOf(p, upto), fill: 'none', stroke: '#F3E3C2', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cv);
+  el('path', { d: pathOf(p, upto), fill: 'none', stroke: AMB, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cv);
+  if (!done) return;
+  var m = model(p);
+  /* خطّا العظمى والصغرى يمتدّان من الدائرة إلى آخر المنحنى */
+  var gap = GX0 - 5 - 18 * FS;   /* يُقطع الخطّ عند عمود أرقام المحور ص فلا يمرّ فوقها */
+  if (m.amp > 0) [m.mx, m.mn].forEach(function(v){ [[CX - 4, gap], [GX0, GX1]].forEach(function(sg){ el('line', { x1: sg[0], y1: Y(v), x2: sg[1], y2: Y(v), stroke: TEAL, 'stroke-width': 1.2, 'stroke-dasharray': '6 4', opacity: .85 }, ln); }); });
+  /* شريط الدورة تحت الرسم: الدورة الأولى مظلّلة، والبقيّة علامات */
+  var by = VBH - 30 - (FS - 1) * 12;
+  for (var i = 0; i < m.cyc; i++){
+    var x0 = X(i * m.per), x1 = X((i + 1) * m.per);
+    el('rect', { x: x0 + 1, y: by, width: x1 - x0 - 2, height: 7, rx: 3.5, fill: i ? '#D9ECEB' : 'url(#band)', stroke: TEAL, 'stroke-width': i ? .6 : 1 }, ln);
+  }
+  var pl = txt(lb, (X(0) + X(m.per)) / 2, by + 7 + 13 * FS, 11, { fill: TEAL, 'font-weight': 700, 'text-anchor': 'middle' });
+  pl.textContent = 'الدورة ' + N(m.per) + '°';
+  var w = pl.getComputedTextLength ? pl.getComputedTextLength() : 60, cxp = parseFloat(pl.getAttribute('x'));
+  if (cxp - w / 2 < 4) pl.setAttribute('x', (4 + w / 2).toFixed(1));
+}
+function redraw(a){
+  var p = trace || a.S;
+  drawRef(p.fn); drawSwitch(a);
+  drawCurve(p, trace ? prog : 0, !!trace && prog >= 360);
+  drawCircle(p, trace ? prog : 0);
+}
+/* مفتاحٌ بين جا وجتا أسفل يسار المشهد: يعمل في التجربة الحرّة، وفي المهمّات يبقى على جا */
+function drawSwitch(a){
+  var g = G.sw; if (!g) return; g.textContent = '';
+  var ph = a.phase ? a.phase() : {}, on = !!ph.lab && !running, cur = a.S.fn ? 1 : 0;
+  var h = 20 * FS, w = 44 * FS, x0 = 14, y0 = VBH - 6 - h;
+  g.setAttribute('opacity', on ? 1 : .55);
+  [['جا', 0], ['جتا', 1]].forEach(function(o, i){
+    var x = x0 + (1 - i) * w, sel = o[1] === cur;   /* من اليمين: جا ثم جتا */
+    var b = el('g', { role: 'button', tabindex: on ? 0 : -1, 'aria-pressed': String(sel), 'aria-label': 'المنحنى ' + o[0], 'aria-disabled': String(!on), style: on ? 'cursor:pointer' : '' }, g);
+    el('rect', { x: x, y: y0, width: w - 2, height: h, rx: h / 2, fill: sel ? '#0D345E' : '#FFFFFF', stroke: '#0D345E', 'stroke-width': 1.2 }, b);
+    var t = el('text', { x: x + (w - 2) / 2, y: y0 + h * .68, 'font-size': (11 * FS).toFixed(1), 'font-weight': 700, fill: sel ? '#FFFFFF' : '#0D345E', 'text-anchor': 'middle' }, b); t.textContent = o[0];
+    function pick(e){ if (!on) return; if (e) e.preventDefault(); if ((a.S.fn ? 1 : 0) !== o[1]) a.set('fn', o[1]); }
+    b.addEventListener('click', pick);
+    b.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') pick(e); });
+  });
+}
+function layout(a){
+  var o = FS; FS = BayanSim.textScale(svg, 10, 9);
+  if (Math.abs(o - FS) > .01 || !G.grid.firstChild){ drawGrid(); redraw(a); }
+}
+
+/* ── القياسات: شريط المدى ─────────────────────────────────── */
+function drawRange(a){
+  var s = document.getElementById('rng'); if (!s) return; s.textContent = '';
+  var L = a.last(), oy = 84, k = 10, lx = 150;
+  function y(v){ return oy - v * k; }
+  el('line', { x1: lx, y1: y(6.5), x2: lx, y2: y(-6.5), stroke: '#BCB7B1', 'stroke-width': 1.4 }, s);
+  for (var v = -6; v <= 6; v++){
+    el('line', { x1: lx - (v % 2 ? 3 : 5), y1: y(v), x2: lx + (v % 2 ? 3 : 5), y2: y(v), stroke: '#BCB7B1', 'stroke-width': 1 }, s);
+    if (!(v % 2)) el('text', { x: lx + 9, y: y(v) + 3.5, 'font-size': 11, fill: GRAY, 'text-anchor': 'end' }, s).textContent = N(v);
+  }
+  el('text', { x: lx + 4, y: 12, 'font-size': 11, fill: GRAY, 'text-anchor': 'middle' }, s).textContent = 'ص';
+  if (!L){ el('text', { x: 70, y: oy + 4, 'font-size': 12, fill: GRAY, 'text-anchor': 'middle' }, s).textContent = 'يظهر بعد التشغيل'; return; }
+  var m = model(L);
+  el('rect', { x: lx - 6, y: y(m.mx), width: 12, height: Math.max(2, (m.mx - m.mn) * k), rx: 5, fill: '#2E9C99', opacity: .3, stroke: TEAL, 'stroke-width': 1.2 }, s);
+  el('line', { x1: lx - 12, y1: y(L.k), x2: lx + 6, y2: y(L.k), stroke: AMB, 'stroke-width': 1.6 }, s);
+  var tags = m.amp ? [['العظمى ', m.mx, -2], ['الصغرى ', m.mn, 10]] : [['ثابتة ', m.mx, 4]];
+  tags.forEach(function(t){ el('text', { x: lx - 16, y: y(t[1]) + t[2], 'font-size': 12, fill: TEAL, 'font-weight': 700, 'text-anchor': 'start' }, s).textContent = t[0] + N(t[1]); });
+}
+/* قاعدة الدورة ⟦{360°}/{b}⟧ وسطر مقبض ⟦b⟧ «دورات في ٣٦٠°» جواب المهمّة ٢: تظهر بعد توقّعها، وفي الثالثة والختام والتجربة الحرّة */
+function showRule(a){ if (!a) return true; var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+function bSub(v){ return showRule(api) ? (v === 1 ? 'دورة واحدة' : (v === 2 ? 'دورتان' : BayanSim.digits(v + ' دورات'))) + ' في ' + BayanSim.digits('360°') : 'يلاصق ⟦x⟧ داخل الجيب'; }
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var L = a.last();
+  if (!L){ ['r-mx', 'r-mn', 'r-per', 'r-amp'].forEach(function(id){ setRead(id, '—', 'تظهر بعد التشغيل', true); }); return; }
+  var m = model(L);
+  setRead('r-mx', N(m.mx), 'أعلى المنحنى');
+  setRead('r-mn', N(m.mn), 'أدنى المنحنى');
+  setRead('r-per', BayanSim.math('⟦' + N(m.per) + '°⟧'), showRule(a) ? BayanSim.math('⟦{360°}/{' + L.b + '}⟧') : 'طول دورةٍ واحدة');
+  setRead('r-amp', N(m.amp), 'نصف قطر الدائرة');
+}
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#F4F1EA"/><line x1="150" y1="75" x2="450" y2="75" stroke="#6E675C" stroke-width="1.4"/><line x1="150" y1="12" x2="150" y2="138" stroke="#6E675C" stroke-width="1.4"/>' +
+  '<circle cx="70" cy="75" r="46" fill="#fff" stroke="#0D345E" stroke-width="2"/><line x1="70" y1="75" x2="102.5" y2="42.5" stroke="#0D345E" stroke-width="1.6"/>' +
+  '<path d="M150,75 C175,20 200,20 225,75 S275,130 300,75 S350,20 375,75 S425,130 450,75" fill="none" stroke="#B07A1E" stroke-width="3"/>' +
+  '<line x1="102.5" y1="42.5" x2="185" y2="42.5" stroke="#B07A1E" stroke-dasharray="3 3"/><circle cx="102.5" cy="42.5" r="6" fill="#D9A441"/><circle cx="185" cy="42.5" r="5" fill="#D9A441"/>' +
+  '<rect x="150" y="128" width="150" height="7" rx="3.5" fill="#2E9C99" opacity=".4"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3-5 5-5"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  mathStyle: 'ar',
+  title: 'منحنى الجيب', sub: 'السعة والدورة', icon: ICON, art: ART,
+  voice: window.TG_VOICE, voiceBase: 'trig-graph-amplitude-period-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الدائرة والمنحنى', runLabel: 'التشغيل', resetLabel: 'مسح المنحنى',
+  state: { a: 1, b: 1, k: 0, fn: 0 },
+  knobs: [
+    { id: 'a', label: 'المعامل ⟦a⟧ (الارتفاع)', color: '#B07A1E', min: -4, max: 4, step: 1, fmt: function(v){ return N(v); }, say: function(v){ return String(v); },
+      sub: function(v){ return v < 0 ? 'سالب: المنحنى مقلوب' : (v === 0 ? 'صفر: المنحنى خطّ أفقي' : 'نصف قطر الدائرة ' + N(v)); } },
+    { id: 'b', label: 'معامل ⟦x⟧: ⟦b⟧', color: '#2E9C99', min: 1, max: 6, step: 1, fmt: function(v){ return N(v); }, say: function(v){ return String(v); },
+      sub: function(v){ return bSub(v); } },
+    { id: 'k', label: 'الثابت المضاف ⟦k⟧', color: '#7A8794', min: -2, max: 2, step: 1, fmt: function(v){ return N(v); }, say: function(v){ return String(v); },
+      sub: function(v){ return v ? (v > 0 ? 'إزاحة إلى أعلى' : 'إزاحة إلى أسفل') : 'بلا إزاحة'; } }
+  ],
+  logCols: [
+    { h: 'القاعدة', f: function(r){ return BayanSim.math(rule(r)); } },
+    { h: 'العظمى', f: function(r){ return N(model(r).mx); } }, { h: 'الصغرى', f: function(r){ return N(model(r).mn); } },
+    { h: 'الدورة', f: function(r){ return N(model(r).per) + '°'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 ما الذي يغيّره أ؟', title: 'ما الذي يغيّره المعامل أ؟', setup: { a: 1, b: 1, k: 0, fn: 0 }, free: ['a'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'ok', t: 'يرتفع إلى ⟦3⟧ والدورة ⟦360°⟧ كما هي' }, { k: 'narrow', t: 'تضيق الدورة فيتكرّر ثلاث مرّات' }, { k: 'both', t: 'يرتفع ويضيق معاً' } ],
+      why: { ok: 'm1_ok', narrow: 'm1_narrow', both: 'm1_both' },
+      check: function(A){ return A.filter(function(r){ return !r.fn && r.a === 3 && r.b === 1 && r.k === 0; })[0] || null; },
+      miss: function(r){ return r && r.a !== 3 ? { clip: 'm1_miss', html: BayanSim.math(api.T('m1_miss')) } : null; },
+      result: function(r){ var m = model(r); return BayanSim.math('العظمى ⟦' + m.mx + '⟧ والصغرى ⟦' + m.mn + '⟧، والدورة ⟦' + m.per + '°⟧ كالمنحنى الباهت.'); } },
+    { key: 'm2', chip: '2 ثلاث دورات', title: 'ثلاث دورات في دورة الدائرة', setup: { a: 2, b: 1, k: 0, fn: 0 }, free: ['b'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_miss', hintAfter: 2,
+      opts: [ { k: 'ok', t: '⟦b = 3⟧ والدورة ⟦120°⟧' }, { k: 'mul', t: '⟦b = 3⟧ والدورة ⟦1080°⟧' }, { k: 'ab', t: 'نجعل ⟦a = 3⟧، فالمعامل الأكبر يكرّر الدورة' } ],
+      why: { ok: 'm2_ok', mul: 'm2_mul', ab: 'm2_ab' },
+      check: function(A){ return A.filter(function(r){ return !r.fn && r.a === 2 && r.b === 3 && r.k === 0; })[0] || null; },
+      miss: function(r){ return r && r.b !== 3 ? { clip: 'm2_miss', html: BayanSim.math((r.b === 1 ? 'ظهرت دورة واحدة' : r.b === 2 ? 'ظهرت دورتان' : 'ظهرت ⟦' + r.b + '⟧ دورات') + '، وكلّ دورة ⟦' + model(r).per + '°⟧.') } : null; },
+      result: function(r){ return BayanSim.math('ثلاث دورات، كلٌّ منها ⟦120°⟧، والعظمى ⟦2⟧ كما كانت.'); } },
+    { key: 'm3', chip: '3 الثابت المضاف', title: 'الثابت المضاف والمدى', setup: { a: 3, b: 2, k: 0, fn: 0 }, free: ['k'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'ok', t: '⟦[-2 , 4]⟧' }, { k: 'noshift', t: '⟦[-3 , 3]⟧، فالثابت لا يغيّر المدى' }, { k: 'period', t: '⟦[0° , 180°]⟧' } ],
+      why: { ok: 'm3_ok', noshift: 'm3_noshift', period: 'm3_period' },
+      check: function(A){ return A.filter(function(r){ return !r.fn && r.a === 3 && r.b === 2 && r.k === 1; })[0] || null; },
+      miss: function(r){ return r && r.k !== 1 ? { clip: 'm3_miss', html: BayanSim.math(api.T('m3_miss')) } : null; },
+      result: function(r){ return BayanSim.math('المدى ' + rangeT(model(r)) + '، والدورة ⟦180°⟧ لم تتغيّر.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'للدالة ⟦d(x) = -1 + 4 sin 6x⟧، ما مداها وما دورتها؟',
+    opts: [ { k: 'a', ok: true, t: 'المدى ⟦[-5 , 3]⟧ والدورة ⟦60°⟧' },
+            { k: 'b', ok: false, t: 'المدى ⟦[-4 , 4]⟧ والدورة ⟦60°⟧', why: 'هذا مدى ⟦4 sin 6x⟧ قبل إضافة الثابت. الثابت ⟦-1⟧ ينزل بالمنحنى كلّه: ⟦[-1 - 4 , -1 + 4] = [-5 , 3]⟧.' },
+            { k: 'c', ok: false, t: 'المدى ⟦[-5 , 3]⟧ والدورة ⟦2160°⟧', why: 'ست دورات في ⟦360°⟧ تجعل الدورة أقصر: نقسم ولا نضرب، ⟦{360°}/{6} = 60°⟧.' },
+            { k: 'd', ok: false, t: 'المدى ⟦[-6 , 6]⟧ والدورة ⟦90°⟧', why: 'هنا تبادل ⟦a⟧ و⟦b⟧: الارتفاع من ⟦a = 4⟧ والدورة من ⟦b = 6⟧، لا العكس.' } ],
+    summary: [ 'المعامل ⟦a⟧ نصف قطر الدائرة: يرفع المنحنى ويخفضه، فالسعة ⟦|a|⟧ والدورة لا تتغيّر.',
+               'المعامل ⟦b⟧ عدد الدورات في ⟦360°⟧، فالدورة ⟦{360°}/{|b|}⟧.',
+               'الثابت المضاف يزيح المنحنى رأسياً، فالمدى ⟦[k - |a| , k + |a|]⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'معاملٌ سالب: هل يتغيّر المدى أم ينقلب المنحنى فقط؟', 'بدّل المفتاح إلى جتا: من أين يبدأ المنحنى عند ⟦x = 0⟧؟', 'دالةٌ صغراها ⟦0⟧ وعظماها ⟦4⟧: ما ⟦a⟧ و⟦k⟧؟' ],
+    note: function(a){
+      var m = model(a.S);
+      return { html: BayanSim.math(rule(a.S) + ': المدى ' + rangeT(m) + ' والدورة ⟦' + N(m.per) + '°⟧.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>المدى على محور ص</h3><svg id="rng" viewBox="0 0 200 160" role="img" aria-label="محور ص وعليه المدى من القيمة الصغرى إلى العظمى، وخطّ الثابت المضاف"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-mx"><div class="k">القيمة العظمى</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-mn"><div class="k">القيمة الصغرى</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-per"><div class="k">الدورة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-amp"><div class="k">السعة ' + BayanSim.math('⟦|a|⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawGrid(); redraw(a);
+  },
+  reset: function(a){ trace = null; prog = 0; redraw(a); },
+  resize: function(a){ layout(a); },
+  change: function(a){
+    if (!running){
+      var L = a.last();
+      if (!same(trace, a.S) || !same(L, a.S)){ trace = null; prog = 0; }
+      redraw(a);
+    }
+    drawRange(a); drawReads(a);
+    var sb = document.getElementById('s-b'); if (sb) sb.innerHTML = BayanSim.math(bSub(a.S.b));
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var p = { a: a.S.a, b: a.S.b, k: a.S.k, fn: a.S.fn ? 1 : 0 }, t0 = 0, dur = BayanSim.reduced ? 500 : 2600;
+      trace = p; prog = 0; running = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        prog = Math.min(360, 360 * (ts - t0) / dur);
+        redraw(a);
+        a.hud.innerHTML = '<span>' + BayanSim.math('⟦x = ' + Math.round(prog) + '°⟧') + '</span>';
+        if (prog < 360){ requestAnimationFrame(step); return; }
+        running = false; drawSwitch(a);
+        var m = model(p), r = { a: p.a, b: p.b, k: p.k, fn: p.fn, mx: m.mx, mn: m.mn, per: m.per };
+        a.live.textContent = 'العظمى ' + BayanSim.num(m.mx) + '، والصغرى ' + BayanSim.num(m.mn) + '، والدورة ' + BayanSim.num(m.per) + ' درجة';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

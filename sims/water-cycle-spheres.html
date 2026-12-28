@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دورة الماء وتأثّرها بالأغلفة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لدورة الماء في مقطعٍ مجسّم من الأرض: بحرٌ ويابسةٌ بتربةٍ وغطاءٍ نباتيّ ونهرٌ وخزّانُ مياهٍ جوفية وسحب. يغيّر الطالب حرارة الهواء ونسبة الغطاء النباتي وسطح اليابسة (تربة منفذة أو أسفلت)، فتتغيّر أسهم التبخّر والنتح والتكثّف والتساقط والجريان السطحي والتسرّب بترتيبٍ يبيّن أيّ مرحلةٍ تتغيّر أوّلاً. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لدرس الغلاف المائي في العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «دورة الماء وتأثّرها بالأغلفة» · العلوم المتكاملة، الأول الثانوي · الغلاف المائي على كوكب الأرض (lesson 1)
+  الأهداف: W.CYCLE · W.CYCLEBIO · W.SPHERES. الترميز latin: أرقامٌ غربية، ⟦°C⟧ و⟦%⟧ داخل ⟦…⟧.
+  النموذج نوعيّ نسبيّ (نموذج تقريبي)، مقاديره «وحدات نسبية»، وتبخّر البحر عند ⟦20 °C⟧ = 100؛ التفاصيل في NOTES.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#CFE6F3}
+.scene>svg.wcov{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="water-cycle-spheres-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var STEP = .8;                                        /* ثوانٍ لكلّ خطوةٍ في ترتيب التغيّر */
+var CAMP = { fov: 26, target: [0, 2.75, 0], pos: [0, 5.910, 14.868] };
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function rnd(x){ return Math.round(x); }
+
+/* ── النموذج (نوعيّ نسبيّ، نسخةٌ مطابقة في _verify/model.js) ─────────────
+   T حرارة الهواء °C، V الغطاء النباتي %، surf: 0 تربة منفذة، 1 أسفلت يغطّي الجزء غير المزروع.
+   تبخّر البحر يزيد مع الحرارة؛ التساقط على اليابسة من بخار البحر ومن بخار اليابسة المعاد؛
+   المطر يتسرّب (النبات يزيده، التربة المكشوفة أقلّ، الأسفلت شبه لا شيء) أو يجري على السطح؛
+   الماء المتسرّب: خُمسه يغذّي المياه الجوفية، والباقي يأخذ منه النتح (بالنبات) وتبخّر التربة المكشوفة، ويجري ما بقي إلى النهر. */
+function model(T, V, surf){
+  var v = V / 100, fT = Math.exp(0.035 * (T - 20)), k = 0.6 * Math.min(1.4, fT);
+  var Esea = 100 * fT, inf = v * 0.8 + (1 - v) * (surf ? 0.05 : 0.5);
+  var ET = 0, P = 0, I = 0, R0 = 0, Tr = 0, Es = 0;
+  for (var n = 0; n < 40; n++){ P = 0.45 * Esea + 0.35 * ET; I = inf * P; R0 = (1 - inf) * P; Tr = 0.8 * I * v * k; Es = 0.8 * I * (1 - v) * 0.6 * k; ET = Tr + Es; }
+  var G = 0.2 * I, inter = 0.8 * I - Tr - Es;
+  return { ev: Esea + Es, es: Es, tr: Tr, co: 1.1 * P, pr: P, ro: R0, in: I, riv: R0 + inter + 0.5 * G, gw: G };
+}
+var KEYS = ['ev', 'tr', 'co', 'pr', 'ro', 'in'];
+var ALL = KEYS.concat(['riv', 'gw', 'es']);
+var NAMES = { ev: 'التبخّر', tr: 'النتح', co: 'التكثّف', pr: 'التساقط', ro: 'الجريان السطحي', in: 'التسرّب' };
+var COL = { ev: '#2E8F9A', tr: '#3E8A3A', co: '#7C8AA0', pr: '#2F6FA6', ro: '#C2701C', in: '#8A5A2B' };
+/* موضع كلّ مرحلةٍ في الدورة، وما يغيّره كلّ مقبضٍ مباشرةً */
+var POS = { ev: 0, tr: 0, es: 0, co: 1, pr: 2, ro: 3, in: 3, riv: 4, gw: 4 };
+var DIRECT = { T: ['ev', 'tr'], V: ['tr'], surf: ['in', 'ro'] };
+function cfgOf(S){ return { T: S.T, V: S.V, surf: S.surf }; }
+function same(a, b){ return a && b && a.T === b.T && a.V === b.V && a.surf === b.surf; }
+/* ما يغيّره المقبض مباشرةً ويتغيّر فعلاً: الحرارة بلا نباتٍ لا تغيّر النتح، والأسفلت تحت نباتٍ ⟦100%⟧ لا يغيّر شيئاً */
+function directOf(a, b){
+  var d = [], va = model(a.T, a.V, a.surf), vb = model(b.T, b.V, b.surf);
+  ['T', 'V', 'surf'].forEach(function(k){ if (a[k] !== b[k]) DIRECT[k].forEach(function(p){ if (d.indexOf(p) < 0 && Math.abs(va[p] - vb[p]) >= .5) d.push(p); }); });
+  return d;
+}
+/* خطوة كلّ عمليةٍ في التشغيل: ما يغيّره المقبض مباشرةً أوّلاً، ثم الدورة بترتيبها من هناك */
+function stagesOf(d){
+  var st = {}; if (!d.length){ ALL.forEach(function(p){ st[p] = 0; }); return st; }
+  var s = Math.min.apply(null, d.map(function(p){ return POS[p]; }));
+  ALL.forEach(function(p){ st[p] = d.indexOf(p) >= 0 ? 0 : ((POS[p] - s + 5) % 5) + 1; });
+  if (d.indexOf('tr') >= 0 && d.indexOf('ev') < 0) st.es = 1;
+  return st;
+}
+
+/* ── الإسقاط: الكاميرا نفسها التي يرسم بها القالب المجسّم (بلا تدوير)، لتثبيت الأسهم فوقه ── */
+function vsub(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function vcross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function vnorm(a){ var l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
+function vdot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+var CF = vnorm(vsub(CAMP.target, CAMP.pos)), CR = vnorm(vcross(CF, [0, 1, 0])), CU = vcross(CR, CF), TH = Math.tan(CAMP.fov * Math.PI / 360);
+function P(x, y, z){
+  var d = vsub([x, y, z], CAMP.pos), zc = vdot(d, CF);
+  return [(vdot(d, CR) / (zc * TH * VBW / VBH) + 1) / 2 * VBW, (1 - vdot(d, CU) / (zc * TH)) / 2 * VBH];
+}
+/* الأسهم: بدايةٌ ونقطة انحناءٍ ونهاية في إحداثيّات المقطع */
+var ARW = {
+  ev: [[-4.6, 2.45, .4], [-4.9, 3.6, .4], [-4.2, 4.35, .4]],
+  co: [[-3.9, 4.6, .3], [-2.4, 5.25, .3], [-.15, 4.75, .3]],
+  tr: [[4.3, 3.75, -.2], [4.1, 4.4, 0], [2.85, 4.6, 0]],
+  pr: [[1.15, 3.95, .5], [1.15, 3.4, .5], [1.15, 2.85, .5]],
+  ro: [[3.6, 2.85, 1.25], [1.3, 2.95, 1.25], [-.9, 2.8, 1.25]],
+  in: [[5.3, 2.5, 1.5], [5.3, 1.9, 1.5], [5.3, 1.25, 1.5]]
+};
+/* مواضع الأسماء (بوحدات الرسم)، محسوبةٌ بعيداً عن الأسهم والسحب ومتّسعةٌ لتكبير الخطّ على الجوال */
+var LBL = { ev: [150, 128], co: [238, 30], tr: [520, 80], pr: [278, 112], ro: [370, 190], in: [495, 212] };
+function wOf(v){ return Math.min(20, 3 + .09 * v); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, ov, G = {}, V3 = null, OBJ = {}, A = null;
+var disp = null, dispFrom = null, base = null, lastPhase = null, moving = false, flowT = 0;
+var DEFS = '<defs>' +
+  '<linearGradient id="wcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCBEA"/><stop offset=".55" stop-color="#D6ECF7"/><stop offset="1" stop-color="#EEF6F4"/></linearGradient>' +
+  '<radialGradient id="wcSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF6C9"/><stop offset=".55" stop-color="#FFD35A"/><stop offset="1" stop-color="#FFB020" stop-opacity="0"/></radialGradient>' +
+  '<linearGradient id="wcHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C3B4"/><stop offset="1" stop-color="#C8DCCF"/></linearGradient>' +
+  '<filter id="wcShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مقطعٌ من الأرض: بحرٌ إلى اليسار، ويابسةٌ بتربةٍ ونباتٍ ونهر، وتحتها خزّان مياهٍ جوفية، وفوقها سحب، وأسهم التبخّر والنتح والتكثّف والتساقط والجريان السطحي والتسرّب' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#wcSky)' }, svg);
+  G.sunGlow = el('circle', { cx: 562, cy: 32, r: 30, fill: 'url(#wcSun)' }, svg);
+  G.sun = el('circle', { cx: 562, cy: 32, r: 12, fill: '#FFD447' }, svg);
+  el('path', { d: 'M0,150 C60,128 120,136 170,124 C230,110 300,128 360,118 C430,106 500,126 600,112 L600,160 L0,160 Z', fill: 'url(#wcHill)', opacity: .7 }, svg);
+  G.v3 = el('g', {}, svg);
+  var B3 = BayanSim.three;
+  V3 = B3.view({ svg: svg, box: [0, 0, VBW, VBH], layer: G.v3, camera: CAMP });
+  var soil = B3.mat('#8E6A47', 'matte'), water = B3.mat('#3E8FC4', 'water', { opacity: .72 });
+  V3.add(B3.box(12.4, .6, 3, B3.mat('#857D74', 'matte')));
+  V3.add(B3.box(3.6, .12, 3, B3.mat('#D8C49A', 'matte')).at(-4.4, .6, 0));
+  V3.add(B3.box(3.6, 1.68, 3, water).at(-4.4, .72, 0));
+  V3.add(B3.box(8.8, .8, 3, B3.mat('#C6B48F', 'matte')).at(1.8, .6, 0));
+  /* الرسم المسطّح يرسم الماء بعد كلّ ما هو معتم، فيظهر سطح الخزّان الجوفيّ فوق التربة: فيه يُرسم الخزّان شريحةً رقيقة على الوجه الأماميّ (انظر «للقالب» في NOTES.md) */
+  OBJ.gw = V3.add(B3.box(8.8, 1, V3.ok ? 3.04 : .04, B3.mat('#4F9FD6', 'water', { opacity: .8 })).at(1.8, .6, V3.ok ? 0 : 1.5));
+  V3.add(B3.box(.6, 1.2, 3, soil).at(-2.3, 1.4, 0));
+  V3.add(B3.box(.9, .7, 3, soil).at(-1.55, 1.4, 0));
+  V3.add(B3.box(7.3, 1.2, 3, soil).at(2.55, 1.4, 0));
+  V3.add(B3.box(.6, .08, 3, B3.mat('#6FA24F', 'matte')).at(-2.3, 2.6, 0));
+  OBJ.riv = V3.add(B3.box(.9, 1, 3.02, water).at(-1.55, 2.1, 0));
+  /* عشر قطعٍ لسطح اليابسة، ولكلّ قطعةٍ مزروعة شجرة */
+  OBJ.tiles = []; OBJ.trees = [];
+  var trunk = B3.mat('#6B4A2E', 'matte'), leaf = B3.mat('#3F8B3C', 'matte'), leaf2 = B3.mat('#5AA548', 'matte');
+  for (var i = 0; i < 10; i++){
+    var x = 6.2 - .365 - .73 * i, z = i % 2 ? .55 : -.65;
+    OBJ.tiles.push(V3.add(B3.box(.73, .08, 3, B3.mat('#6FA24F', 'matte')).at(x, 2.6, 0)));
+    var t = B3.group();
+    t.add(B3.cyl(.07, .55, trunk).at(0, 0, 0));
+    t.add(B3.sphere(.34, leaf).at(0, .8, 0));
+    t.add(B3.sphere(.24, leaf2).at(.16, .66, .14));
+    OBJ.trees.push(V3.add(t.at(x, 2.68, z)));
+  }
+  /* سحابتان: فوق البحر، وفوق اليابسة يتغيّر حجمها مع التكثّف */
+  var cloud = B3.mat('#F5F7FA', 'matte');
+  OBJ.cloudL = B3.group();
+  [[-.65, 0, 0, .55], [-.05, .2, 0, .7], [.65, 0, 0, .55], [0, -.15, .25, .5]].forEach(function(c){ OBJ.cloudL.add(B3.sphere(c[3], cloud).at(c[0], c[1], c[2])); });
+  V3.add(OBJ.cloudL.at(1.25, 4.8, 0));
+  OBJ.cloudS = B3.group();
+  [[-.5, 0, 0, .38], [0, .14, 0, .5], [.5, 0, 0, .38]].forEach(function(c){ OBJ.cloudS.add(B3.sphere(c[3], cloud).at(c[0], c[1], c[2])); });
+  V3.add(OBJ.cloudS.at(-3.1, 4.95, 0));
+
+  /* طبقة الأسهم والأسماء فوق المجسّم */
+  ov = el('svg', { 'class': 'wcov', viewBox: '0 0 ' + VBW + ' ' + VBH, 'aria-hidden': 'true' }, box);
+  G.rain = el('g', {}, ov);
+  G.arr = el('g', {}, ov);
+  G.lbl = el('g', {}, ov);
+  G.place = el('g', {}, ov);
+  function place(x, y, t, c){ el('text', { x: x, y: y, 'font-size': 12, 'font-weight': 700, fill: c, 'text-anchor': 'middle', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, G.place).textContent = t; }
+  place(96, 226, 'البحر', '#0F4C75');
+  place(227, 208, 'النهر', '#0F4C75');
+  place(300, 256, 'المياه الجوفية', '#0F4C75');
+  G.tagBg = el('rect', { x: 6, y: 6, width: 100, height: 20, rx: 10, fill: '#fff', opacity: .9, filter: 'url(#wcShd)' }, ov);
+  G.tag = el('text', { x: 98, y: 20, 'font-size': 11, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'start' }, ov);
+  G.tag.textContent = 'نموذج تقريبي';
+  KEYS.forEach(function(p){
+    var g = el('g', {}, G.arr);
+    G[p] = { g: g, body: el('path', { fill: 'none', stroke: COL[p], 'stroke-linecap': 'round', opacity: .92 }, g),
+             flow: el('path', { fill: 'none', stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-dasharray': '2 11', opacity: .75 }, g),
+             head: el('polygon', { fill: COL[p] }, g),
+             t: el('text', { x: LBL[p][0], y: LBL[p][1], 'font-size': 12.5, 'font-weight': 700, fill: COL[p], 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, G.lbl) };
+  });
+  for (var r = 0; r < 14; r++) el('line', { stroke: '#2F6FA6', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: .6 }, G.rain);
+}
+function sizeTag(){
+  var w = 0; try { w = G.tag.getComputedTextLength(); } catch (e) {}
+  w = Math.max(70, Math.round((w || 70) + 16));
+  var fs = parseFloat(G.tag.getAttribute('font-size')) || 11;
+  G.tagBg.setAttribute('width', w); G.tagBg.setAttribute('height', (fs * 1.75).toFixed(1));
+  G.tag.setAttribute('x', 6 + w - 8); G.tag.setAttribute('y', (6 + fs * 1.25).toFixed(1));
+}
+/* سهمٌ منحنٍ: جسمٌ بعرضٍ نسبيّ ورأسٌ مثلّث، وخطٌّ متقطّع يجري عليه */
+function drawArrow(p, v, hiOn){
+  var a = ARW[p].map(function(q){ return P(q[0], q[1], q[2]); }), w = wOf(v), o = G[p];
+  var off = v < .5;
+  o.g.setAttribute('display', off ? 'none' : 'inline');
+  var tx = off ? NAMES[p] + ': متوقّف' : NAMES[p];
+  if (o.t.textContent !== tx) o.t.textContent = tx;
+  o.t.setAttribute('opacity', off ? .6 : (hiOn === false ? .55 : 1));
+  if (off) return;
+  var dx = a[2][0] - a[1][0], dy = a[2][1] - a[1][1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  var hl = Math.max(7, w * 1.15), hw = Math.max(6, w * 1.05);
+  var ex = a[2][0] - ux * hl * .8, ey = a[2][1] - uy * hl * .8;
+  var d = 'M' + a[0][0].toFixed(1) + ',' + a[0][1].toFixed(1) + ' Q' + a[1][0].toFixed(1) + ',' + a[1][1].toFixed(1) + ' ' + ex.toFixed(1) + ',' + ey.toFixed(1);
+  o.body.setAttribute('d', d); o.body.setAttribute('stroke-width', w.toFixed(1));
+  o.flow.setAttribute('d', d); o.flow.setAttribute('display', w > 5 ? 'inline' : 'none');
+  var bx = a[2][0] - ux * hl, by = a[2][1] - uy * hl;
+  o.head.setAttribute('points', [a[2][0], a[2][1], bx - uy * hw, by + ux * hw, bx + uy * hw, by - ux * hw].map(function(n){ return n.toFixed(1); }).join(' '));
+  o.body.setAttribute('opacity', hiOn ? 1 : (hiOn === false ? .45 : .92)); o.head.setAttribute('opacity', hiOn === false ? .45 : 1);
+}
+function setScene(vals, cfg, hi){
+  KEYS.forEach(function(p){ drawArrow(p, vals[p], hi ? hi.indexOf(p) >= 0 : null); });
+  /* التضاريس من المقابض: قطعٌ مزروعة، وأسفلت أو تربة في الباقي */
+  var nv = Math.round(cfg.V / 10);
+  OBJ.tiles.forEach(function(t, i){ t.tint(i < nv ? '#6FA24F' : (cfg.surf ? '#45494F' : '#A98458')); });
+  OBJ.trees.forEach(function(t, i){ t.show(i < nv); });
+  OBJ.riv.scale.y = Math.min(.48, .1 + vals.riv / 220);
+  OBJ.gw.scale.y = Math.min(.76, .12 + vals.gw / 28);
+  var cs = .78 + vals.co / 260; OBJ.cloudL.scale.set(cs, cs, cs);
+  var ss = .7 + vals.ev / 600; OBJ.cloudS.scale.set(ss, ss, ss);
+  var h = Math.max(0, Math.min(1, (cfg.T - 10) / 30));
+  G.sun.setAttribute('r', (10 + 5 * h).toFixed(1)); G.sunGlow.setAttribute('r', (22 + 18 * h).toFixed(1));
+  G.sun.setAttribute('fill', h > .6 ? '#FFB53A' : '#FFD447');
+  G.rainN = Math.max(0, Math.min(14, Math.round(vals.pr / 7)));
+  V3.frame();
+}
+function drawRain(){
+  var lines = G.rain.childNodes, x0 = P(.45, 4.1, .5), x1 = P(1.95, 4.1, .5), yb = P(1.1, 2.75, .5)[1], yt = x0[1];
+  for (var i = 0; i < lines.length; i++){
+    var ln = lines[i];
+    if (i >= (G.rainN || 0)){ ln.setAttribute('display', 'none'); continue; }
+    var x = x0[0] + (x1[0] - x0[0]) * ((i * 7 % 14) + .5) / 14;
+    var y = yt + ((flowT * 70 + i * 23) % (yb - yt - 8));
+    if (Math.abs(x - P(1.15, 3, .5)[0]) < 6) x += 10;
+    ln.setAttribute('display', 'inline');
+    ln.setAttribute('x1', (x + 1.5).toFixed(1)); ln.setAttribute('y1', y.toFixed(1)); ln.setAttribute('x2', x.toFixed(1)); ln.setAttribute('y2', (y + 7).toFixed(1));
+  }
+}
+var tagTick = 0;
+function flowTick(){
+  if (++tagTick % 30 === 0) sizeTag();
+  KEYS.forEach(function(p){ G[p].flow.setAttribute('stroke-dashoffset', (-flowT * 22).toFixed(1)); });
+  drawRain();
+}
+
+/* ── أعمدة العمليات والقراءات ─────────────────────────── */
+function drawBars(vals, from, stale){
+  var box = document.getElementById('wbars'); if (!box) return; box.textContent = '';
+  var mx = 60;
+  KEYS.forEach(function(p){ mx = Math.max(mx, vals[p], from ? from[p] : 0); });
+  mx = Math.ceil(mx / 20) * 20;
+  KEYS.forEach(function(p, i){
+    var y = 16 + i * 25, w = 104 * vals[p] / mx;
+    el('text', { x: 254, y: y + 4, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = NAMES[p];
+    el('rect', { x: 10, y: y - 7, width: 104, height: 13, rx: 3, fill: '#F3F1EE' }, box);
+    if (from && Math.abs(from[p] - vals[p]) >= .5) el('rect', { x: 10, y: y + 4, width: Math.max(1, 104 * from[p] / mx).toFixed(1), height: 3, rx: 1.5, fill: '#9A938A' }, box);
+    if (w > .5) el('rect', { x: 10, y: y - 7, width: w.toFixed(1), height: 10, rx: 3, fill: COL[p], opacity: stale ? .35 : 1 }, box);
+    el('text', { x: 10 + Math.max(0, w) + 4, y: y + 3, 'font-size': 10.5, 'font-weight': 700, fill: stale ? '#9A938A' : '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = String(rnd(vals[p]));
+  });
+  var lg = el('text', { x: 254, y: 170, 'font-size': 9.5, fill: '#6B655C', 'text-anchor': 'start' }, box);
+  if (from) lg.textContent = 'وحدات نسبية · الرماديّ: ما قبل التغيير';
+  else BayanSim.svgMath(lg, 'وحدات نسبية · تبخّر البحر عند ⟦20 °C⟧ = ⟦100⟧');
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function cmp(a, b){ if (b == null) return ''; var d = a - b; return Math.abs(d) < .5 ? 'كما كان' : (d > 0 ? 'أعلى ممّا قبل' : 'أدنى ممّا قبل'); }
+function firstText(d){
+  if (!d || !d.length) return null;
+  var v = NAMES[d[0]], s = d.length > 1 ? 'و' + NAMES[d[1]] + ' معاً' : (d[0] === 'tr' ? 'ثم التسرّب عند المطر' : '');
+  return { v: v, s: s };
+}
+function drawReads(vals, from, d, stale){
+  setRead('r-riv', String(rnd(vals.riv)), from ? cmp(vals.riv, from.riv) : 'نسبيّ', stale);
+  setRead('r-gw', String(rnd(vals.gw)), from ? cmp(vals.gw, from.gw) : 'تغذية الخزّان', stale);
+  var land = vals.tr + vals.es;
+  setRead('r-bio', land > .5 ? rnd(100 * vals.tr / land) + '%' : '—', 'من بخار اليابسة', stale);
+  var f = firstText(d);
+  setRead('r-first', f ? f.v : '—', f ? f.s : 'بعد الانطلاق', stale || !f);
+}
+/* على الجوال يقف شريط الحالة في صفّ الألسنة، فيُختصر (ووسم «نموذج تقريبي» في ركن المشهد) */
+function hud(a, txt){
+  var nw = a.phase().narrow;
+  a.hud.innerHTML = '<span>' + (txt || (moving ? 'الدورة تتغيّر' : (nw ? 'مقادير نسبية' : 'نموذج تقريبي · مقادير نسبية'))) + '</span>';
+}
+function render(a, hi){
+  var stale = !same(disp.cfg, cfgOf(a.S));
+  setScene(disp.vals, cfgOf(a.S), hi);
+  drawBars(disp.vals, dispFrom ? dispFrom.vals : null, stale);
+  drawReads(disp.vals, dispFrom ? dispFrom.vals : null, disp.d, stale);
+  if (!moving) hud(a);
+}
+function mk(cfg){ return { cfg: cfg, vals: model(cfg.T, cfg.V, cfg.surf), d: null }; }
+/* المعروض: نتيجة آخر تشغيل؛ عند بدء مرحلةٍ جديدة أو إعادة المشهد تُعرض حالة المقابض المعطاة.
+   في التجربة الحرّة يتبع المشهدُ المقابضَ مباشرة. */
+function sync(a, force){
+  var ph = a.phase(), c = cfgOf(a.S);
+  if (force || !disp || ph.key !== lastPhase){ lastPhase = ph.key; disp = mk(!ph.lab && SETUP[ph.key] && !ph.solved ? SETUP[ph.key] : c); dispFrom = null; base = disp; return; }
+  if (ph.lab && !same(disp.cfg, c)){ disp = mk(c); disp.d = directOf(base.cfg, c); dispFrom = same(base.cfg, c) ? null : base; }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#D6ECF7"/><circle cx="420" cy="28" r="14" fill="#FFD447"/>' +
+  '<path d="M0,92 H150 V150 H0 Z" fill="#3E8FC4"/><path d="M150,86 H460 V150 H150 Z" fill="#8E6A47"/><path d="M150,128 H460 V150 H150 Z" fill="#C6B48F"/><path d="M150,140 H460 V150 H150 Z" fill="#4F9FD6"/>' +
+  '<path d="M178,92 H210 V104 H178 Z" fill="#3E8FC4"/><path d="M150,82 H460 V88 H150 Z" fill="#6FA24F"/>' +
+  '<g fill="#3F8B3C"><circle cx="300" cy="66" r="12"/><circle cx="340" cy="62" r="13"/><circle cx="385" cy="68" r="11"/><circle cx="425" cy="63" r="12"/></g>' +
+  '<g fill="#fff"><circle cx="220" cy="30" r="14"/><circle cx="240" cy="24" r="18"/><circle cx="262" cy="31" r="13"/></g>' +
+  '<path d="M70,86 Q60,56 80,40" fill="none" stroke="#2E8F9A" stroke-width="7" stroke-linecap="round"/><path d="M90,30 Q140,14 196,28" fill="none" stroke="#7C8AA0" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M340,48 Q330,30 280,26" fill="none" stroke="#3E8A3A" stroke-width="4" stroke-linecap="round"/><path d="M240,48 V78" stroke="#2F6FA6" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M300,96 H222" stroke="#C2701C" stroke-width="4" stroke-linecap="round"/><path d="M440,92 V126" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/><path d="M4 20h16"/></svg>';
+
+/* ── نصوص النتائج ─────────────────────────────────────── */
+function ar2(a, b){ return '⟦' + rnd(a) + ' → ' + rnd(b) + '⟧'; }
+var SETUP = { m1: { T: 20, V: 60, surf: 0 }, m2: { T: 25, V: 80, surf: 0 }, m3: { T: 25, V: 30, surf: 0 } };
+var M1F = model(20, 60, 0), M2F = model(25, 80, 0), M3F = model(25, 30, 0);
+var QA = model(30, 80, 0), QB = model(30, 20, 0);
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'دورة الماء وتأثّرها بالأغلفة', sub: 'أيّ مراحل الدورة تتغيّر أوّلاً؟', icon: ICON, art: ART,
+  voice: window.WCS_VOICE, voiceBase: 'water-cycle-spheres-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'مقطعٌ من الأرض وأسهم دورة الماء', runLabel: 'الانطلاق', resetLabel: 'إعادة المقطع',
+  dataLabel: 'العمليات والقياسات',
+  state: { T: 20, V: 60, surf: 0 },
+  knobs: [
+    { id: 'T', label: 'حرارة الهواء ⟦T⟧', color: '#C2701C', min: 10, max: 40, step: 5, fmt: function(v){ return v + ' °C'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(){ return 'الغلاف الجويّ'; } },
+    { id: 'V', label: 'الغطاء النباتي', color: '#3E8A3A', min: 0, max: 100, step: 10, fmt: function(v){ return v + '%'; }, say: function(v){ return v + ' في المية'; },
+      sub: function(){ return 'الغلاف الحيويّ'; } },
+    { id: 'surf', label: 'سطح اليابسة غير المزروع', color: '#5F6B78', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'أسفلت' : 'تربة منفذة'; }, say: function(v){ return v ? 'أسفلت' : 'تربة منفذة'; },
+      sub: function(v){ return v ? 'لا ينفذ منه الماء تقريباً' : 'الغلاف الصخريّ: مسامّ ينفذ منها الماء'; } }
+  ],
+  logCols: [
+    { h: '⟦T⟧', f: function(r){ return r.T + ' °C'; } },
+    { h: 'النبات', f: function(r){ return r.V + '%'; } },
+    { h: 'السطح', f: function(r){ return r.surf ? 'أسفلت' : 'تربة'; } },
+    { h: 'النتح', f: function(r){ return String(rnd(r.to.tr)); } },
+    { h: 'الجريان', f: function(r){ return String(rnd(r.to.ro)); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الهواء يسخن', title: 'الهواء يسخن: ماذا يتغيّر أوّلاً؟', setup: SETUP.m1, free: ['T'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'rain', t: 'التساقط يزداد أوّلاً، ثم التبخّر' }, { k: 'ok', t: 'التبخّر والنتح يزدادان أوّلاً' }, { k: 'cond', t: 'التكثّف يقلّ أوّلاً، فالهواء الدافئ لا يكثّف' } ],
+      why: { rain: 'm1_rain', ok: 'm1_ok', cond: 'm1_cond' },
+      check: function(At){ return At.filter(function(r){ return r.T >= 30 && r.V === 60 && r.surf === 0; })[0] || null; },
+      miss: function(r){ if (!r || r.T >= 30) return null; return { clip: 'm1_low', html: api.T('m1_low') }; },
+      result: function(r){ return BayanSim.math('تغيّر أوّلاً التبخّر ' + ar2(M1F.ev, r.to.ev) + ' والنتح ' + ar2(M1F.tr, r.to.tr) + '، ثم التكثّف، ثم التساقط ' + ar2(M1F.pr, r.to.pr) + '.'); } },
+    { key: 'm2', chip: '2 بلا نبات', title: 'نزيل الغطاء النباتي', setup: SETUP.m2, free: ['V'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'cond', t: 'النتح والتكثّف معاً' }, { k: 'inf', t: 'النتح والتسرّب معاً' }, { k: 'ok', t: 'النتح وحده' } ],
+      why: { cond: 'm2_cond', inf: 'm2_inf', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.V === 0 && r.T === 25 && r.surf === 0; })[0] || null; },
+      miss: function(r){ if (!r || r.V === 0) return null; return { clip: 'm2_more', html: api.T('m2_more') }; },
+      result: function(r){ return BayanSim.math('توقّف النتح ' + ar2(M2F.tr, r.to.tr) + '، واستمرّ التكثّف ⟦' + rnd(r.to.co) + '⟧ والتسرّب ⟦' + rnd(r.to.in) + '⟧، وزاد الجريان السطحي ' + ar2(M2F.ro, r.to.ro) + '.'); } },
+    { key: 'm3', chip: '3 الأسفلت', title: 'نرصف اليابسة بالأسفلت', setup: SETUP.m3, free: ['surf'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'same', t: 'لا يتغيّر شيء، فكمية المطر نفسها' }, { k: 'ok', t: 'يزداد الجريان السطحي ويقلّ التسرّب كثيراً' }, { k: 'more', t: 'يزداد التسرّب، فالماء يتجمّع فوق الأسفلت' } ],
+      why: { same: 'm3_same', ok: 'm3_ok', more: 'm3_more' },
+      check: function(At){ return At.filter(function(r){ return r.surf === 1 && r.V === 30 && r.T === 25; })[0] || null; },
+      miss: function(r){ if (!r || r.surf === 1) return null; return { clip: 'm3_soil', html: api.T('m3_soil') }; },
+      result: function(r){ return BayanSim.math('الجريان السطحي ' + ar2(M3F.ro, r.to.ro) + '، والتسرّب ' + ar2(M3F.in, r.to.in) + '، وتغذية المياه الجوفية ' + ar2(M3F.gw, r.to.gw) + '.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'منطقةٌ حرارة هوائها ⟦30 °C⟧ وتربتها منفذة، أُزيل غطاؤها النباتي من ⟦80%⟧ إلى ⟦20%⟧. بحسب النموذج، أيّ النتائج صحيح؟',
+    opts: [ { k: 'b', ok: false, t: 'يقلّ النتح ويقلّ الجريان السطحي معاً', why: 'النبات يُنفذ المطر في التربة؛ فإذا زال تسرّب ماءٌ أقلّ وجرى على السطح أكثر: ' + ar2(QA.ro, QB.ro) + '.' },
+            { k: 'a', ok: true, t: 'يقلّ النتح ' + ar2(QA.tr, QB.tr) + ' ويزداد الجريان السطحي ' + ar2(QA.ro, QB.ro) },
+            { k: 'c', ok: false, t: 'يزداد التسرّب، فالتربة صارت مكشوفة للمطر', why: 'التربة المكشوفة بلا جذورٍ تفتح مسامّها، فيقلّ التسرّب ' + ar2(QA.in, QB.in) + ' ولا يزيد.' },
+            { k: 'd', ok: false, t: 'يتغيّر التساقط أوّلاً ثم يتبعه النتح', why: 'النبات مصدر النتح المباشر فيتغيّر أوّلاً، ثم يقلّ البخار فيقلّ التساقط قليلاً ' + ar2(QA.pr, QB.pr) + '.' } ],
+    summary: [ 'الحرارة تمسّ سطح الماء والنبات مباشرةً: يتغيّر التبخّر والنتح أوّلاً، ثم التكثّف، ثم التساقط والجريان والتسرّب.',
+               'النتح وحده بين هذه المراحل عمليةٌ بيولوجية: تبخّرٌ من أوراق نباتٍ حيّ. التبخّر والتكثّف والتسرّب فيزيائية.',
+               'إزالة النبات أو رصف السطح بالأسفلت يزيد الجريان السطحي ويقلّل التسرّب وتغذية المياه الجوفية.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'مدينةٌ حارّة بلا نبات: ⟦40 °C⟧ و⟦0%⟧ وأسفلت. أين يذهب المطر؟', 'نرفع الحرارة مرّةً بلا نبات ومرّةً بنباتٍ ⟦100%⟧: متى يزيد النتح؟', 'غطاءٌ نباتيّ ⟦100%⟧: لماذا لا يغيّر الأسفلت شيئاً؟' ],
+    note: function(a){
+      var S = a.S;
+      if (S.surf === 1 && S.V === 0) return { clip: 'lab_city' };
+      var f = disp && firstText(disp.d);
+      if (f) return { html: 'آخر تغيير: تغيّر أوّلاً ' + f.v + (f.s ? ' ' + f.s : '') + '.' };
+      if (disp && dispFrom && !same(dispFrom.cfg, disp.cfg)) return { html: 'آخر تغيير لم يغيّر مراحل الدورة.' };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>مقدار كلّ عملية</h3><svg id="wbars" viewBox="0 0 260 178" role="img" aria-label="أعمدةٌ نسبية للتبخّر والنتح والتكثّف والتساقط والجريان السطحي والتسرّب"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-riv"><div class="k">منسوب النهر</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-gw"><div class="k">المياه الجوفية</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-bio"><div class="k">نصيب النتح</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-first"><div class="k">تغيّر أوّلاً</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    sync(a, true); render(a); sizeTag();
+    if (BayanSim.fitText) setTimeout(function(){ BayanSim.fitText(); sizeTag(); }, 60);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving){ flowT += dt; flowTick(); }
+      requestAnimationFrame(idle);
+    })(0);
+    flowTick();
+  },
+  reset: function(a){ if (moving) return; sync(a, true); render(a); },
+  change: function(a){ if (moving) return; sync(a); render(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var to = mk(cfgOf(a.S)), from = base, d = directOf(from.cfg, to.cfg), st = stagesOf(d);
+      var nSt = 0; ALL.forEach(function(p){ nSt = Math.max(nSt, st[p]); });
+      var step = BayanSim.reduced ? .3 : STEP, dur = (nSt + 1) * step, t0 = 0;
+      moving = true; V3.live = true;
+      function frame(ts){
+        if (!t0) t0 = ts;
+        var t = (ts - t0) / 1000, cur = {}, hi = [];
+        ALL.forEach(function(p){
+          var f = Math.max(0, Math.min(1, (t - st[p] * step) / step));
+          cur[p] = from.vals[p] + (to.vals[p] - from.vals[p]) * f;
+          if (f > 0 && f < 1 && KEYS.indexOf(p) >= 0 && Math.abs(to.vals[p] - from.vals[p]) >= .5) hi.push(p);
+        });
+        setScene(cur, to.cfg, hi);
+        hud(a, hi.length ? (a.phase().narrow ? '' : 'يتغيّر الآن: ') + hi.map(function(p){ return NAMES[p]; }).join(' و') : 'الدورة تتغيّر');
+        if (t < dur){ requestAnimationFrame(frame); return; }
+        moving = false; V3.live = false;
+        to.d = d; dispFrom = from; disp = to; base = to;
+        var r = { T: to.cfg.T, V: to.cfg.V, surf: to.cfg.surf, to: to.vals, from: from.vals, d: d };
+        render(a);
+        var f = firstText(d);
+        a.live.textContent = f ? 'تغيّر أوّلاً ' + f.v + (f.s ? ' ' + f.s : '') + '. النتح ' + rnd(to.vals.tr) + '، والجريان السطحي ' + rnd(to.vals.ro) + '، والتسرّب ' + rnd(to.vals.in) + '.' : (same(from.cfg, to.cfg) ? 'لم يتغيّر شيء في المقابض، فبقيت الدورة كما هي.' : 'هذا التغيير لم يغيّر مراحل الدورة.');
+        done(r);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

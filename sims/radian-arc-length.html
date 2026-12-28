@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الراديان: كم نصفَ قطرٍ يلفّ على القوس؟</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للقياس الدائري (الراديان) وطول القوس: دائرةٌ يُلوَّن قوسها بأنصاف أقطارٍ متعاقبة، وعجلةٌ مجسّمة تتدحرج على طريقٍ فتفرد القوس خيطاً على الأرض يُقاس بأنصاف أقطارها، مع القياس الستيني المقابل وربع الزاوية. يغيّر الطالب نصف القطر والزاوية المركزية وعدد دورات العجلة، ويتوقّع قبل الدحرجة. ثلاث مهمّات قصيرة (π راديان = 180°، وخطأ التعويض بالدرجات في ل = نق θ، والمسافة التي تقطعها عجلة) وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس القياس الستيني والدائري وطول القوس في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «الراديان وطول القوس» · الرياضيات، الصف الأول الثانوي · 2-2-أ، 2-2-ب، 2-2-جـ (lessons 115, 116, 117)
+  الأهداف: AN.RADDEF · AN.CONVERT · AN.QUADRAD · AN.ARCLEN · AN.ARCAPP (ويلمس AN.DEGMIN في ⟦1 راديان ≈ 57.3°⟧).
+  الترميز كما في اختبار الدروس: أرقامٌ غربية، والرموز ل و نق و θ، و ل = نق θ و θ = ل ÷ نق ({ل}/{نق})، و π راديان = 180°،
+  والوحدة «سم» و«راديان» كلمةٌ عربية خارج ⟦…⟧ كما في الاختبار (\(12\) سم).
+  النموذج: دحرجةٌ دون انزلاق، فالمسافة على الأرض = طول القوس الذي لامسها = نق × الزاوية بالراديان (الزاوية الكلّية = θ + 2π ن).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE4EA}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="radian-arc-length-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var CX = 122, CY = 92, SC = 5.8;                        // بطاقة الدائرة: المركز، وبكسل لكلّ سنتيمتر (نق = 12 سم ← 70)
+var RMAX = 12, SPAN = 30, WMAX = 2;                      // أكبر نصف قطر، وطول مسار العجلة ونصف قطرها الأقصى بوحدات المشهد المجسّم
+var BOX = [0, 178, 600, 92];                             // موضع المشهد المجسّم من رسم SVG
+var CAM = { fov: 24, target: [0, 1.25, 0], pos: [0, 1.25 + 15 * Math.sin(12 * Math.PI / 180), 15 * Math.cos(12 * Math.PI / 180)] };
+var C1 = '#D9702E', C2 = '#23879A';                    // لونا أنصاف الأقطار المتعاقبة على القوس والخيط
+var NSEG = 28;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+/* الزاوية الكلّية بالدرجات وبالراديان، وطول القوس (المسافة على الأرض) */
+function model(S){
+  var D = S.deg + 360 * S.n, phi = D * Math.PI / 180;
+  return { r: S.r, deg: S.deg, n: S.n, D: D, phi: phi, L: S.r * phi, C: 2 * Math.PI * S.r };
+}
+/* القياس بدلالة π: html بكسرٍ مكدّس، وsvg بخطٍّ مائل */
+function piForm(D, svgMode){
+  if (D === 0) return '0';
+  var g = gcd(D, 180), a = D / g, b = 180 / g, top = (a === 1 ? '' : a) + 'π';
+  if (b === 1) return top;
+  return svgMode ? top + '/' + b : '{' + top + '}/{' + b + '}';
+}
+var QN = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+function quadrant(deg){ var m = ((deg % 360) + 360) % 360; if (m % 90 === 0) return null; return Math.floor(m / 90); }
+function quadName(deg){ var q = quadrant(deg); return q == null ? 'على محور' : 'الربع ' + QN[q]; }
+/* مقياس المشهد المجسّم: ثابتٌ للزاوية الواحدة، وأكبر عجلةٍ ممكنة (نق = 12 سم) تتّسع للمسار */
+function scaleFor(phi){ return Math.min(WMAX / RMAX, SPAN / (RMAX * (phi + 2))); }
+
+/* ── الإسقاط (للمسطرة في SVG تحت الطريق) بالكاميرا نفسها ─────── */
+function project(p){
+  var P = CAM.pos, T = CAM.target;
+  var f = [T[0] - P[0], T[1] - P[1], T[2] - P[2]], fl = Math.hypot(f[0], f[1], f[2]); f = f.map(function(x){ return x / fl; });
+  var rt = [-f[2], 0, f[0]];                                                                  // f × (0,1,0)
+  var rl = Math.hypot(rt[0], rt[2]); rt = [rt[0] / rl, 0, rt[2] / rl];
+  var up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]];
+  var d = [p[0] - P[0], p[1] - P[1], p[2] - P[2]];
+  var xc = d[0] * rt[0] + d[1] * rt[1] + d[2] * rt[2], yc = d[0] * up[0] + d[1] * up[1] + d[2] * up[2], zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+  var t = Math.tan(CAM.fov * Math.PI / 360), asp = BOX[2] / BOX[3];
+  var nx = xc / (zc * t * asp), ny = yc / (zc * t);
+  return [BOX[0] + (nx + 1) / 2 * BOX[2], BOX[1] + (1 - ny) / 2 * BOX[3]];
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, WH = null, SEG = [], START = null, A = null, moving = false;
+var cur = { m: null, p: 0, done: false };
+var DEFS = '<defs>' +
+  '<linearGradient id="raWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F5"/><stop offset="1" stop-color="#CBD6DE"/></linearGradient>' +
+  '<linearGradient id="raGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9C5A0"/><stop offset="1" stop-color="#8E9C74"/></linearGradient>' +
+  '<radialGradient id="raSector" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F6D9C4" stop-opacity=".9"/><stop offset="1" stop-color="#FBEDE2" stop-opacity=".6"/></radialGradient>' +
+  '<filter id="raShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'في الأعلى دائرةٌ قوسها ملوّنٌ بأنصاف أقطارٍ متعاقبة وبطاقة القياسات، وفي الأسفل عجلةٌ تتدحرج على طريقٍ فتترك خلفها خيطاً بطول القوس ومسطرةٌ بالسنتيمتر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#raWall)' }, svg);
+  el('rect', { x: 0, y: 214, width: VBW, height: 86, fill: 'url(#raGround)' }, svg);
+  el('rect', { x: 0, y: 214, width: VBW, height: 1.5, fill: '#A7B48C' }, svg);
+  /* بطاقة الدائرة */
+  el('rect', { x: 8, y: 8, width: 228, height: 168, rx: 10, fill: '#fff', filter: 'url(#raShd)' }, svg);
+  ['axes', 'sector', 'arc', 'marks', 'tags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* بطاقة القياسات */
+  el('rect', { x: 244, y: 8, width: 348, height: 168, rx: 10, fill: '#fff', filter: 'url(#raShd)' }, svg);
+  G.lines = [];
+  for (var i = 0; i < 5; i++) G.lines.push(el('text', { x: 580, y: 36 + i * 31, 'font-size': i === 2 ? 13.5 : 12.5, 'font-weight': i === 2 ? 800 : 700, fill: i === 2 ? '#0D345E' : '#2C2C2A', 'text-anchor': 'start' }, svg));
+  /* العجلة والطريق: قطعٌ مجسّمة، تُرسم مسطّحةً بالكاميرا نفسها إن لم يقدر الجهاز */
+  G.v3 = el('g', {}, svg);
+  G.ruler = el('g', {}, svg);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX, layer: G.v3, camera: CAM });
+  V.add(B3.box(80, .3, 3.4, B3.mat('#5B6168', 'matte')).at(0, -.3, 0));                 // الطريق
+  V.add(B3.box(80, .06, .12, B3.mat('#E9E4D8', 'matte')).at(0, 0, 1.5));                 // حافّة الطريق
+  START = V.add(B3.box(.08, .03, 1.4, B3.mat('#FFFFFF', 'matte')));                    // خطّ البداية
+  for (var k = 0; k < NSEG; k++) SEG.push(V.add(B3.box(1, .025, .55, B3.mat(k % 2 ? C2 : C1, 'matte'))).show(false));
+  /* العجلة بنصف قطرٍ 1، ثم تُكبَّر: إطارٌ مطّاطيّ، وطوقٌ معدنيّ، وستّة أسلاك، ومحور، وعلامةٌ حمراء عند نقطة التماسّ الأولى */
+  WH = B3.group();
+  WH.add(B3.ring(.9, .1, B3.M.rubber));
+  WH.add(B3.ring(.78, .045, B3.M.steel));
+  for (var s = 0; s < 3; s++) WH.add(B3.box(1.56, .05, .05, B3.M.steel).at(0, -.025, 0).turn(0, s * Math.PI / 3, 0));
+  WH.add(B3.cyl(.13, .42, B3.M.darksteel).at(0, -.21, 0));
+  WH.add(B3.sphere(.12, B3.mat('#C0392B', 'gloss')).at(0, 0, 1));
+  V.add(WH);
+}
+/* موضع العجلة والخيط عند جزءٍ p من الدحرجة */
+function place3D(m, p){
+  var s = scaleFor(m.phi), R = m.r * s, x0 = -SPAN / 2 + R, d = m.L * s * p;
+  WH.scale.set(R, R, R);
+  WH.at(x0 + d, R, 0).turn(Math.PI / 2, -d / R, 0);
+  START.at(x0, 0, 0);
+  /* الخيط: قطعةٌ لكلّ راديان (طولها نصف قطر)، تظهر خلف العجلة */
+  for (var k = 0; k < NSEG; k++){
+    var a = k * R, b = Math.min((k + 1) * R, d);
+    if (b <= a + 1e-6){ SEG[k].show(false); continue; }
+    SEG[k].show(true); SEG[k].scale.set(b - a, 1, 1); SEG[k].at(x0 + (a + b) / 2, 0, 0);
+  }
+  V.frame();
+  return { s: s, R: R, x0: x0 };
+}
+function niceStep(L){ var st = [1, 2, 5, 10, 20, 25, 50, 100]; for (var i = 0; i < st.length; i++) if (L / st[i] <= 6) return st[i]; return 200; }
+function drawRuler(m, g){
+  var r = G.ruler; r.textContent = '';
+  var zf = 1.7, y0 = -.3;
+  var xa = project([g.x0, y0, zf]), Lend = m.L, xb = project([g.x0 + Lend * g.s, y0, zf]);
+  var y = Math.max(xa[1], xb[1]) + 6;
+  var step = niceStep(Math.max(Lend, 1)), maxCm = Math.max(step, Math.ceil(Math.max(Lend, 1) / step) * step);
+  var xEndAll = project([g.x0 + maxCm * g.s, y0, zf])[0];
+  el('line', { x1: xa[0], y1: y, x2: Math.min(592, xEndAll), y2: y, stroke: '#2C2C2A', 'stroke-width': 1.2 }, r);
+  var tk = BayanSim.textScale(svg, 9.5), lastLx = -1e9;   /* على الجوال يكبر الخطّ: يُكتب رقم التدريج حين يتّسع له المكان */
+  for (var c = 0; c <= maxCm + 1e-9; c += step){
+    var px = project([g.x0 + c * g.s, y0, zf])[0]; if (px > 592) break;
+    el('line', { x1: px, y1: y, x2: px, y2: y + 5, stroke: '#2C2C2A', 'stroke-width': 1 }, r);
+    var lw = 9.5 * tk * (.62 * BayanSim.num(c).length + .5); if (px - lastLx < lw) continue; lastLx = px;
+    el('text', { x: px, y: y + 15, 'font-size': 9.5, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr' }, r).textContent = BayanSim.num(c);
+  }
+  el('text', { x: 8, y: y + 15, 'font-size': 9.5, fill: '#4A4A46', 'text-anchor': 'end' }, r).textContent = 'سم';
+  /* علامة طول الخيط فوق المسطرة */
+  if (cur.done && Lend > 0){
+    el('line', { x1: xb[0], y1: y - 4, x2: xb[0], y2: y + 5, stroke: '#C0392B', 'stroke-width': 2 }, r);
+  }
+}
+function pt(a, R){ return [CX + R * Math.cos(a), CY - R * Math.sin(a)]; }
+function arcPath(a0, a1, R){ var p0 = pt(a0, R), p1 = pt(a1, R); return 'M' + p0[0].toFixed(1) + ',' + p0[1].toFixed(1) + ' A' + R.toFixed(1) + ',' + R.toFixed(1) + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 0 ' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1); }
+function drawCircle(m){
+  var R = m.r * SC, ax = G.axes; ax.textContent = '';
+  el('line', { x1: CX - 76, y1: CY, x2: CX + 76, y2: CY, stroke: '#C9C4BC', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, ax);
+  el('line', { x1: CX, y1: CY - 76, x2: CX, y2: CY + 76, stroke: '#C9C4BC', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, ax);
+  el('circle', { cx: CX, cy: CY, r: R, fill: 'none', stroke: '#9A938A', 'stroke-width': 1.4 }, ax);
+  var th = Math.min(m.phi, 2 * Math.PI), full = m.phi >= 2 * Math.PI - 1e-9;
+  /* القطاع والقوس بأنصاف أقطارٍ ملوّنة (كلّ قطعةٍ راديانٌ واحد) */
+  var sc = G.sector; sc.textContent = '';
+  if (th > 0){
+    if (full) el('circle', { cx: CX, cy: CY, r: R, fill: 'url(#raSector)' }, sc);
+    else { var e0 = pt(0, R); el('path', { d: 'M' + CX + ',' + CY + ' L' + e0[0].toFixed(1) + ',' + e0[1].toFixed(1) + ' ' + arcPath(0, th, R).replace(/^M[^A]*/, '') + ' Z', fill: 'url(#raSector)' }, sc); }
+  }
+  var ac = G.arc; ac.textContent = '';
+  for (var k = 0; k < th - 1e-9; k++){
+    var a1 = Math.min(k + 1, th);
+    el('path', { d: arcPath(k, a1, R), fill: 'none', stroke: k % 2 ? C2 : C1, 'stroke-width': 4, 'stroke-linecap': 'butt' }, ac);
+    if (k > 0){ var q0 = pt(k, R - 4), q1 = pt(k, R + 4); el('line', { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], stroke: '#2C2C2A', 'stroke-width': 1.2 }, ac); }
+  }
+  /* نصفا القطر وعلامة الزاوية */
+  var mk = G.marks; mk.textContent = '';
+  var e1 = pt(0, R), e2 = pt(th, R);
+  el('line', { x1: CX, y1: CY, x2: e1[0], y2: e1[1], stroke: C1, 'stroke-width': 2.4 }, mk);
+  if (th > 0 && !full) el('line', { x1: CX, y1: CY, x2: e2[0], y2: e2[1], stroke: '#2C2C2A', 'stroke-width': 1.6 }, mk);
+  if (th > 0 && !full) el('path', { d: arcPath(0, th, Math.max(7, .28 * R)), fill: 'none', stroke: '#2C2C2A', 'stroke-width': 1 }, mk);
+  el('circle', { cx: CX, cy: CY, r: 2.4, fill: '#2C2C2A' }, mk);
+  /* نقطة العجلة الحمراء: أين وصل الدوران الآن */
+  var sw = m.phi * cur.p, pd = pt(sw % (2 * Math.PI), R);
+  if (cur.p > 0) el('circle', { cx: pd[0], cy: pd[1], r: 3.6, fill: '#C0392B', stroke: '#fff', 'stroke-width': 1.2 }, mk);
+  /* الوسوم بهالةٍ بيضاء: نق تحت نصف القطر الأفقيّ، وθ داخل الزاوية، وأنصاف الأقطار المعدودة خارج القوس */
+  var tg = G.tags; tg.textContent = ''; var halo = { stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+  function T(x, y, s, o){ var t = el('text', Object.assign({ x: x, y: y, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, halo, o || {}), tg); BayanSim.svgMath(t, s); return t; }
+  var tR = T(CX + R / 2, CY + 13, '⟦نق⟧', { fill: C1 }), tT = null;
+  if (th > 0 && !full){ var b = pt(th / 2, Math.max(13, .5 * R)); tT = T(b[0], b[1] + 4, '⟦θ⟧'); }
+  /* إن كبّر القالب الخطّ (الجوال) فلامس «نق» «θ» فوقه، نزل «نق» تحت نصف القطر بقدر التلامس: θ دائماً فوق نصف القطر الأفقيّ */
+  if (tT){
+    if (BayanSim.fitText) BayanSim.fitText();
+    var bR = bbox(tR), bT = bbox(tT);
+    if (bR && bT && bR.x < bT.x + bT.width && bT.x < bR.x + bR.width && bR.y < bT.y + bT.height + 1) tR.setAttribute('y', (CY + 13 + bT.y + bT.height + 1 - bR.y).toFixed(1));
+  }
+  if (th > 0){ var lp = pt(full ? Math.PI / 4 : th / 2, R + 11); T(lp[0], lp[1] + 4, '⟦ل⟧', { fill: '#8A4A1C' }); }
+  if (m.n > 0) BayanSim.svgMath(el('text', Object.assign({ x: 14, y: 170, 'font-size': 10, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'end' }, halo), tg), (m.deg > 0 ? '⟦θ⟧ + ' : '') + '⟦' + m.n + '⟧ ' + (m.n === 1 ? 'دورة' : 'دورات'));
+}
+function bbox(e){ try { var b = e.getBBox(); return b.width ? b : null; } catch (x){ return null; } }
+/* أسطر بطاقة القياسات الخمسة: إن كبّرها القالب (مشهدٌ قصير على الجوال) فتلامست، رُصّت بحجمها الفعليّ في وسط البطاقة (y من ٨ إلى ١٧٦) */
+function layLines(){
+  var L = G.lines;
+  L.forEach(function(t, i){ t.setAttribute('y', 36 + i * 31); });
+  if (BayanSim.fitText) BayanSim.fitText();
+  var b = L.map(bbox); if (b.some(function(x){ return !x; })) return;
+  if (!b.some(function(x, i){ return i && b[i - 1].y + b[i - 1].height > x.y; })) return;
+  var tot = b.reduce(function(s, x){ return s + x.height; }, 0), gap = Math.max(0, Math.min(6, (164 - tot) / (L.length - 1)));
+  var y = 8 + Math.max(2, (168 - tot - gap * (L.length - 1)) / 2);
+  L.forEach(function(t, i){ t.setAttribute('y', (36 + i * 31 + y - b[i].y).toFixed(1)); y += b[i].height + gap; });
+}
+/* قبل الدحرجة في المهمّة لا يُكتب القياس الدائريّ ولا طول القوس ولا المحيط ولا «π راديان = 180°»: كلّها تجيب أسئلة المهمّات. تظهر أثناء الدحرجة وبعدها، وفي التجربة الحرّة والختام */
+function reveal(){ if (moving || cur.done || !A) return true; var ph = A.phase(); return ph.lab || ph.quiz; }
+function drawLines(m){
+  var L = G.lines, th = piForm(m.D, true);
+  if (!reveal()){
+    BayanSim.svgMath(L[0], 'الستيني: ⟦' + m.D + '°' + (m.n > 0 ? ' = ' + m.n + ' × 360°' + (m.deg ? ' + ' + m.deg + '°' : '') : '') + '⟧');
+    BayanSim.svgMath(L[1], 'الدائري: ⟦θ⟧ = ؟ راديان');
+    BayanSim.svgMath(L[2], '⟦ل = نق θ⟧ = ؟ سم');
+    BayanSim.svgMath(L[3], 'يظهر بعد دحرجة العجلة');
+    BayanSim.svgMath(L[4], 'المحيط ⟦2π نق⟧ · ' + quadName(m.deg + 360 * m.n));
+    layLines();
+    return;
+  }
+  BayanSim.svgMath(L[0], 'الستيني: ⟦' + m.D + '°' + (m.n > 0 ? ' = ' + m.n + ' × 360°' + (m.deg ? ' + ' + m.deg + '°' : '') : '') + '⟧');
+  BayanSim.svgMath(L[1], 'الدائري: ⟦θ = ' + th + (m.D % 180 ? ' ≈ ' + f2(m.phi) : '') + '⟧ راديان');
+  BayanSim.svgMath(L[2], '⟦ل = نق θ = ' + m.r + ' × ' + f2(m.phi) + ' ≈ ' + f2(m.L) + '⟧ سم');
+  BayanSim.svgMath(L[3], 'على القوس ⟦' + f2(m.phi) + '⟧ من أنصاف الأقطار');
+  BayanSim.svgMath(L[4], 'المحيط ⟦2π نق ≈ ' + f2(m.C) + '⟧ سم · ' + quadName(m.deg + 360 * m.n));
+  layLines();
+}
+/* الرسم الصغير: منقلةٌ بتدريجين، ستينيّ في الخارج ودائريّ في الداخل */
+function drawDial(m){
+  var box = document.getElementById('dial'); if (!box) return; box.textContent = '';
+  var cx = 130, cy = 82, R = 56;
+  el('circle', { cx: cx, cy: cy, r: R, fill: '#F7F5F1', stroke: '#9A938A', 'stroke-width': 1.3 }, box);
+  for (var d = 0; d < 360; d += 15){
+    var a = d * Math.PI / 180, big = d % 90 === 0, r0 = R - (big ? 8 : 4);
+    el('line', { x1: cx + r0 * Math.cos(a), y1: cy - r0 * Math.sin(a), x2: cx + R * Math.cos(a), y2: cy - R * Math.sin(a), stroke: '#6A645C', 'stroke-width': big ? 1.4 : .8 }, box);
+  }
+  [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']].forEach(function(q){
+    var a = q[0] * Math.PI / 180, rr = R + 12, x = cx + rr * Math.cos(a), y = cy - rr * Math.sin(a) + 3.5;
+    var an = q[0] === 0 ? 'start' : q[0] === 180 ? 'end' : 'middle';
+    el('text', { x: q[0] === 0 ? x - 6 : q[0] === 180 ? x + 6 : x, y: q[0] === 90 ? y + 2 : q[0] === 270 ? y - 1 : y, 'font-size': 9.5, fill: '#2C2C2A', 'text-anchor': an, direction: 'ltr' }, box).textContent = '\u2067' + BayanSim.digits(q[1]) + '\u2069';   /* الدرجة بعد العدد قراءةً من اليمين، كالصيغ */
+  });
+  if (reveal()) [[90, 'π/2'], [180, 'π'], [270, '3π/2']].forEach(function(q){
+    var a = q[0] * Math.PI / 180, rr = R - 18, x = cx + rr * Math.cos(a), y = cy - rr * Math.sin(a) + 3.5;
+    BayanSim.svgMath(el('text', { x: x, y: y, 'font-size': 9.5, fill: C2, 'font-weight': 700, 'text-anchor': 'middle' }, box), '⟦' + q[1] + '⟧');
+  });
+  var th = (m.D % 360) * Math.PI / 180, full = m.D > 0 && m.D % 360 === 0;
+  if (m.D > 0){
+    if (full) el('circle', { cx: cx, cy: cy, r: R - 26, fill: 'none', stroke: C1, 'stroke-width': 3 }, box);
+    else { var p1 = [cx + (R - 26) * Math.cos(th), cy - (R - 26) * Math.sin(th)]; el('path', { d: 'M' + (cx + R - 26) + ',' + cy + ' A' + (R - 26) + ',' + (R - 26) + ' 0 ' + (th > Math.PI ? 1 : 0) + ' 0 ' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1), fill: 'none', stroke: C1, 'stroke-width': 3 }, box); }
+  }
+  el('line', { x1: cx, y1: cy, x2: cx + R, y2: cy, stroke: '#2C2C2A', 'stroke-width': 1.4 }, box);
+  el('line', { x1: cx, y1: cy, x2: cx + (R - 2) * Math.cos(th), y2: cy - (R - 2) * Math.sin(th), stroke: '#C0392B', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, box);
+  el('circle', { cx: cx, cy: cy, r: 3, fill: '#2C2C2A' }, box);
+  if (reveal()) BayanSim.svgMath(el('text', { x: 130, y: 168, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, box), '⟦π⟧ راديان = ⟦180°⟧');
+}
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; }
+function drawReads(m){
+  if (!reveal()){
+    setRead('r-d', BayanSim.math('⟦' + m.D + '°⟧'), m.n ? BayanSim.math('منها ⟦' + m.n + '⟧ ' + (m.n === 1 ? 'دورة' : 'دورات')) : 'من الضلع الابتدائيّ');
+    setRead('r-t', '—', 'يظهر بعد الدحرجة'); setRead('r-l', '—', 'يظهر بعد الدحرجة');
+    setRead('r-q', quadName(m.D).replace('الربع ', ''), quadrant(m.D) == null ? 'زاويةٌ ربعية' : 'الضلع النهائيّ');
+    return;
+  }
+  setRead('r-d', BayanSim.math('⟦' + m.D + '°⟧'), m.n ? BayanSim.math('منها ⟦' + m.n + '⟧ ' + (m.n === 1 ? 'دورة' : 'دورات')) : 'من الضلع الابتدائيّ');
+  setRead('r-t', BayanSim.math('⟦' + (m.D % 180 ? f2(m.phi) : piForm(m.D, false)) + '⟧'), m.D % 180 ? BayanSim.math('⟦= ' + piForm(m.D, false) + '⟧ راديان') : 'راديان، عددٌ بلا وحدة');
+  setRead('r-l', BayanSim.math('⟦' + f2(m.L) + '⟧ سم'), BayanSim.math('⟦ل = نق θ⟧'));
+  setRead('r-q', quadName(m.D).replace('الربع ', ''), quadrant(m.D) == null ? 'زاويةٌ ربعية' : 'الضلع النهائيّ');
+}
+function hud(a, m){
+  a.hud.innerHTML = moving ? '<span>العجلة تتدحرج</span><span>' + BayanSim.math('⟦ل ≈ ' + f2(m.L * cur.p) + '⟧ سم') + '</span>' : '<span>' + (cur.done ? 'توقّفت العجلة' : 'جاهزة للدحرجة') + '</span>';
+}
+function drawAll(a){
+  var m = model(a.S); cur.m = m;
+  var g = place3D(m, cur.done ? 1 : cur.p);
+  drawCircle(m); drawLines(m); drawRuler(m, g); drawDial(m); drawReads(m); hud(a, m);
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E3EAEF"/><rect y="112" width="460" height="38" fill="#9DAA82"/><rect y="104" width="460" height="10" fill="#5B6168"/>' +
+  '<rect x="16" y="12" width="150" height="88" rx="8" fill="#fff"/><circle cx="91" cy="56" r="34" fill="none" stroke="#9A938A" stroke-width="1.4"/>' +
+  '<path d="M125,56 A34,34 0 0 0 109.4,27.4" fill="none" stroke="#D9702E" stroke-width="4"/><path d="M109.4,27.4 A34,34 0 0 0 76.9,25.1" fill="none" stroke="#23879A" stroke-width="4"/>' +
+  '<path d="M91,56 L125,56" stroke="#D9702E" stroke-width="2.4"/><path d="M91,56 L76.9,25.1" stroke="#2C2C2A" stroke-width="1.6"/>' +
+  '<rect x="196" y="103" width="62" height="5" fill="#D9702E"/><rect x="258" y="103" width="62" height="5" fill="#23879A"/>' +
+  '<g transform="translate(352,70)"><circle r="34" fill="none" stroke="#2F3439" stroke-width="7"/><circle r="27" fill="none" stroke="#C3CAD1" stroke-width="2.5"/>' +
+  '<path d="M-27,0 H27 M-13.5,-23.4 L13.5,23.4 M13.5,-23.4 L-13.5,23.4" stroke="#C3CAD1" stroke-width="2"/><circle r="5" fill="#3B4249"/><circle cx="-24" cy="24" r="4.5" fill="#C0392B"/></g>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="10" r="6"/><path d="M9 10h6"/><path d="M15 10a6 6 0 0 0-1.8-4.3"/><path d="M3 21h18"/></svg>';
+
+function keyOf(S){ return S.r + '|' + S.deg + '|' + S.n; }
+function inM(At, key){ return At.filter(function(r){ return r.mk === key; }); }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الراديان وطول القوس', sub: 'كم نصفَ قطرٍ يلفّ على القوس؟', icon: ICON, art: ART,
+  mathStyle: 'ar',   /* الترميز المصريّ كما في اختبارات الرياضيات: أرقامٌ مشرقيّة، والصيغة من اليمين */
+  voice: window.RAD_VOICE, voiceBase: 'radian-arc-length-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الدائرة والقياسات، والعجلة على الطريق', runLabel: 'دحرجة العجلة', resetLabel: 'إعادة العجلة',
+  dataLabel: 'القياسان والقوس',
+  state: { r: 6, deg: 120, n: 0 },
+  knobs: [
+    { id: 'r', label: 'نصف القطر ⟦نق⟧', color: C1, min: 4, max: 12, step: 1, fmt: function(v){ return '⟦' + v + '⟧ سم'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'deg', label: 'الزاوية المركزية ⟦θ⟧', color: '#0D345E', min: 0, max: 360, step: 15, fmt: function(v){ return '⟦' + v + '°⟧'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(v){ return '⟦= ' + piForm(v, false) + '⟧ راديان · ' + quadName(v); } },
+    { id: 'n', label: 'دورات كاملة للعجلة ⟦ن⟧', color: '#7A8794', min: 0, max: 3, step: 1, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return v === 1 ? 'دورة واحدة' : v + ' دورات'; },
+      sub: function(v){ return v ? '⟦= ' + (2 * v) + 'π⟧ راديان' : 'بلا دورات كاملة'; } }
+  ],
+  logCols: [
+    { h: '⟦نق⟧', f: function(r){ return '⟦' + r.r + '⟧ سم'; } },
+    { h: 'الزاوية', f: function(r){ return '⟦' + r.D + '°⟧'; } },
+    { h: '⟦θ⟧ راديان', f: function(r){ return '⟦' + f2(r.phi) + '⟧'; } },
+    { h: '⟦ل⟧', f: function(r){ return '⟦' + f2(r.L) + '⟧ سم'; } },
+    { h: '⟦{ل}/{نق}⟧', f: function(r){ return '⟦' + f2(r.L / r.r) + '⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 نصف الدائرة', title: 'كم نصفَ قطرٍ على نصف الدائرة؟', setup: { r: 4, deg: 180, n: 0 }, free: ['r'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'grow', t: 'يزيد العدد كلّما كبرت الدائرة' }, { k: 'three', t: '⟦3⟧ تماماً، فكلّ نصف قطرٍ ⟦60°⟧' }, { k: 'ok', t: 'نحو ⟦3.14⟧ أي ⟦π⟧، أيّاً كان ⟦نق⟧' } ],
+      why: { grow: 'm1_grow', three: 'm1_three', ok: 'm1_ok' },
+      check: function(At){
+        var R = inM(At, 'm1').filter(function(r){ return r.D === 180; }), seen = {};
+        R.forEach(function(r){ seen[r.r] = r; });
+        var ks = Object.keys(seen); if (ks.length < 2) return null;
+        return { a: seen[ks[0]], b: seen[ks[ks.length - 1]] };
+      },
+      miss: function(r){ if (!r || r.mk !== 'm1') return null; return { clip: 'm1_more', html: api.T('m1_more') }; },
+      result: function(res){ return BayanSim.math('مع ⟦نق = ' + res.a.r + '⟧ سم كان الخيط ⟦' + f2(res.a.L) + '⟧ سم، ومع ⟦نق = ' + res.b.r + '⟧ سم ⟦' + f2(res.b.L) + '⟧ سم، وفي الحالتين ⟦3.14⟧ نصف قطر.'); } },
+    { key: 'm2', chip: '2 ما كتبه الطالب', title: 'هل القوس 540 سم؟', setup: { r: 9, deg: 60, n: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'deg', t: '⟦540⟧ سم كما كتب الطالب' }, { k: 'one', t: '⟦9⟧ سم، فـ ⟦60°⟧ راديانٌ واحد' }, { k: 'ok', t: 'نحو ⟦9.42⟧ سم، أي ⟦3π⟧ سم' } ],
+      why: { deg: 'm2_deg', one: 'm2_one', ok: 'm2_ok' },
+      check: function(At){ return inM(At, 'm2').filter(function(r){ return r.r === 9 && r.D === 60; })[0] || null; },
+      result: function(r){ return BayanSim.math('الخيط ⟦' + f2(r.L) + '⟧ سم، ومحيط الدائرة كلّها ⟦' + f2(r.C) + '⟧ سم، فلا يكون قوسٌ منها ⟦540⟧ سم.'); } },
+    { key: 'm3', chip: '3 العجلة تتدحرج', title: 'كم تقطع عجلةٌ في ثلاث دورات؟', setup: { r: 10, deg: 0, n: 1 }, free: ['n'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'turns', t: '⟦30⟧ سم، فـ ⟦ل = 10 × 3⟧' }, { k: 'deg', t: '⟦10800⟧ سم، فالزاوية ⟦1080°⟧' }, { k: 'ok', t: 'نحو ⟦188.5⟧ سم، فـ ⟦θ = 6π⟧' } ],
+      why: { turns: 'm3_turns', deg: 'm3_deg', ok: 'm3_ok' },
+      check: function(At){ return inM(At, 'm3').filter(function(r){ return r.r === 10 && r.n === 3 && r.deg === 0; })[0] || null; },
+      miss: function(r){ if (!r || r.mk !== 'm3' || r.n === 3) return null; return { clip: 'm3_n', html: api.T('m3_n') + BayanSim.math(' قطعت العجلة الآن ⟦' + f2(r.L) + '⟧ سم.') }; },
+      result: function(r){ return BayanSim.math('قطعت العجلة ⟦' + f2(r.L) + '⟧ سم، أي ⟦60π⟧ سم: ثلاثة أمثال المحيط ⟦' + f2(r.C) + '⟧ سم.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'زاويةٌ مركزية قياسها ⟦{7π}/{6}⟧ في دائرةٍ ⟦نق = 6⟧ سم. ما طول القوس الذي تحصره، وفي أيّ ربعٍ يقع ضلعها النهائيّ؟',
+    opts: [ { k: 'b', ok: false, t: '⟦7π ≈ 21.99⟧ سم، في الربع الثاني', why: 'نقارن بحدود الأرباع بعد توحيد المقامات: ⟦π = {6π}/{6} < {7π}/{6} < {9π}/{6} = {3π}/{2}⟧، فهي في الثالث.' },
+            { k: 'a', ok: true, t: '⟦7π ≈ 21.99⟧ سم، في الربع الثالث' },
+            { k: 'c', ok: false, t: '⟦1260⟧ سم، في الربع الثالث', why: 'عُوِّض بالدرجات ⟦210°⟧ في ⟦ل = نق θ⟧، والقانون يشترط الراديان: ⟦6 × {7π}/{6} = 7π⟧ سم.' },
+            { k: 'd', ok: false, t: '⟦{7π}/{36} ≈ 0.61⟧ سم، في الربع الثالث', why: 'قُسمت الزاوية على ⟦نق⟧، وتلك تعطي θ من ⟦ل⟧. طول القوس ضربٌ لا قسمة: ⟦ل = نق θ⟧.' } ],
+    summary: [ 'القياس الدائريّ ⟦θ = {ل}/{نق}⟧ عدد أنصاف الأقطار على القوس، نسبةٌ بلا وحدة لا تتغيّر بحجم الدائرة.',
+               'على نصف الدائرة ⟦π⟧ من أنصاف الأقطار، فـ ⟦π⟧ راديان = ⟦180°⟧، والراديان الواحد نحو ⟦57.3°⟧.',
+               '⟦ل = نق θ⟧ تشترط θ بالراديان، والدورة الكاملة ⟦2π⟧، فعجلةٌ تدور ⟦ن⟧ دورةً تقطع ⟦2π نق ن⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضبط ⟦θ = 270°⟧: كم نصفَ قطرٍ يلفّ على القوس؟', 'نضبط ⟦θ = 135°⟧ ودورتين: كم الزاوية الكلّية بالراديان؟', 'كم دورةً تحتاج عجلةٌ ⟦نق = 12⟧ سم لتقطع أكثر من ⟦200⟧ سم؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && At.some(function(r){ return r !== L && r.D === L.D && r.r !== L.r && L.D > 0; })) return { clip: 'lab_same' };
+      if (L) return { html: BayanSim.math('آخر دحرجة: ⟦ل = ' + f2(L.L) + '⟧ سم، أي ⟦' + f2(L.phi) + '⟧ نصف قطر.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>منقلةٌ بالقياسين</h3><svg id="dial" viewBox="0 0 260 176" role="img" aria-label="منقلةٌ تدريجها الخارجيّ بالدرجات والداخليّ بالراديان، ومؤشّرٌ عند الزاوية الحالية"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-d"><div class="k">القياس الستيني</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">الدائري ' + BayanSim.math('⟦θ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-l"><div class="k">طول القوس ' + BayanSim.math('⟦ل⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-q"><div class="k">الربع</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawAll(a);
+  },
+  /* حين يتغيّر حجم المشهد (مرحلةٌ أخرى، أو تبويبٌ على الجوال) تُعاد الوسوم والأسطر بحجم خطّها الجديد */
+  resize: function(a){ if (!moving) drawAll(a); },
+  reset: function(a){ if (moving) return; cur.p = 0; cur.done = false; cur.key = null; drawAll(a); },
+  /* القالب يستدعي change أيضاً بعد الحكم على الدحرجة وعند تغيّر المرحلة: تبقى العجلة في آخر موضعها وخيطها ممدودٌ ما دامت المقابض كما كانت */
+  change: function(a){ if (moving) return; if (!(cur.done && cur.key === keyOf(a.S))){ cur.p = 0; cur.done = false; } drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      cur.p = 0; cur.done = false;
+      var m = model(a.S), mk = a.phase().key, t0 = 0, dur = BayanSim.reduced ? 1 : Math.min(6.5, 2 + .35 * m.phi);
+      moving = true; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var u = Math.min(1, (ts - t0) / 1000 / dur);
+        cur.p = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;      // تتسارع العجلة ثم تتباطأ
+        var g = place3D(m, cur.p); drawCircle(m); drawRuler(m, g); hud(a, m);
+        if (u < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false; cur.p = 1; cur.done = true; cur.key = keyOf(a.S);
+        var r = { mk: mk, r: m.r, deg: m.deg, n: m.n, D: m.D, phi: m.phi, L: m.L, C: m.C };
+        drawAll(a);
+        a.live.textContent = 'توقّفت العجلة: طول الخيط ' + BayanSim.num(m.L, 2) + ' سنتيمتر، أي ' + BayanSim.num(m.phi, 2) + ' من أنصاف الأقطار.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
