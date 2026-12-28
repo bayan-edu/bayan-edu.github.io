@@ -220,6 +220,15 @@ async function createForm(){
   openQuiz(course, ctx.lesson);
 }
 
+/* 🆕 b362 · وللنموذج («إضافة مصدر» ⇐ «اختبار» ⇐ «مطلوب») البابُ نفسُه بلا شاشة العرض — `addRequired` في editor_items.js */
+export function createLessonQuiz(course, lesson){
+  pvOnly = false;
+  ctx = { course, lesson };
+  nav('editor'); setWide(true);
+  head("اختبار الدرس");
+  return createQuiz();
+}
+
 async function createQuiz(){
   const { course, lesson } = ctx;
   app.innerHTML = `<div class="status">جار الإنشاء…</div>`;

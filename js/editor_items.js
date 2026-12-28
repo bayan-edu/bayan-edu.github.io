@@ -18,7 +18,7 @@ import { termOf } from './lessons_page.js';
 import { openCards } from './editor_cards.js';
 import { strandsOf, strandSelect, clearStrands } from './editor_strands.js';
 import { bookLook, bookEnd } from './student.js';
-import { openQuiz, openQuizPreview } from './editor_quiz.js';
+import { openQuiz, openQuizPreview, createLessonQuiz } from './editor_quiz.js';
 
 let ctx = null;   // { course, lesson }
 let D   = null;   // { ok, curate, items }
@@ -110,14 +110,17 @@ const isAdmin  = () => S.roleInfo?.role === 'admin';
 const canEdit  = i => i.official ? isAdmin()  : !!i.mine;   // مصدرٌ عاديّ
 const canEditQ = i => i.official ? !!D.curate : !!i.mine;   // أسئلةُ اختبار
 
-/* 🏷️ ولفظٌ واحد لا يسع المعنيين: المعتمد **اختبارٌ تشخيصي** يُحتسب في
-   البوّابة ويحجب الانتقال، والإضافي **تدريبٌ** لا يُحتسب ولا يحجب —
-   وتسميتُه اختباراً تَعِد الطالبَ بما لا يقع وتُفزعه بما ليس بفَزَع.
-   ⚠️ والنمط في القاعدة يبقى `quiz` — شاشةُ الطالب تتفرّع على كوده
-      (`student.js` · `i.kind==='quiz'`) — فالفرقُ في اللفظ لا في الكود،
-      وسطرٌ جديد في `item_kinds` كان يكسر الطالبَ صامتاً. */
-const kLabel = (label, needs, official, code) =>
-  (needs === 'quiz' && !official) ? tr('تدريب', 'Practice') : ((EN && KINDS_EN[code]) || label || '');
+/* 🏷️ 🆕 b362 · **نوعٌ واحد «اختبار»، ودورُه يُقال بجواره** — قرارُ المالك (٢٨ ديسمبر ٢٠٢٦): «استخدام practice بدلا من quiz
+   ترقيع وازدواجية تصميم»، ثمّ «اعتمد البطاقة الواحدة، وما يستورد الان هو المطلوب فقط».
+   كان المنتقي يسمّي النوعَ نفسَه «تدريب» في بابٍ و«اختبار تشخيصي» في باب، فمن يبحث عن «اختبار» لا يجده.
+   ⇒ البطاقةُ «اختبار» أبداً، والدورُ حقلٌ في النموذج (`roleHtml`): **مطلوب** يُحتسب ويحجب، أو **تدريب إضافي** لا يفعل —
+      والفرقُ يبقى مقولاً للمؤلّف، فلا يَعِد التدريبُ بما لا يقع.
+   🔑 والدورُ هو `official` نفسُه لا عمودٌ جديد: المعتمدُ مطلوبٌ ومحتسب، والإضافيُّ لا هذا ولا ذاك (`save_item` تردّ غيرَه).
+      و`import_quiz` تُنشئ المطلوبَ وحده (`p_official` افتراضُها true، والواجهةُ لا ترسل غيره).
+   ⚠️ والنمط في القاعدة يبقى `quiz` — شاشةُ الطالب تتفرّع على كوده (`student.js` · `i.kind==='quiz'`). */
+const kLabel = (label, needs, code) =>
+  needs === 'quiz' ? tr('اختبار', 'Quiz') : ((EN && KINDS_EN[code]) || label || '');
+const roleName = official => official ? tr('مطلوب', 'Required') : tr('تدريب إضافي', 'Extra practice');
 
 /* ومن يملكه يُسمَّى باسمه: «فريق الإشراف» على المعتمد كذبٌ لو كان
    المصدر من تأليف زميل — وتنويهٌ يكذب أسوأ من تنويهٍ لا يكون.
@@ -153,7 +156,7 @@ function tile(i, idx, n, ordered){
   const cur = D.curate, ro = i.kind === 'quiz' ? !canEditQ(i) : !canEdit(i);
   const meta = [
     `<span class="ld-act">${actOf(i.kind)}</span>`,
-    `<span>${esc(kLabel(i.label || KINDS[i.kind], i.needs, i.official, i.kind) || i.kind)}</span>`,
+    `<span>${esc(i.kind === 'quiz' ? roleName(i.official) : kLabel(i.label || KINDS[i.kind], i.needs, i.kind) || i.kind)}</span>`,
     i.duration ? `<span>${icon('clock')}${EN ? `${i.duration} min` : N(i.duration, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة')}</span>` : '',
     i.required && !i.is_graded ? `<span>${tr('إلزامي', 'Required')}</span>` : '',
     !i.official && i.author ? `<span>${tr('أ. ', '')}${esc(i.author)}</span>` : '',
@@ -251,7 +254,7 @@ function render(){
             فاختبارٌ معتمدٌ ثانٍ يلتبس بالأوّل عند الاستيراد. فيقع في «إضافات المعلمين»، ولا يُحتسب ولا يحجب (`save_item`). */''}
       ${cur ? `<div class="ld-adds">
           ${off.length ? `<button type="button" class="ld-add" data-add="1">${icon('plus')}<span>${tr('إضافة مصدر', 'Add a resource')}</span></button>` : ''}
-          <button type="button" class="ld-add" data-add="0" data-start="quiz">${icon('quiz')}<span>${tr('إضافة اختبار اختياري', 'Add an optional quiz')}</span></button>
+          <button type="button" class="ld-add" data-add="0" data-start="quiz">${icon('quiz')}<span>${tr('إضافة تدريب إضافي', 'Add extra practice')}</span></button>
         </div>` : ''}
       ${ext.length || !cur ? `<div class="ld-extra">
           <div class="ld-xh"><b>${tr('إضافات المعلمين', 'Added by teachers')}</b>
@@ -466,9 +469,8 @@ const LOOK = {
 const lookOf  = k => LOOK[k.code] || {};
 const fieldOf = k => EN ? (lookOf(k).en || 'Link') : (lookOf(k).field || 'الرابط');
 const phOf    = k => (EN && lookOf(k).phEn) || lookOf(k).ph || 'https://…';
-const sayOf   = (k, off) =>
-    k.needs === 'quiz' ? (off ? tr('اختبار الدرس، واجتيازه شرط لإتمامه', 'The lesson quiz. Passing it finishes the lesson')
-                              : tr('تدريب لا يُحتسب في البوّابة ولا يحجب الانتقال', 'Practice that doesn’t count toward moving on'))
+const sayOf   = k =>
+    k.needs === 'quiz' ? tr('أسئلة يجيب عنها الطالب داخل الدرس', 'Questions students answer inside the lesson')   // والدورُ يقوله حقلُه (b362)
   : k.needs === 'body' ? tr('كتاب منسّق يقلّبه الطالب داخل الدرس', 'A formatted book students page through inside the lesson')
   : (EN ? lookOf(k).sayEn : lookOf(k).say) || tr('رابط يفتحه الطالب في تبويب جديد', 'A link students open in a new tab');
 /* أيقونةُ النمط المجسَّمة (`ICONS` في ui.js) — وما لا مجسَّمَ له يبقى رمزَه المكتوب في القاعدة */
@@ -604,9 +606,27 @@ function markKey(){
     o.classList.toggle('on', !!o.querySelector('input[name="gk"]')?.checked));
 }
 
+/* 🆕 b362 · دورُ الاختبار الجديد — سؤالٌ في النموذج لا نوعٌ في المنتقي: النوعُ «ما شكلُه؟» والدورُ «ما وظيفتُه في الدرس؟».
+   · **للدرس اختبارٌ مطلوبٌ واحد:** `import_quiz` تعرفه بأنّه المعتمد، فثانٍ يلتبس به. فإن وُجد أُقفل الخيارُ وقيل لماذا.
+   · **ومن لا يشرف لا يُسأل:** المطلوبُ يردّه `save_item` عنه، فلا يُعرض عليه خيارٌ يُردّ.
+   ⚠️ والدورُ ثابتٌ بعد الإضافة كالنوع: `save_item` لا تنقل بنداً بين المعتمد والإضافيّ — ويُقال ذلك في النموذج. */
+const hasRequired = items => (items || []).some(i => i.official && i.kind === 'quiz');
+const roleHtml = (role, taken) => `<fieldset class="rk-role">
+    <legend class="fl">${tr('استعمال الاختبار في الدرس', 'How will students use it?')}
+      <span class="rk-opt">${tr('(ثابت بعد الإضافة)', '(can’t change after you add it)')}</span></legend>
+    ${[['req', tr('اختبار مطلوب', 'Required quiz'),
+          taken ? tr('لهذا الدرس اختبار مطلوب، وأسئلته تُحرَّر من صفحة الدرس.', 'This lesson already has one. Edit its questions from the lesson page.')
+                : tr('اجتيازه شرط لإتمام الدرس.', 'Students need to pass it to finish the lesson.')],
+       ['extra', roleName(false), tr('اختياري لمزيد من التمرّن، ولا يمنع الانتقال.', 'Optional, for more training. It never holds students back.')]]
+      .map(([v, t, say]) => `<label class="rk-ro${role === v ? ' on' : ''}${v === 'req' && taken ? ' is-off' : ''}">
+        <input type="radio" name="role" value="${v}"${role === v ? ' checked' : ''}${v === 'req' && taken ? ' disabled' : ''}>
+        <span><b>${t}</b><small>${say}</small></span></label>`).join('')}
+  </fieldset>`;
+
 function form(item, official, ro, start = null){
   const isNew = !item;
-  const off   = isNew ? official : item.official;
+  const taken = hasRequired(D.items);
+  let role = !D.curate || taken || start === 'quiz' ? 'extra' : 'req';   // «إضافة تدريب إضافي» تفتحه على دوره
   let k = kind(item?.kind || start || 'pdf');   // 🆕 b361 · `start` نمطٌ يُختار سلفاً («إضافة اختبار اختياري»)
   const dis = ro ? ' disabled' : '';     // الحقول تُقرأ ولا تُكتب
   /* 🆕 b231 · وما كُتب يبقى حين يتبدّل النمط: كان التبديلُ يرسم النموذجَ من جديد فارغاً، فيضيع عنوانٌ كُتب قبل اختيار
@@ -626,10 +646,11 @@ function form(item, official, ro, start = null){
   const val = (id, saved) => keep[id] ?? saved;
 
   const draw = () => {
-    const kl = kLabel(k.label, k.needs, off, k.code) || k.code;
-    /* الاختبارُ المعتمد لا يُنشأ هنا (بابُه زرُّ «الاختبار» في قائمة الدروس) — فلا تفاصيلَ تُكتب ولا زرَّ حفظٍ معطَّلاً يُرى:
-       النموذجُ لافتةٌ تدلّ على البابين */
-    const gate = k.needs === 'quiz' && off;
+    const off = !isNew ? item.official : k.needs === 'quiz' ? role === 'req' : official;
+    const kl = kLabel(k.label, k.needs, k.code) || k.code;
+    /* 🆕 b362 · والاختبارُ المطلوب يُنشأ من هنا أيضاً، بالدالّة نفسِها (`createLessonQuiz`) — وكان النموذجُ لافتةً تردّ إلى بابه.
+       يحمل اسمَ درسه كما من بابه الأوّل، فلا عنوانَ يُطلب ولا تفاصيل: سؤالُ الدور ثمّ الأسئلة */
+    const need = k.needs === 'quiz' && off;
     /* 🆕 b271 · والمصدرُ الجديد يبدأ بلغة مادّته (409 · `authorLang`) — وكان يبدأ بالعربيّة في كلّ مادّة */
     const lang = val('ln', (item ? item.lang : authorLang(ctx.course?.subject_id)) === 'en' ? 'en' : 'ar');
     const req  = val('rq', item?.required ? '1' : '0');
@@ -642,7 +663,7 @@ function form(item, official, ro, start = null){
         </div>
         <div class="it-kinds">
           ${kinds().map(x => `<button type="button" class="it-k${x.code === k.code ? ' on' : ''}" data-k="${esc(x.code)}"
-              aria-pressed="${x.code === k.code}">${kindIcon(x)}<span>${esc(kLabel(x.label, x.needs, off, x.code))}</span></button>`).join("")}
+              aria-pressed="${x.code === k.code}">${kindIcon(x)}<span>${esc(kLabel(x.label, x.needs, x.code))}</span></button>`).join("")}
         </div>
       </section>` : ''}
 
@@ -665,16 +686,18 @@ function form(item, official, ro, start = null){
             <span class="rk-ico">${kindIcon(k)}</span>
             <div class="rk-hd">
               <h2 class="rk-name">${esc(kl)}</h2>
-              <p class="rk-say">${esc(sayOf(k, off))}</p>
+              <p class="rk-say">${esc(sayOf(k))}</p>
             </div>
             ${isNew ? '' : `<span class="chip rk-fix">${tr('النوع ثابت بعد الإضافة', 'Type is fixed after adding')}</span>`}
           </div>
 
           <section class="rk-sec" aria-labelledby="rkSec1">
             <h3 class="rk-sec-h" id="rkSec1">${tr('المحتوى', 'Content')}</h3>
-            <label class="fl" for="ti">${tr('العنوان', 'Title')} *</label>
+            ${isNew && k.needs === 'quiz' && D.curate ? roleHtml(role, taken) : ''}
+            ${need ? '' : `<label class="fl" for="ti">${tr('العنوان', 'Title')} *</label>
             <input type="text" id="ti" dir="auto" value="${esc(val('ti', item?.title || ''))}"${dis}
-                   placeholder="${EN ? `e.g. ${esc(kl)}: Taking Pride in Egypt` : `مثال: ${esc(kl)} — الغلاف المائي`}">
+                   placeholder="${EN ? `e.g. ${esc(k.needs === 'quiz' ? roleName(false) : kl)}: Taking Pride in Egypt`
+                                     : `مثال: ${esc(k.needs === 'quiz' ? roleName(false) : kl)} — الغلاف المائي`}">`}
 
             ${k.needs === 'url' ? `
               <label class="fl" for="ur">${esc(fieldOf(k))} *</label>
@@ -685,16 +708,12 @@ function form(item, official, ro, start = null){
               <div class="rk-body">
                 <textarea id="bo" dir="auto"${dis}>${esc(val('bo', item?.body || ''))}</textarea>
               </div>` : ''}
-            ${k.needs === 'quiz' ? (off ? `
-              <div class="warnbox">${tr('اختبار الدرس يُنشأ من زرّ «الاختبار» في قائمة الدروس — فيُربط ويصير شرط الانتقال تلقائياً.',
-                'The lesson quiz is made from “Add a quiz” on the lesson page, so it’s linked and becomes required to move on.')}</div>` : `
-              <div class="warnbox">${tr('تدريبٌ باسمك — لا يُحتسب في البوّابة ولا يحجب الانتقال، ونتائجه تُسجَّل في سجلّ الطالب.',
-                'Practice in your name. It doesn’t count toward moving on, and results go to the student’s record.')}<br>${isNew
-                  ? tr('يُنشأ بالعنوان أعلاه، ثمّ تُفتح شاشةُ الأسئلة مباشرةً.', 'It’s made with the title above, then the questions screen opens.')
-                  : tr('وأسئلته تُحرَّر من زرّ «تحرير الأسئلة» في قائمة المصادر.', 'Edit its questions with “Edit questions” on the lesson page.')}</div>`) : ''}
+            ${k.needs === 'quiz' ? `<p class="rk-role-say">${need
+              ? tr('يحمل اسم الدرس، وتُفتح شاشة أسئلته بعد إنشائه.', 'It takes the lesson’s name, and its questions screen opens next.')
+              : tr('نتائجه تُسجَّل في سجلّ الطالب، وتُفتح شاشة أسئلته بعد إنشائه.', 'Results go to the student’s record, and its questions screen opens next.')}</p>` : ''}
           </section>
 
-          ${gate ? '' : `<section class="rk-sec" aria-labelledby="rkSec2">
+          ${need ? '' : `<section class="rk-sec" aria-labelledby="rkSec2">
             <h3 class="rk-sec-h" id="rkSec2">${tr('تفاصيل إضافية', 'More details')}</h3>
             <label class="fl" for="de">${tr('وصف موجز', 'Short description')} <span class="rk-opt">${tr('(اختياري)', '(optional)')}</span></label>
             <input type="text" id="de" dir="auto" value="${esc(val('de', item?.description || ''))}"${dis}>
@@ -727,8 +746,9 @@ function form(item, official, ro, start = null){
         ${!ro && k.code === 'audio' ? '<section class="rk-gen" id="rkGen" hidden></section>' : ''}
         </div>
       </div>
-      ${ro || gate ? '' : `<div class="nav" style="margin-top:16px">
-        <button class="btn primary" id="sv">${isNew ? tr('إضافة', 'Add') : tr('حفظ', 'Save')}</button>
+      ${ro ? '' : `<div class="nav" style="margin-top:16px">
+        <button class="btn primary" id="sv">${!isNew ? tr('حفظ', 'Save')
+          : k.needs === 'quiz' ? tr('إنشاء وكتابة الأسئلة', 'Create and add questions') : tr('إضافة', 'Add')}</button>
       </div>`}`;
 
     document.getElementById("bk").onclick = () => render();
@@ -773,8 +793,13 @@ function form(item, official, ro, start = null){
       k = kind(el.dataset.k); draw();
       app.querySelector(`[data-k="${CSS.escape(k.code)}"]`)?.focus();   // ولوحةُ المفاتيح تبقى على الزرّ الذي ضُغط
     });
+    app.querySelectorAll('input[name="role"]').forEach(el => el.onchange = () => {
+      grab(); role = el.value; draw();
+      app.querySelector('input[name="role"]:checked')?.focus();         // والأسهمُ تتابع بين الدورين
+    });
     const sv = document.getElementById("sv");
-    if(sv) sv.onclick = () => save(item, off, k, ayat, gst);
+    if(sv && need) sv.onclick = () => addRequired(sv);
+    else if(sv) sv.onclick = () => save(item, off, k, ayat, gst);
   };
   draw();
 }
@@ -1129,6 +1154,19 @@ function attachTidy(id){
   }
 }
 
+/* 🆕 b362 · الاختبارُ المطلوب من النموذج — بدالّة بابه الأوّل نفسِها، فلا نسختان لإنشائه.
+   ⚠️ ويُسأل الدرسُ من جديد قبلها: نافذةٌ أخرى أو استيرادٌ قد أنشأ مطلوباً منذ فُتح النموذج، والقاعدةُ لا تردّ الثاني */
+async function addRequired(btn){
+  btn.disabled = true;
+  const { data, error } = await api.lessonItems(ctx.lesson.id);
+  if(error || !data?.ok){ toast(error?.message || data?.error); btn.disabled = false; return; }
+  if(hasRequired(data.items)){
+    toast(tr("لهذا الدرس اختبار مطلوب", "This lesson already has a required quiz"));
+    return openItems(ctx.course, ctx.lesson);
+  }
+  return createLessonQuiz(ctx.course, ROW || ctx.lesson);
+}
+
 async function save(item, official, k, ayat, gst = {}){
   const v = id => (document.getElementById(id)?.value || '').trim();
   const ti = v("ti");
@@ -1155,13 +1193,11 @@ async function save(item, official, k, ayat, gst = {}){
 
   /* 🆕 تدريبٌ باسم المعلّم — خطوتان لا خطوة: الاختبار يُخلق أوّلاً
      (`save_quiz` · official=false ⇒ created_by = صاحبُه ⇒ يملك تحريره)،
-     ثمّ يُدرَج مصدراً إضافياً يحمل مفتاحه. والمعتمد يبقى على بابه الأوّل:
-     زرّ «الاختبار» في قائمة الدروس، فهو شرط انتقالٍ لا إثراء.
+     ثمّ يُدرَج مصدراً إضافياً يحمل مفتاحه. والمطلوبُ لا يمرّ من هنا (`addRequired` · b362).
      🔴 ولو أُدرج البندُ قبل أن يُخلق الاختبار لصار مصدراً بلا وجهة —
         فالترتيب شرطٌ لا تفصيل. */
   let quizId = item?.quiz_id ?? null;
   if(k.needs === 'quiz'){
-    if(official){ toast(tr("الاختبار المعتمد يُنشأ من زرّ «الاختبار» في قائمة الدروس", "The lesson quiz is made from “Add a quiz” on the lesson page")); return; }
     if(!quizId){
       const q = await api.saveQuiz({ course: ctx.course.id, title: ti, official: false });
       if(q.error){ toast(q.error.message); return; }

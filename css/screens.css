@@ -2038,6 +2038,21 @@ html.pv-lock{overflow:hidden}
 .rk-sec .ed-3{margin-top:14px}
 .rk-sec .warnbox{margin:14px 0 0}
 .rk-opt{font-weight:400;color:var(--text-muted)}
+/* 🆕 b362 · دورُ الاختبار: خياران متجاوران يُقرآن معاً، والمختارُ بلون «اخترتَ» كالمنتقي فوقه ومعه نقطةُ الزرّ */
+.rk-role{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rk-role legend{padding:0;margin:0 0 8px}
+.rk-ro{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;cursor:pointer;border:1px solid var(--line);
+  border-radius:12px;background:var(--fill-soft);transition:border-color .16s,background .16s}
+.rk-ro:hover{border-color:var(--accent-edge)}
+.rk-ro:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.rk-ro.on{border-color:var(--accent);background:var(--accent-fill)}
+.rk-ro.is-off{cursor:not-allowed;background:none;border-style:dashed}
+.rk-ro.is-off:hover{border-color:var(--line)}
+.rk-ro.is-off b{color:var(--text-muted)}
+.rk-ro input{flex:none;width:18px;height:18px;margin:4px 0 0;accent-color:var(--accent);cursor:inherit}
+.rk-ro b,.rk-ro small{display:block}
+.rk-ro small{margin-top:2px;font-size:var(--fs-meta);line-height:1.6;color:var(--text-muted)}
+.rk-role-say{margin:12px 0 0;font-size:var(--fs-meta);color:var(--text-muted)}
 /* الحقولُ الثلاثة في صفٍّ بطولٍ واحد: كان حقلُ المدّة (input) أطولَ من القائمتين بجواره — قِيس في المتصفّح */
 .rk .ed-3 input,.rk .ed-3 select{height:50px;padding-block:0}
 /* 🆕 b232 · إطارُ «حوار يُولَّد بأصوات Google» — طلبُ المالك: «فصل الجزء الخاص بتوليد الصوت في إطار منفصل». لوحتُه
@@ -2107,6 +2122,7 @@ html.pv-lock{overflow:hidden}
 @media (max-width:520px){
   .rk-pick{padding:13px 12px 14px}
   .it-kinds{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rk-role{grid-template-columns:minmax(0,1fr)}
   .it-k{gap:7px;padding:8px 9px}
   .it-k .ic-3d,.it-k .it-k-em{width:24px;height:24px}
   .rk-head{padding:13px 14px}
