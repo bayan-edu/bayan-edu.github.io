@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الظاهرة الكهروضوئية — الفوتون ودالة الشغل</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للظاهرة الكهروضوئية: مصباحٌ يسلّط ضوءاً على صفيحةٍ معدنية داخل أنبوبٍ مفرّغ، فتصل الفوتونات وتنطلق الإلكترونات فوراً أو لا تنطلق أبداً، ويُرسم منحنى الطاقة الحركية العظمى مقابل التردد حيّاً. يغيّر الطالب تردد الضوء وشدّته والمعدن (السيزيوم أو الكالسيوم أو الزنك)، ويتوقّع قبل التشغيل. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس الطبيعة الجسيمية للضوء في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الظاهرة الكهروضوئية» · الفيزياء، الصف الثاني الثانوي · 5-1 الطبيعة الجسيمية للضوء: الفوتون والظاهرة الكهروضوئية (lesson 485)
+  الأهداف: PHOT.ENERGY · PHOT.THRESH · PHOT.KMAX · PHOT.INTENS · PHOT.GRAPH.
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، hν وΦ وKmax (⟦K_max⟧) وν₀ (⟦ν_0⟧)، والطاقات بالجول، والتردد بوحدة 10¹⁴ Hz كأسئلة الرسم البيانيّ.
+  الثوابت من الاختبار: h = 6.6 × 10⁻³⁴ J·s، c = 3.0 × 10⁸ m/s.
+  دوال الشغل مقرّبةٌ ليكون ν₀ عدداً مستديراً بـ h = 6.6 × 10⁻³⁴ (التفصيل في NOTES.md): السيزيوم 3.30، الكالسيوم 4.62، الزنك 6.93 × 10⁻¹⁹ J.
+  النموذج: فوتونٌ واحد ↔ إلكترونٌ واحد؛ الشدّة عدد الفوتونات في الثانية؛ الانبعاث فوريّ إن كان hν ≥ Φ ولا انبعاث أبداً تحته؛ K لكلّ إلكترون بين 0 وKmax.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+.scene>svg.peov{position:absolute;inset:0;z-index:2;pointer-events:none}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="photoelectric-effect-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 270;
+var GX0 = 50, GX1 = 280, GY0 = 36, GY1 = 212;           // مساحة الرسم البيانيّ داخل بطاقته
+var XMAX = 15, YMIN = -7, YMAX = 7;                      // ν بوحدة 10¹⁴ Hz، و K بوحدة 10⁻¹⁹ J
+var BOX = [300, 48, 294, 184];                           // مستطيل المجسّم في المشهد
+var RUN = 4;                                             // ثوانٍ حقيقيّة لتشغيل المصباح
+
+/* ── النموذج ─────────────────────────────────────────────
+   h = 6.6 × 10⁻³⁴ J·s، فطاقة الفوتون بوحدة 10⁻¹⁹ J هي 0.66 × (ν بوحدة 10¹⁴ Hz) */
+var HK = 0.66;
+var METAL = [
+  { name: 'السيزيوم', sym: 'Cs', W: 3.30, color: '#B8860B', plate: '#D8C27A' },
+  { name: 'الكالسيوم', sym: 'Ca', W: 4.62, color: '#2E7D9A', plate: '#C9CED4' },
+  { name: 'الزنك', sym: 'Zn', W: 6.93, color: '#5D6B7A', plate: '#A9B5C0' }
+];
+function photonE(nu){ return HK * nu; }                       // hν بوحدة 10⁻¹⁹ J
+function nu0(sub){ return METAL[sub].W / HK; }                // ν₀ بوحدة 10¹⁴ Hz
+function kmax(nu, sub){ var k = photonE(nu) - METAL[sub].W; return k >= -1e-9 ? Math.max(0, k) : null; }   // null: لا انبعاث
+function lambdaNm(nu){ return 3000 / nu; }                    // λ = c/ν بالنانومتر
+function colorName(l){
+  if (l < 380) return 'فوق بنفسجيّ'; if (l < 450) return 'بنفسجيّ'; if (l < 495) return 'أزرق'; if (l < 570) return 'أخضر';
+  if (l < 590) return 'أصفر'; if (l < 620) return 'برتقاليّ'; if (l <= 750) return 'أحمر'; return 'تحت الأحمر';
+}
+function lightColor(l){
+  if (l < 380) return '#8E5BE8'; if (l > 750) return '#8A2A2A';
+  var r = 0, g = 0, b = 0;
+  if (l < 440){ r = (440 - l) / 60; b = 1; } else if (l < 490){ g = (l - 440) / 50; b = 1; } else if (l < 510){ g = 1; b = (510 - l) / 20; }
+  else if (l < 580){ r = (l - 510) / 70; g = 1; } else if (l < 645){ r = 1; g = (645 - l) / 65; } else r = 1;
+  function h(x){ x = Math.round(255 * Math.pow(Math.max(0, Math.min(1, x)), .8) * .92); return (x < 16 ? '0' : '') + x.toString(16); }
+  return '#' + h(r) + h(g) + h(b);
+}
+/* عددٌ بوحدة 10^e كما يكتبه الاختبار: «3.3 × 10⁻¹⁹ J» */
+var SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function sci(v, e, unit, d){
+  if (Math.abs(v) < 1e-12) return '0 ' + unit;
+  var m = v, ex = e;
+  while (Math.abs(m) >= 10){ m /= 10; ex += 1; }
+  while (Math.abs(m) < 1){ m *= 10; ex -= 1; }
+  var s = m.toFixed(d == null ? 2 : d).replace('-', '−');
+  return s + ' × 10' + String(ex).split('').map(function(c){ return SUP[c]; }).join('') + ' ' + unit;
+}
+function eJ(v19, d){ return sci(v19, -19, 'J', d); }
+function hz(nu){ return nu.toFixed(1) + ' × 10¹⁴ Hz'; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+var svg, ov, G = {}, V = null, PLATE = null, LENS = null, EL3 = null, A = null;
+var cur = null, moving = false, photons = [], elecs = [], count = 0, flash = 0;
+var NE = 60;
+var PL = { c: [1.6, 2.15, 0], n: [-Math.cos(.5), 0, Math.sin(.5)], t: [Math.sin(.5), 0, Math.cos(.5)] };   // وجه الصفيحة المضاء
+var LENSP = [-2.68, 2.15, 0], COLL = -1.7;
+var DEFS = '<defs>' +
+  '<linearGradient id="peWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="peTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A88763"/><stop offset="1" stop-color="#8B6B4A"/></linearGradient>' +
+  '<linearGradient id="peFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E5339"/><stop offset="1" stop-color="#58412C"/></linearGradient>' +
+  '<filter id="peShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار رسمٌ بيانيّ للطاقة الحركية العظمى مقابل التردد، وإلى اليمين مصباحٌ يسلّط ضوءاً على صفيحةٍ معدنية داخل أنبوبٍ مفرّغ تنطلق منها الإلكترونات' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#peWall)' }, svg);
+  el('rect', { x: 0, y: 176, width: VBW, height: 58, fill: 'url(#peTop)' }, svg);
+  el('rect', { x: 0, y: 234, width: VBW, height: 36, fill: 'url(#peFront)' }, svg);
+  el('rect', { x: 0, y: 234, width: VBW, height: 2, fill: '#B89470' }, svg);
+  /* بطاقة الرسم البيانيّ */
+  el('rect', { x: 6, y: 6, width: 286, height: 258, rx: 10, fill: '#fff', filter: 'url(#peShd)' }, svg);
+  ['grid', 'axes', 'lines', 'pts', 'gtags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* الجهاز المجسّم: يُرسم مسطّحاً بالكاميرا نفسها إن لم يقدر الجهاز */
+  G.v3 = el('g', {}, svg);
+  /* لافتة الضوء والعدّاد فوق الجهاز، ولافتة المعدن على حافّة الطاولة */
+  G.card = el('rect', { x: 360, y: 6, width: 170, height: 38, rx: 9, fill: '#fff', opacity: .94 }, svg);
+  G.lightT = el('text', { x: 447, y: 21, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.countT = el('text', { x: 447, y: 38, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, svg);
+  G.metalT = el('text', { x: 447, y: 256, 'font-size': 10.5, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX, layer: G.v3, orbit: 26,
+                camera: { fov: 24, target: [-0.5, 1.35, 0], pos: [-0.5, 4.32, 12.86] } });
+  /* قاعدةٌ خشبية وحاملان */
+  V.add(B3.box(7.0, .25, 2.6, B3.M.wood, { r: .05 }).at(-0.5, 0, 0));
+  V.add(B3.box(.36, .9, .6, B3.M.darksteel).at(-1.6, .25, 0));
+  V.add(B3.box(.36, .9, .6, B3.M.darksteel).at(1.9, .25, 0));
+  /* الأنبوب المفرّغ: أسطوانةٌ زجاجية أفقية، نافذةٌ زجاجية يساراً وغطاءٌ معدنيّ يميناً */
+  V.add(B3.cyl(1.0, 4.6, B3.M.glass, { open: true }).turn(0, 0, Math.PI / 2).at(2.3, 2.15, 0));
+  V.add(B3.cyl(1.02, .05, B3.mat('#DDEFF5', 'glass', { opacity: .22 })).turn(0, 0, Math.PI / 2).at(-2.3, 2.15, 0));
+  V.add(B3.ring(1.0, .06, B3.M.darksteel).turn(0, 0, Math.PI / 2).at(-2.32, 2.15, 0));
+  V.add(B3.cyl(1.04, .12, B3.M.darksteel).turn(0, 0, Math.PI / 2).at(2.42, 2.15, 0));
+  V.add(B3.cyl(.18, .3, B3.M.darksteel).turn(0, 0, Math.PI / 2).at(2.72, 2.15, 0));
+  /* الصفيحة المعدنية (المهبط)، وحلقة الجمع (المصعد) وأسلاكهما */
+  PLATE = V.add(B3.box(.12, 1.3, 1.1, B3.mat(METAL[1].plate, 'metal', { rough: .3 })).turn(0, .5, 0).at(PL.c[0], 1.5, 0));
+  V.add(B3.cyl(.035, .38, B3.M.steel).at(PL.c[0], 1.12, 0));
+  V.add(B3.ring(.48, .035, B3.M.steel).turn(0, 0, Math.PI / 2).at(COLL, 2.15, 0));
+  V.add(B3.cyl(.035, .52, B3.M.steel).at(COLL, 1.15, 0));
+  /* المصباح يساراً، موجّهٌ نحو الصفيحة عبر النافذة */
+  V.add(B3.box(.9, .12, .9, B3.M.darksteel, { r: .03 }).at(-3.25, .25, 0));
+  V.add(B3.cyl(.07, 1.55, B3.M.steel).at(-3.25, .37, 0));
+  V.add(B3.cyl(.42, .85, B3.M.darksteel).turn(0, 0, -Math.PI / 2).at(-3.6, 2.15, 0));
+  V.add(B3.cyl(.46, .1, B3.M.darksteel).turn(0, 0, -Math.PI / 2).at(-2.85, 2.15, 0));
+  LENS = V.add(B3.cyl(.36, .06, B3.mat('#55606A', 'glow', { emissive: '#000000', ei: 0 })).turn(0, 0, -Math.PI / 2).at(-2.78, 2.15, 0));
+  /* الإلكترونات: كراتٌ زرقاء صغيرة */
+  EL3 = V.add(B3.molecules([['N', 0, 0, 0]], NE, { scale: .42 }));
+  for (var i = 0; i < NE; i++){ EL3.showMol(i, false); EL3.set(i, 0, -5, 0); elecs.push({ on: false }); }
+
+  /* طبقة الفوتونات فوق المجسّم: أسهمٌ متموّجة مسطّحة لا تلتقط اللمس */
+  ov = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, 'class': 'peov', 'aria-hidden': 'true' }, box);
+  G.beam = el('polygon', { points: '', fill: '#fff', opacity: 0 }, ov);
+  G.ph = el('g', {}, ov);
+}
+
+/* إسقاط نقطةٍ من المجسّم إلى إحداثيّات المشهد بالكاميرا الحاليّة (تتبع التدوير بالسحب) */
+function proj(p){
+  var q = new THREE.Vector3(p[0], p[1], p[2]).project(V.camera);
+  return [BOX[0] + (q.x + 1) / 2 * BOX[2], BOX[1] + (1 - q.y) / 2 * BOX[3]];
+}
+function facePoint(s, dy){ return [PL.c[0] + PL.n[0] * .07 + PL.t[0] * s, PL.c[1] + dy, PL.c[2] + PL.n[2] * .07 + PL.t[2] * s]; }
+
+/* ── رسم الطبقة المسطّحة للفوتونات ─────────────────────── */
+function drawPhotons(){
+  var g = G.ph; g.textContent = '';
+  var col = cur ? lightColor(lambdaNm(cur.nu)) : '#999';
+  var on = moving && cur;
+  if (on){
+    var a = proj(LENSP), b1 = proj(facePoint(-.4, .5)), b2 = proj(facePoint(.4, -.5));
+    G.beam.setAttribute('points', [a[0], a[1] - 9, b1[0], b1[1], b2[0], b2[1], a[0], a[1] + 9].map(function(x){ return x.toFixed(1); }).join(' '));
+    G.beam.setAttribute('fill', col); G.beam.setAttribute('opacity', (.05 + .035 * cur.I).toFixed(3));
+  } else G.beam.setAttribute('opacity', 0);
+  photons.forEach(function(p){
+    if (!p.live) return;
+    var A0 = proj(LENSP), B0 = proj(p.to), f = p.f;
+    var x = A0[0] + (B0[0] - A0[0]) * f, y = A0[1] + (B0[1] - A0[1]) * f;
+    var dx = B0[0] - A0[0], dy = B0[1] - A0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    var len = 20, d = '';
+    for (var i = 0; i <= 16; i++){
+      var t = i / 16, s = -len * (1 - t), w = Math.sin(t * Math.PI * 6) * 2.6;
+      d += (i ? 'L' : 'M') + (x + ux * s + nx * w).toFixed(1) + ',' + (y + uy * s + ny * w).toFixed(1);
+    }
+    el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M' + (x + ux * 4).toFixed(1) + ',' + (y + uy * 4).toFixed(1) + 'L' + (x - ux * 2 + nx * 3).toFixed(1) + ',' + (y - uy * 2 + ny * 3).toFixed(1) + 'L' + (x - ux * 2 - nx * 3).toFixed(1) + ',' + (y - uy * 2 - ny * 3).toFixed(1) + 'Z', fill: col }, g);
+  });
+  if (flash > 0 && cur && cur.K == null){
+    var c = proj(facePoint(0, 0));
+    el('circle', { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: 10, fill: col, opacity: (.25 * flash).toFixed(2) }, g);
+  }
+}
+function setLamp(on){
+  var col = cur ? lightColor(lambdaNm(cur.nu)) : '#55606A';
+  LENS.glow(col, on ? (.45 + .14 * (cur ? cur.I : 1)) : 0).tint(on ? col : '#55606A');
+  V.live = !!on; V.frame();
+}
+function hideElectrons(){ elecs.forEach(function(e, i){ e.on = false; EL3.showMol(i, false); }); V.frame(); }
+
+/* ── اللافتات ─────────────────────────────────────────── */
+function fitBanner(){
+  var w = 0; try { w = Math.max(G.lightT.getComputedTextLength(), G.countT.getComputedTextLength()); } catch (e) {}
+  w = Math.max(120, Math.round((w || 150) + 24));
+  G.card.setAttribute('x', (447 - w / 2).toFixed(1)); G.card.setAttribute('width', w);
+}
+function drawLabels(a){
+  var S = a.S, l = lambdaNm(S.nu);
+  BayanSim.svgMath(G.lightT, 'ضوء ' + colorName(l) + ' ⟦λ = ' + Math.round(l) + ' nm⟧');
+  G.countT.textContent = 'الإلكترونات المنبعثة: ' + (cur && (moving || cur.done) ? count : 0);
+  G.metalT.textContent = 'الصفيحة من ' + METAL[S.sub].name + ' ' + METAL[S.sub].sym;
+  PLATE.tint(METAL[S.sub].plate); V.frame();
+  fitBanner();
+  /* على الجوال يكبّر القالب الخطّ: يُباعَد السطران وتطول البطاقة بقدر حجمهما الفعليّ */
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    /* السطر الثاني تحت حدّ الأوّل الفعليّ (getBBox)، فلا يتراكبان بعد تكبير الخطّ مهما كانت حروف الخطّ */
+    var f1 = parseFloat(G.lightT.getAttribute('font-size')), y1 = 6 + 1.25 * f1;
+    G.lightT.setAttribute('y', y1.toFixed(1));
+    try {
+      var b1 = G.lightT.getBBox(), b2 = G.countT.getBBox(), a2 = parseFloat(G.countT.getAttribute('y')) - b2.y, d2 = b2.y + b2.height - parseFloat(G.countT.getAttribute('y'));
+      var y2 = b1.y + b1.height + a2 + 3;
+      if (b1.height > 0 && b2.height > 0){ G.countT.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + d2 + 3 - 6).toFixed(1)); }   /* المشهد المخفيّ لا حجم لنصّه */
+    } catch (e) {}
+    fitBanner();
+  }
+}
+
+/* ── الرسم البيانيّ ⟦K_max⟧ مقابل ⟦ν⟧ ─────────────────── */
+function gx(nu){ return GX0 + (GX1 - GX0) * nu / XMAX; }
+function gy(k){ return GY1 - (GY1 - GY0) * (k - YMIN) / (YMAX - YMIN); }
+function drawAxes(){
+  var g = G.grid, ax = G.axes; g.textContent = ''; ax.textContent = '';
+  for (var k = -6; k <= 6; k += 2){
+    var y = gy(k);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, g);
+    el('text', { x: GX0 - 5, y: y + 3.5, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = k < 0 ? '−' + (-k) : String(k);
+  }
+  for (var n = 0; n <= XMAX; n += 3){
+    var x = gx(n);
+    el('line', { x1: x, y1: GY0, x2: x, y2: GY1, stroke: '#F3F1EE', 'stroke-width': 1 }, g);
+    el('text', { x: x, y: GY1 + 14, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, ax).textContent = String(n);
+  }
+  el('rect', { x: GX0, y: GY0, width: GX1 - GX0, height: GY1 - GY0, fill: 'none', stroke: '#D8D3CC', 'stroke-width': 1 }, ax);
+  el('line', { x1: GX0, y1: gy(0), x2: GX1 + 4, y2: gy(0), stroke: '#6F685E', 'stroke-width': 1.4 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 4, x2: GX0, y2: GY1, stroke: '#6F685E', 'stroke-width': 1.4 }, ax);
+  BayanSim.svgMath(el('text', { x: GX0 - 2, y: 24, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦K_max⟧ (10⁻¹⁹ J)');
+  var xt = el('text', { x: GX1, y: GY1 + 32, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, ax);
+  BayanSim.svgMath(xt, '⟦ν⟧ (10¹⁴ Hz)');
+  /* على الجوال يكبّر القالب خطّ التدريج والعنوان معاً: يُنزَل العنوان تحت أرقام التدريج بقدر حجمهما الفعليّ */
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    try {
+      var tk = ax.querySelector('text[text-anchor="middle"]').getBBox(), bx = xt.getBBox(), asc = GY1 + 32 - bx.y;
+      if (tk.height > 0 && bx.height > 0) xt.setAttribute('y', Math.max(GY1 + 32, tk.y + tk.height + asc + 1.5).toFixed(1));
+    } catch (e) {}
+  }
+}
+/* نقاط كلّ التشغيلات، وخطّ كلّ معدنٍ قِيسَ عند تردّدين مختلفين فوق عتبته (وخطّ السيزيوم مرجعاً في المهمّة 3) */
+function linesToDraw(a){
+  var At = runsHere(a), out = [];
+  METAL.forEach(function(m, i){
+    var nus = {};
+    At.forEach(function(r){ if (r.sub === i && r.K != null) nus[r.nu] = 1; });
+    var ref = i === 0 && a.phase().key === 'm3';
+    if (Object.keys(nus).length >= 2 || ref) out.push({ sub: i, ref: ref && Object.keys(nus).length < 2 });
+  });
+  return out;
+}
+function drawGraph(a){
+  var Lg = G.lines, P = G.pts, T = G.gtags; Lg.textContent = ''; P.textContent = ''; T.textContent = '';
+  var lines = linesToDraw(a);
+  lines.forEach(function(L){
+    var m = METAL[L.sub], n0 = nu0(L.sub), xEnd = Math.min(XMAX, (YMAX + m.W) / HK);
+    /* المقطع تحت العتبة امتدادٌ متقطّع إلى ⟦−Φ⟧ عند ⟦ν = 0⟧ */
+    el('line', { x1: gx(0), y1: gy(-m.W), x2: gx(n0), y2: gy(0), stroke: m.color, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', opacity: .8 }, Lg);
+    el('line', { x1: gx(n0), y1: gy(0), x2: gx(xEnd), y2: gy(HK * xEnd - m.W), stroke: m.color, 'stroke-width': L.ref ? 1.8 : 2.6, opacity: L.ref ? .7 : 1, 'stroke-dasharray': L.ref ? '7 4' : 'none' }, Lg);
+    var lx = gx(13.6), ly = gy(HK * 13.6 - m.W) + (L.sub === 0 ? -7 : 14);   /* السيزيوم فوق خطّه والآخران تحته، فلا يتراكب وسمان */
+    el('text', { x: lx, y: ly, 'font-size': 10, 'font-weight': 700, fill: m.color, 'text-anchor': 'end', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, T).textContent = m.sym;
+  });
+  /* ⟦ν_0⟧ و⟦−Φ⟧ للمعدن الحاليّ إن رُسم خطّه */
+  var S = a.S, curLine = lines.filter(function(L){ return L.sub === S.sub; })[0];
+  if (curLine){
+    var m = METAL[S.sub], n0 = nu0(S.sub);
+    el('circle', { cx: gx(n0), cy: gy(0), r: 3.4, fill: '#fff', stroke: m.color, 'stroke-width': 2 }, P);
+    BayanSim.svgMath(el('text', { x: gx(n0), y: gy(0) + 15, 'font-size': 10.5, 'font-weight': 700, fill: m.color, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, T), '⟦ν_0⟧');
+    el('circle', { cx: gx(0), cy: gy(-m.W), r: 3, fill: m.color }, P);
+    BayanSim.svgMath(el('text', { x: gx(0) + 6, y: gy(-m.W) + 4, 'font-size': 10.5, 'font-weight': 700, fill: m.color, 'text-anchor': 'start', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, T), '⟦−Φ⟧');
+  }
+  runsHere(a).slice().reverse().forEach(function(r){
+    var m = METAL[r.sub];
+    if (r.K == null) el('circle', { cx: gx(r.nu), cy: gy(0), r: 3.6, fill: '#fff', stroke: m.color, 'stroke-width': 1.8 }, P);
+    else el('circle', { cx: gx(r.nu), cy: gy(r.K), r: 4, fill: m.color, stroke: '#fff', 'stroke-width': 1.4 }, P);
+  });
+}
+
+/* ── القياسات: ميزانية الطاقة وأربع قراءات ─────────────── */
+function drawBudget(a){
+  var box = document.getElementById('budget'); if (!box) return; box.textContent = '';
+  var S = a.S, E = photonE(S.nu), W = METAL[S.sub].W, K = E - W, sc = 12, x0 = 10, sE = showE(a);   /* أطول عمود 9.9 × 12 = 119، وقيمته تنتهي قبل الوسوم عند 165 */
+  var rows = [['طاقة الفوتون', '⟦hν⟧', 28], ['دالة الشغل', '⟦Φ⟧', 76], ['أقصى طاقة', '⟦K_max⟧', 124]];
+  rows.forEach(function(rw){
+    BayanSim.svgMath(el('text', { x: 254, y: rw[2] + 4, 'font-size': 11, fill: '#2C2C2A', 'text-anchor': 'start' }, box), rw[0] + ' ' + rw[1]);
+    el('rect', { x: x0, y: rw[2] - 8, width: 9.9 * sc, height: 16, rx: 3, fill: '#F3F1EE' }, box);
+  });
+  if (sE){
+    var col = lightColor(lambdaNm(S.nu));
+    el('rect', { x: x0, y: 20, width: E * sc, height: 16, rx: 3, fill: col }, box);
+    el('text', { x: x0 + E * sc + 4, y: 32, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = E.toFixed(2);
+    el('rect', { x: x0, y: 68, width: W * sc, height: 16, rx: 3, fill: METAL[S.sub].color }, box);
+    el('text', { x: x0 + W * sc + 4, y: 80, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = W.toFixed(2);
+    el('line', { x1: x0 + W * sc, y1: 14, x2: x0 + W * sc, y2: 138, stroke: METAL[S.sub].color, 'stroke-width': 1, 'stroke-dasharray': '3 3' }, box);
+  } else {
+    /* قبل تشغيل المهمّة الثانية يبقى عمودا ⟦hν⟧ و⟦Φ⟧ فارغين (§3)، وعمود ⟦K_max⟧ يبدأ من الصفر */
+    [28, 76].forEach(function(y){ el('text', { x: x0 + 4, y: y + 4, 'font-size': 10.5, fill: '#8A8378', 'text-anchor': 'end' }, box).textContent = '—'; });
+  }
+  var k0 = sE ? x0 + W * sc : x0;
+  if (!showK(a)){
+    el('text', { x: x0 + 4, y: 128, 'font-size': 10.5, fill: '#8A8378', 'text-anchor': 'end' }, box).textContent = 'بعد التشغيل';
+  } else if (K >= -1e-9){
+    el('rect', { x: k0, y: 116, width: Math.max(1.5, K * sc), height: 16, rx: 3, fill: '#3E8E5A' }, box);
+    el('text', { x: (sE ? x0 + Math.max(E, W) * sc : k0 + Math.max(0, K) * sc) + 4, y: 128, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = Math.max(0, K).toFixed(2);
+  } else {
+    el('text', { x: x0 + 4, y: 128, 'font-size': 10.5, 'font-weight': 700, fill: '#B3261E', 'text-anchor': 'end' }, box).textContent = 'لا انبعاث';
+  }
+  BayanSim.svgMath(el('text', { x: 130, y: 160, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'middle' }, box), 'الأطوال بوحدة ⟦10⁻¹⁹ J⟧');
+  fitCard(box);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var S = a.S, M = BayanSim.math, E = photonE(S.nu), W = METAL[S.sub].W, sE = showE(a), sN = showN0(a);
+  ['r-e', 'r-w'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = sE ? '' : 'none'; });
+  var en = document.getElementById('r-n'); if (en) en.style.display = sN ? '' : 'none';
+  setRead('r-e', M('⟦' + eJ(E) + '⟧'), M('⟦h⟧ × ⟦' + hz(S.nu) + '⟧'));
+  setRead('r-w', M('⟦' + eJ(W) + '⟧'), METAL[S.sub].name + ' ' + METAL[S.sub].sym);
+  if (showK(a)){
+    var K = kmax(S.nu, S.sub);
+    setRead('r-k', K == null ? 'لا انبعاث' : M('⟦' + eJ(K) + '⟧'), K == null ? (sE ? M('لأنّ ⟦hν < Φ⟧') : 'من الصفيحة') : (sE ? M('⟦= hν − Φ⟧') : 'طاقة أسرع إلكترون'));
+    setRead('r-n', M('⟦' + hz(nu0(S.sub)) + '⟧'), M('⟦ν_0 = {Φ}/{h}⟧'));
+  } else {
+    setRead('r-k', '—', 'بعد التشغيل', true);
+    setRead('r-n', '—', 'بعد التشغيل', true);
+  }
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>المصباح يعمل</span><span>الإلكترونات: ' + count + '</span>' : '<span>' + (cur && cur.done ? 'المصباح متوقّف' : 'جاهز للتشغيل') + '</span>';
+}
+function drawAll(a){ drawAxes(); drawGraph(a); drawBudget(a); drawReads(a); drawLabels(a); drawPhotons(); hud(a); }
+/* «لا جواب قبل التشغيل»: في المهمّة تظهر ⟦K_max⟧ بعد تشغيل المقابض الحاليّة وحده، وفي التجربة الحرّة والختام تظهر دائماً */
+function ranNow(a){ var L = a.last(); return !!(L && L.nu === a.S.nu && L.sub === a.S.sub && !moving); }
+function openAll(a){ var ph = a.phase(); return ph.lab || ph.quiz; }
+function showK(a){ return ranNow(a) || openAll(a) || a.phase().solved; }
+/* «ولا جواب مهمّةٍ قبل توقّعها»: ⟦hν⟧ و⟦Φ⟧ معاً (العمودان والقراءتان) يقولان للزنك في المهمّة الثانية ⟦hν < Φ⟧، و⟦K_max = hν − Φ⟧ والتردّد الحرج يقولان إنّ تحت العتبة لا انبعاث.
+   فلا تظهر طاقة الفوتون ودالة الشغل وسطر ⟦hν − Φ⟧ قبل أوّل تشغيلٍ في المهمّة الثانية، ولا ⟦ν_0⟧ قبل الثالثة؛ وفي المهمّة الأولى ⟦K_max⟧ والعدّاد وحدهما. */
+function showE(a){ var ph = a.phase(); if (ph.lab || ph.quiz || ph.key === 'm3') return true; return ph.key === 'm2' && (ph.solved || a.attempts().some(function(r){ return r.m === 'm2'; })); }
+function showN0(a){ var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3'; }
+/* تشغيلات المهمّة الحاليّة وحدها، فلا يحمل الرسم إلى مهمّةٍ نقاطَ مهمّةٍ قبلها أو خطّها؛ وفي التجربة الحرّة والختام كلّ التشغيلات */
+function runsHere(a){ var At = a.attempts(); if (openAll(a)) return At; var k = a.phase().key; return At.filter(function(r){ return r.m === k; }); }
+function sameKnobs(a){ return cur && cur.nu === a.S.nu && cur.I === a.S.I && cur.sub === a.S.sub; }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="124" width="460" height="26" fill="#7A5D41"/>' +
+  '<rect x="20" y="14" width="190" height="104" rx="8" fill="#fff"/><path d="M36,98 H198 M36,98 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M80,98 L190,40" stroke="#2E7D9A" stroke-width="3" stroke-linecap="round"/><path d="M110,98 L192,55" stroke="#5D6B7A" stroke-width="3" stroke-linecap="round"/>' +
+  '<rect x="270" y="56" width="160" height="50" rx="25" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/>' +
+  '<rect x="398" y="62" width="8" height="38" rx="2" fill="#C9CED4" stroke="#8A949E"/><ellipse cx="300" cy="81" rx="5" ry="16" fill="none" stroke="#8A949E" stroke-width="2"/>' +
+  '<rect x="230" y="70" width="26" height="22" rx="4" fill="#3B4249"/><rect x="254" y="72" width="5" height="18" fill="#8E5BE8"/>' +
+  '<path d="M262,81 q5,-5 10,0 t10,0 t10,0 t10,0" fill="none" stroke="#8E5BE8" stroke-width="2"/><path d="M330,78 q5,-5 10,0 t10,0 t10,0" fill="none" stroke="#8E5BE8" stroke-width="2"/>' +
+  '<circle cx="372" cy="76" r="4" fill="#3D6FD8"/><circle cx="344" cy="90" r="4" fill="#3D6FD8"/><circle cx="318" cy="72" r="4" fill="#3D6FD8"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8q2-3 4 0t4 0"/><path d="M14 4v16"/><circle cx="19" cy="9" r="2"/><path d="M17 15l4 3"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الظاهرة الكهروضوئية', sub: 'الفوتون ودالة الشغل والطاقة الحركية العظمى', icon: ICON, art: ART,
+  voice: window.PE_VOICE, voiceBase: 'photoelectric-effect-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الرسم البيانيّ والأنبوب المفرّغ', runLabel: 'تشغيل المصباح', resetLabel: 'إطفاء المصباح',
+  dataLabel: 'الطاقة والقياسات',
+  state: { nu: 9, I: 1, sub: 1 },
+  knobs: [
+    { id: 'nu', label: 'تردّد الضوء ⟦ν⟧', color: '#0D345E', min: 3, max: 15, step: .5,
+      fmt: function(v){ return '⟦' + hz(v) + '⟧'; }, say: function(v){ return v + ' في عشرة أس أربعتاشر هيرتز'; },
+      sub: function(v){ return colorName(lambdaNm(v)) + '، ⟦λ = ' + Math.round(lambdaNm(v)) + ' nm⟧'; } },
+    { id: 'I', label: 'شدّة الضوء', color: '#7A8794', min: 1, max: 4, step: 1,
+      fmt: function(v){ return '⟦' + v + '×⟧'; }, say: function(v){ return 'الشدّة ' + v; },
+      sub: function(){ return 'عدد الفوتونات في الثانية'; } },
+    { id: 'sub', label: 'معدن الصفيحة', color: '#7A8794', min: 0, max: 2, step: 1,
+      fmt: function(v){ return METAL[v].name + ' ' + METAL[v].sym; }, say: function(v){ return METAL[v].name; },
+      sub: function(v){ return '⟦Φ = ' + eJ(METAL[v].W) + '⟧'; } }
+  ],
+  logCols: [
+    { h: 'المعدن', f: function(r){ return METAL[r.sub].sym; } },
+    { h: '⟦ν⟧ (10¹⁴ Hz)', f: function(r){ return r.nu.toFixed(1); } },
+    { h: 'الشدّة', f: function(r){ return r.I + '×'; } },
+    { h: 'الإلكترونات', f: function(r){ return String(r.n); } },
+    { h: '⟦K_max⟧ (10⁻¹⁹ J)', f: function(r){ return r.K == null ? '—' : r.K.toFixed(2); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 ماذا تغيّر الشدّة؟', title: 'ماذا تغيّر الشدّة؟', setup: { nu: 9, I: 1, sub: 1 }, free: ['I'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok', hint: 'm1_hint', hintAfter: 2,
+      opts: [ { k: 'double', t: 'تتضاعف ⟦K_max⟧، فالضوء صار أقوى' }, { k: 'ok', t: 'يزداد عدد الإلكترونات، وتبقى ⟦K_max⟧' }, { k: 'delay', t: 'يتأخّر انبعاث الخافت حتى تتجمّع طاقته' } ],
+      why: { double: 'm1_double', ok: 'm1_ok', delay: 'm1_delay' },
+      check: function(At){
+        var R = At.filter(function(r){ return r.m === 'm1' && r.sub === 1 && r.nu === 9 && r.K != null; });
+        for (var i = 0; i < R.length; i++) for (var j = 0; j < R.length; j++) if (R[i].I === 2 * R[j].I) return { hi: R[i], lo: R[j] };
+        return null;
+      },
+      result: function(res){ return BayanSim.math('الإلكترونات ' + res.lo.n + ' ثم ' + res.hi.n + '، و⟦K_max = ' + eJ(res.hi.K) + '⟧ في التشغيلين.'); } },
+    { key: 'm2', chip: '2 ضوء ساطع على الزنك', title: 'ضوءٌ ساطع على الزنك', setup: { nu: 7.5, I: 4, sub: 2 }, free: ['nu', 'I'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'bright', t: 'نعم، فالضوء ساطعٌ جداً' }, { k: 'delay', t: 'لا في البداية، ثم تنطلق حين تتجمّع الطاقة' }, { k: 'ok', t: 'لا تنطلق مهما زادت الشدّة أو طال الزمن' } ],
+      why: { bright: 'm2_bright', delay: 'm2_delay', ok: 'm2_ok' },
+      check: function(At){
+        var no = At.filter(function(r){ return r.m === 'm2' && r.sub === 2 && r.K == null; })[0], yes = At.filter(function(r){ return r.m === 'm2' && r.sub === 2 && r.K != null; })[0];
+        return no && yes ? { no: no, yes: yes } : null;
+      },
+      result: function(res){ return BayanSim.math('لا إلكترون عند ⟦' + hz(res.no.nu) + '⟧ بالشدّة ⟦' + res.no.I + '×⟧، وانطلقت عند ⟦' + hz(res.yes.nu) + '⟧، فعتبة الزنك ⟦ν_0 = 10.5 × 10¹⁴ Hz⟧.'); } },
+    { key: 'm3', chip: '3 معدن آخر، خط آخر', title: 'معدنٌ آخر، خطٌّ آخر', setup: { nu: 9, I: 2, sub: 1 }, free: ['nu'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'steep', t: 'أشدّ ميلاً، فلكلّ معدنٍ ميلٌ خاصّ' }, { k: 'above', t: 'فوق خطّ السيزيوم، فدالة شغله أكبر' }, { k: 'ok', t: 'موازٍ له، ويقطع محور ⟦ν⟧ أبعد يميناً' } ],
+      why: { steep: 'm3_steep', above: 'm3_above', ok: 'm3_ok' },
+      check: function(At){
+        var R = At.filter(function(r){ return r.m === 'm3' && r.sub === 1 && r.K != null; });
+        for (var i = 0; i < R.length; i++) for (var j = 0; j < R.length; j++) if (R[i].nu > R[j].nu) return { hi: R[i], lo: R[j] };
+        return null;
+      },
+      miss: function(r){ if (!r || r.sub !== 1 || r.K != null) return null; return { clip: 'm3_below', html: api.T('m3_below') }; },
+      result: function(res){
+        var slope = (res.hi.K - res.lo.K) / (res.hi.nu - res.lo.nu) * 1e-19 / 1e14;
+        return BayanSim.math('الميل ⟦' + sci(slope / 1e-34, -34, 'J·s', 1) + '⟧ كالسيزيوم، والعتبة ⟦ν_0 = 7.0 × 10¹⁴ Hz⟧.');
+      } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'ضوءٌ طوله الموجي ⟦220 nm⟧ يسقط على معدنٍ دالة شغله ⟦5.4 × 10⁻¹⁹ J⟧ (⟦h = 6.6 × 10⁻³⁴ J·s⟧، ⟦c = 3.0 × 10⁸ m/s⟧). ما ⟦K_max⟧؟',
+    opts: [ { k: 'b', ok: false, t: '⟦1.4 × 10⁻¹⁸ J⟧', why: 'جُمعت ⟦Φ⟧ بدل طرحها: ⟦9.0 + 5.4⟧. دالة الشغل يدفعها الإلكترون ليخرج، فتُطرح من ⟦hν⟧.' },
+            { k: 'c', ok: false, t: '⟦9.0 × 10⁻¹⁹ J⟧', why: 'هذه طاقة الفوتون ⟦hν⟧ نفسها، ولم تُطرح منها دالة الشغل ⟦5.4 × 10⁻¹⁹ J⟧.' },
+            { k: 'a', ok: true, t: '⟦3.6 × 10⁻¹⁹ J⟧' },
+            { k: 'd', ok: false, t: 'لا تنبعث إلكترونات', why: 'لم يُحوَّل ⟦nm⟧ إلى ⟦m⟧ فخرجت ⟦hν = 9.0 × 10⁻²⁸ J⟧. مع ⟦λ = 2.2 × 10⁻⁷ m⟧ تكون ⟦9.0 × 10⁻¹⁹ J⟧، أكبر من ⟦Φ⟧.' } ],
+    summary: [ 'الشدّة عدد الفوتونات في الثانية: تغيّر عدد الإلكترونات، ولا تغيّر ⟦K_max⟧. والانبعاث فوريّ ولو كان الضوء خافتاً.',
+               'ينطلق الإلكترون إذا كان ⟦ν ≥ ν_0⟧ حيث ⟦ν_0 = {Φ}/{h}⟧، وتحت العتبة لا انبعاث مهما زادت الشدّة أو طال الزمن.',
+               '⟦K_max = hν − Φ⟧: خطٌّ ميله ⟦h⟧ لكلّ المعادن، يقطع محور ⟦ν⟧ عند ⟦ν_0⟧، وامتداده يقطع محور ⟦K_max⟧ عند ⟦−Φ⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضاعف تردّد الضوء على الكالسيوم: هل تتضاعف ⟦K_max⟧؟', 'هل يوجد ضوءٌ مرئيّ يُطلق إلكترونات من الزنك؟', 'ما أطول ⟦λ⟧ يُطلق إلكترونات من السيزيوم؟' ],
+    note: function(a){
+      if (linesToDraw(a).filter(function(L){ return !L.ref; }).length >= 2) return { clip: 'lab_slope' };
+      var L = a.last();
+      if (L) return { html: L.K == null ? BayanSim.math('آخر تشغيل: لا انبعاث، لأنّ ⟦hν < Φ⟧.') : BayanSim.math('آخر تشغيل: ' + L.n + ' إلكتروناً، و⟦K_max = ' + eJ(L.K) + '⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>ميزانية طاقة الفوتون</h3><svg id="budget" viewBox="0 0 260 170" role="img" aria-label="ثلاثة أعمدة: طاقة الفوتون، ودالة الشغل، والطاقة الحركية العظمى وهي ما يبقى بعد طرح دالة الشغل"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-e"><div class="k">طاقة الفوتون ' + BayanSim.math('⟦hν⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-w"><div class="k">دالة الشغل ' + BayanSim.math('⟦Φ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">أقصى طاقة ' + BayanSim.math('⟦K_max⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">التردّد الحرج ' + BayanSim.math('⟦ν_0⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var bu = document.getElementById('budget'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(bu); }).observe(bu);
+    cur = null; setLamp(false); drawAll(a);
+    /* القالب يعيد تكبير الخطّ كلّما تغيّر حجم المشهد، ومنه عودته من الإخفاء (سؤال الختام على الجوال) إلى حجمه السابق، وهنا لا يستدعي cfg.resize؛
+       فتراقب الصفحة حجم المشهد بنفسها وتعيد مواضع النصوص المتجاورة بعد كلّ تغيّر */
+    if (window.ResizeObserver){ var rq = 0; new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){ if (!moving) { drawAxes(); drawLabels(a); }; }); }).observe(a.scene); }
+  },
+  reset: function(a){ if (moving) return; cur = null; count = 0; photons = []; hideElectrons(); setLamp(false); drawAll(a); },
+  change: function(a){
+    if (moving) return;
+    /* نتيجة آخر تشغيلٍ تبقى ما دامت المقابض كما هي (§5ج) */
+    if (cur && !sameKnobs(a)){ cur = null; count = 0; photons = []; hideElectrons(); }
+    drawAll(a);
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, K = kmax(S.nu, S.sub), dur = BayanSim.reduced ? 1.6 : RUN, fly = BayanSim.reduced ? .25 : .55;
+      cur = { nu: S.nu, I: S.I, sub: S.sub, K: K, done: false };
+      count = 0; photons = []; hideElectrons(); flash = 0;
+      /* الشدّة عدد الفوتونات في الثانية: 8 فوتونات لكلّ درجة شدّة في التشغيل، تُطلق بانتظامٍ مع ارتعاشٍ صغير */
+      var nPh = 8 * S.I, span = dur - fly - .1;
+      for (var i = 0; i < nPh; i++) photons.push({ t0: span * (i + .3 + .4 * Math.random()) / nPh, f: 0, live: false, hit: false, to: facePoint((Math.random() - .5) * .8, (Math.random() - .5) * 1.0) });
+      moving = true; setLamp(true);
+      var t0 = 0, lt = 0, slot = 0;
+      function emit(at, k){
+        /* إلكترونٌ واحد لكلّ فوتونٍ فوق العتبة، فوراً؛ طاقته بين 0 وKmax، وأحدها كلّ أربعة بـ Kmax نفسها */
+        var e = elecs[slot % NE], idx = slot % NE; slot++;
+        var kk = count % 4 === 0 ? k : k * (.25 + .75 * Math.random());
+        var sp = .45 + 2.7 * Math.sqrt(kk / 6.6);
+        var tgt = [COLL, 2.15 + (Math.random() - .5) * .7, (Math.random() - .5) * .7];
+        var d = [tgt[0] - at[0], tgt[1] - at[1], tgt[2] - at[2]], L = Math.hypot(d[0], d[1], d[2]);
+        e.on = true; e.p = at.slice(); e.v = d.map(function(x){ return x / L * sp; });
+        EL3.showMol(idx, true); EL3.set(idx, at[0], at[1], at[2]);
+        count++;
+      }
+      function step(ts){
+        if (!t0){ t0 = ts; lt = ts; }
+        var t = (ts - t0) / 1000, dt = Math.min(.05, (ts - lt) / 1000); lt = ts;
+        photons.forEach(function(p){
+          if (p.hit || t < p.t0) return;
+          p.live = true; p.f = Math.min(1, (t - p.t0) / fly);
+          if (p.f >= 1){ p.live = false; p.hit = true; if (K != null) emit(p.to, K); else flash = 1; }
+        });
+        flash = Math.max(0, flash - dt * 4);
+        var any = false;
+        elecs.forEach(function(e, i){
+          if (!e.on) return;
+          e.p[0] += e.v[0] * dt; e.p[1] += e.v[1] * dt; e.p[2] += e.v[2] * dt;
+          if (e.p[0] <= COLL){ e.on = false; EL3.showMol(i, false); return; }
+          any = true; EL3.set(i, e.p[0], e.p[1], e.p[2]);
+        });
+        V.frame(); drawPhotons(); drawLabels(a); hud(a);
+        var allHit = photons.every(function(p){ return p.hit; });
+        if (!(allHit && (!any || t > dur + 2.5))){ requestAnimationFrame(step); return; }
+        hideElectrons(); moving = false; cur.done = true; setLamp(false); flash = 0;
+        var r = { m: a.phase().key, nu: cur.nu, I: cur.I, sub: cur.sub, K: K, n: count, E: photonE(cur.nu), W: METAL[cur.sub].W };
+        a.live.textContent = K == null ? 'انتهى التشغيل: لم ينطلق أيّ إلكترون، لأنّ طاقة الفوتون أقلّ من دالة الشغل.' : 'انتهى التشغيل: انطلق ' + count + ' إلكتروناً، وأقصى طاقة حركية ' + K.toFixed(2) + ' في عشرة أس سالب تسعة عشر جول.';
+        done(r);
+        drawAll(a);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
