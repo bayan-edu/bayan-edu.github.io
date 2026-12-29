@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التداخل من مصدرين مترابطين — فرق المسار والتقوية والإضعاف</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للتداخل من مصدرين مترابطين: حوض موجات بمصدرين يهتزّان معاً، يُرسم نمط التداخل حيّاً من مجموع الموجتين مع الخطوط الساكنة، ونقطة رصد P تُقاس عندها المسافتان وفرق المسار بأنصاف الأطوال وإزاحة الماء مع الزمن. يغيّر الطالب البعد بين المصدرين والطول الموجي والطور (متّفقان أو متعاكسان)، ويتوقّع قبل التشغيل. ثلاث مهمّات وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس تداخل الموجات في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «التداخل من مصدرين مترابطين» · الفيزياء، الصف الثاني الثانوي · الدروس 459 و461 و465
+  الأهداف: SUP.PATH · SUP.COUNT · SUP.ANTI · SUP.COHERE (ويلمس SUP.GEOM). الترميز لاتينيّ كما في الاختبار: S₁P وS₂P وΔd وλ وcm.
+  النموذج: موجتان دائريتان متساويتا السعة A = 0.50 cm (كأسئلة الاختبار)، y_i = A sin(ωt − k r_i + φ_i)، وφ₂ = π للمتعاكسين.
+  تبدأ الموجتان من السكون وتنتشر جبهتاهما بسرعة v = λf، فتظهر الإزاحة عند نقطةٍ بعد وصول الموجة إليها.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3;isolation:isolate}
+/* نمط التداخل: لوحةٌ خلف رسم SVG تظهر من فتحة الحوض (z-index سالبٌ داخل سياق المشهد) */
+.ts-field{position:absolute;z-index:-1;pointer-events:none;display:block}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="two-source-interference-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 280;
+/* الحوض في المنظر العلويّ: x من −15 إلى 15 cm، وy من −1.5 إلى 21 cm، فوق مستطيل 320 × 240 */
+var X0 = -15, X1 = 15, Y0 = -1.5, Y1 = 21, PX0 = 8, PY0 = 28, SC = 320 / 30;
+var NX = 160, NY = 120, AMP = 0.5, FREQ = 2, RUN = 6;
+var NAVY = '#0D345E', C1 = '#2E7FB8', C2 = '#C2701E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s.replace('-', '−'); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function sx(x){ return PX0 + (x - X0) * SC; }
+function sy(y){ return PY0 + (Y1 - y) * SC; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function geo(S){
+  var r1 = Math.hypot(S.px + S.d / 2, S.py), r2 = Math.hypot(S.px - S.d / 2, S.py);
+  var dd = r1 - r2, h = Math.abs(dd) / (S.lam / 2), hi = Math.round(h), whole = Math.abs(h - hi) < 0.02;
+  /* السعة المحصّلة لموجتين متساويتين: 2A|cos(πΔd/λ + φ/2)| */
+  var amp = Math.abs(2 * AMP * Math.cos(Math.PI * dd / S.lam + (S.ph ? Math.PI / 2 : 0)));
+  if (amp < 1e-9) amp = 0;
+  var type = !whole ? 'mid' : ((hi % 2 === 0) !== !!S.ph ? 'max' : 'min');
+  return { r1: r1, r2: r2, dd: dd, h: h, hi: hi, whole: whole, amp: amp, type: type };
+}
+function disp(r, t, lam, phi){
+  var v = lam * FREQ;
+  if (t !== Infinity && r > v * t) return 0;
+  return AMP * Math.sin(2 * Math.PI * FREQ * t - 2 * Math.PI * r / lam + phi);
+}
+/* الخطوط الساكنة: |r₁ − r₂| = D، وD عددٌ فرديّ من أنصاف الأطوال للمتّفقين، وزوجيّ للمتعاكسين */
+function nodalDs(d, lam, ph){
+  var out = [];
+  for (var m = 0; m < 200; m++){
+    var D = ph ? m * lam : (m + 0.5) * lam;
+    if (D >= d - 1e-9) break;
+    out.push(D);
+  }
+  return out;
+}
+function countNodal(d, lam, ph){ return nodalDs(d, lam, ph).reduce(function(a, D){ return a + (D === 0 ? 1 : 2); }, 0); }
+var TYPE = { max: 'تقوية', min: 'إضعاف', mid: 'بين التقوية والإضعاف' };
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, DIP = [], cvs, ctx, IMG = null, R1 = null, R2 = null, TR = null, gkey = '';
+var wave = { on: false, t: 0, steady: false }, hist = [], shown = null, moving = false, A = null, key0 = '';
+var DEFS = '<defs>' +
+  '<linearGradient id="tsWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="tsTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5F7E92"/><stop offset="1" stop-color="#3F5868"/></linearGradient>' +
+  '<filter id="tsShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '<clipPath id="tsClip"><rect x="' + PX0 + '" y="' + PY0 + '" width="320" height="240" rx="4"/></clipPath>' +
+  '</defs>';
+function txt(attrs, parent, s){ var e = el('text', attrs, parent); if (s != null) e.textContent = s; return e; }
+/* مستطيلٌ مستدير الزوايا مساراً، لتُفتح به فتحة الحوض في الجدار والبطاقة */
+function rr(x, y, w, h, r){ return 'M' + (x + r) + ',' + y + 'H' + (x + w - r) + 'A' + r + ',' + r + ' 0 0 1 ' + (x + w) + ',' + (y + r) + 'V' + (y + h - r) + 'A' + r + ',' + r + ' 0 0 1 ' + (x + w - r) + ',' + (y + h) + 'H' + (x + r) + 'A' + r + ',' + r + ' 0 0 1 ' + x + ',' + (y + h - r) + 'V' + (y + r) + 'A' + r + ',' + r + ' 0 0 1 ' + (x + r) + ',' + y + 'Z'; }
+var HOLE = rr(PX0, PY0, 320, 240, 4);
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليمين منظرٌ علويّ لحوض موجات فيه مصدران ونقطة رصد P، وإلى اليسار الحوض مجسّماً وعدّ فرق المسار بأنصاف الأطوال وإزاحة الماء عند P' }, box);
+  svg.innerHTML = DEFS;
+  /* الجدار والبطاقة بفتحةٍ فوق الحوض، يظهر منها نمط التداخل المرسوم في لوحةٍ خلف الرسم */
+  el('path', { d: 'M0,0H' + VBW + 'V' + VBH + 'H0Z' + HOLE, 'fill-rule': 'evenodd', fill: 'url(#tsWall)' }, svg);
+  /* بطاقة المنظر العلويّ */
+  el('path', { d: rr(4, 4, 328, 272, 10) + HOLE, 'fill-rule': 'evenodd', fill: 'url(#tsTank)', filter: 'url(#tsShd)' }, svg);
+  txt({ x: 322, y: 20, 'font-size': 11, 'font-weight': 700, fill: '#F4F7FA', 'text-anchor': 'start' }, svg, 'منظرٌ علويّ');
+  G.phT = txt({ x: 14, y: 20, 'font-size': 11, 'font-weight': 700, fill: '#FFE3B8', 'text-anchor': 'end' }, svg);
+  /* الحوض وما فوقه في مجموعةٍ واحدة، وفوقها سطحٌ شفّاف لسحب P */
+  G.tank = el('g', {}, svg);
+  ['nodal', 'paths', 'marks'].forEach(function(k){ G[k] = el('g', { 'clip-path': 'url(#tsClip)' }, G.tank); });
+  G.tags = el('g', {}, G.tank);
+  /* سطح السحب: div من HTML شفّاف فوق الحوض وحده، عليه touch-action:none في التجربة الحرّة (في drawAll) فلا يأخذ المتصفّح سحب P باللمس تمريراً.
+     لا يُوضع على عناصر SVG الداخلية لأنّ Chromium لا يطبّق touch-action عليها، ولا على المشهد كلّه. */
+  var fo = el('foreignObject', { x: PX0, y: PY0, width: 320, height: 240 }, svg);
+  G.grab = document.createElement('div'); G.grab.style.width = '100%'; G.grab.style.height = '100%'; fo.appendChild(G.grab);
+  /* الجهاز المجسّم: حوضٌ ومهتزّان من مولّدٍ واحد */
+  el('rect', { x: 338, y: 4, width: 256, height: 114, rx: 10, fill: '#F3F5F7', opacity: .55 }, svg);
+  G.v3 = el('g', {}, svg);
+  /* بطاقة عدّ أنصاف الأطوال */
+  el('rect', { x: 338, y: 122, width: 256, height: 72, rx: 10, fill: '#fff', filter: 'url(#tsShd)' }, svg);
+  G.ddT = el('text', { x: 350, y: 144, 'font-size': 11, 'font-weight': 700, fill: NAVY, 'text-anchor': 'start', direction: 'ltr' }, svg);
+  G.ruler = el('g', {}, svg);
+  G.verT = txt({ x: 466, y: 186, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  /* بطاقة الإزاحة عند P */
+  el('rect', { x: 338, y: 200, width: 256, height: 72, rx: 10, fill: '#fff', filter: 'url(#tsShd)' }, svg);
+  BayanSim.svgMath(el('text', { x: 584, y: 216, 'font-size': 10.5, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'start' }, svg), 'الإزاحة عند ⟦P⟧');
+  BayanSim.svgMath(el('text', { x: 350, y: 216, 'font-size': 10.5, 'font-weight': 700, fill: C1, 'text-anchor': 'start', direction: 'ltr' }, svg), '⟦y_1⟧');
+  BayanSim.svgMath(el('text', { x: 384, y: 216, 'font-size': 10.5, 'font-weight': 700, fill: C2, 'text-anchor': 'start', direction: 'ltr' }, svg), '⟦y_2⟧');
+  BayanSim.svgMath(el('text', { x: 418, y: 216, 'font-size': 10.5, 'font-weight': 700, fill: NAVY, 'text-anchor': 'start', direction: 'ltr' }, svg), '⟦y⟧');
+  el('line', { x1: 350, y1: 247, x2: 584, y2: 247, stroke: '#D8D3CC', 'stroke-width': 1 }, svg);
+  G.trace = el('g', {}, svg);
+
+  /* لوحة النمط بدقّة 160 × 120 يكبّرها المتصفّح إلى الحوض: تُرسم بـ putImageData وحدها، بلا ترميز صورةٍ في كلّ إطار
+     (كان toDataURL يأخذ ثلثي وقت المعالج في الحركة) */
+  cvs = document.createElement('canvas'); cvs.width = NX; cvs.height = NY; cvs.className = 'ts-field'; cvs.setAttribute('aria-hidden', 'true');
+  box.appendChild(cvs); ctx = cvs.getContext && cvs.getContext('2d');
+  if (window.ResizeObserver) new ResizeObserver(placeField).observe(svg); else window.addEventListener('resize', placeField);
+  setTimeout(placeField, 0);
+
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [344, 8, 244, 108], layer: G.v3, orbit: 25,
+                camera: { fov: 24, target: [0, 0.62, 0], pos: [0, 3.0, 10.4] } });
+  V.add(B3.box(6.2, 0.3, 2.8, B3.mat('#55626D', 'metal', { rough: .45 }), { r: .05 }));
+  V.add(B3.box(5.9, 0.04, 2.5, B3.M.water).at(0, 0.3, 0));
+  var gen = B3.group(); V.add(gen.at(-3.75, 0, 0.2));
+  gen.add(B3.box(1.0, 0.62, 0.8, B3.M.enamel, { r: .06 }));
+  gen.add(B3.cyl(0.13, 0.06, B3.M.darksteel).turn(Math.PI / 2, 0, 0).at(0.18, 0.34, 0.4));
+  gen.add(B3.sphere(0.06, B3.mat('#E24B3B', 'glow', { ei: .8 })).at(-0.25, 0.42, 0.4));
+  for (var i = 0; i < 2; i++){
+    var post = B3.group(); V.add(post);
+    post.add(B3.cyl(0.05, 1.55, B3.M.steel).at(0, 0.3, -1.05));
+    post.add(B3.box(0.08, 0.08, 1.1, B3.M.steel).at(0, 1.72, -0.52));
+    var dip = B3.group(); post.add(dip);
+    dip.add(B3.box(0.26, 0.24, 0.26, B3.M.darksteel, { r: .03 }).at(0, 1.5, 0));
+    dip.add(B3.cyl(0.035, 1.12, B3.M.steel).at(0, 0.4, 0));
+    dip.add(B3.sphere(0.1, B3.mat(i ? C2 : C1, 'gloss')).at(0, 0.34, 0));
+    DIP.push({ post: post, dip: dip });
+  }
+}
+/* موضع لوحة النمط تحت فتحة الحوض، بهامشٍ يختفي خلف حوافّ الفتحة فلا يظهر خطّ بينهما */
+function placeField(){
+  var box = cvs && cvs.parentNode; if (!box) return;
+  var r = svg.getBoundingClientRect(), hr = box.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  if (!r.width || !r.height || !vb || !vb.width) return;
+  var s = Math.min(r.width / vb.width, r.height / vb.height), bleed = 2;
+  var ox = r.left - hr.left - box.clientLeft + (r.width - vb.width * s) / 2, oy = r.top - hr.top - box.clientTop + (r.height - vb.height * s) / 2;
+  cvs.style.left = (ox + PX0 * s - bleed).toFixed(1) + 'px'; cvs.style.top = (oy + PY0 * s - bleed).toFixed(1) + 'px';
+  cvs.style.width = (320 * s + 2 * bleed).toFixed(1) + 'px'; cvs.style.height = (240 * s + 2 * bleed).toFixed(1) + 'px';
+}
+function place3D(S){
+  /* المصدران في الحوض المجسّم على بعدٍ يتناسب مع d */
+  var k = 0.34;
+  DIP[0].post.position.x = -S.d / 2 * k; DIP[1].post.position.x = S.d / 2 * k;
+}
+function bob(t, S, on){
+  for (var i = 0; i < 2; i++){
+    var phi = i && S.ph ? Math.PI : 0;
+    DIP[i].dip.position.y = on ? 0.06 * Math.sin(2 * Math.PI * FREQ * t * 0.5 + phi) : 0;
+  }
+  V.frame();
+}
+
+/* ── نمط التداخل: صورةٌ نقطية تُحسب من النموذج ─────────── */
+function ensureR(S){
+  /* المسافتان لكلّ نقطة، وجيبا الطور وجيبا تمامه kr لكلٍّ منهما، تُحسب مرّةً لكلّ (d، λ):
+     sin(ωt − kr) = sin ωt cos kr − cos ωt sin kr، فلا يُحسب جيبٌ لكلّ نقطةٍ في كلّ إطار */
+  var k = S.d + '|' + S.lam;
+  if (k === gkey) return; gkey = k;
+  var N = NX * NY, kk = 2 * Math.PI / S.lam;
+  R1 = new Float32Array(N); R2 = new Float32Array(N); TR = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++){
+    var x = X0 + (i + .5) * 30 / NX, y = Y1 - (j + .5) * 22.5 / NY, n = j * NX + i;
+    R1[n] = Math.hypot(x + S.d / 2, y); R2[n] = Math.hypot(x - S.d / 2, y);
+    TR[0][n] = Math.cos(kk * R1[n]); TR[1][n] = Math.sin(kk * R1[n]); TR[2][n] = Math.cos(kk * R2[n]); TR[3][n] = Math.sin(kk * R2[n]);
+  }
+}
+function drawField(S){
+  if (!ctx) return;
+  ensureR(S);
+  if (!IMG) IMG = ctx.createImageData(NX, NY);
+  var p = IMG.data, t = wave.on ? wave.t : 0, v = S.lam * FREQ;
+  var w = 2 * Math.PI * FREQ * t, sw = Math.sin(w), cw = Math.cos(w), g2 = S.ph ? -1 : 1, lim = wave.steady ? 1e9 : v * t;
+  var C1 = TR[0], S1 = TR[1], C2 = TR[2], S2 = TR[3];
+  for (var n = 0; n < NX * NY; n++){
+    var y = 0;
+    if (wave.on){
+      if (R1[n] < lim) y += sw * C1[n] - cw * S1[n];          /* sin(ωt − kr₁) */
+      if (R2[n] < lim) y += g2 * (sw * C2[n] - cw * S2[n]);   /* sin(ωt − kr₂ + φ)، وφ = π تقلب الإشارة */
+    }
+    /* قمّةٌ فاتحة وقاعٌ داكن حول لون الماء */
+    var s = y / 2, o = n * 4;
+    p[o] = 92 + 120 * s; p[o + 1] = 150 + 90 * s; p[o + 2] = 186 + 60 * s; p[o + 3] = 255;
+  }
+  ctx.putImageData(IMG, 0, 0);
+}
+
+/* ── ما يكشف الجواب يظهر بعد التشغيل وحده ────────────────
+   قبل تشغيل الإعداد الحاليّ لا يظهر إلّا ⟦S_1P⟧ و⟦S_2P⟧: لا فرق المسار ولا عدّه ولا الحكم ولا السعة ولا خانة الجدول.
+   وفي التجربة الحرّة يظهر كلّ شيء. */
+function revealed(){ var p = A && A.phase(); return !!shown || !!(p && (p.lab || p.solved)); }
+
+/* ── الطبقات المسطّحة: الخطوط الساكنة والمسارات والوسوم ─── */
+function drawNodal(S, show){
+  var g = G.nodal; g.textContent = '';
+  if (!show) return;
+  var c = S.d / 2;
+  nodalDs(S.d, S.lam, S.ph).forEach(function(D){
+    var a = D / 2, b = Math.sqrt(Math.max(0, c * c - a * a));
+    [-1, 1].forEach(function(sg){
+      if (D === 0 && sg < 0) return;
+      var pts = [];
+      for (var u = -0.4; u <= 3.2; u += 0.04){
+        var x = sg * a * Math.cosh(u), y = b * Math.sinh(u);
+        if (y < Y0 - 1 || y > Y1 + 1 || x < X0 - 1 || x > X1 + 1) continue;
+        pts.push(sx(x).toFixed(1) + ',' + sy(y).toFixed(1));
+      }
+      if (pts.length > 1) el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#0B2238', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', opacity: .75 }, g);
+      el('circle', { cx: sx(sg * a), cy: sy(0), r: 3.2, fill: '#fff', stroke: '#0B2238', 'stroke-width': 1.6 }, g);
+    });
+  });
+}
+function drawPaths(S, gm){
+  var g = G.paths; g.textContent = ''; var tg = G.tags; tg.textContent = '';
+  var x1 = sx(-S.d / 2), x2 = sx(S.d / 2), y0 = sy(0), px = sx(S.px), py = sy(S.py);
+  el('line', { x1: x1, y1: y0, x2: x2, y2: y0, stroke: '#fff', 'stroke-width': 1, opacity: .5 }, g);
+  el('line', { x1: x1, y1: y0, x2: px, y2: py, stroke: C1, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
+  el('line', { x1: x2, y1: y0, x2: px, y2: py, stroke: C2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
+  el('circle', { cx: x1, cy: y0, r: 5, fill: C1, stroke: '#fff', 'stroke-width': 1.5 }, g);
+  el('circle', { cx: x2, cy: y0, r: 5, fill: C2, stroke: '#fff', 'stroke-width': 1.5 }, g);
+  el('circle', { cx: px, cy: py, r: 5.5, fill: '#fff', stroke: NAVY, 'stroke-width': 2.4 }, g);
+  var halo = { stroke: '#0B2238', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+  function lab(x, y, anchor, s, fill){
+    var a = { x: x, y: y, 'font-size': 11, 'font-weight': 700, fill: fill, 'text-anchor': anchor, direction: 'ltr' };
+    for (var k in halo) a[k] = halo[k];
+    BayanSim.svgMath(el('text', a, tg), s);
+  }
+  lab(x1 - 8, y0 + 4, 'end', '⟦S_1⟧', '#CFE6F7');
+  lab(x2 + 8, y0 + 4, 'start', '⟦S_2⟧', '#FBE3C6');
+  var right = px > PX0 + 290, up = py > PY0 + 24;
+  lab(px + (right ? -9 : 9), py + (up ? -8 : 18), right ? 'end' : 'start', '⟦P⟧', '#fff');
+}
+function drawCount(S, gm){
+  var g = G.ruler; g.textContent = '';
+  var L = 352, R = 580, yy = 162, n = Math.round(2 * S.d / S.lam);
+  function rx(dd){ return L + (dd + S.d) / (2 * S.d) * (R - L); }
+  el('line', { x1: L, y1: yy, x2: R, y2: yy, stroke: '#9A938A', 'stroke-width': 1.3 }, g);
+  if (!revealed()){
+    /* قبل التشغيل: المسافتان وحدهما، والمسطرة بلا علامات */
+    BayanSim.svgMath(G.ddT, '⟦S_1P = ' + f1(gm.r1) + ' cm⟧ · ⟦S_2P = ' + f1(gm.r2) + ' cm⟧');
+    el('circle', { cx: L, cy: yy, r: 3.5, fill: C1 }, g); el('circle', { cx: R, cy: yy, r: 3.5, fill: C2 }, g);
+    G.verT.textContent = 'العدّ بعد التشغيل'; G.verT.setAttribute('fill', '#8A8378');
+    return;
+  }
+  BayanSim.svgMath(G.ddT, '⟦Δd = ' + f1(Math.abs(gm.dd)) + ' cm ' + (gm.whole ? '= ' + gm.hi : '≈ ' + f1(gm.h)) + '(λ/2)⟧');
+  for (var m = -n; m <= n; m++){
+    var dd = m * S.lam / 2; if (Math.abs(dd) > S.d + 1e-9) continue;
+    var odd = Math.abs(m) % 2 === 1, node = odd !== !!S.ph, inside = Math.abs(dd) < S.d - 1e-9;
+    el('line', { x1: rx(dd), y1: yy - (node ? 7 : 4), x2: rx(dd), y2: yy + (node ? 7 : 4), stroke: node ? '#0B2238' : '#7FB3D5', 'stroke-width': node ? 2 : 1.6, opacity: inside ? 1 : .35 }, g);
+  }
+  el('circle', { cx: L, cy: yy, r: 3.5, fill: C1 }, g); el('circle', { cx: R, cy: yy, r: 3.5, fill: C2 }, g);
+  el('path', { d: 'M' + rx(gm.dd) + ',' + (yy - 4) + ' l-5,-7 h10 z', fill: NAVY }, g);
+  var par = gm.whole ? (gm.hi % 2 ? 'فرديّ' : 'زوجيّ') : 'ليس عدداً صحيحاً';
+  G.verT.textContent = gm.whole ? par + '، ' + (S.ph ? 'متعاكسان' : 'متّفقان') + ': ' + TYPE[gm.type] : par + ': بينهما';
+  G.verT.setAttribute('fill', gm.type === 'max' ? '#1F7A4D' : gm.type === 'min' ? '#9B2C2C' : '#5F574B');
+}
+function drawTrace(){
+  var g = G.trace; g.textContent = '';
+  if (!hist.length) return;
+  var L = 350, R = 584, tN = hist[hist.length - 1][0], span = 1.5, yc = 247, ys = 20;
+  function line(idx, col, wdt, dash){
+    var pts = hist.filter(function(h){ return h[0] >= tN - span; }).map(function(h){ return (R - (tN - h[0]) / span * (R - L)).toFixed(1) + ',' + (yc - h[idx] / (2 * AMP) * ys).toFixed(1); });
+    if (pts.length > 1) el('polyline', { points: pts.join(' '), fill: 'none', stroke: col, 'stroke-width': wdt, 'stroke-dasharray': dash || 'none', 'stroke-linejoin': 'round' }, g);
+  }
+  line(1, C1, 1.4, '4 3'); line(2, C2, 1.4, '4 3'); line(3, NAVY, 2.6);
+}
+function sample(S, gm){
+  var t = wave.on ? wave.t : 0, phi = S.ph ? Math.PI : 0;
+  var a = wave.on ? disp(gm.r1, wave.steady ? Infinity : t, S.lam, 0) : 0, b = wave.on ? disp(gm.r2, wave.steady ? Infinity : t, S.lam, phi) : 0;
+  if (wave.steady && wave.on){ a = AMP * Math.sin(2 * Math.PI * FREQ * t - 2 * Math.PI * gm.r1 / S.lam); b = AMP * Math.sin(2 * Math.PI * FREQ * t - 2 * Math.PI * gm.r2 / S.lam + phi); }
+  hist.push([t, a, b, a + b]);
+  while (hist.length && hist[0][0] < t - 1.6) hist.shift();
+}
+
+/* ── القراءات والجدول ───────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(S, gm){
+  var on = revealed(), lab = A && A.phase().lab;
+  setRead('r-1', f1(gm.r1) + ' cm', 'من المصدر الأوّل');
+  setRead('r-2', f1(gm.r2) + ' cm', 'من المصدر الثاني');
+  if (on){
+    setRead('r-d', f1(Math.abs(gm.dd)) + ' cm', gm.whole ? gm.hi + ' من أنصاف الأطوال' : 'ليس عدداً صحيحاً');
+    setRead('r-a', f2(gm.amp) + ' cm', TYPE[gm.type], !shown && !lab);
+  } else { setRead('r-d', '—', 'بعد التشغيل', true); setRead('r-a', '—', 'بعد التشغيل', true); }
+  /* خانات الجدول تمتلئ بما جرّبناه: خانةٌ لكلّ (زوجيّ أو فرديّ) × (متّفقان أو متعاكسان) شغّلناها، وكلّها في التجربة الحرّة */
+  var seen = {};
+  (A ? A.attempts() : []).forEach(function(r){ if (r.g.whole) seen[(r.g.hi % 2) + '|' + (r.ph ? 1 : 0)] = 1; });
+  var tb = document.getElementById('tbl'); if (!tb) return; tb.textContent = '';
+  var cols = ['متّفقان', 'متعاكسان'], rows = ['زوجيّ', 'فرديّ'];
+  cols.forEach(function(c, j){ txt({ x: 150 - j * 86, y: 22, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, tb, c); });
+  rows.forEach(function(r, i){
+    txt({ x: 250, y: 64 + i * 52, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, tb, r);
+    cols.forEach(function(c, j){
+      var max = (i === 0) !== (j === 1), hit = on && gm.whole && (gm.hi % 2) === i && (S.ph ? 1 : 0) === j, known = lab || seen[i + '|' + j];
+      el('rect', { x: 110 - j * 86, y: 38 + i * 52, width: 80, height: 42, rx: 7, fill: hit ? (max ? '#DDF1E5' : '#F7E0E0') : '#F3F1EE', stroke: hit ? NAVY : 'none', 'stroke-width': 2 }, tb);
+      txt({ x: 150 - j * 86, y: 64 + i * 52, 'font-size': 12, 'font-weight': hit ? 800 : (known ? 400 : 700), fill: known ? (max ? '#1F7A4D' : '#9B2C2C') : '#B9B4AD', 'text-anchor': 'middle' }, tb, known ? (max ? 'تقوية' : 'إضعاف') : '؟');
+    });
+  });
+  fitCard(tb);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والجدول في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>المصدران يهتزّان</span>' : '<span>' + (wave.on ? 'الموجتان تتراكبان' : 'الماء ساكن') + '</span>';
+}
+function keyOf(S){ return [S.d, S.lam, S.ph, S.px.toFixed(3), S.py.toFixed(3)].join('|'); }
+function drawAll(a){
+  var S = a.S, gm = geo(S);
+  place3D(S);
+  G.phT.textContent = S.ph ? 'متعاكسان في الطور' : 'متّفقان في الطور';
+  G.grab.style.touchAction = a.phase().lab ? 'none' : '';
+  drawField(S); drawNodal(S, !!shown); drawPaths(S, gm); drawCount(S, gm); drawTrace(); drawReads(S, gm); hud(a);
+}
+function sync(a){
+  var k = keyOf(a.S);
+  if (k !== key0){ key0 = k; shown = null; wave.on = false; wave.t = 0; wave.steady = false; hist = []; bob(0, a.S, false); }
+}
+
+/* ── سحب P في التجربة الحرّة ───────────────────────────── */
+function hookDrag(a){
+  var drag = false;
+  function at(e){
+    var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var m = svg.getScreenCTM(); if (!m) return null; var q = pt.matrixTransform(m.inverse());
+    if (q.x < PX0 || q.x > PX0 + 320 || q.y < PY0 || q.y > PY0 + 240) return null;
+    var x = Math.max(-14, Math.min(14, X0 + (q.x - PX0) / SC)), y = Math.max(1, Math.min(20, Y1 - (q.y - PY0) / SC));
+    return [Math.round(x * 2) / 2, Math.round(y * 2) / 2];
+  }
+  svg.addEventListener('pointerdown', function(e){ if (!a.phase().lab || moving) return; var p = at(e); if (!p) return; drag = true; move(p); });
+  svg.addEventListener('pointermove', function(e){ if (!drag) return; var p = at(e); if (p) move(p); });
+  window.addEventListener('pointerup', function(){ drag = false; });
+  function move(p){
+    a.S.px = p[0]; a.S.py = p[1]; key0 = keyOf(a.S); hist = [];
+    var gm = geo(a.S); drawPaths(a.S, gm); drawCount(a.S, gm); drawReads(a.S, gm); drawTrace();
+    a.live.textContent = 'النقطة P: فرق المسار ' + f1(Math.abs(gm.dd)) + ' سنتيمتر، ' + TYPE[gm.type] + '.';
+  }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#4F6B7D"/>' +
+  '<g fill="none" stroke="#BFE0F2" stroke-width="2.2" opacity=".8">' +
+  [18, 40, 62, 84, 106, 128].map(function(r){ return '<circle cx="190" cy="150" r="' + r + '"/><circle cx="270" cy="150" r="' + r + '"/>'; }).join('') + '</g>' +
+  '<path d="M230,150 L230,10 M196,150 L120,10 M264,150 L340,10" stroke="#0B2238" stroke-width="2" stroke-dasharray="6 5"/>' +
+  '<circle cx="190" cy="148" r="7" fill="#2E7FB8"/><circle cx="270" cy="148" r="7" fill="#C2701E"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="20" r="3"/><circle cx="16" cy="20" r="3"/><path d="M3 14a7 7 0 0 1 10 0M11 14a7 7 0 0 1 10 0"/><path d="M12 3v6"/></svg>';
+
+function near(r, d, lam, px){ return r.d === d && r.lam === lam && Math.abs(r.px - px) < 1e-6; }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var P1 = { px: 6, py: Math.sqrt(48) };   /* مع d = 10 cm: S₁P = 13 cm وS₂P = 7 cm */
+var api = BayanSim.start({
+  title: 'التداخل من مصدرين مترابطين', sub: 'فرق المسار والتقوية والإضعاف', icon: ICON, art: ART,
+  voice: window.TSI_VOICE, voiceBase: 'two-source-interference-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'حوض الموجات ونقطة الرصد', runLabel: 'تشغيل المصدرين', resetLabel: 'تهدئة الماء',
+  dataLabel: 'فرق المسار',
+  state: { d: 10, lam: 4, ph: 0, px: P1.px, py: P1.py },
+  knobs: [
+    { id: 'd', label: 'البعد بين المصدرين ⟦d⟧', color: '#0D345E', min: 4, max: 12, step: 1, fmt: function(v){ return v.toFixed(1) + ' cm'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'lam', label: 'الطول الموجي ⟦λ⟧', color: '#2E7FB8', min: 2, max: 6, step: 0.5, fmt: function(v){ return v.toFixed(1) + ' cm'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'ph', label: 'الطور بين المصدرين', color: '#C2701E', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'متعاكسان' : 'متّفقان'; }, say: function(v){ return v ? 'متعاكسان' : 'متّفقان'; },
+      sub: function(v){ return v ? 'قمّةٌ من أحدهما مع قاعٍ من الآخر' : 'قمّتان معاً من المصدرين'; } }
+  ],
+  logCols: [
+    { h: 'الطور', f: function(r){ return r.ph ? 'متعاكسان' : 'متّفقان'; } },
+    { h: '⟦λ⟧', f: function(r){ return r.lam.toFixed(1) + ' cm'; } },
+    { h: '⟦Δd⟧', f: function(r){ return f1(Math.abs(r.g.dd)) + ' cm'; } },
+    { h: 'أنصاف الأطوال', f: function(r){ return r.g.whole ? String(r.g.hi) : f1(r.g.h); } },
+    { h: '⟦A_P⟧', f: function(r){ return f2(r.g.amp) + ' cm'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الفرق لا المجموع', title: 'الفرق لا المجموع', setup: { d: 10, lam: 4, ph: 0, px: P1.px, py: P1.py }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'sum', t: 'يضطرب بشدّة: المجموع ⟦20 cm = 5λ⟧' }, { k: 'ok', t: 'يهدأ: الفرق ثلاثة أنصاف أطوال' }, { k: 'far', t: 'يهدأ لأنّ P بعيدة عن ⟦S_1⟧ فتضعف موجته' } ],
+      why: { sum: 'm1_sum', ok: 'm1_ok', far: 'm1_far' },
+      check: function(At){ return At.filter(function(r){ return r.ph === 0 && near(r, 10, 4, P1.px); })[0]; },
+      result: function(r){ return BayanSim.math('عند P: ⟦Δd = ' + f1(Math.abs(r.g.dd)) + ' cm⟧، والسعة المحصّلة ⟦' + f2(r.g.amp) + ' cm⟧ مع أنّ سعة كلّ موجة ⟦0.50 cm⟧.'); } },
+    { key: 'm2', chip: '2 عدّ الخطوط الساكنة', title: 'كم خطّاً ساكناً؟', setup: { d: 8, lam: 4, ph: 0, px: 0, py: 12 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'pos', t: '2' }, { k: 'bright', t: '3' }, { k: 'ok', t: '4' } ],
+      why: { pos: 'm2_pos', bright: 'm2_bright', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.ph === 0 && r.d === 8 && r.lam === 4; })[0]; },
+      result: function(r){ return BayanSim.math('يقطع الخطَّ الواصل ' + countNodal(8, 4, 0) + ' خطوطٍ ساكنة عند ⟦Δd = ±2⟧ و⟦±6 cm⟧.'); } },
+    { key: 'm3', chip: '3 مصدران متعاكسان', title: 'مصدران متعاكسان في الطور', setup: { d: 10, lam: 4, ph: 0, px: P1.px, py: P1.py }, free: ['ph'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'same', t: 'يهدأ: الفرق فرديّ من أنصاف الأطوال' }, { k: 'ok', t: 'يضطرب بسعة ⟦2A⟧: ينقلب الحكم' }, { k: 'none', t: 'تتلاشى الموجتان في الحوض كلّه' } ],
+      why: { same: 'm3_same', ok: 'm3_ok', none: 'm3_none' },
+      check: function(At){ return At.filter(function(r){ return r.ph === 1 && near(r, 10, 4, P1.px); })[0]; },
+      miss: function(r){ if (!r || r.ph !== 0) return null; return { clip: 'm3_inphase', html: api.T('m3_inphase') }; },
+      result: function(r){ return BayanSim.math('صار عند P تقويةٌ بسعة ⟦' + f2(r.g.amp) + ' cm⟧، وانتقلت الخطوط الساكنة إلى مواضع التقوية السابقة.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'مصدران مترابطان متعاكسان في الطور، ⟦λ = 2.0 cm⟧ وسعة كلّ موجة ⟦0.50 cm⟧. عند P: ⟦S_1P = 11.5 cm⟧ و⟦S_2P = 8.5 cm⟧. ما السعة المحصّلة عند P؟',
+    opts: [ { k: 'b', ok: false, t: '⟦0 cm⟧، فالفرق ثلاثة أنصاف أطوال، فرديّ', why: 'الفرديّ إضعافٌ للمتّفقين وحدهما. المصدران متعاكسان، فينقلب الحكم إلى تقوية: ⟦2 × 0.50 = 1.0 cm⟧.' },
+            { k: 'a', ok: true, t: '⟦1.0 cm⟧، فالفرق فرديّ والمصدران متعاكسان' },
+            { k: 'c', ok: false, t: '⟦0 cm⟧، فالمجموع ⟦20 cm = 10λ⟧ والمصدران متعاكسان', why: 'المجموع لا يقرّر نوع التداخل. الفرق ⟦11.5 − 8.5 = 3.0 cm⟧، ثلاثة أنصاف أطوال، تقويةٌ للمتعاكسين.' },
+            { k: 'd', ok: false, t: '⟦0.50 cm⟧، فالموجة الأبعد تضعف ولا تؤثّر', why: 'الموجتان بالسعة نفسها، والبعد وحده لا يلغي إحداهما. الحكم بفرق المسار: ⟦3.0 cm = 3(λ/2)⟧.' } ],
+    summary: [ 'نوع التداخل عند نقطة يحدّده فرق المسار ⟦Δd = |S_1P − S_2P|⟧، لا مجموع المسافتين ولا بعدها عن المصدرين.',
+               'نعدّ ⟦Δd⟧ بأنصاف الأطوال: زوجيّ ⟦nλ⟧ تقوية وفرديّ ⟦(n + ½)λ⟧ إضعاف للمتّفقين، ويُقلب الحكم للمتعاكسين.',
+               'المواضع ثابتة لأنّ المصدرين مترابطان: تردّدٌ واحد وفرق طورٍ ثابت، فتتراكب الإزاحتان بالطريقة نفسها دائماً.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نقصّر ⟦λ⟧ إلى النصف: ماذا يحدث لعدد الخطوط الساكنة؟', 'نسحب P على خطٍّ ساكن ثم نقلب الطور: ماذا يصير هناك؟', 'نبحث عن نقطةٍ هادئة أقرب إلى المصدرين من نقطةٍ مضطربة.' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      /* «قصُر الطول الموجي فازدادت الخطوط» حين يزيد عددها فعلاً عن آخر تشغيلٍ بالبعد والطور نفسيهما وطولٍ أطول */
+      var prev = L && At.filter(function(r){ return r !== L && r.d === L.d && r.ph === L.ph; })[0];
+      if (prev && prev.lam > L.lam && countNodal(L.d, L.lam, L.ph) > countNodal(prev.d, prev.lam, prev.ph)) return { clip: 'lab_lines' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ' + countNodal(L.d, L.lam, L.ph) + ' خطوطٍ ساكنة، وعند P ⟦Δd = ' + f1(Math.abs(L.g.dd)) + ' cm⟧: ' + TYPE[L.g.type] + '.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الحكم بعدد أنصاف الأطوال</h3><svg id="tbl" viewBox="0 0 260 150" role="img" aria-label="جدول: عددٌ زوجيّ أو فرديّ من أنصاف الأطوال مع مصدرين متّفقين أو متعاكسين، ونوع التداخل في كلّ حالة"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-1"><div class="k">' + BayanSim.math('⟦S_1P⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-2"><div class="k">' + BayanSim.math('⟦S_2P⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-d"><div class="k">فرق المسار ' + BayanSim.math('⟦Δd⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">السعة عند P ' + BayanSim.math('⟦A_P⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var tb = document.getElementById('tbl'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(tb); }).observe(tb);
+    key0 = keyOf(a.S);
+    hookDrag(a);
+    drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (wave.on && !moving && !BayanSim.reduced){
+        wave.t += dt; var gm = geo(a.S); sample(a.S, gm); drawField(a.S); drawTrace(); bob(wave.t, a.S, true);
+      }
+      requestAnimationFrame(idle);
+    })(0);
+  },
+  reset: function(a){ if (moving) return; key0 = ''; sync(a); drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      key0 = ''; sync(a); key0 = keyOf(a.S);
+      var S = a.S, gm = geo(S), t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN;
+      var cfg = { d: S.d, lam: S.lam, ph: S.ph, px: S.px, py: S.py };
+      moving = true; wave.on = true; wave.steady = !!BayanSim.reduced; V.live = true; hud(a);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var el_ = (ts - t0) / 1000;
+        wave.t = BayanSim.reduced ? 0.6 * Math.floor(el_ / 0.6) + 0.1 : el_;
+        sample(S, gm); drawField(S); drawTrace(); bob(wave.t, S, true);
+        if (el_ < dur){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        var r = { d: cfg.d, lam: cfg.lam, ph: cfg.ph, px: cfg.px, py: cfg.py, g: gm };
+        shown = r; drawAll(a);
+        a.live.textContent = 'انتهى التشغيل: فرق المسار عند P ' + f1(Math.abs(gm.dd)) + ' سنتيمتر، والنتيجة ' + TYPE[gm.type] + ' بسعة ' + f2(gm.amp) + ' سنتيمتر.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

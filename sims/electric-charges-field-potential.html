@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الشحنات النقطية — القوة والمجال والجهد</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لشحنتين نقطيتين على حاملين عازلين: شحنةٌ ثابتة موجبة وشحنةٌ ثانية يغيّر الطالب مقدارها وإشارتها والمسافة بينهما ومسار نقلها. يرى سهمي القوة المتبادلة ومتّجه المجال وخطوط المجال وخطوط تساوي الجهد من أعلى، ومنحنى القوة مقابل المسافة، والشغل يتراكم على الطريق. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس قانون كولوم والمجال الكهربائي والجهد الكهربائي في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الشحنات النقطية: القوة والمجال والجهد» · الفيزياء، الصف الثاني الثانوي (المقرّر 14)
+  الدروس: 472 (2-1 قانون كولوم) · 473 (2-2 المجال الكهربائي) · 474 (2-3 الجهد الكهربائي).
+  الأهداف: COUL.LAW · COUL.SCALE · EFLD.DEFINE · EFLD.FQE · EPOT.WORK (ويلمس EFLD.POINT وEPOT.LINES).
+  الترميز كما في اختبارات الدروس: أرقامٌ غربية، q1 وq2 وr وF وE وV وW، وμC وN وN/C وV وJ، و k = 9.0 × 10^9 N·m²/C².
+  النموذج: q1 = +2.0 μC ثابتةٌ عند الأصل، وq2 تُنقل ببطءٍ من A (على 0.40 m من q1) إلى B (على r منها) في مستوى أفقيّ.
+  F = k|q1||q2|/r² · E = k|q1|/r² مبتعداً عن q1 · V = k q1/r · W = q2(VA − VB)، والشغل في المشهد يُجمع عدديّاً على المسار نفسه (600 قطعة).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE1E6}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="electric-charges-field-potential-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+function SUPX(e){ return String(e).replace('-', '−').split('').map(function(c){ return { '−': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }[c] || c; }).join(''); }
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 520, VBH = 260;
+var KC = 9.0e9, Q1 = 2.0e-6, RA = 0.40, NP = 600;        // k وq1 والبعد الابتدائيّ لـ A وعدد قطع المسار
+var MX0 = 70, MY0 = 112, MS = 420;                        // المنظر من أعلى: موضع q1 وبكسلٌ لكلّ متر
+var MAPX = 6, MAPY = 6, MAPW = 250, MAPH = 226;
+var BOX = [262, 22, 252, 212], X0 = -2.0, U = 10;         // المجسّم: موضع q1 ووحدةٌ لكلّ متر
+var YS = 2.06;                                            // ارتفاع مركز الكرة
+var POS = '#C8463D', NEG = '#2F6FC0', NIL = '#9AA3AB', FCOL = '#B0601E', ECOL = '#1F7A77';
+var PATHS = ['مستقيم', 'منحنٍ', 'متعرّج'];
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function rr(x){ return Math.round(x * 100) / 100; }
+/* رقمان معنويّان: عشريٌّ للقيم المتوسّطة، وعلميٌّ ⟦a × 10^n⟧ لغيرها */
+function sig(x){
+  if (Math.abs(x) < 1e-12) return '0';
+  var neg = x < 0, a = Math.abs(x), e = Math.floor(Math.log10(a)), m = a / Math.pow(10, e), s;
+  if (+m.toFixed(1) >= 10){ e += 1; m = a / Math.pow(10, e); }
+  if (e >= -2 && e <= 1) s = a.toFixed(Math.max(0, 1 - e));
+  else s = m.toFixed(1) + ' × 10' + SUPX(e);
+  return (neg ? '−' : '') + s;
+}
+function wsig(x){ return (x > 1e-12 ? '+' : '') + sig(x); }
+function sgn(x){ return x > 0 ? '+' : (x < 0 ? '−' : ''); }
+function qfmt(v){ return Math.abs(v) < 1e-9 ? '0' : sgn(v) + Math.abs(v).toFixed(1); }
+function colOf(q){ return q > 0 ? POS : (q < 0 ? NEG : NIL); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function shape(kind, r, a){
+  var L0 = RA - r, V4 = [0, 1, 0, -1];
+  return function(s){
+    var x = RA - L0 * s, z = 0;
+    if (kind === 1) z = a * Math.sin(2 * Math.PI * s);
+    if (kind === 2){ var t = s * 12, k = Math.floor(Math.min(t, 11.9999)), f = t - k; z = a * (V4[k % 4] + (V4[(k + 1) % 4] - V4[k % 4]) * f); }
+    return [x, z];
+  };
+}
+function lenOf(fn){ var l = 0, p = fn(0); for (var i = 1; i <= 2000; i++){ var q = fn(i / 2000); l += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; } return l; }
+var PC = {};
+/* المسار من A إلى B: المنحني والمتعرّج سعتهما تجعل طولهما ضعف المستقيم وثلاثة أمثاله */
+function pathOf(kind, r){
+  var key = kind + ':' + r; if (PC[key]) return PC[key];
+  var L0 = RA - r, a = 0;
+  if (kind && L0 > 0){ var lo = 0, hi = L0, tgt = (kind + 1) * L0; for (var i = 0; i < 40; i++){ var m = (lo + hi) / 2; if (lenOf(shape(kind, r, m)) < tgt) lo = m; else hi = m; } a = (lo + hi) / 2; }
+  var fn = shape(kind, r, a), pts = [], cum = [0];
+  for (var j = 0; j <= NP; j++) pts.push(fn(j / NP));
+  for (var k = 1; k <= NP; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return (PC[key] = { kind: kind, r: r, pts: pts, cum: cum, len: cum[NP] });
+}
+/* شغل القوة الكهروستاتيكية على q2 مجموعاً على قطع المسار: dW = q2 E·dl */
+function workAlong(q2, P){
+  var W = [0];
+  for (var i = 0; i < NP; i++){
+    var p = P.pts[i], q = P.pts[i + 1], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, d = Math.hypot(mx, mz), E = KC * Q1 / (d * d);
+    W.push(W[i] + q2 * E * (mx / d * (q[0] - p[0]) + mz / d * (q[1] - p[1])));
+  }
+  return W;
+}
+function at(q2, x, z){
+  var d = Math.hypot(x, z), E = KC * Q1 / (d * d);
+  return { d: d, ux: x / d, uz: z / d, E: E, F: Math.abs(q2) * E, V: KC * Q1 / d };
+}
+function cfgOf(S){ return { q2: rr(S.q2), r: rr(S.r), path: S.path }; }
+function same(a, b){ return a && b && a.q2 === b.q2 && Math.abs(a.r - b.r) < 1e-6 && a.path === b.path; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, B3 = null, Q2G = null, Q2S = null, A = null;
+var cur = { x: RA, z: 0, W: 0, s: 0 }, shown = null, moving = false, camKey = '';
+var DEFS = '<defs>' +
+  '<linearGradient id="ecWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="1" stop-color="#CDD5DC"/></linearGradient>' +
+  '<linearGradient id="ecBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#674D35"/></linearGradient>' +
+  '<radialGradient id="ecPos" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#F2A39C"/><stop offset="1" stop-color="#B23A31"/></radialGradient>' +
+  '<radialGradient id="ecNeg" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#9CC0EE"/><stop offset="1" stop-color="#245DA6"/></radialGradient>' +
+  '<radialGradient id="ecNil" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#E3E7EB"/><stop offset="1" stop-color="#8A939B"/></radialGradient>' +
+  '<filter id="ecShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".26"/></filter>' +
+  '<clipPath id="ecClip"><rect x="' + MAPX + '" y="' + MAPY + '" width="' + MAPW + '" height="' + MAPH + '" rx="10"/></clipPath>' +
+  '<marker id="ecFl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#B9BFC6"/></marker>' +
+  '<marker id="ecFa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + FCOL + '"/></marker>' +
+  '<marker id="ecEa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + ECOL + '"/></marker>' +
+  '</defs>';
+function mx(x){ return MX0 + x * MS; }
+function my(z){ return MY0 + z * MS; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار منظرٌ من أعلى للشحنتين وخطوط المجال وخطوط تساوي الجهد والمسار، وإلى اليمين كرتان مشحونتان على حاملين عازلين فوق لوحٍ خشبيّ' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#ecWall)' }, svg);
+  el('rect', { x: 0, y: 222, width: VBW, height: 38, fill: 'url(#ecBench)' }, svg);
+  el('rect', { x: 0, y: 222, width: VBW, height: 2, fill: '#A78462' }, svg);
+  /* بطاقة المنظر من أعلى */
+  el('rect', { x: MAPX, y: MAPY, width: MAPW, height: MAPH, rx: 10, fill: '#fff', filter: 'url(#ecShd)' }, svg);
+  var clip = el('g', { 'clip-path': 'url(#ecClip)' }, svg);
+  G.eq = el('g', {}, clip); G.lines = el('g', {}, clip); G.path = el('g', {}, clip); G.vec = el('g', {}, clip); G.dots = el('g', {}, clip);
+  G.tags = el('g', {}, svg);
+  drawField();
+  /* المجسّم: لوحٌ خشبيّ وحاملان عازلان وكرتان معدنيّتان مشحونتان */
+  G.v3 = el('g', {}, svg);
+  B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX, layer: G.v3, orbit: 24,
+                camera: { fov: 24, target: [0, 1.75, 0], pos: [0, 4.56, 12.18] } });
+  V.add(B3.box(5.0, .18, 3.2, B3.M.wood, { r: .04 }).at(0, 0, 0));
+  V.add(stand(POS)).at(X0, .18, 0);
+  Q2G = V.add(stand(NEG));
+  /* وسما الكرتين فوقهما، في SVG بعد طبقة المجسّم */
+  G.l1 = el('text', { 'font-size': 14, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', stroke: '#EEF1F4', 'stroke-width': 3, 'paint-order': 'stroke' }, svg);
+  G.l2 = el('text', { 'font-size': 14, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', stroke: '#EEF1F4', 'stroke-width': 3, 'paint-order': 'stroke' }, svg);
+  BayanSim.svgMath(G.l1, '⟦q_1⟧'); BayanSim.svgMath(G.l2, '⟦q_2⟧');
+}
+function stand(col){
+  var g = B3.group();
+  g.add(B3.cyl(.3, .08, B3.M.darksteel));
+  g.add(B3.cyl(.055, 1.52, B3.mat('#F1EEE4', 'gloss')).at(0, .08, 0));
+  var s = B3.sphere(.28, B3.mat(col, 'gloss')).at(0, YS - .18, 0);
+  g.add(s); g.ball = s;
+  return g;
+}
+/* خطوط مجال q1 الموجبة (تخرج منها) وخطوط تساوي الجهد حولها */
+function drawField(){
+  [0.10, 0.20, 0.30, 0.40].forEach(function(r){
+    el('circle', { cx: MX0, cy: MY0, r: r * MS, fill: 'none', stroke: '#D8CFE8', 'stroke-width': 1.1, 'stroke-dasharray': '4 4' }, G.eq);
+  });
+  for (var i = 0; i < 16; i++){
+    var a = i * Math.PI / 8, c = Math.cos(a), s = Math.sin(a);
+    el('line', { x1: MX0 + 12 * c, y1: MY0 + 12 * s, x2: MX0 + 330 * c, y2: MY0 + 330 * s, stroke: '#E1E5EA', 'stroke-width': 1.2 }, G.lines);
+    el('line', { x1: MX0 + 70 * c, y1: MY0 + 70 * s, x2: MX0 + 74 * c, y2: MY0 + 74 * s, stroke: '#B9BFC6', 'stroke-width': 1.2, 'marker-end': 'url(#ecFl)' }, G.lines);
+  }
+}
+function q2Pos(){ return { x: cur.x, z: cur.z }; }
+function arrow(g, x1, y1, x2, y2, col, mk, w){ return el('line', { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: col, 'stroke-width': w || 3, 'stroke-linecap': 'round', 'marker-end': 'url(#' + mk + ')' }, g); }
+function tag(g, x, y, s, col){
+  var t = el('text', { x: x.toFixed(1), y: y.toFixed(1), 'font-size': 14, 'font-weight': 700, fill: col, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+  BayanSim.svgMath(t, s); return t;
+}
+/* «ولا جواب مهمّةٍ قبل توقّعها»: سهم المجال عند ⟦q_2⟧ وقراءته «مبتعداً عن ⟦q_1⟧» مع قوّة تجاذبٍ نحوها في المهمّة الأولى
+   (⟦q_2⟧ سالبة) يُسقطان خيار «ينقلب المجال مع القوة» ويُظهران أنّ ⟦E⟧ لا يتغيّر بالشحنة، وهما سؤال المهمّة الثانية.
+   فالمهمّة الأولى تعرض القوة والشغل وحدهما، والمجال يظهر من المهمّة الثانية. */
+function showField(a){ var ph = a.phase(); return ph.key !== 'm1'; }
+/* المنظر من أعلى: المسار وA وB والشحنتان وسهما القوة والمجال */
+function drawMap(a, live){
+  var S = a.S, c = cfgOf(S), P = pathOf(c.path, c.r), p = q2Pos(), show = live || same(shown, c), m = at(c.q2 * 1e-6, p.x, p.z);
+  var g = G.path; g.textContent = '';
+  el('polyline', { points: P.pts.filter(function(_, i){ return i % 4 === 0 || i === NP; }).map(function(q){ return mx(q[0]).toFixed(1) + ',' + my(q[1]).toFixed(1); }).join(' '), fill: 'none', stroke: '#B07A1E', 'stroke-width': 2, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', opacity: .9 }, g);
+  if (show && cur.s > 0){
+    var n = Math.round(cur.s * NP);
+    el('polyline', { points: P.pts.slice(0, n + 1).filter(function(_, i){ return i % 3 === 0 || i === n; }).map(function(q){ return mx(q[0]).toFixed(1) + ',' + my(q[1]).toFixed(1); }).join(' '), fill: 'none', stroke: '#B07A1E', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+  }
+  [[RA, 'A'], [c.r, 'B']].forEach(function(k){ el('circle', { cx: mx(k[0]), cy: MY0, r: 3, fill: '#fff', stroke: '#5F574B', 'stroke-width': 1.4 }, g); });
+  var v = G.vec; v.textContent = '';
+  var px = mx(p.x), py = my(p.z), R = 9, ux = m.ux, uz = m.uz, nx = -uz, nz = ux;
+  if (show && Math.abs(c.q2) > 1e-9){
+    var att = c.q2 < 0, gap = m.d * MS - 2 * R - 6, Lf = Math.max(9, Math.min(att ? Math.max(9, gap / 2 + 14) : 46, m.F * 9));
+    var d2 = att ? -1 : 1;
+    arrow(v, px + d2 * ux * R + nx * 6, py + d2 * uz * R + nz * 6, px + d2 * ux * (R + Lf) + nx * 6, py + d2 * uz * (R + Lf) + nz * 6, FCOL, 'ecFa');
+    arrow(v, MX0 - d2 * ux * R - nx * 6, MY0 - d2 * uz * R - nz * 6, MX0 - d2 * ux * (R + Lf) - nx * 6, MY0 - d2 * uz * (R + Lf) - nz * 6, FCOL, 'ecFa');
+    G.fEnd = [px + d2 * ux * (R + Lf + 9) + nx * 14, py + d2 * uz * (R + Lf + 9) + nz * 14 + 5];
+  } else G.fEnd = null;
+  /* رؤوس أسهم خطوط المجال الثابتة تقول الشيء نفسه (المجال خارجٌ من ⟦q_1⟧ والقوة على السالبة نحوها)، فتظهر من المهمّة الثانية أيضاً */
+  [].forEach.call(G.lines.querySelectorAll('[marker-end]'), function(e){ e.style.display = showField(a) ? '' : 'none'; });
+  if (show && showField(a)){
+    var Le = Math.max(10, Math.min(56, m.E / 1e5 * 9));
+    arrow(v, px + ux * R - nx * 8, py + uz * R - nz * 8, px + ux * (R + Le) - nx * 8, py + uz * (R + Le) - nz * 8, ECOL, 'ecEa', 2.6);
+    G.eEnd = [px + ux * (R + Le + 9) - nx * 14, py + uz * (R + Le + 9) - nz * 14 + 5];
+  } else G.eEnd = null;
+  var d = G.dots; d.textContent = '';
+  ball(d, MX0, MY0, Q1);
+  ball(d, px, py, c.q2);
+  drawTags(c, px, py);
+}
+function ball(g, x, y, q){
+  el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 9, fill: q > 0 ? 'url(#ecPos)' : (q < 0 ? 'url(#ecNeg)' : 'url(#ecNil)'), stroke: '#fff', 'stroke-width': 1.2 }, g);
+  if (q) el('text', { x: x.toFixed(1), y: (y + 4.6).toFixed(1), 'font-size': 13, 'font-weight': 800, fill: '#fff', 'text-anchor': 'middle' }, g).textContent = q > 0 ? '+' : '−';
+}
+/* وسوم المنظر: A وB تحت المحور، وF وE عند رأسي سهميهما، والشغل في رأس البطاقة */
+function drawTags(c, px, py){
+  var t = G.tags; t.textContent = '';
+  var ax = mx(RA), bx = mx(c.r), yb = MY0 + 34;
+  if (ax - bx < 26){ tag(t, ax + 8, yb, 'A', '#5F574B'); tag(t, bx - 8, yb, 'B', '#5F574B'); }
+  else { tag(t, ax, yb, 'A', '#5F574B'); tag(t, bx, yb, 'B', '#5F574B'); }
+  if (G.fEnd) tag(t, clampX(G.fEnd[0]), clampY(G.fEnd[1]), '⟦F⟧', FCOL);
+  if (G.eEnd) tag(t, clampX(G.eEnd[0]), clampY(G.eEnd[1]), '⟦E⟧', ECOL);
+  var show = moving || same(shown, c);
+  var w = el('text', { x: MAPX + 12, y: MAPY + 22, 'font-size': 13, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr', stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke' }, t);
+  BayanSim.svgMath(w, show ? '⟦W = ' + wsig(cur.W) + ' J⟧' : '⟦W⟧ = ?');
+  var h = el('text', { x: MAPX + MAPW - 10, y: MAPY + MAPH - 10, 'font-size': 12, fill: '#6B655C', 'text-anchor': 'start' }, t);
+  h.textContent = 'منظرٌ من أعلى';
+}
+function clampX(x){ return Math.max(MAPX + 12, Math.min(MAPX + MAPW - 12, x)); }
+function clampY(y){ return Math.max(MAPY + 44, Math.min(MAPY + MAPH - 30, y)); }
+/* الكرة الثانية في المجسّم ووسما الكرتين (يُعادان إن دار المنظر بالسحب) */
+function place3D(a){
+  var c = cfgOf(a.S);
+  Q2G.at(X0 + cur.x * U, .18, cur.z * U);
+  var col = colOf(c.q2); if (Q2G.ball.__c !== col){ Q2G.ball.tint(col); Q2G.ball.__c = col; }
+  V.frame(); placeLabels();
+}
+function project(x, y, z){
+  var T = window.THREE; if (!T) return [0, 0];
+  var q = new T.Vector3(x, y, z).project(V.camera);
+  return [BOX[0] + (q.x + 1) / 2 * BOX[2], BOX[1] + (1 - q.y) / 2 * BOX[3]];
+}
+function placeLabels(){
+  var p1 = project(X0, YS + .3, 0), p2 = project(X0 + cur.x * U, YS + .3, cur.z * U);
+  var dx = p2[0] - p1[0], push = dx < 30 ? (30 - dx) / 2 : 0;
+  G.l1.setAttribute('x', (p1[0] - push).toFixed(1)); G.l1.setAttribute('y', (p1[1] - 8).toFixed(1));
+  G.l2.setAttribute('x', (p2[0] + push).toFixed(1)); G.l2.setAttribute('y', (p2[1] - 8).toFixed(1));
+  var cp = V.camera.position; camKey = cp.x.toFixed(3) + ',' + cp.z.toFixed(3);
+}
+
+/* ── منحنى F مقابل r والقراءات ───────────────────────────── */
+var GX0 = 40, GX1 = 246, GY0 = 16, GY1 = 140;
+function niceMax(v){ var s = [1, 2, 2.5, 5, 10]; var e = Math.pow(10, Math.floor(Math.log10(v))); for (var i = 0; i < s.length; i++) if (s[i] * e >= v) return s[i] * e; return 10 * e; }
+function drawGraph(a){
+  var box = document.getElementById('fr'); if (!box) return; box.textContent = '';
+  var c = cfgOf(a.S), q = Math.abs(c.q2) * 1e-6, ymax = niceMax(Math.max(1, KC * Q1 * Math.max(q, 1e-6) / 0.01));
+  var gx = function(r){ return GX0 + (GX1 - GX0) * (r - 0.05) / 0.35; }, gy = function(F){ return GY1 - (GY1 - GY0) * Math.min(F, ymax * 1.02) / ymax; };
+  [0.10, 0.20, 0.30, 0.40].forEach(function(r){
+    el('line', { x1: gx(r), y1: GY0, x2: gx(r), y2: GY1, stroke: '#F0EEEA' }, box);
+    el('text', { x: gx(r), y: GY1 + 14, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, box).textContent = r.toFixed(2);
+  });
+  [0, .5, 1].forEach(function(f){
+    el('line', { x1: GX0, y1: gy(ymax * f), x2: GX1, y2: gy(ymax * f), stroke: '#F0EEEA' }, box);
+    el('text', { x: GX0 - 5, y: gy(ymax * f) + 3.5, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, box).textContent = String(+(ymax * f).toPrecision(3));
+  });
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.2 }, box);
+  el('line', { x1: GX0, y1: GY0, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.2 }, box);
+  BayanSim.svgMath(el('text', { x: GX1, y: GY1 + 30, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, box), '⟦r⟧ (m)');
+  BayanSim.svgMath(el('text', { x: GX0 + 4, y: GY0 + 2, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box), '⟦F⟧ (N)');
+  /* «لا جواب قبل التشغيل»: المنحنى كلّه يقرأ ⟦F⟧ عند أيّ ⟦r⟧ قبل قياسها، فلا يُرسم في المهمّة حتى تُحلّ؛
+     وقبلها تظهر نقاط تشغيلاتها وحدها، كلّ نقطةٍ بعد تشغيلها. وفي التجربة الحرّة والختام يظهر كلّه */
+  var ph = a.phase();
+  if (!(ph.lab || ph.quiz || ph.solved)){
+    a.attempts().filter(function(r){ return r.m === ph.key && r.q2 !== 0; }).slice().reverse().forEach(function(r){
+      el('circle', { cx: gx(r.r).toFixed(1), cy: gy(r.F).toFixed(1), r: same(shown, c) && same(r, c) ? 4.6 : 3.6, fill: FCOL, stroke: '#fff', 'stroke-width': 1.4 }, box);
+    });
+    return;
+  }
+  if (q > 0){
+    var pts = []; for (var r = 0.10; r <= 0.4001; r += 0.005){ var F = KC * Q1 * q / (r * r); if (F <= ymax * 1.02) pts.push(gx(r).toFixed(1) + ',' + gy(F).toFixed(1)); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: FCOL, 'stroke-width': 2.2 }, box);
+    var on = same(shown, c), Fc = KC * Q1 * q / (c.r * c.r);
+    el('circle', { cx: gx(c.r), cy: gy(Fc), r: 4.2, fill: on ? FCOL : '#fff', stroke: FCOL, 'stroke-width': 2 }, box);
+  }
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a, live){
+  var c = cfgOf(a.S), on = live || same(shown, c), p = q2Pos(), m = at(c.q2 * 1e-6, p.x, p.z), P = pathOf(c.path, c.r);
+  var re = document.getElementById('r-e'); if (re) re.style.display = showField(a) ? '' : 'none';
+  if (!on){
+    setRead('r-f', '—', 'تظهر بعد الانطلاق', true); setRead('r-e', '—', 'يظهر بعد الانطلاق', true);
+    setRead('r-w', '—', 'يظهر بعد الانطلاق', true); setRead('r-l', BayanSim.math('⟦' + P.len.toFixed(2) + ' m⟧'), PATHS[c.path]);
+    return;
+  }
+  setRead('r-f', BayanSim.math('⟦' + sig(m.F) + ' N⟧'), c.q2 === 0 ? 'لا قوة' : (c.q2 < 0 ? 'تجاذب' : 'تنافر'));
+  setRead('r-e', BayanSim.math('⟦' + sig(m.E) + ' N/C⟧'), BayanSim.math('مبتعداً عن ⟦q_1⟧'));
+  setRead('r-w', BayanSim.math('⟦' + wsig(cur.W) + ' J⟧'), 'من A حتّى الآن');
+  setRead('r-l', BayanSim.math('⟦' + (P.cum[Math.round(cur.s * NP)]).toFixed(2) + ' m⟧'), PATHS[c.path]);
+}
+function hud(a){
+  var c = cfgOf(a.S);
+  a.hud.innerHTML = moving ? '<span>نقل ' + BayanSim.math('⟦q_2⟧') + ' ببطء</span><span>' + BayanSim.math('⟦W = ' + wsig(cur.W) + ' J⟧') + '</span>'
+    : '<span>' + (same(shown, c) ? BayanSim.math('⟦q_2⟧') + ' عند B' : BayanSim.math('⟦q_2⟧') + ' عند A') + '</span>';
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawAll(a, live){ place3D(a); drawMap(a, live); drawGraph(a); fitCard(document.getElementById('fr')); drawReads(a, live); hud(a); }
+function sync(a){
+  var c = cfgOf(a.S);
+  if (!same(shown, c)){ shown = null; cur = { x: RA, z: 0, W: 0, s: 0 }; }
+}
+function hit(r, q2, rv, path){ return r && r.q2 === q2 && Math.abs(r.r - rv) < 1e-6 && (path == null || r.path === path); }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><radialGradient id="aP" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#F2A39C"/><stop offset="1" stop-color="#B23A31"/></radialGradient>' +
+  '<radialGradient id="aN" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#9CC0EE"/><stop offset="1" stop-color="#245DA6"/></radialGradient></defs>' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="124" width="460" height="26" fill="#7A5D41"/>' +
+  '<g stroke="#D8CFE8" stroke-width="1.4" stroke-dasharray="4 4" fill="none"><circle cx="150" cy="62" r="30"/><circle cx="150" cy="62" r="56"/><circle cx="150" cy="62" r="84"/></g>' +
+  '<rect x="120" y="70" width="6" height="54" fill="#F1EEE4"/><rect x="300" y="70" width="6" height="54" fill="#F1EEE4"/>' +
+  '<rect x="108" y="118" width="30" height="6" rx="2" fill="#3B4249"/><rect x="288" y="118" width="30" height="6" rx="2" fill="#3B4249"/>' +
+  '<circle cx="123" cy="62" r="15" fill="url(#aP)"/><circle cx="303" cy="62" r="15" fill="url(#aN)"/>' +
+  '<path d="M145,40 L270,40" stroke="#B0601E" stroke-width="4" stroke-linecap="round"/><path d="M262,33 L276,40 L262,47 z" fill="#B0601E"/>' +
+  '<path d="M281,84 L160,84" stroke="#B0601E" stroke-width="4" stroke-linecap="round"/><path d="M167,77 L153,84 L167,91 z" fill="#B0601E"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3.2"/><circle cx="18" cy="12" r="3.2"/><path d="M5 12h2M6 11v2M17 12h2"/><path d="M9.5 12h5"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الشحنات النقطية', sub: 'القوة والمجال والجهد', icon: ICON, art: ART,
+  voice: window.ECFP_VOICE, voiceBase: 'electric-charges-field-potential-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'منظرٌ من أعلى، والكرتان على حاملين عازلين', runLabel: 'نقل الشحنة', resetLabel: 'إعادة الشحنة',
+  state: { q2: -3, r: 0.30, path: 0 },
+  knobs: [
+    { id: 'q2', label: 'الشحنة الثانية ⟦q_2⟧', color: '#0D345E', min: -6, max: 6, step: 1,
+      fmt: function(v){ return '⟦' + qfmt(v) + ' μC⟧'; }, say: function(v){ return (v < 0 ? 'سالب ' : (v > 0 ? 'موجب ' : '')) + Math.abs(v) + ' ميكروكولوم'; },
+      sub: function(v){ return v > 0 ? 'موجبة مثل ⟦q_1⟧' : (v < 0 ? 'سالبة، عكس ⟦q_1⟧' : 'متعادلة'); } },
+    { id: 'r', label: 'المسافة ⟦r⟧ بين الشحنتين', color: '#2E9C99', min: 0.10, max: 0.35, step: 0.05,
+      fmt: function(v){ return '⟦' + rr(v).toFixed(2) + ' m⟧'; }, say: function(v){ return Math.round(v * 100) + ' سنتيمتر'; } },
+    { id: 'path', label: 'مسار النقل من A إلى B', color: '#B07A1E', min: 0, max: 2, step: 1,
+      fmt: function(v){ return PATHS[v]; }, say: function(v){ return PATHS[v]; },
+      sub: function(v){ return v === 0 ? 'أقصر طريق' : (v === 1 ? 'طوله ضعف المستقيم' : 'طوله ثلاثة أمثال المستقيم'); } }
+  ],
+  logCols: [
+    { h: '⟦q_2⟧', f: function(r){ return qfmt(r.q2) + ' μC'; } }, { h: '⟦r⟧', f: function(r){ return r.r.toFixed(2) + ' m'; } },
+    { h: 'المسار', f: function(r){ return PATHS[r.path]; } }, { h: '⟦F⟧', f: function(r){ return BayanSim.plain('⟦' + sig(r.F) + ' N⟧'); } },
+    { h: '⟦W⟧', f: function(r){ return BayanSim.plain('⟦' + wsig(r.W) + ' J⟧'); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 القوة والمسافة', title: 'القوة والمسافة', setup: { q2: -3, r: 0.30, path: 0 }, free: ['q2', 'r'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok', hint: 'm1_hint', hintAfter: 2,
+      opts: [ { k: 'both', t: '⟦9.6 N⟧، فالشحنتان تضاعفتا' }, { k: 'nosq', t: '⟦2.4 N⟧' }, { k: 'ok', t: '⟦4.8 N⟧' } ],
+      why: { both: 'm1_both', nosq: 'm1_nosq', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.m === 'm1' && hit(r, -6, 0.15); })[0]; },
+      miss: function(r){ if (!r) return null; return { clip: 'm1_miss', html: api.T('m1_miss') }; },
+      result: function(r){ return BayanSim.math('صارت ⟦F = ' + sig(r.F) + ' N⟧ تجاذباً، أي ثمانية أمثال ⟦0.60 N⟧، والسهمان على الكرتين متساويان.'); } },
+    { key: 'm2', chip: '2 شحنة الاختبار', title: 'هل يتبع المجال شحنة الاختبار؟', setup: { q2: 1, r: 0.30, path: 0 }, free: ['q2'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'grow', t: 'يصير ثلاثة أمثاله' }, { k: 'flip', t: 'ينقلب اتجاهه مع القوة' }, { k: 'ok', t: 'يبقى كما هو مقداراً واتجاهاً' } ],
+      why: { grow: 'm2_grow', flip: 'm2_flip', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.m === 'm2' && hit(r, -3, 0.30); })[0]; },
+      miss: function(r){ if (!r || r.q2 === -3) return null; return { clip: 'm2_miss', html: api.T('m2_miss') }; },
+      result: function(r){ return BayanSim.math('بـ⟦−3.0 μC⟧: ⟦F = ' + sig(r.F) + ' N⟧ نحو ⟦q_1⟧، و⟦E = ' + sig(r.E) + ' N/C⟧ مبتعداً عنها كما كان.'); } },
+    { key: 'm3', chip: '3 الشغل والمسار', title: 'هل يتبع الشغل طول المسار؟', setup: { q2: -1, r: 0.20, path: 0 }, free: ['path'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'long', t: '⟦+0.135 J⟧، ثلاثة أمثاله' }, { k: 'less', t: 'أقلّ، فجزءٌ من المسار يبتعد عن ⟦q_1⟧' }, { k: 'ok', t: '⟦+0.045 J⟧ نفسه' } ],
+      why: { long: 'm3_long', less: 'm3_less', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.m === 'm3' && hit(r, -1, 0.20, 2); })[0]; },
+      miss: function(r){ if (!r) return null; return { clip: 'm3_miss', html: api.T('m3_miss') + ' ' + BayanSim.math('(⟦W = ' + wsig(r.W) + ' J⟧ على ⟦' + r.len.toFixed(2) + ' m⟧)') }; },
+      result: function(r){ return BayanSim.math('على ⟦' + r.len.toFixed(2) + ' m⟧ بدل ⟦0.20 m⟧ بقي ⟦W = ' + wsig(r.W) + ' J⟧، وهو ⟦q_2(V_A − V_B)⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'شحنةٌ ثابتة ⟦q_1 = +3.0 μC⟧، ووُضعت شحنة اختبار ⟦q_2 = −2.0 μC⟧ على بعد ⟦0.30 m⟧ منها (⟦k = 9.0 × 10⁹ N·m²/C²⟧). أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'المجال عند ⟦q_2⟧ ⟦3.0 × 10⁵ N/C⟧ مبتعداً عن ⟦q_1⟧' },
+            { k: 'b', ok: false, t: 'المجال عند ⟦q_2⟧ نحو ⟦q_1⟧، كالقوة عليها', why: 'المجال اتجاه القوة على شحنةٍ موجبة، فهو مبتعدٌ عن ⟦q_1⟧، والقوة على السالبة عكسه.' },
+            { k: 'c', ok: true, t: 'لو قُرّبت ⟦q_2⟧ إلى ⟦0.15 m⟧ لصارت ⟦F = 2.4 N⟧' },
+            { k: 'd', ok: false, t: 'لو صارت ⟦q_2 = −4.0 μC⟧ لصار المجال عندها ⟦6.0 × 10⁵ N/C⟧', why: 'المجال ⟦E = k{|q_1|}/{r^2}⟧ لا يدخل فيه ⟦q_2⟧، فيبقى ⟦3.0 × 10⁵ N/C⟧ وتتضاعف القوة وحدها.' } ],
+    summary: [ 'القوة تتناسب مع حاصل ضرب الشحنتين ومقلوب مربّع المسافة: ⟦F = k{|q_1||q_2|}/{r^2}⟧، فتنصيف ⟦r⟧ يجعلها أربعة أمثالها.',
+               'المجال ⟦E = {F}/{q}⟧ حالة النقطة: لا يتغيّر بتغيير شحنة الاختبار، والقوة على السالبة عكسه.',
+               'شغل القوة الكهروستاتيكية ⟦W = q(V_A − V_B)⟧ يتوقّف على البداية والنهاية لا على طول المسار.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نقرّب ⟦q_2⟧ إلى ⟦0.15 m⟧: كم مرّةً يكبر المجال عندها؟', 'نجعل ⟦q_2 = 0⟧: هل يبقى مجالٌ عند موضعها؟', 'نضاعف ⟦q_2⟧ والمسار نفسه: كم مرّةً يصير ⟦W⟧؟' ],
+    note: function(a){
+      var L = a.last();
+      if (a.S.q2 === 0) return { clip: 'lab_zero' };
+      if (L) return { html: BayanSim.math('آخر نقل: ⟦V_A = ' + sig(KC * Q1 / RA) + ' V⟧ و⟦V_B = ' + sig(KC * Q1 / L.r) + ' V⟧، و⟦W = ' + wsig(L.W) + ' J⟧، وشغل القوة الخارجية ⟦W′ = ' + wsig(-L.W) + ' J⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>القوة مقابل المسافة</h3><svg id="fr" viewBox="0 0 260 176" role="img" aria-label="منحنى القوة بين الشحنتين مقابل المسافة بينهما، والنقطة الحالية عليه"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-f"><div class="k">القوة ' + BayanSim.math('⟦F⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-e"><div class="k">المجال ' + BayanSim.math('⟦E⟧') + ' عند ' + BayanSim.math('⟦q_2⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-w"><div class="k">الشغل ' + BayanSim.math('⟦W⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-l"><div class="k">طول المسار</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var fr = document.getElementById('fr'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(fr); }).observe(fr);
+    sync(a); drawAll(a);
+    /* إن دار المجسّم بالسحب يُعاد وضع وسمَي الكرتين */
+    (function idle(){
+      var cp = V.camera.position; if (cp.x.toFixed(3) + ',' + cp.z.toFixed(3) !== camKey) placeLabels();
+      requestAnimationFrame(idle);
+    })();
+  },
+  reset: function(a){ if (moving) return; shown = null; cur = { x: RA, z: 0, W: 0, s: 0 }; drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var c = cfgOf(a.S), P = pathOf(c.path, c.r), Wc = workAlong(c.q2 * 1e-6, P), t0 = 0;
+      var dur = BayanSim.reduced ? 1 : 1.4 + 4.2 * P.len;
+      shown = null; cur = { x: RA, z: 0, W: 0, s: 0 }; moving = true; V.live = true;
+      function idx(s){ var L = s * P.len, lo = 0, hi = NP; while (hi - lo > 1){ var m = (lo + hi) >> 1; if (P.cum[m] < L) lo = m; else hi = m; } return hi; }
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        var i = P.len > 0 ? idx(e) : NP; cur = { x: P.pts[i][0], z: P.pts[i][1], W: Wc[i], s: i / NP };
+        drawAll(a, true);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        var m = at(c.q2 * 1e-6, P.pts[NP][0], P.pts[NP][1]);
+        var r = { m: a.phase().key, q2: c.q2, r: c.r, path: c.path, F: m.F, E: m.E, W: Wc[NP], len: P.len };
+        cur = { x: P.pts[NP][0], z: 0, W: Wc[NP], s: 1 };
+        shown = { q2: c.q2, r: c.r, path: c.path };
+        drawAll(a);
+        a.live.textContent = 'وصلت الشحنة الثانية إلى B: القوة ' + sig(m.F) + ' نيوتن، ' + (showField(a) ? 'والمجال ' + sig(m.E) + ' نيوتن لكل كولوم، ' : '') + 'والشغل ' + sig(Wc[NP]) + ' جول.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العدسات الرقيقة ومخطط الأشعة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للعدسات الرقيقة: مقعدٌ بصريّ مجسّم عليه شمعةٌ وعدسةٌ زجاجية وشاشة، ومخطط أشعةٍ حادّ يُحسب من معادلة العدسة 1/a + 1/b = ±1/f، بالشعاع الموازي والشعاع المارّ بالمركز وامتداداتهما المتقطّعة، وقراءات b بإشارتها والتكبير M = |b/a| وطول الصورة واتّجاهها. يحرّك الطالب الجسم والبعد البؤري ونوع العدسة، ويتوقّع قبل الرسم. ثلاث مهمّات: جسمٌ بين F و2F، وعدسةٌ مقعّرة، وموضعا العدسة أمام شاشةٍ ثابتة، وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس العدسات والصور في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «العدسات الرقيقة ومخطط الأشعة» · الفيزياء، الصف الثاني الثانوي · 2-10 العدسات والصور (lesson 464)
+  الأهداف: LENS.NATURE (المهمّة 1) · LENS.EQN وLENS.RAYS (المهمّة 2) · LENS.SCREEN (المهمّة 3) · LENS.MAG (القراءات وسؤال الختام).
+  اصطلاح الكتاب: 1/a + 1/b = ±1/f (+ للمحدّبة، − للمقعّرة)، a موجبة، b بإشارتها (+ حقيقية خلف العدسة، − تقديرية في جهة الجسم)،
+  M = |b/a| موجبٌ دائماً، والاتّجاه (مقلوبة/معتدلة) يُذكر منفصلاً. الأطوال بالسنتيمتر كما في الاختبار، والجسم طوله h = 2.0 cm.
+  مخطط الأشعة في SVG يُحسب من المعادلة نفسها؛ والمقعد البصريّ (شمعة، عدسة على حامل، شاشة) بأوّليّات BayanSim.three.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE1E6}
+.tl-eq{font-size:13px;text-align:center;margin-top:2px;color:#2C2C2A}
+.tl-eq.wait{color:var(--muted)}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="thin-lens-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 520, VBH = 300;
+var CX0 = 8, CX1 = 512, CY0 = 8, CY1 = 198;          /* بطاقة المخطط */
+var AY = 116, PX = 3.6, VS = 14;                      /* المحور البصريّ، وبكسلات السنتيمتر أفقياً ورأسياً */
+var LX0 = 250, OBJ0 = 112, DSCR = 80, H = 2.0;       /* العدسة ثابتة في الوضع العاديّ، والجسم ثابت في وضع الشاشة */
+var TOPY = 40;                                       /* ما فوقه للافتة */
+var C_OBJ = '#C8641E', C_IMG = '#9C3D6E', C_R1 = '#D4940A', C_R2 = '#5B6C8F', C_AX = '#8A8378';
+var RUN = 2.4;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function sg(x, d){ var s = Math.abs(x).toFixed(d == null ? 1 : d); return (x < 0 ? '−' : '+') + s; }
+
+/* ── النموذج: اصطلاح الكتاب ─────────────────────────────── */
+function solve(a, f, cc){
+  var inv = (cc ? -1 : 1) / f - 1 / a;
+  if (Math.abs(inv) < 1e-9) return { a: a, f: f, cc: cc, b: null };
+  var b = 1 / inv, M = Math.abs(b / a);
+  return { a: a, f: f, cc: cc, b: b, M: M, hi: M * H, real: b > 0 };
+}
+function sizeWord(M){ return M > 1.0005 ? 'مكبّرة' : (M < .9995 ? 'مصغّرة' : 'مساوية للجسم'); }
+function region(a, f, cc){
+  if (cc) return 'cc';
+  if (a > 2 * f) return 'far'; if (a === 2 * f) return '2f'; if (a > f) return 'mid'; if (a === f) return 'f'; return 'in';
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, P3 = {}, cur = null, shown = null, prog = 1, moving = false, A = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="tlWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAEEF2"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="tlBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<linearGradient id="tlLens" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#CFE8F3" stop-opacity=".9"/><stop offset=".5" stop-color="#F4FBFE" stop-opacity=".7"/><stop offset="1" stop-color="#BFDDEB" stop-opacity=".9"/></linearGradient>' +
+  '<filter id="tlShd" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".26"/></filter>' +
+  '<filter id="tlBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
+  '<clipPath id="tlClip"><rect x="' + (CX0 + 2) + '" y="' + (CY0 + 2) + '" width="' + (CX1 - CX0 - 4) + '" height="' + (CY1 - CY0 - 4) + '" rx="8"/></clipPath>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'في الأعلى مخطط الأشعة لجسمٍ أمام عدسةٍ رقيقة، وفي الأسفل مقعدٌ بصريّ عليه شمعةٌ وعدسةٌ وشاشة' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#tlWall)' }, svg);
+  el('rect', { x: 0, y: 284, width: VBW, height: 16, fill: 'url(#tlBench)' }, svg);
+  el('rect', { x: 0, y: 284, width: VBW, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: CX0, y: CY0, width: CX1 - CX0, height: CY1 - CY0, rx: 10, fill: '#fff', filter: 'url(#tlShd)' }, svg);
+  G.back = el('g', {}, svg);
+  G.rays = el('g', { 'clip-path': 'url(#tlClip)' }, svg);
+  G.front = el('g', {}, svg);
+  G.v3 = el('g', {}, svg);
+  G.pill = el('rect', { x: 160, y: 13, width: 200, height: 22, rx: 11, fill: '#F6F3EE', stroke: '#E4DED4' }, svg);
+  G.pillT = el('text', { x: 260, y: 28.5, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  build3D();
+}
+
+/* المقعد البصريّ المجسّم: قاعدةٌ خشبية وسكّة، وشمعة، وعدسةٌ زجاجية على حامل، وشاشةٌ بيضاء */
+function build3D(){
+  var B3 = BayanSim.three, M = B3.M;
+  V = B3.view({ svg: svg, box: [6, 204, 508, 90], layer: G.v3, orbit: 24,
+                camera: { fov: 24, target: [0, .78, 0], pos: [0, 2.22, 6.24] } });
+  var glass = B3.mat('#BFE0EE', 'glass', { opacity: .38 }), wax = B3.mat('#F1E6D2', 'matte'), flame = B3.mat('#FFB43A', 'glow');
+  V.add(B3.box(13.8, .12, .9, M.wood, { r: .03 }));
+  V.add(B3.box(13.4, .1, .32, M.darksteel, { r: .02 }).at(0, .12, 0));
+  function carriage(g, postH){
+    g.add(B3.box(.4, .12, .5, M.darksteel, { r: .03 }).at(0, .22, 0));
+    g.add(B3.cyl(.045, postH, M.steel).at(0, .34, 0));
+    return g;
+  }
+  /* الشمعة: الجسم */
+  var cd = carriage(B3.group(), .06);
+  cd.add(B3.cyl(.2, .05, M.steel).at(0, .4, 0));
+  cd.add(B3.cyl(.11, .5, wax).at(0, .45, 0));
+  cd.add(B3.cyl(.012, .06, M.rubber).at(0, .95, 0));
+  P3.flame = B3.sphere(.07, flame).at(0, 1.06, 0); P3.flame.scale.set(1, 1.6, 1); P3.flame.glow('#FFB43A', 1);
+  cd.add(P3.flame);
+  P3.cand = V.add(cd);
+  /* العدسة على حاملها: محدّبة (مخروطان متقابلان) أو مقعّرة (قرصٌ رقيق وحافّةٌ سميكة) */
+  var R = .42, YC = .96, lg = carriage(B3.group(), YC - R - .34);
+  P3.cvx = B3.group();
+  P3.cvx.add(B3.cyl(R, .08, glass, { rTop: .1 }).turn(0, 0, -Math.PI / 2).at(0, YC, 0));
+  P3.cvx.add(B3.cyl(R, .08, glass, { rTop: .1 }).turn(0, 0, Math.PI / 2).at(0, YC, 0));
+  P3.ccv = B3.group();
+  P3.ccv.add(B3.cyl(R - .05, .03, glass).turn(0, 0, -Math.PI / 2).at(-.015, YC, 0));
+  P3.ccv.add(B3.ring(R - .05, .06, glass).turn(0, 0, Math.PI / 2).at(0, YC, 0));
+  lg.add(P3.cvx); lg.add(P3.ccv);
+  lg.add(B3.ring(R + .01, .022, M.steel).turn(0, 0, Math.PI / 2).at(0, YC, 0));
+  P3.lens = V.add(lg);
+  /* الشاشة وبقعة الضوء عليها */
+  var sc = carriage(B3.group(), .1);
+  sc.add(B3.box(.05, 1.08, 1.0, M.enamel, { r: .02 }).at(0, .42, 0));
+  P3.spot = B3.cyl(.07, .012, B3.mat('#FFC861', 'glow')).turn(0, 0, Math.PI / 2);
+  sc.add(P3.spot);
+  P3.scr = V.add(sc);
+}
+function wx(px){ return (px - 260) * .0285; }
+
+/* ── الحالة الحاليّة ومواضع الرسم ───────────────────────── */
+function screenMode(a){ var p = a && a.phase ? a.phase() : null; return !!(p && p.key === 'm3'); }
+function config(a){
+  var S = a.S, scr = screenMode(a), cc = !!S.lens && !scr, f = S.f;
+  VS = scr ? 10 : 14;                                 /* في وضع الشاشة تكبيرٌ حتّى 3 فيُصغَّر المقياس الرأسيّ لتبقى الصورة داخل البطاقة */
+  var r = solve(S.a, f, cc);
+  r.scr = scr;
+  if (scr){ r.ox = OBJ0; r.lx = OBJ0 + S.a * PX; r.sx = OBJ0 + DSCR * PX; r.D = DSCR; }
+  else { r.lx = LX0; r.ox = LX0 - S.a * PX; }
+  r.sharp = scr && r.b !== null && r.b > 0 && Math.abs(r.b - (DSCR - S.a)) <= .6;
+  return r;
+}
+function same(p, q){ return p && q && p.a === q.a && p.f === q.f && p.cc === q.cc && p.scr === q.scr; }
+
+/* ── مخطط الأشعة ───────────────────────────────────────── */
+function lensShape(g, x, cc){
+  var t = AY - 80, b = AY + 80;
+  var d = cc ? 'M' + (x - 8) + ',' + t + ' L' + (x + 8) + ',' + t + ' Q' + (x + 1.5) + ',' + AY + ' ' + (x + 8) + ',' + b + ' L' + (x - 8) + ',' + b + ' Q' + (x - 1.5) + ',' + AY + ' ' + (x - 8) + ',' + t + ' Z'
+             : 'M' + x + ',' + t + ' Q' + (x + 17) + ',' + AY + ' ' + x + ',' + b + ' Q' + (x - 17) + ',' + AY + ' ' + x + ',' + t + ' Z';
+  el('path', { d: d, fill: 'url(#tlLens)', stroke: '#6FA3BD', 'stroke-width': 1.3 }, g);
+  el('line', { x1: x, y1: t - 2, x2: x, y2: b + 2, stroke: '#6FA3BD', 'stroke-width': .8, 'stroke-dasharray': '2 3', opacity: .7 }, g);
+}
+function arrow(g, x, y0, y1, color, dashed, w){
+  var dir = y1 < y0 ? 1 : -1, hd = Math.min(7, Math.abs(y1 - y0) * .45);
+  el('line', { x1: x, y1: y0, x2: x, y2: y1 + dir * hd * .6, stroke: color, 'stroke-width': w || 3, 'stroke-dasharray': dashed ? '4 3' : 'none', 'stroke-linecap': 'round' }, g);
+  el('path', { d: 'M' + x + ',' + y1 + ' L' + (x - 4.5) + ',' + (y1 + dir * hd) + ' L' + (x + 4.5) + ',' + (y1 + dir * hd) + ' Z', fill: color, opacity: dashed ? .75 : 1 }, g);
+}
+function tick(g, x, name, below){
+  if (x < CX0 + 8 || x > CX1 - 8) return;
+  el('circle', { cx: x, cy: AY, r: 2.6, fill: '#2C2C2A' }, g);
+  BayanSim.svgMath(el('text', { x: x, y: below ? AY + 16 : AY - 8, 'font-size': 11, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g), '⟦' + name + '⟧');
+}
+/* خطٌّ من نقطةٍ في اتّجاهٍ حتّى حافة البطاقة أو الشاشة */
+function toEdge(x0, y0, dx, dy, xmax){
+  var X = xmax != null ? xmax : CX1 + 4, t = dx > 0 ? (X - x0) / dx : 1e3;
+  return [x0 + dx * t, y0 + dy * t];
+}
+function seg(g, p, q, color, k, dashed){
+  if (k <= 0) return; var x = p[0] + (q[0] - p[0]) * Math.min(1, k), y = p[1] + (q[1] - p[1]) * Math.min(1, k);
+  el('line', { x1: p[0], y1: p[1], x2: x, y2: y, stroke: color, 'stroke-width': dashed ? 1.5 : 2.2, 'stroke-dasharray': dashed ? '5 4' : 'none', opacity: dashed ? .85 : 1, 'stroke-linecap': 'round' }, g);
+}
+function drawDiagram(){
+  var r = cur, bk = G.back, rg = G.rays, fr = G.front; bk.textContent = ''; rg.textContent = ''; fr.textContent = '';
+  el('line', { x1: CX0 + 6, y1: AY, x2: CX1 - 6, y2: AY, stroke: C_AX, 'stroke-width': 1.2 }, bk);
+  var L = r.lx, fs = r.f * PX;
+  lensShape(bk, L, r.cc);
+  tick(fr, L - fs, 'F', true); tick(fr, L - 2 * fs, '2F', true);
+  tick(fr, L + fs, 'F′', false); tick(fr, L + 2 * fs, '2F′', false);
+  if (r.scr){
+    el('rect', { x: r.sx - 2, y: AY - 70, width: 6, height: 140, rx: 2, fill: '#E9E6E0', stroke: '#9A938A', 'stroke-width': 1 }, bk);
+    el('text', { x: r.sx + 9, y: AY + 64, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'end' }, fr).textContent = 'الشاشة';
+  }
+  /* الجسم */
+  var yt = AY - H * VS;
+  arrow(fr, r.ox, AY, yt, C_OBJ, false, 3.2);
+  el('text', { x: r.ox, y: yt - 8, 'font-size': 10.5, 'font-weight': 700, fill: C_OBJ, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, fr).textContent = 'الجسم';
+  var on = shown && same(shown, r);
+  if (!on){ pill(r.scr ? 'نحرّك العدسة ثم نرسم الأشعة' : 'نرسم الأشعة لنجد الصورة'); return; }
+  var k1 = prog / .4, k2 = (prog - .4) / .4, k3 = (prog - .8) / .2;
+  var xmax = r.scr ? r.sx : null;
+  /* الشعاع الموازي: إلى العدسة، ثم نحو F′ (محدّبة) أو كأنّه من F (مقعّرة) */
+  var p0 = [r.ox, yt], p1 = [L, yt];
+  seg(rg, p0, p1, C_R1, k1);
+  var d1 = r.cc ? [fs, -(AY - yt)] : [fs, AY - yt];
+  seg(rg, p1, toEdge(L, yt, d1[0], d1[1], xmax), C_R1, k2);
+  /* الشعاع المارّ بالمركز: لا ينحرف */
+  var d2 = [L - r.ox, AY - yt];
+  seg(rg, p0, [L, AY], C_R2, k1);
+  seg(rg, [L, AY], toEdge(L, AY, d2[0], d2[1], xmax), C_R2, k2);
+  if (k3 <= 0){ pill('…'); return; }
+  if (r.b === null){ pill('لا صورة: الأشعة تخرج متوازية'); return; }
+  var xi = L + r.b * PX, yi = r.real ? AY + r.hi * VS : AY - r.hi * VS;
+  if (!r.real){
+    /* امتداداتٌ خلفية متقطّعة إلى موضع الصورة التقديرية */
+    if (r.cc){ seg(rg, p1, [L - fs, AY], C_R1, k3, true); }
+    else { seg(rg, p1, [xi, yi], C_R1, k3, true); seg(rg, [L, AY], [xi, yi], C_R2, k3, true); }
+  }
+  var inside = xi > CX0 + 4 && xi < CX1 - 4 && yi > TOPY && yi < CY1 - 4;
+  if (r.scr){
+    /* على الشاشة: صورة حادّة إن انطبقت، وإلّا بقعةٌ ضبابية بين نقطتي سقوط الشعاعين */
+    var ya = toEdge(L, yt, d1[0], d1[1], r.sx)[1], yb = toEdge(L, AY, d2[0], d2[1], r.sx)[1];
+    if (r.sharp) arrow(rg, r.sx - 6, AY, yi, C_IMG, false, 3);
+    else if (k3 > 0) el('ellipse', { cx: r.sx - 4, cy: (ya + yb) / 2, rx: 5, ry: Math.max(6, Math.abs(ya - yb) / 2 + 4), fill: C_IMG, opacity: .35 * Math.min(1, k3), filter: 'url(#tlBlur)' }, rg);
+  } else if (inside && k3 > 0){
+    var g = el('g', { opacity: Math.min(1, k3).toFixed(2) }, rg);
+    arrow(g, xi, AY, yi, C_IMG, !r.real, 3);
+  }
+  var words = (r.real ? 'حقيقية مقلوبة ' : 'تقديرية معتدلة ') + sizeWord(r.M);
+  if (r.scr) pill((r.sharp ? 'واضحة على الشاشة · ' : 'ضبابية على الشاشة · ') + '⟦b = ' + sg(r.b) + ' cm⟧');
+  else pill(words + ' · ⟦b = ' + sg(r.b) + ' cm⟧' + (inside ? '' : ' (خارج الرسم)'));
+}
+function pill(s){
+  BayanSim.svgMath(G.pillT, s);
+  if (BayanSim.fitText) BayanSim.fitText();
+  var w = 180; try { w = G.pillT.getComputedTextLength() + 24; } catch (e) {}
+  if (!(w > 30)) w = 7 * s.length;
+  w = Math.min(CX1 - CX0 - 8, w);
+  G.pill.setAttribute('x', (260 - w / 2).toFixed(1)); G.pill.setAttribute('width', w.toFixed(1));
+  var fsz = parseFloat(G.pillT.getAttribute('font-size')) || 11.5;
+  G.pill.setAttribute('height', (fsz + 11).toFixed(1)); G.pillT.setAttribute('y', (13 + fsz * .5 + 11 / 2 + fsz * .35).toFixed(1));
+}
+
+/* ── المقعد المجسّم يتبع المخطط ───────────────────────── */
+function sync3D(){
+  var r = cur;
+  P3.cand.at(wx(r.ox), 0, 0);
+  P3.lens.at(wx(r.lx), 0, 0);
+  P3.cvx.show(!r.cc); P3.ccv.show(r.cc);
+  P3.scr.show(r.scr);
+  if (r.scr){
+    P3.scr.at(wx(r.sx), 0, 0);
+    var on = shown && same(shown, r) && prog >= 1;
+    if (!on) P3.spot.show(false);
+    else if (r.sharp){ var k = Math.max(.6, Math.min(2.2, r.M)); P3.spot.show(true); P3.spot.scale.set(k, 1, .6 * k); P3.spot.at(-.027, .96 - .05 * k, 0); P3.spot.glow('#FFB43A', 1); }
+    else { var sp = r.b === null || r.b <= 0 ? 4 : Math.min(4, Math.abs(r.b - (DSCR - r.a)) / 6 + 1.2); P3.spot.show(true); P3.spot.scale.set(sp, 1, sp); P3.spot.at(-.027, .96, 0); P3.spot.glow('#FFE2A6', .25); }
+  }
+  V.frame();
+}
+
+/* ── بطاقة الحالات والقراءات ─────────────────────────── */
+/* ما يكشف الجواب (نوع الصورة وحجمها، والمعادلة بإشارتها) يظهر بعد رسم الأشعة للإعداد الحاليّ، أو بعد إنجاز المهمّة، وفي التجربة الحرّة */
+function revealed(){ var p = A && A.phase(); return !!(p && (p.lab || p.solved)) || !!(shown && cur && same(shown, cur) && prog >= 1); }
+function drawCases(){
+  var box = document.getElementById('cases'); if (!box) return; box.textContent = '';
+  var r = cur, x0 = 14, x1 = 236, y = 46, f = r.f, on = revealed();
+  /* خطّ جهة الجسم: من ⟦3F⟧ إلى العدسة عند اليمين، والجسم عليه */
+  function px(a){ return x1 - (x1 - x0) * Math.min(a, 3 * f) / (3 * f); }
+  el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: '#9A938A', 'stroke-width': 1.4 }, box);
+  el('rect', { x: px(2 * f), y: y - 7, width: px(f) - px(2 * f), height: 14, fill: '#F6EEDF' }, box);
+  el('line', { x1: x1, y1: y - 18, x2: x1, y2: y + 18, stroke: '#6FA3BD', 'stroke-width': 3 }, box);
+  [['F', f], ['2F', 2 * f]].forEach(function(m){
+    el('line', { x1: px(m[1]), y1: y - 6, x2: px(m[1]), y2: y + 6, stroke: '#2C2C2A', 'stroke-width': 1.4 }, box);
+    BayanSim.svgMath(el('text', { x: px(m[1]), y: y + 22, 'font-size': 11, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle', direction: 'ltr' }, box), '⟦' + m[0] + '⟧');
+  });
+  el('path', { d: 'M' + px(r.a) + ',' + y + ' V' + (y - 22) + ' l-4,6 h8 l-4,-6', stroke: C_OBJ, 'stroke-width': 2.4, fill: C_OBJ }, box);
+  var rg = region(r.a, f, r.cc), T = { far: 'أبعد من ⟦2F⟧: صورة مصغّرة', '2f': 'عند ⟦2F⟧: صورة مساوية', mid: 'بين ⟦F⟧ و⟦2F⟧: صورة مكبّرة', f: 'عند ⟦F⟧: لا صورة محدودة', 'in': 'داخل ⟦F⟧: تقديرية معتدلة', cc: 'المقعّرة: تقديرية مصغّرة دائماً' };
+  /* قبل رسم الأشعة: موضع الجسم وحده */
+  var W = { far: 'الجسم أبعد من ⟦2F⟧', '2f': 'الجسم عند ⟦2F⟧', mid: 'الجسم بين ⟦F⟧ و⟦2F⟧', f: 'الجسم عند ⟦F⟧', 'in': 'الجسم داخل ⟦F⟧' };
+  BayanSim.svgMath(el('text', { x: 125, y: 96, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, box), on ? T[rg] : W[region(r.a, f, false)]);
+  var eq = document.getElementById('tl-eq');
+  if (eq){
+    eq.classList.toggle('wait', !on);
+    eq.innerHTML = on ? BayanSim.math('⟦{1}/{' + r.a + '} + {1}/{b} = ' + (r.cc ? '−' : '+') + '{1}/{' + r.f + '}⟧') : 'المعادلة بعد رسم الأشعة';
+  }
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var r = cur, on = (shown && same(shown, r) && prog >= 1);
+  if (!on){ ['r-b', 'r-m', 'r-h', 'r-n'].forEach(function(id){ setRead(id, '—', '&nbsp;', true); }); return; }
+  if (r.b === null){
+    setRead('r-b', BayanSim.math('⟦∞⟧'), 'الأشعة متوازية'); setRead('r-m', '—', ''); setRead('r-h', '—', ''); setRead('r-n', 'لا صورة', 'الجسم عند البؤرة'); return;
+  }
+  setRead('r-b', BayanSim.math('⟦' + sg(r.b) + ' cm⟧'), r.real ? 'خلف العدسة' : 'في جهة الجسم');
+  setRead('r-m', BayanSim.math('⟦' + f2(r.M) + '⟧'), sizeWord(r.M));
+  setRead('r-h', BayanSim.math('⟦' + f2(r.hi) + ' cm⟧'), r.real ? 'مقلوبة' : 'معتدلة');
+  setRead('r-n', r.real ? 'حقيقية' : 'تقديرية', r.scr ? (r.sharp ? 'واضحة على الشاشة' : 'ضبابية على الشاشة') : (r.real ? 'تقاطع أشعة فعلية' : 'تقاطع امتدادات'));
+}
+function hud(a){
+  var r = cur;
+  a.hud.innerHTML = moving ? '<span>نرسم الأشعة</span>' : '<span>' + (r.cc ? 'عدسة مقعّرة' : 'عدسة محدّبة') + '</span><span>' + BayanSim.math('⟦f = ' + r.f + ' cm⟧') + '</span>';
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 250 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawAll(a){ drawDiagram(); sync3D(); drawCases(); fitCard(document.getElementById('cases')); drawReads(); if (a) hud(a); }
+function refresh(a){
+  cur = config(a);
+  /* في التجربة الحرّة تُرسم الأشعة مع كلّ تغيير */
+  var p = a.phase();
+  if (p.lab){ shown = cur; prog = 1; }
+  drawAll(a);
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="14" y="10" width="432" height="112" rx="8" fill="#fff"/><path d="M24,70 H436" stroke="#9A938A" stroke-width="1.4"/>' +
+  '<path d="M220,24 Q236,70 220,116 Q204,70 220,24 Z" fill="#E4F2F8" stroke="#6FA3BD" stroke-width="1.6"/>' +
+  '<path d="M90,70 V40" stroke="#C8641E" stroke-width="4"/><path d="M90,34 l-6,10 h12 z" fill="#C8641E"/>' +
+  '<path d="M90,40 H220 L360,100" fill="none" stroke="#D4940A" stroke-width="2.4"/><path d="M90,40 L360,100" fill="none" stroke="#5B6C8F" stroke-width="2.4"/>' +
+  '<path d="M330,70 V94" stroke="#9C3D6E" stroke-width="4"/><path d="M330,100 l-6,-10 h12 z" fill="#9C3D6E"/>' +
+  '<circle cx="170" cy="70" r="3" fill="#2C2C2A"/><circle cx="270" cy="70" r="3" fill="#2C2C2A"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.5 3 2.5 15 0 18c-2.5-3-2.5-15 0-18z"/><path d="M2 12h20"/><path d="M3 8l9 4l9 4"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+/* «ولا جواب مهمّةٍ قبل توقّعها»: سطر «الحدّ ⟦−{1}/{f}⟧» تحت مقبض العدسة يُسقط خيار ⟦b = +60 cm⟧ (ناتج ⟦+{1}/{f}⟧) في المهمّة الثانية،
+   فلا يظهر للمقعّرة قبل تشغيلها. وبداية المهمّة الأولى ⟦a = 25 cm⟧ لا ⟦30 cm⟧: تشغيلا ⟦a = 30⟧ ثم ⟦15⟧ يتبادل فيهما ⟦a⟧ و⟦b⟧، وهو جواب المهمّة الثالثة. */
+function lensSub(v){
+  if (!v) return 'الحدّ ⟦+{1}/{f}⟧ في المعادلة';
+  try { var ph = A.phase(); if (ph.key === 'm2' && !ph.solved) return ''; } catch (e){ return ''; }
+  return 'الحدّ ⟦−{1}/{f}⟧ في المعادلة';
+}
+var api = BayanSim.start({
+  title: 'العدسات الرقيقة ومخطط الأشعة', sub: 'أين تتكوّن الصورة وكيف تبدو', icon: ICON, art: ART,
+  voice: window.TL_VOICE, voiceBase: 'thin-lens-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'مخطط الأشعة والمقعد البصري', runLabel: 'رسم الأشعة', resetLabel: 'مسح الأشعة',
+  dataLabel: 'الصورة والقياسات',
+  state: { a: 25, f: 10, lens: 0 },
+  knobs: [
+    { id: 'a', label: 'بعد الجسم ⟦a⟧', color: C_OBJ, min: 4, max: 60, step: 1, fmt: function(v){ return '⟦' + v + ' cm⟧'; }, say: function(v){ return v + ' سنتيمتر'; },
+      sub: function(v, S){ return screenMode(A) ? 'بعد العدسة عن الجسم، والشاشة على ⟦80 cm⟧' : 'بعد الجسم عن العدسة'; } },
+    { id: 'f', label: 'البعد البؤري ⟦f⟧', color: '#6FA3BD', min: 8, max: 25, step: 1, fmt: function(v){ return '⟦' + v + ' cm⟧'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'lens', label: 'نوع العدسة', color: '#7A8794', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'مقعّرة' : 'محدّبة'; }, say: function(v){ return v ? 'مقعّرة' : 'محدّبة'; },
+      sub: function(v){ return lensSub(v); } }
+  ],
+  logCols: [
+    { h: 'العدسة', f: function(r){ return r.cc ? 'مقعّرة' : 'محدّبة'; } },
+    { h: '⟦a⟧', f: function(r){ return '⟦' + r.a + ' cm⟧'; } }, { h: '⟦f⟧', f: function(r){ return '⟦' + r.f + ' cm⟧'; } },
+    { h: '⟦b⟧', f: function(r){ return r.b === null ? '⟦∞⟧' : '⟦' + sg(r.b) + ' cm⟧'; } },
+    { h: '⟦M⟧', f: function(r){ return r.b === null ? '—' : '⟦' + f2(r.M) + '⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 بين البؤرة وضعفها', title: 'الجسم بين البؤرة وضعفها', setup: { a: 25, f: 10, lens: 0 }, free: ['a'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok', hint: 'm1_hint', hintAfter: 2,
+      opts: [ { k: 'small', t: 'حقيقية مقلوبة مصغّرة' }, { k: 'ok', t: 'حقيقية مقلوبة مكبّرة' }, { k: 'upright', t: 'تقديرية معتدلة مكبّرة' } ],
+      why: { small: 'm1_small', upright: 'm1_upright', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return !r.cc && !r.scr && r.f === 10 && r.a > 10 && r.a < 20; })[0] || null; },
+      miss: function(r){ if (!r || r.scr) return null; return { clip: 'm1_far', html: BayanSim.math(api.T('m1_far') + ' كان ⟦a = ' + r.a + ' cm⟧.') }; },
+      result: function(r){ return BayanSim.math('عند ⟦a = ' + r.a + ' cm⟧ تكوّنت الصورة عند ⟦b = ' + sg(r.b) + ' cm⟧، حقيقيةً مقلوبةً، و⟦M = ' + f2(r.M) + '⟧ فطولها ⟦' + f2(r.hi) + ' cm⟧.'); } },
+    { key: 'm2', chip: '2 العدسة المقعّرة', title: 'أين صورة العدسة المقعّرة؟', setup: { a: 30, f: 20, lens: 1 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', tail: 'm2_tail',
+      opts: [ { k: 'nosign', t: '⟦b = +12 cm⟧ خلف العدسة' }, { k: 'plusf', t: '⟦b = +60 cm⟧ صورة حقيقية' }, { k: 'ok', t: '⟦b = −12 cm⟧ أمام العدسة، تقديرية' } ],
+      why: { nosign: 'm2_nosign', plusf: 'm2_plusf', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.cc && r.f === 20 && r.a === 30; })[0] || null; },
+      result: function(r){ return BayanSim.math('⟦b = ' + sg(r.b) + ' cm⟧: صورة تقديرية معتدلة في جهة الجسم، و⟦M = ' + f2(r.M) + '⟧.'); } },
+    { key: 'm3', chip: '3 العدسة والشاشة', title: 'كم موضعاً للعدسة أمام الشاشة؟', setup: { a: 40, f: 15, lens: 0 }, free: ['a'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'mid', t: 'موضعٌ واحد في المنتصف ⟦a = 40 cm⟧' }, { k: 'one', t: 'موضعٌ واحد فقط' }, { k: 'ok', t: 'موضعان' } ],
+      why: { mid: 'm3_mid', one: 'm3_one', ok: 'm3_ok' },
+      check: function(At){
+        var s = At.filter(function(r){ return r.scr && r.sharp; });
+        var A20 = s.filter(function(r){ return r.a === 20; })[0], A60 = s.filter(function(r){ return r.a === 60; })[0];
+        return A20 && A60 ? { a20: A20, a60: A60 } : null;
+      },
+      miss: function(r){
+        if (!r || !r.scr) return null;
+        if (r.sharp) return { clip: 'm3_once', html: BayanSim.math(api.T('m3_once') + ' ⟦a = ' + r.a + ' cm⟧، ⟦b = ' + sg(r.b) + ' cm⟧.') };
+        var tail = r.b === null || r.b < 0 ? ' لا تلتقي الأشعة خلف العدسة.' : ' الصورة الحادّة عند ⟦b = ' + sg(r.b) + ' cm⟧ والشاشة على ⟦' + (DSCR - r.a) + ' cm⟧.';
+        return { clip: 'm3_blur', html: BayanSim.math(api.T('m3_blur') + tail) };
+      },
+      result: function(res){ return BayanSim.math('صورتان واضحتان: عند ⟦a = 20 cm⟧ مكبّرة ⟦M = ' + f2(res.a20.M) + '⟧، وعند ⟦a = 60 cm⟧ مصغّرة ⟦M = ' + f2(res.a60.M) + '⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'جسمٌ طوله ⟦h = 1.5 cm⟧ على بعد ⟦a = 18 cm⟧ من عدسةٍ محدّبة ⟦f = 12 cm⟧. ما بعد صورته وطولها واتّجاهها؟',
+    opts: [ { k: 'b', ok: false, t: '⟦b = +36 cm⟧، طولها ⟦0.75 cm⟧، مقلوبة', why: 'حُسب التكبير ⟦a/b⟧ مقلوباً. التكبير صورةٌ إلى جسم: ⟦M = |b/a| = {36}/{18} = 2⟧.' },
+            { k: 'c', ok: false, t: '⟦b = −7.2 cm⟧، طولها ⟦0.6 cm⟧، معتدلة', why: 'استُعمل ⟦−{1}/{f}⟧ وهو للمقعّرة. للمحدّبة ⟦{1}/{b} = {1}/{12} − {1}/{18}⟧ فـ⟦b = +36 cm⟧.' },
+            { k: 'a', ok: true, t: '⟦b = +36 cm⟧، طولها ⟦3.0 cm⟧، مقلوبة' },
+            { k: 'd', ok: false, t: '⟦b = +36 cm⟧، طولها ⟦−3.0 cm⟧', why: '⟦M⟧ وطول الصورة مقداران موجبان في اصطلاح الكتاب، والاتّجاه يُذكر منفصلاً: مقلوبة لأنّها حقيقية.' } ],
+    summary: [ 'الجسم أبعد من ⟦F⟧ أمام المحدّبة: صورة حقيقية مقلوبة، مصغّرة خارج ⟦2F⟧ ومكبّرة بين ⟦F⟧ و⟦2F⟧. وداخل ⟦F⟧ تقديرية معتدلة مكبّرة.',
+               'المقعّرة تفرّق الأشعة كأنّها من ⟦F⟧، فصورتها تقديرية معتدلة مصغّرة دائماً، و⟦b⟧ سالبة من ⟦{1}/{a} + {1}/{b} = −{1}/{f}⟧.',
+               '⟦M = |b/a|⟧ موجبٌ دائماً والاتّجاه منفصل. وأمام شاشةٍ ثابتة موضعان للعدسة تتبادل فيهما ⟦a⟧ و⟦b⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نقرّب الجسم من البعيد إلى ⟦F⟧ ثم داخلها: متى تنقلب الصورة تقديرية؟', 'المقعّرة: هل تكبر الصورة أم تصغر حين يقترب الجسم منها؟', 'عند ⟦a = 2f⟧ ما قيمة ⟦M⟧ في كلّ عدسة؟' ],
+    note: function(a){
+      var r = cur; if (!r) return null;
+      if (!r.cc && r.b === null) return { clip: 'lab_f' };
+      if (!r.cc && r.a < r.f) return { clip: 'lab_in' };
+      return { html: BayanSim.math('⟦b = ' + sg(r.b) + ' cm⟧ و⟦M = ' + f2(r.M) + '⟧: صورة ' + (r.real ? 'حقيقية مقلوبة ' : 'تقديرية معتدلة ') + sizeWord(r.M) + '.') };
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>موضع الجسم والمعادلة</h3><svg id="cases" viewBox="0 0 250 106" role="img" aria-label="خطٌّ عليه البؤرة وضعفها وموضع الجسم، والحالة التي يقع فيها"></svg><div class="tl-eq" id="tl-eq"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-b"><div class="k">بعد الصورة ' + BayanSim.math('⟦b⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-m"><div class="k">التكبير ' + BayanSim.math('⟦M⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-h"><div class="k">طول الصورة ' + BayanSim.math('⟦h′⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">نوع الصورة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var cs = document.getElementById('cases'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(cs); }).observe(cs);
+    refresh(a);
+  },
+  reset: function(a){ if (moving) return; shown = null; prog = 1; refresh(a); },
+  change: function(a){ var se = document.getElementById('s-lens'); if (se) se.innerHTML = BayanSim.math(lensSub(a.S.lens)); if (moving) return; refresh(a); },
+  run: function(a){
+    return new Promise(function(done){
+      cur = config(a); shown = cur; prog = 0; moving = true; V.live = true; hud(a);
+      var t0 = 0, dur = BayanSim.reduced ? .6 : RUN;
+      function step(ts){
+        if (!t0) t0 = ts;
+        prog = Math.min(1, (ts - t0) / 1000 / dur);
+        drawDiagram();
+        if (prog < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        var r = cur; drawAll(a);
+        a.live.textContent = r.b === null ? 'الأشعة خرجت متوازية، فلا صورة.' : 'الصورة ' + (r.real ? 'حقيقية مقلوبة' : 'تقديرية معتدلة') + '، بعدها ' + f1(r.b) + ' سنتيمتر، والتكبير ' + f2(r.M) + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
