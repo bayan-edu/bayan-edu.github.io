@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قوانين الغازات والضغط الجزئي والغاز الحقيقي</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لقوانين الغازات: أسطوانةٌ زجاجية بمكبس فيها جزيئاتٌ تتحرّك أسرع كلّما سخنت. نسخّن الأكسجين والضغط ثابت ونرسم الحجم مقابل درجة الحرارة المطلقة، وندخل نيتروجين إلى وعاءٍ ثابت الحجم ونقارن الضغوط الجزئية، ونضغط ثاني أكسيد الكربون بشدّة ونرسم معامل الانضغاط Z مقابل الضغط. ثلاث مهمّات قصيرة بتوقّعٍ قبل التجربة، وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس الغازات في كيمياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «قوانين الغازات والضغط الجزئي والغاز الحقيقي» · الكيمياء، الصف الثاني الثانوي · الدروس 1-4 إلى 1-7 (lessons 306–309)
+  الأهداف: GAS.CHARLES · PH.KELVIN · GAS.QUAL (المهمّة 1) · GAS.DALTONQ · GAS.MOLEFRAC (المهمّة 2) · GAS.ZFACTOR · GAS.IDEALVSREAL · GAS.IDEALCOND (المهمّة 3 والتجربة الحرّة) · GAS.IDEAL (القراءات).
+  الترميز كما في اختبار الدروس: أرقامٌ غربية، Pa وkPa وMPa وL وK و°C، و⟦T = t + 273⟧، و⟦R = 8.31 × 10³ Pa·L/(K·mol)⟧ (8310 في الحساب كما في الاختبار)،
+  والضغط الجزئي p_{O₂} والكسر المولي x_{O₂} و⟦p_{O₂} = x_{O₂} P⟧ كما تكتبها شروح الاختبار (pO₂ = xO₂P)، و⟦Z = {PV}/{nRT}⟧.
+  الغاز الحقيقي بمعادلة فاندرفالز (P + a n²/V²)(V − nb) = nRT لـ CO₂: a = 3.640 L²·bar/mol² = 3.640 × 10⁵ Pa·L²/mol²، b = 0.04267 L/mol (CRC Handbook).
+  درجات الحرارة في المهمّة 3 والتجربة الحرّة من 77 °C فما فوق، أعلى من الدرجة الحرجة لـ CO₂ (31 °C)، فلا يتكثّف ولا تظهر حلقة فاندرفالز.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="gas-laws-dalton-real-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+function SUPX(e){ return String(e).replace('-', '−').split('').map(function(c){ return { '−': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }[c] || c; }).join(''); }
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 260;
+var GX0 = 58, GX1 = 326, GY0 = 34, GY1 = 212;           // مساحة الرسم البيانيّ
+var R3 = 1.2, YB = .42, HMAX = 2.8;                     // داخل الأسطوانة المجسّمة: نصف القطر، وأرضيّتها، وأطول عمود غاز
+var RUN = 5.5;                                          // ثوانٍ حقيقيّة لكلّ تشغيل
+var O2C = '#C0392B', N2C = '#3D6FD8', CO2C = '#4A5158', LINE = '#2E9C99', IDEAL = '#B07A1E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function fx(x, d){ var s = x.toFixed(d); return s.indexOf('-') === 0 ? '−' + s.slice(1) : s; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var R = 8310;                                           // Pa·L/(K·mol)، كما في اختبار الدرس
+var A_CO2 = 3.640e5, B_CO2 = 0.04267;                   // فاندرفالز لـ CO₂: Pa·L²/mol² و L/mol
+var VS = [0.50, 0.40, 0.30, 0.25, 0.20, 0.15, 0.12, 0.10, 0.090, 0.080, 0.075, 0.070, 0.065];
+var VSS = ['0.50', '0.40', '0.30', '0.25', '0.20', '0.15', '0.12', '0.10', '0.090', '0.080', '0.075', '0.070', '0.065'];
+var M1 = { V0: 2.0, T0: 300, P: 1.00e5 };              // المهمّة 1: أكسجين، والمكبس حرٌّ تحت ضغطٍ ثابت
+M1.n = M1.P * M1.V0 / (R * M1.T0);
+var M2 = { V: 3.324, nO: 0.100 };                       // المهمّة 2: وعاءٌ ثابت الحجم
+var NCO2 = 1.00;
+function pIdeal(n, V, T){ return n * R * T / V; }
+function pReal(n, V, T){ return n * R * T / (V - n * B_CO2) - A_CO2 * n * n / (V * V); }
+function zOf(n, V, T){ return pReal(n, V, T) * V / (n * R * T); }
+function nN(S){ return Math.round(S.nN * 20) / 20; }
+/* ⟦Z⟧ قرب 1 لا يعني غازاً مثاليّاً إلا عند ضغطٍ منخفض (ملاحظة lab_low)؛ وعند الضغط العالي يعني أنّ أثر التجاذب وأثر حجم الجزيئات تعادلا */
+var NEAR_Z = 0.05, LOW_P = 20e6;
+function nearIdeal(Z, P){ return Math.abs(Z - 1) < NEAR_Z && P < LOW_P; }
+function zNote(Z, P){ return Math.abs(Z - 1) < NEAR_Z ? (P < LOW_P ? 'قريبٌ من المثاليّ' : 'يتعادل التجاذب والحجم') : Z < 1 ? 'يغلب التجاذب' : 'يغلب حجم الجزيئات'; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V3 = null, A = null, PIST = null, TANK = null, MOL = {}, pool = {};
+var cur = null, shown = null, ghost = null, moving = false;
+function mode(){ return A && A.phase && A.phase().lab ? 'co2' : (A ? A.S.mode : 'o2'); }
+/* «لا جواب قبل التشغيل»: نتيجة المهمّة (امتداد خطّ شارل إلى الصفر المطلق، و⟦V/T⟧ الثابتة، و⟦Z⟧ ونقطتها) تظهر أثناء تشغيل الإعدادات الحاليّة وبعده،
+   وفي التجربة الحرّة والختام وبعد حلّ المهمّة */
+function revealed(){ if (moving || shown) return true; var ph = A && A.phase ? A.phase() : null; return !ph || ph.lab || ph.quiz || ph.solved; }
+var DEFS = '<defs>' +
+  '<linearGradient id="gdWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="gdBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<filter id="gdShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار رسمٌ بيانيّ للغاز، وإلى اليمين أسطوانةٌ زجاجية بمكبسٍ فيها جزيئات الغاز' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#gdWall)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 22, fill: 'url(#gdBench)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: 6, y: 6, width: 334, height: 248, rx: 10, fill: '#fff', filter: 'url(#gdShd)' }, svg);
+  ['grid', 'axes', 'ghost', 'curve', 'gtags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  G.card = el('rect', { x: 412, y: 8, width: 128, height: 40, rx: 9, fill: '#fff', opacity: .92 }, svg);
+  G.l1 = el('text', { x: 476, y: 23, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.l2 = el('text', { x: 476, y: 41, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.subT = el('text', { x: 472, y: 253, 'font-size': 10, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+  var B3 = BayanSim.three;
+  V3 = B3.view({ svg: svg, box: [350, 48, 244, 196], layer: G.v3, orbit: 26,
+                 camera: { fov: 26, target: [0.5, 2.2, 0], pos: [0.5, 4.82, 12.32] } });
+  V3.add(B3.box(3.4, .3, 2.4, B3.M.darksteel, { r: .06 }));
+  V3.add(B3.parts.vessel({ r: 1.4, h: 3.5 }).at(0, .3, 0));
+  V3.add(B3.ring(1.42, .07, B3.M.steel).at(0, 3.8, 0));
+  /* المكبس: قرصٌ فولاذيّ وحلقةٌ مطّاطية وساقٌ ومقبض، يتحرّك كلّه معاً */
+  PIST = B3.group();
+  PIST.add(B3.cyl(1.36, .25, B3.M.steel));
+  PIST.add(B3.cyl(1.37, .06, B3.M.rubber).at(0, .09, 0));
+  PIST.add(B3.cyl(.09, 1.0, B3.M.steel).at(0, .25, 0));
+  PIST.add(B3.cyl(.36, .12, B3.M.darksteel).at(0, 1.25, 0));
+  V3.add(PIST);
+  /* أسطوانة النيتروجين وأنبوبها وصمامها (المهمّة 2 وحدها) */
+  TANK = B3.group();
+  TANK.add(B3.cyl(.42, 1.9, B3.mat('#4F7FD0', 'gloss')).at(2.3, 0, 0));
+  TANK.add(B3.sphere(.42, B3.mat('#4F7FD0', 'gloss')).at(2.3, 1.9, 0));
+  TANK.add(B3.box(.9, .1, .1, B3.M.steel).at(1.6, .85, 0));
+  G.valve = B3.cyl(.2, .08, B3.mat('#C0392B', 'gloss')).at(1.75, .95, 0);
+  TANK.add(G.valve);
+  V3.add(TANK);
+  MOL.O2 = V3.add(B3.molecules('O2', 24, { scale: .7 }));
+  MOL.N2 = V3.add(B3.molecules('N2', 30, { scale: .7 }));
+  MOL.CO2 = V3.add(B3.molecules('CO2', 28, { scale: .45 }));
+  ['O2', 'N2', 'CO2'].forEach(function(k){
+    pool[k] = [];
+    for (var i = 0; i < MOL[k].userData.b3.n; i++){
+      var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R3;
+      pool[k].push({ x: Math.cos(a) * rr, y: YB + .3 + Math.random() * 1.2, z: Math.sin(a) * rr, vx: Math.random() - .5, vy: Math.random() - .5, vz: Math.random() - .5, r: [Math.random() * 3, Math.random() * 3, 0], w: [0, 0, 0], on: false });
+    }
+  });
+}
+/* ارتفاع عمود الغاز يتناسب مع الحجم: مقياسٌ للأكسجين والنيتروجين ومقياسٌ لـ CO₂ */
+function hOf(m, V){ return m === 'co2' ? HMAX * V / 0.50 : HMAX * V / 4.0; }
+function counts(c){
+  if (c.mode === 'o2') return { O2: 24, N2: 0, CO2: 0 };
+  if (c.mode === 'mix') return { O2: 10, N2: Math.round(c.nIn * 100), CO2: 0 };
+  return { O2: 0, N2: 0, CO2: 28 };
+}
+function moveMols(dt){
+  if (!cur) return;
+  var h = hOf(cur.mode, cur.V), top = YB + h, cn = counts(cur), k = Math.sqrt(cur.T / 300);
+  PIST.position.y = top;
+  ['O2', 'N2', 'CO2'].forEach(function(key){
+    var M = MOL[key], P = pool[key], mg = key === 'CO2' ? .13 : .2, sp = (key === 'CO2' ? 1.25 : 1.6) * k;
+    var hi = Math.max(YB + mg + .01, top - mg), lo = YB + mg;
+    P.forEach(function(mo, i){
+      var on = i < cn[key];
+      if (on && !mo.on && key === 'N2' && cur.mode === 'mix'){ mo.x = R3 - .05; mo.y = YB + .45; mo.z = 0; mo.vx = -1; mo.vy = .2; mo.vz = (Math.random() - .5); }
+      mo.on = on; M.showMol(i, on);
+      if (!on) return;
+      mo.vx += (Math.random() - .5) * sp * .5; mo.vy += (Math.random() - .5) * sp * .5; mo.vz += (Math.random() - .5) * sp * .5;
+      var v = Math.hypot(mo.vx, mo.vy, mo.vz) || 1; mo.vx *= sp / v; mo.vy *= sp / v; mo.vz *= sp / v;
+      mo.x += mo.vx * dt; mo.y += mo.vy * dt; mo.z += mo.vz * dt;
+      if (mo.y < lo){ mo.y = lo; mo.vy = Math.abs(mo.vy); }
+      if (mo.y > hi){ mo.y = hi; mo.vy = -Math.abs(mo.vy); }
+      var rr = Math.hypot(mo.x, mo.z), lim = R3 - (key === 'CO2' ? .1 : .15);
+      if (rr > lim){ var nx = mo.x / rr, nz = mo.z / rr, d = mo.vx * nx + mo.vz * nz; mo.x = nx * lim; mo.z = nz * lim; if (d > 0){ mo.vx -= 2 * d * nx; mo.vz -= 2 * d * nz; } }
+      for (var b = 0; b < 3; b++){ mo.w[b] += (Math.random() - .5) * 2.4 * k; mo.w[b] = Math.max(-3 * k, Math.min(3 * k, mo.w[b])); mo.r[b] += mo.w[b] * dt; }
+      M.set(i, mo.x, mo.y, mo.z, mo.r[0], mo.r[1], mo.r[2]);
+    });
+  });
+  V3.frame();
+}
+function squeeze(){
+  /* بعد نزول المكبس فجأةً (تغيير المقبض) تُعاد الجزيئات إلى داخل عمود الغاز */
+  var top = YB + hOf(cur.mode, cur.V);
+  ['O2', 'N2', 'CO2'].forEach(function(key){ pool[key].forEach(function(mo){ if (mo.y > top - .12) mo.y = YB + .12 + Math.random() * Math.max(.05, top - YB - .3); }); });
+}
+
+/* ── الحالة الحاليّة ────────────────────────────────────── */
+function initState(S){
+  var m = mode();
+  if (m === 'o2') return { mode: m, t: S.t, T: M1.T0, V: M1.V0, nIn: 0, f: 0 };
+  if (m === 'mix') return { mode: m, t: S.t, T: S.t + 273, V: M2.V, nIn: 0, nT: nN(S), f: 0 };
+  return { mode: m, t: S.t, T: S.t + 273, V: VS[0], vi: S.v, f: 0, path: [] };
+}
+function key(S){ var m = mode(); return m + '|' + S.t + '|' + (m === 'mix' ? nN(S) : '') + '|' + (m === 'co2' ? S.v : ''); }
+function sync(a){
+  var k = key(a.S);
+  if (!cur || cur.key !== k){ cur = initState(a.S); cur.key = k; shown = null; TANK.show(cur.mode === 'mix'); squeeze(); }
+  pickGhost(a);
+}
+function pickGhost(a){
+  ghost = null;
+  if (cur.mode !== 'co2') return;
+  var At = a.attempts();
+  for (var i = 0; i < At.length; i++){ var r = At[i]; if (r !== shown && r.mode === 'co2' && r.t !== cur.t){ ghost = r; break; } }
+}
+function readP(){
+  if (cur.mode === 'o2') return M1.P;
+  if (cur.mode === 'mix') return pIdeal(M2.nO + cur.nIn, M2.V, cur.T);
+  return pReal(NCO2, cur.V, cur.T);
+}
+
+/* ── الرسم البيانيّ ─────────────────────────────────────── */
+var X = { max: 700, step: 100 };
+function niceMax(q){ var st = [1, 2, 5, 10, 20, 25, 50]; for (var i = 0; i < st.length; i++){ if (Math.ceil(q / st[i]) <= 6) return { max: Math.ceil(q / st[i]) * st[i], step: st[i] }; } return { max: Math.ceil(q / 50) * 50, step: 50 }; }
+function tick(x, y, s, anchor, g, col){ return el('text', { x: x, y: y, 'font-size': 9.5, fill: col || '#8A8378', 'text-anchor': anchor, direction: 'ltr' }, g).textContent = s; }
+function title(s, g){ el('text', { x: 226, y: 22, 'font-size': 11, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle' }, g).textContent = s; }
+function axisFrame(g){
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, g);
+  el('line', { x1: GX0, y1: GY0 - 4, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, g);
+}
+function yLab(s, g){ BayanSim.svgMath(el('text', { x: 14, y: 22, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, g), s); }
+function xLab(s, g){ BayanSim.svgMath(el('text', { x: GX1, y: 246, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, g), s); }
+/* شارل: الحجم مقابل درجة الحرارة المطلقة */
+function vx(T){ return GX0 + (GX1 - GX0) * T / 700; }
+function vy(V){ return GY1 - (GY1 - GY0) * V / 5; }
+/* فاندرفالز: Z مقابل P */
+function zx(P){ return GX0 + (GX1 - GX0) * P / 1e6 / X.max; }
+function zy(Z){ return GY1 - (GY1 - GY0) * (Z - .4) / 1.6; }
+function zPath(t, vTo){
+  /* منحنى Z–P من النموذج: من حجمٍ كبير (ضغطٍ منخفض) حتى الحجم vTo */
+  var T = t + 273, pts = [];
+  for (var V = 20; V > .5; V /= 1.25) pts.push([pReal(NCO2, V, T), zOf(NCO2, V, T)]);
+  for (var v = .5; v >= vTo - 1e-9; v -= .0025) pts.push([pReal(NCO2, v, T), zOf(NCO2, v, T)]);
+  return pts;
+}
+function drawGraph(){
+  var g = G.grid, ax = G.axes, gh = G.ghost, cv = G.curve, tg = G.gtags;
+  [g, ax, gh, cv, tg].forEach(function(e){ e.textContent = ''; });
+  if (cur.mode === 'o2'){
+    title('قانون شارل: الضغط ثابت', ax);
+    for (var T = 0; T <= 700; T += 100){ var x = vx(T); el('line', { x1: x, y1: GY0, x2: x, y2: GY1, stroke: '#F3F1EE' }, g); tick(x, GY1 + 14, String(T), 'middle', ax); }
+    /* رقم الخطّ الأعلى (5) يُترك: على الجوال يكبر خطّه فيلامس عنوان المحور ⟦V⟧ (L) فوقه، والحجم لا يتجاوز 4 L */
+    for (var V = 0; V <= 5; V++){ var y = vy(V); el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8' }, g); if (V && V < 5) tick(GX0 - 5, y + 3.5, String(V), 'end', ax); }
+    axisFrame(ax); yLab('⟦V⟧ (L)', ax); xLab('⟦T⟧ (K)', ax);
+    /* امتداد الخطّ إلى الصفر المطلق: الحجم يتناسب مع T (بعد التسخين، فهو جواب المهمّة) */
+    if (revealed()) el('line', { x1: vx(0), y1: vy(0), x2: vx(M1.T0), y2: vy(M1.V0), stroke: LINE, 'stroke-width': 1.4, 'stroke-dasharray': '4 4', opacity: .7 }, cv);
+    el('line', { x1: vx(M1.T0), y1: vy(M1.V0), x2: vx(cur.T), y2: vy(cur.V), stroke: LINE, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, cv);
+    el('circle', { cx: vx(cur.T), cy: vy(cur.V), r: 4.2, fill: '#fff', stroke: LINE, 'stroke-width': 2.4 }, cv);
+    BayanSim.svgMath(el('text', { x: vx(0) + 4, y: vy(0) - 8, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'start', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg), '0 K = −273 °C');
+  } else if (cur.mode === 'mix'){
+    title('الضغوط الجزئية', ax);
+    var pO = pIdeal(M2.nO, M2.V, cur.T), pNn = pIdeal(cur.nIn, M2.V, cur.T), yk = function(p){ return GY1 - (GY1 - GY0) * p / 4.4e5; };
+    for (var p = 0; p <= 4e5; p += 1e5){ var yy = yk(p); el('line', { x1: GX0, y1: yy, x2: GX1, y2: yy, stroke: '#EEECE8' }, g); tick(GX0 - 5, yy + 3.5, String(p / 1000), 'end', ax); }
+    axisFrame(ax); yLab('⟦p⟧ (kPa)', ax);
+    var bars = [{ x: 112, parts: [[pO, O2C]], lab: '⟦p_{O₂}⟧' }, { x: 192, parts: [[pNn, N2C]], lab: '⟦p_{N₂}⟧' }, { x: 272, parts: [[pO, O2C], [pNn, N2C]], lab: '⟦P⟧' }];
+    bars.forEach(function(b){
+      var acc = 0;
+      b.parts.forEach(function(pp){ if (pp[0] > 0){ el('rect', { x: b.x - 20, y: yk(acc + pp[0]), width: 40, height: yk(acc) - yk(acc + pp[0]), fill: pp[1], rx: 2 }, cv); } acc += pp[0]; });
+      BayanSim.svgMath(el('text', { x: b.x, y: GY1 + 15, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr' }, ax), b.lab);
+      el('text', { x: b.x, y: yk(acc) - 6, 'font-size': 10, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg).textContent = (acc / 1000).toFixed(0);
+    });
+  } else {
+    title('معامل الانضغاط لـ CO₂', ax);
+    var pmax = Math.max(pReal(NCO2, VS[cur.vi], cur.t + 273), ghost ? pReal(NCO2, VS[ghost.v], ghost.t + 273) : 0);
+    X = niceMax(pmax / 1e6 * 1.05);
+    for (var q = 0; q <= X.max + 1e-9; q += X.step){ var x2 = zx(q * 1e6); el('line', { x1: x2, y1: GY0, x2: x2, y2: GY1, stroke: '#F3F1EE' }, g); tick(x2, GY1 + 14, String(q), 'middle', ax); }
+    for (var z = .4; z <= 2.0001; z += .2){ var y3 = zy(z); el('line', { x1: GX0, y1: y3, x2: GX1, y2: y3, stroke: '#EEECE8' }, g); if (Math.round(z * 10) % 4 === 0 && z < 1.9) tick(GX0 - 5, y3 + 3.5, z.toFixed(1), 'end', ax); }   /* ولا 2.0 تحت عنوان ⟦Z⟧ */
+    axisFrame(ax); yLab('⟦Z⟧', ax); xLab('⟦P⟧ (MPa)', ax);
+    el('line', { x1: GX0, y1: zy(1), x2: GX1, y2: zy(1), stroke: IDEAL, 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, cv);
+    el('text', { x: GX1 - 4, y: zy(1) - 6, 'font-size': 9.5, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg).textContent = 'غازٌ مثاليّ';
+    if (ghost){
+      var gp = zPath(ghost.t, VS[ghost.v]);
+      el('polyline', { points: gp.map(function(p){ return zx(p[0]).toFixed(1) + ',' + zy(p[1]).toFixed(1); }).join(' '), fill: 'none', stroke: '#B9B4AD', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, gh);
+      var ge = gp[gp.length - 1];
+      el('text', { x: zx(ge[0]) - 6, y: zy(ge[1]) + 4, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg).textContent = (ghost.t + 273) + ' K';
+    }
+    if (cur.path.length > 1){
+      el('polyline', { points: cur.path.map(function(p){ return zx(p[0]).toFixed(1) + ',' + zy(p[1]).toFixed(1); }).join(' '), fill: 'none', stroke: LINE, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, cv);
+    }
+    var Pn = pReal(NCO2, cur.V, cur.T);
+    if (revealed()) el('circle', { cx: zx(Pn), cy: zy(zOf(NCO2, cur.V, cur.T)), r: 4.2, fill: '#fff', stroke: LINE, 'stroke-width': 2.4 }, cv);
+  }
+}
+
+/* ── اللافتات والقراءات ─────────────────────────────────── */
+function drawLabels(){
+  var line1 = cur.mode === 'o2' ? 'أكسجين O₂ · المكبس حرّ' : cur.mode === 'mix' ? 'O₂ + N₂ · الحجم ثابت' : 'CO₂ · غازٌ حقيقيّ';
+  G.l1.textContent = line1;
+  BayanSim.svgMath(G.l2, '⟦t = ' + fx(cur.T - 273, 0) + ' °C⟧ · ⟦T = ' + Math.round(cur.T) + ' K⟧');
+  var sub = cur.mode === 'co2' ? '⟦n = 1.00 mol⟧' : cur.mode === 'mix' ? '⟦V = 3.324 L⟧' : '⟦P = 100 kPa⟧';
+  BayanSim.svgMath(G.subT, sub);
+  var w = 0; try { w = Math.max(G.l1.getComputedTextLength(), G.l2.getComputedTextLength()); } catch (e) {}
+  w = Math.max(110, Math.round((w || 140) + 24)); G.card.setAttribute('x', 476 - w / 2); G.card.setAttribute('width', w);
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var f1 = parseFloat(G.l1.getAttribute('font-size')), f2 = parseFloat(G.l2.getAttribute('font-size')), y1 = 8 + 1.3 * f1, y2 = y1 + .35 * f1 + f2 + 2;
+    G.l1.setAttribute('y', y1.toFixed(1)); G.l2.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + .35 * f2 + 3 - 8).toFixed(1));
+    /* السطر الثاني تحت حدّ الأوّل الفعليّ (getBBox)، فلا يتراكبان مهما كبر الخطّ؛ والمشهد المخفيّ لا حجم لنصّه فيُترك التقدير أعلاه */
+    try {
+      var b1 = G.l1.getBBox(), b2 = G.l2.getBBox(), a2 = y2 - b2.y, d2 = b2.y + b2.height - y2;
+      if (b1.height > 0 && b2.height > 0){ y2 = b1.y + b1.height + a2 + 3; G.l2.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + d2 + 3 - 8).toFixed(1)); }
+    } catch (e) {}
+    try { w = Math.max(G.l1.getComputedTextLength(), G.l2.getComputedTextLength()); w = Math.min(230, Math.max(110, Math.round(w + 24))); G.card.setAttribute('x', 476 - w / 2); G.card.setAttribute('width', w); } catch (e) {}
+  }
+}
+function fV(V){ return V < .1 ? V.toFixed(3) : V.toFixed(2); }
+function sci(P){ var e = Math.floor(Math.log10(P)), m = P / Math.pow(10, e); if (m >= 9.995){ m /= 10; e++; } return m.toFixed(2) + ' × 10' + SUPX(e); }
+function setRead(i, k, v, s, stale){ var e = document.getElementById('gd-r' + i); if (!e) return; e.querySelector('.k').innerHTML = BayanSim.math(k); e.querySelector('.v').innerHTML = BayanSim.math(v); e.querySelector('.s').innerHTML = s ? BayanSim.math(s) : '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  if (cur.mode === 'o2'){
+    setRead(1, 'الحجم ⟦V⟧', '⟦' + cur.V.toFixed(2) + ' L⟧', 'المكبس يتحرّك بحرّية');
+    setRead(2, 'الحرارة ⟦T⟧', '⟦' + Math.round(cur.T) + ' K⟧', '⟦T = t + 273⟧');
+    setRead(3, 'الضغط ⟦P⟧', '⟦100 kPa⟧', 'ثابتٌ طوال التسخين');
+    if (revealed()) setRead(4, 'النسبة ⟦{V}/{T}⟧', '⟦' + (cur.V / cur.T * 1000).toFixed(2) + ' × 10⁻³⟧', '⟦L/K⟧، ثابتةٌ هنا');
+    else setRead(4, 'النسبة ⟦{V}/{T}⟧', '—', 'بعد التسخين', true);
+  } else if (cur.mode === 'mix'){
+    var pO = pIdeal(M2.nO, M2.V, cur.T), pNn = pIdeal(cur.nIn, M2.V, cur.T), P = pO + pNn;
+    setRead(1, 'الأكسجين ⟦p_{O₂}⟧', '⟦' + (pO / 1000).toFixed(1) + ' kPa⟧', '⟦n_{O₂} = 0.100 mol⟧');
+    setRead(2, 'النيتروجين ⟦p_{N₂}⟧', '⟦' + (pNn / 1000).toFixed(1) + ' kPa⟧', '⟦n_{N₂} = ' + cur.nIn.toFixed(3) + ' mol⟧');
+    setRead(3, 'الضغط الكلّي ⟦P⟧', '⟦' + (P / 1000).toFixed(1) + ' kPa⟧', '⟦P = p_{O₂} + p_{N₂}⟧');
+    setRead(4, 'الكسر المولي ⟦x_{O₂}⟧', '⟦' + (M2.nO / (M2.nO + cur.nIn)).toFixed(2) + '⟧', 'مولات O₂ ÷ كلّ المولات');
+  } else {
+    var Pr = pReal(NCO2, cur.V, cur.T), Pi = pIdeal(NCO2, cur.V, cur.T), Z = Pr / Pi, open = revealed();
+    if (open) setRead(1, 'الضغط ⟦P⟧', '⟦' + (Pr / 1e6).toFixed(2) + ' MPa⟧', 'المقيس للغاز الحقيقيّ');
+    else setRead(1, 'الضغط ⟦P⟧', '—', 'بعد الضغط', true);
+    setRead(2, 'المثاليّ ⟦{nRT}/{V}⟧', '⟦' + (Pi / 1e6).toFixed(2) + ' MPa⟧', 'لو كان الغاز مثاليّاً');
+    if (open) setRead(3, 'الانضغاط ⟦Z⟧', '⟦' + Z.toFixed(2) + '⟧', zNote(Z, Pr));
+    else setRead(3, 'الانضغاط ⟦Z⟧', '—', 'بعد الضغط', true);
+    setRead(4, 'الحجم المستبعد', '⟦' + Math.round(NCO2 * B_CO2 / cur.V * 100) + '%⟧', 'نسبته ⟦{nb}/{V}⟧ من الوعاء');
+  }
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+/* مقياسا درجة الحرارة جنباً إلى جنب: الكلفن والسيليزيوس */
+function drawTherm(){
+  var box = document.getElementById('gd-th'); if (!box) return; box.textContent = '';
+  var ty = function(T){ return 160 - 140 * T / 700; };
+  el('rect', { x: 118, y: 14, width: 24, height: 150, rx: 12, fill: '#F3F1EE', stroke: '#D8D3CC' }, box);
+  el('rect', { x: 124, y: ty(cur.T), width: 12, height: 160 - ty(cur.T), rx: 6, fill: '#C0392B' }, box);
+  el('circle', { cx: 130, cy: 164, r: 9, fill: '#C0392B' }, box);
+  for (var T = 0; T <= 700; T += 100){
+    var y = ty(T);
+    el('line', { x1: 112, y1: y, x2: 118, y2: y, stroke: '#9A938A' }, box); el('line', { x1: 142, y1: y, x2: 148, y2: y, stroke: '#9A938A' }, box);
+    el('text', { x: 106, y: y + 3.5, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'end', direction: 'ltr' }, box).textContent = String(T);
+    el('text', { x: 154, y: y + 3.5, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = fx(T - 273, 0);
+  }
+  el('text', { x: 92, y: 9, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, box).textContent = 'K';
+  el('text', { x: 170, y: 9, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, box).textContent = '°C';
+  var yc = ty(cur.T);
+  el('path', { d: 'M40,' + yc + ' h38', stroke: '#0D345E', 'stroke-width': 1.5 }, box);
+  el('text', { x: 8, y: yc + 4, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = String(Math.round(cur.T));
+  el('path', { d: 'M186,' + yc + ' h40', stroke: '#0D345E', 'stroke-width': 1.5 }, box);
+  el('text', { x: 254, y: yc + 4, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'end', direction: 'ltr' }, box).textContent = fx(cur.T - 273, 0);
+  fitCard(box);
+}
+function hud(a){
+  var P = readP();
+  a.hud.innerHTML = moving ? '<span>' + (cur.mode === 'o2' ? 'التسخين جارٍ' : cur.mode === 'mix' ? 'الصمام مفتوح' : 'الضغط جارٍ') + '</span><span>' + BayanSim.math('⟦P = ' + (cur.mode === 'co2' ? (P / 1e6).toFixed(1) + ' MPa' : (P / 1000).toFixed(0) + ' kPa') + '⟧') + '</span>'
+    : '<span>' + (shown ? 'انتهت التجربة' : 'جاهز') + '</span>';
+}
+function drawAll(a){ drawGraph(); drawLabels(); drawReads(); drawTherm(); if (a) hud(a); }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="20" y="14" width="200" height="108" rx="8" fill="#fff"/><path d="M40,104 H206 M40,104 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M40,104 L96,72" stroke="#2E9C99" stroke-width="1.6" stroke-dasharray="4 4"/><path d="M96,72 L196,30" stroke="#2E9C99" stroke-width="3" stroke-linecap="round"/>' +
+  '<rect x="292" y="30" width="96" height="94" rx="6" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/>' +
+  '<rect x="294" y="56" width="92" height="10" rx="2" fill="#A9B3BC"/><rect x="336" y="16" width="8" height="40" fill="#A9B3BC"/><rect x="326" y="12" width="28" height="6" rx="2" fill="#3B4249"/>' +
+  '<g fill="#C0392B"><circle cx="310" cy="86" r="5"/><circle cx="318" cy="86" r="5"/><circle cx="352" cy="104" r="5"/><circle cx="360" cy="104" r="5"/></g>' +
+  '<g fill="#3D6FD8"><circle cx="330" cy="110" r="5"/><circle cx="338" cy="110" r="5"/><circle cx="364" cy="80" r="5"/><circle cx="372" cy="80" r="5"/></g>' +
+  '<rect x="280" y="124" width="120" height="6" rx="2" fill="#3B4249"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="15" rx="2"/><path d="M6 11h12M12 3v8"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'قوانين الغازات', sub: 'الكلفن والضغط الجزئي والغاز الحقيقي', icon: ICON, art: ART,
+  voice: window.GD_VOICE, voiceBase: 'gas-laws-dalton-real-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الرسم البيانيّ والأسطوانة', runLabel: 'التشغيل', resetLabel: 'إعادة الغاز',
+  dataLabel: 'الحرارة والقياسات',
+  state: { mode: 'o2', t: 327, nN: 0, v: 12 },
+  knobs: [
+    { id: 't', label: 'درجة الحرارة ⟦t⟧', color: '#C0392B', min: 77, max: 427, step: 50,
+      fmt: function(v){ return v + ' °C'; }, say: function(v){ return v + ' درجة سيليزية'; },
+      sub: function(v, S){ return (S && S.mode === 'o2' && !(A && A.phase().lab) ? 'من ⟦27 °C⟧ إلى ' : '') + '⟦T = ' + (v + 273) + ' K⟧'; } },
+    { id: 'nN', label: 'النيتروجين المضاف ⟦n_{N₂}⟧', color: N2C, min: 0, max: 0.3, step: 0.05,
+      fmt: function(v){ return (Math.round(v * 20) / 20).toFixed(3) + ' mol'; }, say: function(v){ return (Math.round(v * 20) / 20) + ' مول'; },
+      sub: function(){ return 'من الأسطوانة الزرقاء عبر الصمام'; } },
+    { id: 'v', label: 'حجم CO₂ ⟦V⟧', color: '#0D345E', min: 0, max: 12, step: 1,
+      fmt: function(v){ return VSS[v] + ' L'; }, say: function(v){ return VSS[v] + ' لتر'; },
+      sub: function(){ return 'الضغط من ⟦0.50 L⟧ إلى هذا الحجم'; } }
+  ],
+  logCols: [
+    { h: 'التجربة', f: function(r){ return r.mode === 'o2' ? 'تسخين O₂' : r.mode === 'mix' ? 'إضافة N₂' : 'ضغط CO₂'; } },
+    { h: '⟦T⟧', f: function(r){ return '⟦' + r.T + ' K⟧'; } },
+    { h: '⟦V⟧', f: function(r){ return '⟦' + fV(r.V) + ' L⟧'; } },
+    { h: '⟦P⟧', f: function(r){ return r.mode === 'co2' ? '⟦' + (r.P / 1e6).toFixed(1) + ' MPa⟧' : '⟦' + (r.P / 1000).toFixed(0) + ' kPa⟧'; } },
+    { h: 'النتيجة', f: function(r){ return r.mode === 'o2' ? '⟦{V_2}/{V_1} = ' + (r.V / M1.V0).toFixed(2) + '⟧' : r.mode === 'mix' ? '⟦p_{O₂} = ' + (r.pO / 1000).toFixed(0) + ' kPa⟧' : '⟦Z = ' + r.Z.toFixed(2) + '⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 التسخين والضغط ثابت', title: 'نسخّن الغاز والضغط ثابت', setup: { mode: 'o2', t: 327, nN: 0, v: 12 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'cel', t: 'نحو ⟦24 L⟧، فالدرجة زادت 12 مثلاً' }, { k: 'ok', t: '⟦4.0 L⟧' }, { k: 'inv', t: '⟦1.0 L⟧، فالتسخين يقلّل الحجم' } ],
+      why: { cel: 'm1_cel', ok: 'm1_ok', inv: 'm1_inv' },
+      check: function(At){ return At.filter(function(r){ return r.mode === 'o2' && r.t === 327; })[0]; },
+      result: function(r){ return BayanSim.math('صار الحجم ⟦' + r.V.toFixed(2) + ' L⟧ حين صارت ⟦T = ' + r.T + ' K⟧: ضعف ⟦300 K⟧، فتضاعف الحجم.'); } },
+    { key: 'm2', chip: '2 غازٌ ثانٍ في الوعاء', title: 'نُدخل النيتروجين على الأكسجين', setup: { mode: 'mix', t: 127, nN: 0, v: 12 }, free: ['nN'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'up', t: 'يزداد مع الضغط الكلّي' }, { k: 'ok', t: 'يبقى ⟦100 kPa⟧' }, { k: 'down', t: 'يقلّ، فكسره المولي قلّ' } ],
+      why: { up: 'm2_up', ok: 'm2_ok', down: 'm2_down' },
+      check: function(At){ return At.filter(function(r){ return r.mode === 'mix' && r.nN > 0; })[0]; },
+      miss: function(r){ if (!r || r.mode !== 'mix' || r.nN > 0) return null; return { clip: 'm2_none', html: api.T('m2_none') + ' نرفع مقبض النيتروجين أوّلاً.' }; },
+      result: function(r){ return BayanSim.math('صار ⟦P = ' + (r.P / 1000).toFixed(0) + ' kPa⟧، وبقي ⟦p_{O₂} = ' + (r.pO / 1000).toFixed(0) + ' kPa⟧، وصار ⟦x_{O₂} = ' + r.x.toFixed(2) + '⟧.'); } },
+    { key: 'm3', chip: '3 الغاز الحقيقي', title: 'نضغط CO₂ ضغطاً شديداً', setup: { mode: 'co2', t: 127, nN: 0, v: 12 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'rev', t: 'تتجاوز 1 من البداية، فللجزيئات حجم' }, { k: 'ok', t: 'تنزل تحت 1 ثم تتجاوزه' }, { k: 'one', t: 'تبقى 1، فـ ⟦PV = nRT⟧ دقيقة دائماً' } ],
+      why: { rev: 'm3_rev', ok: 'm3_ok', one: 'm3_one' },
+      check: function(At){ return At.filter(function(r){ return r.mode === 'co2' && r.t === 127 && r.v === 12; })[0]; },
+      result: function(r){ return BayanSim.math('نزلت ⟦Z⟧ إلى ⟦' + r.Zmin.toFixed(2) + '⟧ قرب ⟦' + (r.Pmin / 1e6).toFixed(0) + ' MPa⟧، ثم صارت ⟦' + r.Z.toFixed(2) + '⟧ عند ⟦' + (r.P / 1e6).toFixed(1) + ' MPa⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'غازٌ حجمه ⟦3.0 L⟧ عند ⟦127 °C⟧ بُرِّد إلى ⟦−73 °C⟧ مع ثبات ضغطه وكمّيته. ما حجمه الجديد؟',
+    opts: [ { k: 'b', ok: false, t: '⟦−1.7 L⟧', why: 'عوّضنا بالدرجات السيليزية فخرج حجمٌ سالب، وهو مستحيل. بالكلفن ⟦T_1 = 400 K⟧ و⟦T_2 = 200 K⟧.' },
+            { k: 'a', ok: true, t: '⟦1.5 L⟧' },
+            { k: 'c', ok: false, t: '⟦6.0 L⟧', why: 'قُلبت النسبة. التبريد يقلّل الحجم: ⟦V_2 = 3.0 × {200}/{400} = 1.5 L⟧.' },
+            { k: 'd', ok: false, t: '⟦3.0 L⟧', why: 'عند ثبات الضغط والكمّية يتناسب الحجم مع ⟦T⟧ المطلقة، فلا يبقى كما هو.' } ],
+    summary: [ 'الحجم يتناسب مع ⟦T⟧ المطلقة عند ثبات الضغط، فنحوّل ⟦T = t + 273⟧ قبل التعويض في ⟦{V_1}/{T_1} = {V_2}/{T_2}⟧.',
+               'في الخليط يسلك كلّ غازٍ مستقلاً: ⟦P = p_{O₂} + p_{N₂}⟧ و⟦p_{O₂} = x_{O₂} P⟧، وإضافة غازٍ لا تغيّر ⟦p_{O₂}⟧ في حجمٍ وحرارةٍ ثابتين.',
+               'الغاز الحقيقي: ⟦Z < 1⟧ حين يغلب التجاذب عند ضغطٍ معتدل، و⟦Z > 1⟧ حين يغلب حجم الجزيئات عند ضغطٍ عالٍ جداً.' ] },
+  lab: { intro: 'lab', free: ['v', 't'],
+    ideas: [ 'نضغط إلى ⟦0.065 L⟧ عند ⟦77 °C⟧ ثم عند ⟦427 °C⟧ ونقارن المنحنيين.', 'أيّ الظروف تقرّب CO₂ من الغاز المثاليّ؟', 'عند ⟦0.50 L⟧: كم يكون حجم الجزيئات من حجم الوعاء؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && At.some(function(r){ return r !== L && r.mode === 'co2' && r.t !== L.t; })) return { clip: 'lab_hot' };
+      if (L && L.mode === 'co2' && nearIdeal(L.Z, L.P)) return { clip: 'lab_low' };
+      if (L && L.mode === 'co2' && Math.abs(L.Z - 1) < NEAR_Z) return { html: BayanSim.math('آخر تشغيل: ⟦Z = ' + L.Z.toFixed(2) + '⟧ عند ⟦' + (L.P / 1e6).toFixed(1) + ' MPa⟧. الغاز هنا ليس مثاليّاً: التجاذب يُنقص الضغط وحجم الجزيئات يزيده، فيتعادل الأثران.') };
+      if (L && L.mode === 'co2') return { html: BayanSim.math('آخر تشغيل: ⟦Z = ' + L.Z.toFixed(2) + '⟧ عند ⟦' + (L.P / 1e6).toFixed(1) + ' MPa⟧ و⟦' + L.T + ' K⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الكلفن والسيليزيوس</h3><svg id="gd-th" viewBox="0 0 260 176" role="img" aria-label="مقياسان متوازيان لدرجة الحرارة: الكلفن والسيليزيوس، بفرق 273"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      [1, 2, 3, 4].map(function(i){ return '<div class="read" id="gd-r' + i + '"><div class="k">—</div><div class="v">—</div><div class="s">&nbsp;</div></div>'; }).join('') +
+      '</div></div></div>';
+    var th = document.getElementById('gd-th'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(th); }).observe(th);
+    sync(a); drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving) moveMols(dt);
+      requestAnimationFrame(idle);
+    })(0);
+    moveMols(0);
+    /* القالب يعيد تكبير الخطّ كلّما تغيّر حجم المشهد، ومنه عودته من الإخفاء (سؤال الختام على الجوال) إلى حجمه السابق، وهنا لا يستدعي cfg.resize؛
+       فتراقب الصفحة حجم المشهد بنفسها وتعيد مواضع النصوص المتجاورة بعد كلّ تغيّر */
+    if (window.ResizeObserver){ var rq = 0; new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){ if (!moving) drawAll(a); }); }).observe(a.scene); }
+  },
+  reset: function(a){ if (moving) return; cur = null; shown = null; sync(a); drawAll(a); moveMols(0); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); moveMols(0); },
+  run: function(a){
+    return new Promise(function(done){
+      cur = null; sync(a);
+      var S = a.S, c = cur, t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN;
+      var Tend = c.mode === 'o2' ? S.t + 273 : c.T, nTo = c.mode === 'mix' ? nN(S) : 0, vTo = VS[S.v];
+      var Zmin = 9, Pmin = 0;
+      moving = true; V3.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        if (c.mode === 'o2'){ c.T = M1.T0 + (Tend - M1.T0) * f; c.V = M1.V0 * c.T / M1.T0; }
+        else if (c.mode === 'mix'){ c.nIn = Math.round(nTo * Math.min(1, f * 1.15) * 20 * 5) / 100; if (f >= 1) c.nIn = nTo; }
+        else {
+          c.V = VS[0] + (vTo - VS[0]) * f;
+          if (!c.path.length) c.path = zPath(c.t, VS[0]).map(function(p){ return p; });
+          var Pn = pReal(NCO2, c.V, c.T), Zn = zOf(NCO2, c.V, c.T); c.path.push([Pn, Zn]);
+          if (Zn < Zmin){ Zmin = Zn; Pmin = Pn; }
+        }
+        drawAll(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        /* أدنى ⟦Z⟧ ومنحناه من النموذج نفسه لا من إطارات الحركة، فلا يتغيّران بسرعة الجهاز ولا بتقليل الحركة */
+        if (c.mode === 'co2'){ c.path = zPath(c.t, vTo); c.path.forEach(function(p){ if (p[1] < Zmin){ Zmin = p[1]; Pmin = p[0]; } }); }
+        moving = false; V3.live = false;
+        var P = readP(), r = { mode: c.mode, t: S.t, T: Math.round(c.T), V: c.V, P: P, nN: nTo, v: S.v };
+        if (c.mode === 'mix'){ r.pO = pIdeal(M2.nO, M2.V, c.T); r.x = M2.nO / (M2.nO + nTo); }
+        if (c.mode === 'co2'){ r.Z = zOf(NCO2, c.V, c.T); r.Zmin = Math.min(Zmin, r.Z); r.Pmin = Pmin || P; }
+        shown = r; pickGhost(a); drawAll(a);
+        a.live.textContent = c.mode === 'o2' ? 'انتهى التسخين: صار الحجم ' + c.V.toFixed(2) + ' لتر.' : c.mode === 'mix' ? 'انتهت الإضافة: الضغط الكلّي ' + (P / 1000).toFixed(0) + ' كيلوباسكال، وضغط الأكسجين ' + (r.pO / 1000).toFixed(0) + '.' : 'انتهى الضغط: Z تساوي ' + r.Z.toFixed(2) + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

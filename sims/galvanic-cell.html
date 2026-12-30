@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الخلية الجلفانية — خلية دانيال ومتسلسلة الجهود</title>
+<!--
+  محاكاة «الخلية الجلفانية» · الكيمياء، الصف الثاني الثانوي · 2-3 خلية دانيال ومتسلسلة الجهود (318)، ويلمس 2-4 (319) بعدّاد Q = F × n(e⁻).
+  الأهداف: EC.CONVENT · EC.FLOW · EC.ACTIVITY · EC.DISCHG · EC.HALFEQ (ويلمس EC.FARADQ).
+  الثوابت: F = 9.65 × 10⁴ C/mol كما في أسئلة الاختبار. الجهود القياسية (V): Mg −2.37، Zn −0.76، Fe −0.44، Ni −0.25، Cu +0.34، Ag +0.80 (جداول الجهود القياسية).
+-->
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للخلية الجلفانية: خلية دانيال بقطبين فلزّيين في محلولين يفصلهما وعاءٌ مسامي، وسلكٌ وفولتميتر، وأيوناتٌ تهاجر. يختار الطالب فلزّي القطبين من متسلسلة الجهود وتركيز المحلول، ويتوقّع الأنود واتّجاه الإلكترونات والأيونات والقوة الدافعة وعمر الخلية قبل التشغيل. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لكيمياء الصف الثاني الثانوي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>.scene{background:#DDE2E7}</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="galvanic-cell-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300, BENCH = 236;
+var F = 96500, VOL = 0.1, CUR = 0.5, RUN = 6, FPART = 0.25;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function sg(x){ return (x < 0 ? '−' : '') + Math.abs(x).toFixed(2); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+/* z شحنة الأيون، A الكتلة الذرّية، E الجهد القياسيّ (V) */
+var MET = [
+  { s: 'Mg', name: 'الماغنسيوم', z: 2, A: 24, E: -2.37, salt: 'MgSO_4', an: 'SO_4^{2−}', ion: '#B7C2CB', sol: '#E3EEF3', rod: '#C9D0D6' },
+  { s: 'Zn', name: 'الخارصين', z: 2, A: 65, E: -0.76, salt: 'ZnSO_4', an: 'SO_4^{2−}', ion: '#8FA6BC', sol: '#E3EEF3', rod: '#A9B4BE' },
+  { s: 'Fe', name: 'الحديد', z: 2, A: 56, E: -0.44, salt: 'FeSO_4', an: 'SO_4^{2−}', ion: '#8DB36C', sol: '#D9EDCF', rod: '#6E737A' },
+  { s: 'Ni', name: 'النيكل', z: 2, A: 59, E: -0.25, salt: 'NiSO_4', an: 'SO_4^{2−}', ion: '#3FAE6E', sol: '#BFE6CC', rod: '#B7B39E' },
+  { s: 'Cu', name: 'النحاس', z: 2, A: 63.5, E: 0.34, salt: 'CuSO_4', an: 'SO_4^{2−}', ion: '#2F7FD0', sol: '#7FB6E8', rod: '#C77A48' },
+  { s: 'Ag', name: 'الفضّة', z: 1, A: 108, E: 0.80, salt: 'AgNO_3', an: 'NO_3^−', ion: '#9AA3AD', sol: '#EEF2F5', rod: '#DADDE2' }
+];
+/* الخلية: الأيسر L والأيمن R، وتركيز الأيسر 1.0 والأيمن c (mol/L)، وتيارٌ ثابت حتى ينفد أيون الكاثود */
+function cell(L, R, c){
+  var m = { L: L, R: R, c: c, cL: 1.0, cR: c };
+  if (L === R){ m.E0 = 0; m.an = null; return m; }
+  var lAn = MET[L].E < MET[R].E;
+  m.an = lAn ? 'L' : 'R'; m.ca = lAn ? 'R' : 'L';
+  var A = MET[lAn ? L : R], K = MET[lAn ? R : L];
+  m.A = A; m.K = K; m.E0 = K.E - A.E;
+  m.cK0 = lAn ? c : 1.0; m.cA0 = lAn ? 1.0 : c;
+  m.nK = m.cK0 * VOL;                         /* مولات أيون الكاثود */
+  m.ne = m.nK * K.z * .98;                    /* حتى يبقى 2% منه */
+  m.t = m.ne * F / CUR / 3600;                /* ساعات */
+  return m;
+}
+/* الحالة بعد جزءٍ f من التفريغ */
+function at(m, f){
+  if (!m.an) return { ne: 0, E: 0, dmA: 0, dmK: 0, cA: m.cL, cK: m.cR, t: 0, Q: 0 };
+  var ne = m.ne * f, cK = m.cK0 - ne / m.K.z / VOL, cA = m.cA0 + ne / m.A.z / VOL;
+  var n = m.A.z * m.K.z, Qr = Math.pow(cA, m.K.z) / Math.pow(Math.max(cK, 1e-6), m.A.z);
+  var E = m.E0 - 0.0592 / n * Math.log10(Qr);
+  return { ne: ne, E: E, dmA: -ne / m.A.z * m.A.A, dmK: ne / m.K.z * m.K.A, cA: cA, cK: cK, t: m.t * f, Q: ne * F };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, B3 = null, ROD = {}, LIQ = {}, IONS = [], A = null, S0 = null;
+var cur = null, prog = 0, shown = null, moving = false, clock = 0;
+var XL = -1.75, XR = 1.75, TW = 6, TH = 2.4, TD = 2.2, ROD_H = 3.5, WY = 4.5;
+function P(x, y, z){
+  var T = window.THREE; if (!T || !V) return [0, 0];
+  V.camera.updateMatrixWorld();
+  var q = new T.Vector3(x, y, z).project(V.camera), b = V.box;
+  return [b[0] + (q.x + 1) / 2 * b[2], b[1] + (1 - q.y) / 2 * b[3]];
+}
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'حوضٌ زجاجيّ يفصله وعاءٌ مسامي إلى محلولين، في كلٍّ منهما قطبٌ فلزّيّ، والقطبان موصولان بسلكٍ وفولتميتر' }, box);
+  svg.innerHTML = '<defs><linearGradient id="gcWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBEFF2"/><stop offset="1" stop-color="#CDD5DC"/></linearGradient>' +
+    '<linearGradient id="gcBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+    '<marker id="gcArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B5482A"/></marker>' +
+    '<marker id="gcArrI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8C"/></marker></defs>';
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#gcWall)' }, svg);
+  el('rect', { x: 0, y: BENCH, width: VBW, height: VBH - BENCH, fill: 'url(#gcBench)' }, svg);
+  el('rect', { x: 0, y: BENCH, width: VBW, height: 2, fill: '#A78462' }, svg);
+  G.v3 = el('g', {}, svg);
+  G.ov = el('g', {}, svg);
+  B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [30, 14, 540, 248], layer: G.v3, orbit: 22,
+                camera: { fov: 26, target: [0, 2.45, 0], pos: [0, 5.55, 14.3] } });
+  /* الحوض: قاعدةٌ وجدرانٌ زجاجية، والوعاء المسامي حاجزٌ فخّاريّ في وسطه */
+  var glass = B3.M.glass;
+  V.add(B3.box(TW, .12, TD, B3.mat('#D6E8EF', 'glass', { opacity: .35 })));
+  V.add(B3.box(TW, TH, .06, glass).at(0, 0, TD / 2));
+  V.add(B3.box(TW, TH, .06, glass).at(0, 0, -TD / 2));
+  V.add(B3.box(.06, TH, TD, glass).at(-TW / 2, 0, 0));
+  V.add(B3.box(.06, TH, TD, glass).at(TW / 2, 0, 0));
+  LIQ.L = V.add(B3.box(TW / 2 - .12, 1.9, TD - .1, B3.mat('#E3EEF3', 'water', { opacity: .5 })).at(-TW / 4, .12, 0));
+  LIQ.R = V.add(B3.box(TW / 2 - .12, 1.9, TD - .1, B3.mat('#7FB6E8', 'water', { opacity: .5 })).at(TW / 4, .12, 0));
+  V.add(B3.box(.16, TH - .1, TD - .08, B3.mat('#C9875E', 'matte')).at(0, .1, 0));
+  /* القطبان */
+  ROD.L = V.add(B3.box(.36, ROD_H, 1.0, B3.mat('#A9B4BE', 'metal', { rough: .35 })).at(XL, .3, 0));
+  ROD.R = V.add(B3.box(.36, ROD_H, 1.0, B3.mat('#C77A48', 'metal', { rough: .35 })).at(XR, .3, 0));
+  /* السلك والفولتميتر */
+  var wire = B3.mat('#B8742E', 'metal', { rough: .3 });
+  V.add(B3.cyl(.05, WY - ROD_H - .3, wire).at(XL, ROD_H + .3, 0));
+  V.add(B3.cyl(.05, WY - ROD_H - .3, wire).at(XR, ROD_H + .3, 0));
+  V.add(B3.cyl(.05, XR - XL, wire).turn(0, 0, Math.PI / 2).at(XR, WY, 0));
+  V.add(B3.box(1.5, .95, .5, B3.mat('#2F3A44', 'gloss', { rough: .4 }), { r: .08 }).at(0, WY - .45, .05));
+  V.add(B3.box(1.2, .6, .04, B3.mat('#F4F1E8', 'matte')).at(0, WY - .28, .31));
+  /* الأيونات: كاتيونات وأنيونات في كلّ جانب، ومجموعاتٌ تتحرّك أثناء التفريغ */
+  var seed = 7; function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  function home(side){ var x0 = side === 'L' ? -TW / 2 + .25 : .25; for (var k = 0; k < 20; k++){ var x = x0 + rnd() * (TW / 2 - .5), y = .3 + rnd() * 1.6, z = -.9 + rnd() * 1.8; if (Math.abs(x - (side === 'L' ? XL : XR)) > .38 || Math.abs(z) > .6) return [x, y, z]; } return [x0 + .3, 1, .8]; }
+  ['L', 'R'].forEach(function(side){
+    for (var i = 0; i < 12; i++){
+      var cat = i % 2 === 0, h = home(side);
+      IONS.push({ side: side, cat: cat, role: 'bg', i: i, h: h, ph: rnd(),
+        o: V.add(B3.sphere(cat ? .1 : .14, B3.mat(cat ? '#8FA6BC' : '#E8C431', 'gloss'))) });
+    }
+  });
+  /* أدوارٌ متحرّكة: يخرج من الأنود، يترسّب على الكاثود، أنيونٌ يعبر نحو الأنود، كاتيونٌ يعبر نحو الكاثود */
+  [['out', 5, true], ['dep', 5, true], ['xan', 4, false], ['xcat', 3, true]].forEach(function(d){
+    for (var i = 0; i < d[1]; i++) IONS.push({ role: d[0], cat: d[2], i: i, ph: i / d[1] + rnd() * .1, z: -.6 + rnd() * 1.2, y: .4 + rnd() * 1.3,
+      o: V.add(B3.sphere(d[2] ? .1 : .14, B3.mat(d[2] ? '#8FA6BC' : '#E8C431', 'gloss')).show(false)) });
+  });
+}
+function isLab(){ try { return !!(A && A.phase().lab); } catch (e){ return false; } }
+/* «ولا جواب مهمّةٍ قبل توقّعها»: التفريغ الكامل يُظهر أنّ ⟦Cu^{2+}⟧ ينفد أوّلاً ويُظهر زمن التفريغ، وهما جواب المهمّة الثالثة.
+   فالمهمّتان الأولى والثانية تشغّلان الخلية ربع التفريغ وحده (يقلّ ⟦Cu^{2+}⟧ ولا ينفد)، ولا يظهر زمن التفريغ قبل الثالثة:
+   لا في القراءة ولا في عمود السجلّ. والتفريغ الكامل في الثالثة والتجربة الحرّة. */
+function fullRun(a){ var ph = a.phase(); return ph.lab || ph.key === 'm3'; }
+function showT(a){ var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3'; }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function placeIons(){
+  if (!cur) return;
+  var m = cur, run = m.an && (moving || shown), sideX = { L: XL, R: XR };
+  IONS.forEach(function(I){
+    if (I.role === 'bg'){
+      var met = MET[I.side === 'L' ? m.L : m.R];
+      var conc = I.side === 'L' ? (prog > 0 && m.an ? (m.an === 'L' ? at(m, prog).cA : at(m, prog).cK) : m.cL) : (prog > 0 && m.an ? (m.an === 'R' ? at(m, prog).cA : at(m, prog).cK) : m.cR);
+      var vis = I.i < Math.max(2, Math.round(12 * Math.min(1, conc / 1.6)));
+      I.o.tint(I.cat ? met.ion : (met.s === 'Ag' ? '#6C8FD8' : '#E8C431'));
+      var w = BayanSim.reduced ? 0 : .04;
+      I.o.at(I.h[0] + Math.sin(clock * 1.3 + I.ph * 9) * w, I.h[1] + Math.cos(clock * 1.1 + I.ph * 7) * w, I.h[2]).show(vis);
+      return;
+    }
+    if (!run || !moving){ I.o.show(false); return; }
+    var p = (clock * .35 + I.ph) % 1, a = m.an, k = m.ca, xa = sideX[a], xk = sideX[k], dA = a === 'L' ? 1 : -1;
+    var x, y = I.y, z = I.z, col;
+    if (I.role === 'out'){ x = xa + dA * (.22 + p * 1.1); col = m.A.ion; }
+    else if (I.role === 'dep'){ x = xk + (xa < xk ? -1 : 1) * (.22 + (1 - p) * 1.1); col = m.K.ion; }
+    else if (I.role === 'xan'){ x = lerp(xk + (xa < xk ? -.7 : .7), xa + (xa < xk ? .7 : -.7), p); col = m.K.s === 'Ag' ? '#6C8FD8' : '#E8C431'; }
+    else { x = lerp(xa + (xa < xk ? .7 : -.7), xk + (xa < xk ? -.7 : .7), p); col = m.A.ion; }
+    I.o.tint(col).at(x, y, z).show(true);
+  });
+}
+function paint(){
+  if (!cur) return;
+  var m = cur, s = at(m, prog);
+  ['L', 'R'].forEach(function(side){
+    var met = MET[side === 'L' ? m.L : m.R], k = 1;
+    if (m.an && prog > 0){ var isA = m.an === side; k = isA ? 1 - .35 * prog : 1 + .3 * prog; }
+    ROD[side].tint(met.rod); ROD[side].scale.set(k, 1, 1);
+    var conc = !m.an || prog <= 0 ? (side === 'L' ? m.cL : m.cR) : (m.an === side ? s.cA : s.cK);
+    var c0 = BayanSim.three.shade(met.sol, 1 + .6 * (1 - Math.min(1, conc)));
+    LIQ[side].tint(c0);
+  });
+  placeIons(); V.frame(); overlay();
+}
+/* اللافتات فوق المجسّم: أسماء القطبين والمحلولين، والفولتميتر، وبعد التشغيل الإشارات والأسهم */
+function txt(p, x, y, s, a){ var t = el('text', Object.assign({ x: x, y: y, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, a || {}), p); BayanSim.svgMath(t, s); return t; }
+var OVK = '';
+function overlay(){
+  if (!cur || !V) return;
+  var m = cur, s = at(m, prog), reveal = m.an && (moving || shown || isLab());
+  var cp = V.camera.position, key = [cp.x.toFixed(2), cp.z.toFixed(2), m.L, m.R, m.c, reveal ? 1 : 0, f2(s.E), svg.getBoundingClientRect ? Math.round(svg.getBoundingClientRect().width) : 0].join('|');
+  if (key === OVK) return; OVK = key;
+  var g = G.ov; g.textContent = '';
+  var pL = P(XL, ROD_H + .3, 0), pR = P(XR, ROD_H + .3, 0), bL = P(-TW / 4, 0, TD / 2), bR = P(TW / 4, 0, TD / 2);
+  var wl = P(XL, WY, 0), wr = P(XR, WY, 0), mt = P(0, WY + .5, .3), mid = P(0, TH, TD / 2), back = P(0, TH, -TD / 2);
+  /* اسما الفلزّين بجانب القطبين، من الجهة البعيدة عن المركز */
+  txt(g, pL[0] - 14, pL[1] + 26, '⟦' + MET[m.L].s + '⟧', { 'font-size': 16, 'font-weight': 800, direction: 'ltr', 'text-anchor': 'end' });
+  txt(g, pR[0] + 14, pR[1] + 26, '⟦' + MET[m.R].s + '⟧', { 'font-size': 16, 'font-weight': 800, direction: 'ltr', 'text-anchor': 'start' });
+  /* المحلولان تحت الحوض على الطاولة */
+  txt(g, mid[0] - 66, BENCH + 20, '⟦' + MET[m.L].salt + '(aq)⟧', { fill: '#F4EDE4', stroke: 'none', 'font-size': 12, direction: 'ltr', 'text-anchor': 'end' });
+  txt(g, mid[0] + 66, BENCH + 20, '⟦' + MET[m.R].salt + '(aq)⟧', { fill: '#F4EDE4', stroke: 'none', 'font-size': 12, direction: 'ltr', 'text-anchor': 'start' });
+  txt(g, mid[0], BENCH + 20, 'وعاءٌ مسامي', { fill: '#F4EDE4', stroke: 'none', 'font-size': 11 });
+  /* سهم الإلكترونات فوق الفولتميتر من الأنود إلى الكاثود (بعد التشغيل)، ووسمه عند ذيله من الخارج */
+  var aL = m.an === 'L', ya = mt[1] - 8, it = null, yi = 0;
+  if (reveal){
+    var xa = aL ? wl[0] + 20 : wr[0] - 20, xk = aL ? wr[0] - 20 : wl[0] + 20;
+    el('line', { x1: xa, y1: ya, x2: xk, y2: ya, stroke: '#B5482A', 'stroke-width': 2.2, 'marker-end': 'url(#gcArr)' }, g);
+    txt(g, aL ? xa - 5 : xa + 5, ya + 4, '⟦e^−⟧', { 'font-size': 12, 'font-weight': 700, fill: '#B5482A', direction: 'ltr', 'text-anchor': aL ? 'end' : 'start' });
+  }
+  /* قراءة الفولتميتر في بطاقةٍ فوق السهم، لا على وجه الجهاز: طبقة المجسّم تُرسم فوق نصوص SVG فتخفي ما يقع عليه */
+  var vr = reveal ? '⟦' + f2(s.E) + ' V⟧' : (m.an ? '⟦— V⟧' : '⟦0.00 V⟧');
+  var card = el('rect', { x: mt[0] - 30, y: ya - 24, width: 60, height: 19, rx: 5, fill: '#F4F1E8', stroke: '#2F3A44', 'stroke-width': 1.6 }, g);
+  var vt = txt(g, mt[0], ya - 9, vr, { 'font-size': 14, 'font-weight': 800, fill: '#0D345E', direction: 'ltr', stroke: 'none' });
+  if (reveal){
+    /* الإشارتان: الأنود (−) والكاثود (+) */
+    txt(g, pL[0] - 14, pL[1] + 50, aL ? 'الأنود (−)' : 'الكاثود (+)', { 'text-anchor': 'start', 'font-size': 12, 'font-weight': 700, fill: aL ? '#B5482A' : '#1F6B3A' });
+    txt(g, pR[0] + 14, pR[1] + 50, aL ? 'الكاثود (+)' : 'الأنود (−)', { 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700, fill: aL ? '#1F6B3A' : '#B5482A' });
+    /* الأيونات عبر الوعاء المسامي: الأنيون نحو الأنود. السهم ووسمه فوق حافّة الحوض الخلفية، لا خلف الزجاج */
+    yi = back[1] - 8; var dir = aL ? -1 : 1;
+    el('line', { x1: back[0] - dir * 28, y1: yi, x2: back[0] + dir * 28, y2: yi, stroke: '#5B3A8C', 'stroke-width': 2, 'marker-end': 'url(#gcArrI)' }, g);
+    it = txt(g, back[0], yi - 8, '⟦' + m.K.an + '⟧', { 'font-size': 11.5, 'font-weight': 700, fill: '#5B3A8C', direction: 'ltr' });
+  }
+  fit();
+  /* وسم الأيون فوق سهمه بفرجةٍ ثابتة بعد التكبير (الرمز السفليّ والشحنة يزيدان ارتفاعه) */
+  if (it) try { var ib = it.getBBox(), over = ib.y + ib.height - (yi - 3); if (over > 0) it.setAttribute('y', (+it.getAttribute('y') - over).toFixed(1)); } catch (e){}
+  /* البطاقة تتّسع لنصّها بعد التكبير، وتقف فوق السهم بفرجة 4 */
+  try { var bb = vt.getBBox(); if (bb.width){
+    var ch = bb.height + 4, cy = Math.max(1, ya - 4 - ch);
+    vt.setAttribute('y', (+vt.getAttribute('y') + (cy + 2 - bb.y)).toFixed(1));
+    card.setAttribute('x', (bb.x - 8).toFixed(1)); card.setAttribute('y', cy.toFixed(1)); card.setAttribute('width', (bb.width + 16).toFixed(1)); card.setAttribute('height', ch.toFixed(1)); } } catch (e){}
+}
+function fit(){ if (BayanSim.fitText) try { BayanSim.fitText(); } catch (e){} }
+
+/* ── القياسات ─────────────────────────────────────────────── */
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; }
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawData(){
+  if (!cur || !A) return;
+  var m = cur, s = at(m, prog), lab = isLab(), rev = m.an && (moving || shown || lab), sideA = m.an;
+  setRead('r-e', rev ? BayanSim.math('⟦' + f2(s.E) + ' V⟧') : '—', rev ? BayanSim.math('⟦E^° = ' + f2(m.E0) + ' V⟧') : '');
+  var rt = document.getElementById('r-t'); if (rt) rt.style.display = showT(A) ? '' : 'none';
+  setRead('r-t', rev ? BayanSim.math('⟦' + f1(s.t) + ' h⟧') : '—', BayanSim.math('تيارٌ ثابت ⟦0.5 A⟧'));
+  function dm(side){ if (!rev) return '—'; var v = sideA === side ? s.dmA : s.dmK; return BayanSim.math('⟦' + (v < 0 ? '−' : '+') + f2(Math.abs(v)) + ' g⟧'); }
+  setRead('r-l', dm('L'), BayanSim.math('⟦' + MET[m.L].s + '⟧ الأيسر'));
+  setRead('r-r', dm('R'), BayanSim.math('⟦' + MET[m.R].s + '⟧ الأيمن'));
+  var box = document.getElementById('conc'); if (!box) return; box.textContent = '';
+  var cl = !m.an || !rev ? m.cL : (m.an === 'L' ? s.cA : s.cK), cr = !m.an || !rev ? m.cR : (m.an === 'R' ? s.cA : s.cK);
+  [['L', cl, 60], ['R', cr, 180]].forEach(function(d){
+    var met = MET[d[0] === 'L' ? m.L : m.R], h = Math.min(1, d[1] / 2) * 110;
+    el('rect', { x: d[2] - 22, y: 20, width: 44, height: 110, rx: 4, fill: '#F3F1EE' }, box);
+    el('rect', { x: d[2] - 22, y: 130 - h, width: 44, height: Math.max(1, h), rx: 4, fill: met.ion }, box);
+    BayanSim.svgMath(el('text', { x: d[2], y: 148, 'font-size': 11, 'text-anchor': 'middle', direction: 'ltr', fill: '#2C2C2A' }, box), '⟦[' + met.s + (met.z === 2 ? '^{2+}' : '^+') + ']⟧');
+    BayanSim.svgMath(el('text', { x: d[2], y: 14, 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', direction: 'ltr', fill: '#0D345E' }, box), '⟦' + f2(d[1]) + ' mol/L⟧');
+  });
+  fitCard(box);
+}
+function hud(a){
+  var s = cur ? at(cur, prog) : null;
+  a.hud.innerHTML = moving ? '<span>الخلية تفرغ</span><span>' + BayanSim.math('⟦Q = F × n(e^−) = ' + Math.round(s.Q) + ' C⟧') + '</span>' : '<span>' + (shown ? (shown.full ? 'انتهى التفريغ' : 'توقّف التشغيل') : 'الدائرة مفتوحة') + '</span>';
+}
+function drawAll(a){ paint(); drawData(); if (a) hud(a); }
+function sync(a){
+  var S = a.S;
+  if (!cur || S.L !== cur.L || S.R !== cur.R || S.c / 10 !== cur.c){ cur = cell(S.L, S.R, S.c / 10); prog = 0; shown = null; }
+}
+
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v11H3z"/><path d="M12 9v11"/><path d="M7 13V3h10v10"/></svg>';
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="120" y="70" width="220" height="58" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/><rect x="120" y="80" width="110" height="48" fill="#E3EEF3"/><rect x="230" y="80" width="110" height="48" fill="#8FC0EC"/>' +
+  '<rect x="226" y="72" width="8" height="56" fill="#C9875E"/><rect x="160" y="40" width="12" height="80" fill="#A9B4BE"/><rect x="288" y="40" width="12" height="80" fill="#C77A48"/>' +
+  '<path d="M166 40V20h128v20" fill="none" stroke="#B8742E" stroke-width="3"/><rect x="208" y="8" width="44" height="26" rx="4" fill="#2F3A44"/><rect x="213" y="12" width="34" height="14" fill="#F4F1E8"/></svg>';
+
+var api = BayanSim.start({
+  title: 'الخلية الجلفانية', sub: 'خلية دانيال ومتسلسلة الجهود', icon: ICON, art: ART,
+  voice: window.GC_VOICE, voiceBase: 'galvanic-cell-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الخلية الجلفانية على الطاولة', runLabel: 'تشغيل الخلية', resetLabel: 'إعادة الخلية',
+  dataLabel: 'التراكيز والقياسات',
+  state: { L: 1, R: 4, c: 10 },
+  knobs: [
+    { id: 'L', label: 'فلزّ القطب الأيسر', color: '#0D345E', min: 0, max: 5, step: 1, fmt: function(v){ return MET[v].name + ' ' + MET[v].s; }, say: function(v){ return MET[v].name; } },
+    { id: 'R', label: 'فلزّ القطب الأيمن', color: '#7A8794', min: 0, max: 5, step: 1, fmt: function(v){ return MET[v].name + ' ' + MET[v].s; }, say: function(v){ return MET[v].name; } },
+    { id: 'c', label: 'تركيز المحلول الأيمن ⟦c⟧', color: '#2F7FD0', min: 2, max: 10, step: 2, fmt: function(v){ return (v / 10).toFixed(1) + ' mol/L'; }, say: function(v){ return (v / 10).toFixed(1) + ' مول لكل لتر'; } }
+  ],
+  logCols: [
+    { h: 'الخلية', f: function(r){ return MET[r.L].s + ' | ' + MET[r.R].s; } },
+    { h: 'الأنود', f: function(r){ return r.an ? (r.an === 'L' ? MET[r.L].s : MET[r.R].s) : '—'; } },
+    { h: '⟦E^°⟧', f: function(r){ return f2(r.E0) + ' V'; } },
+    { h: '⟦c⟧', f: function(r){ return r.c.toFixed(1) + ' mol/L'; } },
+    { h: '⟦t⟧', f: function(r){ return r.an && r.full ? f1(r.t) + ' h' : '—'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 أيّ القطبين أنود؟', title: 'أيّ القطبين أنود؟', setup: { L: 1, R: 4, c: 10 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'cu', t: 'النحاس، وتعبر نحوه ⟦SO_4^{2−}⟧' }, { k: 'ion', t: 'الخارصين، وتعبر نحوه ⟦Cu^{2+}⟧' }, { k: 'ok', t: 'الخارصين، وتعبر نحوه ⟦SO_4^{2−}⟧' } ],
+      why: { cu: 'm1_cu', ion: 'm1_ion', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.L === 1 && r.R === 4; })[0]; },
+      result: function(r){ return BayanSim.math('خرجت الإلكترونات من ⟦Zn⟧ إلى ⟦Cu⟧، وقرأ الفولتميتر ⟦' + f2(r.E0) + ' V⟧ في البداية.'); } },
+    { key: 'm2', chip: '2 أعلى قوة دافعة', title: 'أيّ خليةٍ أعلى قوةً دافعة؟', setup: { L: 1, R: 4, c: 10 }, free: ['L'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_more', hintAfter: 2,
+      opts: [ { k: 'near', t: 'النيكل، فالمتقاربان أقوى' }, { k: 'ok', t: 'الماغنسيوم، فهو أبعد عن النحاس' }, { k: 'same', t: 'كلّها سواء ما دام النحاس كاثوداً' } ],
+      why: { near: 'm2_near', same: 'm2_same', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.L === 0 && r.R === 4; })[0]; },
+      miss: function(r){ if (!r || r.L === 0 || r.R !== 4) return null; return { clip: 'm2_more', html: BayanSim.math('خلية ⟦' + MET[r.L].s + '|Cu⟧ أعطت ⟦' + f2(r.E0) + ' V⟧.') }; },
+      result: function(r){ return BayanSim.math('خلية ⟦Mg|Cu⟧ أعطت ⟦' + f2(r.E0) + ' V⟧، وخلية ⟦Zn|Cu⟧ ⟦1.10 V⟧ فقط.'); } },
+    { key: 'm3', chip: '3 عمر الخلية', title: 'ما الذي يطيل عمر الخلية؟', setup: { L: 1, R: 4, c: 2 }, free: ['c'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'low', t: 'تركيزٌ منخفض، مع ⟦ZnSO_4⟧ مرتفع' }, { k: 'ok', t: 'تركيزٌ مرتفع' }, { k: 'none', t: 'لا أثر للتركيز، فالعمر يحدّده الخارصين' } ],
+      why: { low: 'm3_low', none: 'm3_none', ok: 'm3_ok' },
+      check: function(At){ var a = At.filter(function(r){ return r.L === 1 && r.R === 4; }); return a[0] && a[0].c === 1 && a.some(function(r){ return r.c < 1; }) ? a[0] : null; },
+      miss: function(r){ if (!r || r.L !== 1 || r.R !== 4) return null; return { clip: 'm3_hint', html: BayanSim.math('بـ ⟦c = ' + r.c.toFixed(1) + ' mol/L⟧ عملت الخلية ⟦' + f1(r.t) + ' h⟧.') }; },
+      result: function(r){ return BayanSim.math('بـ ⟦c = 1.0 mol/L⟧ عملت الخلية ⟦' + f1(r.t) + ' h⟧، ونقص ⟦Zn⟧ ⟦' + f2(-at(r, 1).dmA) + ' g⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'مرّت في خلية دانيال ⟦Q = 28950 C⟧، و⟦F = 9.65 × 10^4 C/mol⟧. ماذا يحدث لكتلة قطب الخارصين ⟦(Zn = 65)⟧؟',
+    opts: [ { k: 'b', ok: false, t: 'تقلّ ⟦19.5 g⟧', why: 'أُغفل أنّ لكلّ ذرّة خارصين إلكترونين: ⟦n(Zn) = {0.300}/{2} = 0.150 mol⟧.' },
+            { k: 'a', ok: true, t: 'تقلّ ⟦9.75 g⟧' },
+            { k: 'c', ok: false, t: 'تزداد ⟦9.75 g⟧', why: 'الخارصين أنودٌ يتأكسد فيذوب: ⟦Zn → Zn^{2+} + 2e^−⟧. الذي تزداد كتلته هو قطب النحاس.' },
+            { k: 'd', ok: false, t: 'تقلّ ⟦0.15 g⟧', why: 'هذا عدد المولات ⟦0.150 mol⟧، ونضربه في الكتلة المولية: ⟦0.150 × 65 = 9.75 g⟧.' } ],
+    summary: [ 'الفلزّ الأنشط في المتسلسلة يتأكسد فهو الأنود (−)، والآخر كاثود (+)، والإلكترونات تسري في السلك من الأنود إلى الكاثود.',
+               'تعبر الأيونات السالبة الوعاءَ المسامي نحو الأنود، والموجبة نحو الكاثود، فيبقى كلّ محلولٍ متعادلاً.',
+               'كلّما تباعد الفلزّان في المتسلسلة علت ⟦E⟧، ويطول التفريغ كلّما بدأ تركيز أيون الكاثود عالياً، و⟦Q = F × n(e^−)⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضع الفضّة مع النحاس: أيّهما يصير أنوداً الآن؟', 'هل يصير الخارصين كاثوداً؟ مع أيّ فلزٍّ يحدث ذلك؟', 'نضع الفلزّ نفسه في الجانبين: ماذا يقرأ الفولتميتر؟' ],
+    note: function(a){ var L = a.last(); if (L && L.an) return { html: BayanSim.math('آخر تشغيل: الأنود ⟦' + (L.an === 'L' ? MET[L.L].s : MET[L.R].s) + '⟧ و⟦E^° = ' + f2(L.E0) + ' V⟧.') }; if (L) return { html: 'القطبان من فلزٍّ واحد، فلا تسري إلكترونات.' }; return null; } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>تركيز أيون الفلزّ (mol/L)</h3><svg id="conc" viewBox="0 0 240 156" role="img" aria-label="عمودان لتركيز أيون الفلزّ في المحلولين"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-e"><div class="k">القوة الدافعة ' + BayanSim.math('⟦E⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">زمن التفريغ ' + BayanSim.math('⟦t⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-l"><div class="k">تغيّر الكتلة ' + BayanSim.math('⟦Δm⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-r"><div class="k">تغيّر الكتلة ' + BayanSim.math('⟦Δm⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var cc = document.getElementById('conc'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(cc); }).observe(cc);
+    sync(a); drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!BayanSim.reduced || moving){ clock += dt; placeIons(); V.frame(); }
+      overlay();
+      requestAnimationFrame(idle);
+    })(0);
+  },
+  reset: function(a){ if (moving) return; cur = null; sync(a); prog = 0; shown = null; drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      cur = null; sync(a); prog = 0; shown = null;
+      var m = cur, t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN, full = fullRun(a), fmax = full ? 1 : FPART;
+      moving = true; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = m.an ? Math.min(1, (ts - t0) / 1000 / dur) : 1;
+        prog = m.an ? f * fmax : 0; drawAll(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        var r = cell(m.L, m.R, m.c); r.full = full; shown = r; drawAll(a);
+        a.live.textContent = r.an ? (full ? 'انتهى التفريغ' : 'توقّف التشغيل') + ': الأنود ' + r.A.name + '، والقوة الدافعة الابتدائية ' + f2(r.E0) + ' فولت.' : 'القطبان من فلزٍّ واحد، فلم تسرِ إلكترونات.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
