@@ -620,6 +620,8 @@ const STATES = Object.freeze({
   '31_explaining': lessonState('31_explaining', 'الشرح', 'speaking', 0, [-53, 27, -36], [53, 27, 36]),
   '32_farewell': lessonState('32_farewell', 'الوداع', 'happy', 4, [-55, -14, -22], [48, 45, 20]),
   '33_entrance': lessonState('33_entrance', 'الدخول المرح', 'normal', 0, [-56, 26, -34], [56, 26, 34]),
+  // بيان · اختيار شخصيّ في تهيئة الزائر، فلا تصحيح ولا علامة نجاح.
+  '34_acknowledge': lessonState('34_acknowledge', 'تلقّي الاختيار', 'normal', 0, [-56, 32, -22], [56, 32, 22]),
 });
 
 const STATE_LIST = Object.freeze(Object.values(STATES));
@@ -1059,6 +1061,7 @@ const teenPoses = {
   '31_explaining':    [[-117, 1, -37], [117, 1, 37], 0, 'line'],
   '32_farewell':      [[-120, -77, -20], [112, 26, 15], -3, 'smile'],
   '33_entrance':      [tealRest, goldRest, 0, 'line'],
+  '34_acknowledge':   [[-117, 12, -12], [119, 8, 17], 0, 'smile'],
 };
 
 function teenPose(state) {
@@ -1069,7 +1072,7 @@ function teenPose(state) {
     body_ty: state.id === '29_step_aside' ? 268 : state.body_ty,
     eye_dy: light === 'thought' ? -11 : state.eye_dy,
     l_leaf: [...left, 1], r_leaf: [...right, 1],
-    leaves_in_front: light === 'beam' || state.id === '32_farewell' ? 'left'
+    leaves_in_front: light === 'beam' || state.id === '32_farewell' || state.id === '34_acknowledge' ? 'left'
       : ['04_thinking', '13_giving_like', '15_applause', '27_compare', '33_entrance'].includes(state.id),
     spark: null, prop: null,
   };
@@ -1140,7 +1143,7 @@ function smoothStep(x) {
 }
 
 // Local movement offsets. A zero time gives a readable reduced-motion pose.
-function lessonMotion(id, seconds, reduced, amp) {
+function lessonMotion(id, seconds, reduced, amp, choiceDirection = 0) {
   const t = reduced ? 0 : seconds;
   const pose = { yaw: 0, pitch: 0, roll: 0, dx: 0, dy: 0, lx: 0, ly: 0, lr: 0,
     rx: 0, ry: 0, rr: 0, gaze: 0, lift: 0, impact: 0, contact: 0 };
@@ -1184,6 +1187,23 @@ function lessonMotion(id, seconds, reduced, amp) {
       pose.pitch = -0.34 * Math.sin(Math.min(t,1.36)*Math.PI/0.68)**2;
       pose.dy = -pose.pitch*13;
       break;
+    case '34_acknowledge': {
+      // نظرة نحو الاختيار ثمّ اليد الفيروزيّة على الصدر مرّة واحدة.
+      const look = smoothStep(t/.24) * (1-smoothStep((t-.29)/.36));
+      const hand = smoothStep((t-.10)/.38) * (1-smoothStep((t-.82)/.46));
+      pose.gaze = 9*choiceDirection*look;
+      pose.down = 7*look;
+      pose.pitch = -.155*look;
+      pose.yaw = .16*choiceDirection*look;
+      pose.dy = 6*look-4*hand;
+      pose.roll = 4*choiceDirection*look-3*hand;
+      pose.lx = 105*hand;
+      pose.ly = 24*hand+17*Math.sin(hand*Math.PI);
+      pose.lr = 69*hand;
+      pose.ry = 6*hand;
+      pose.rr = -8*hand;
+      break;
+    }
     case '27_compare': {
       const side = Math.tanh(2.6*Math.sin(2.6*t));
       pose.gaze = 11*side;
@@ -1818,12 +1838,14 @@ class LuminousSpriteController {
     const initStyle = options.motionStyle || (this.ageTier === 'teen' ? 'calm' : 'playful');
     this.motionStyle = resolveMotionStyle(initStyle).id;
 
-    this.reducedMotion =
+    // صورة ثابتة عند الإنشاء: نكتفي بالإطار الأول بلا مؤقّت رمش أو حلقة رسم.
+    this.still = Boolean(options.still);
+    this.reducedMotion = this.still || (
       typeof options.reducedMotion === 'boolean'
         ? options.reducedMotion
         : typeof window !== 'undefined' &&
           typeof window.matchMedia === 'function' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     this.state = this._resolvePose(options.state);
     this._skipEntrance = this.reducedMotion;
@@ -1961,6 +1983,7 @@ class LuminousSpriteController {
 
   setState(name, opts = {}) {
     const next = this._resolvePose(name);
+    if(next.id === '34_acknowledge') this._choiceDirection = Math.max(-1, Math.min(1, Number(opts.direction) || 0));
     const prevId = this.state.id;
     this.state = next;
     if (prevId === '33_entrance') renderEntrance(this.els, null);
@@ -2223,7 +2246,7 @@ class LuminousSpriteController {
   }
 
   start() {
-    if (this._raf != null || typeof requestAnimationFrame === 'undefined') return;
+    if (this.still || this._raf != null || typeof requestAnimationFrame === 'undefined') return;
     this._scheduleBlink();
     const tick = ts => {
       if (!this._startTs) this._startTs = ts;
@@ -2398,7 +2421,7 @@ class LuminousSpriteController {
     const isCartwheel = !teen && id === '22_cartwheel';
     const isFlying = id === '23_flying';
     const isVertSpin = !teen && id === '24_vertical_spin';
-    const motion = lessonMotion(teen || this.state.category === 'lesson' ? id : '', stElapsed, this.reducedMotion, gestureAmp);
+    const motion = lessonMotion(teen || this.state.category === 'lesson' ? id : '', stElapsed, this.reducedMotion, gestureAmp, this._choiceDirection);
     const entry = teen && id === '33_entrance' && !this._skipEntrance ? entranceFrame(stElapsed) : null;
     if (id === '33_entrance') {
       renderEntrance(this.els, entry);
@@ -2699,7 +2722,7 @@ class LuminousSpriteController {
     const tGazeY = !this.reducedMotion && this._travelMotion.active ? this._travelMotion.gazeY : 0;
     const focus = compareLeft && (motion.gaze < 0 ? compareLeft : compareRight);
     const gx = aim ? aim.gazeX : sp.eyeDx.x + this.gazeOffset.x + thinkScanX + tGazeX + (focus ? focus.gazeX*Math.abs(motion.gaze)/11 : motion.gaze);
-    const gy = aim ? aim.gazeY : sp.eyeDy.x + this.gazeOffset.y + thinkScanY + tGazeY + nudge * 6 + (focus ? focus.gazeY*Math.abs(motion.gaze)/11 : 0);
+    const gy = aim ? aim.gazeY : (motion.down || 0) + sp.eyeDy.x + this.gazeOffset.y + thinkScanY + tGazeY + nudge * 6 + (focus ? focus.gazeY*Math.abs(motion.gaze)/11 : 0);
     const noVisorX = noPhase * 12.5;
     const noVisorScaleX = 1 - Math.abs(noPhase) * 0.14;
     const hSpinOp = useYaw3D ? Math.pow(Math.max(0, spinCos), 0.55) : 1;
@@ -2954,6 +2977,7 @@ class LuminousSpriteElement extends (typeof HTMLElement !== 'undefined' ? HTMLEl
         state: this.getAttribute('state') || '02_idle',
         motionStyle: this.getAttribute('motion-style') || undefined,
         ageTier: this.getAttribute('age-tier') || 'young',
+        still: this.hasAttribute('still'),
         reducedMotion: this.hasAttribute('reduced-motion')
           ? this.getAttribute('reduced-motion') !== 'false'
           : undefined,

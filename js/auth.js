@@ -11,13 +11,14 @@ import { app, bar, head, toast, esc, AR, errBox, nav, registerRoutes,
          registerCounts, registerSearch, registerGram, refreshCounts,
          mathBoot, scrollTop, N, birthProblem, dateField, setDateField, focusDateField,
          openAddress, registerDeep, watchAddress, addressKey, plainErr } from './ui.js';
-import { loadList, loadFeedback, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
+import { loadList, loadFeedback, loadMessages, loadChat, openSearchHit, openLessonAt, reenterSubject } from './student.js';
 import { loadTeacher, loadInbox, loadMySubjects } from './teacher.js';
 import { openEditor } from './editor.js';
 import { openAvatarEdit } from './avatar_edit.js';
 import { loadProfile } from './profile.js';
 import { loadStudents, loadMyPerformance } from './analytics.js';
 import { loadConsole } from './admin.js';
+import { loadContact } from './contact.js';
 import { loadFlashcards } from './flashcards.js';
 import { openPractice } from './practice.js';
 import { roleTabs, wireRoleTabs, gramSelect, wireGram, teacherFields,
@@ -167,9 +168,16 @@ export function renderGate(msg){
      بمزوّدٍ تسجيلٌ. أمّا في الدخول فلا مربّعَ ولا شرط. */
   document.getElementById("goog").onclick = async e => {
     if(reg && !policyOk(app)){ askPolicy(); return; }
+    if(location.pathname === '/register' || addressKey() === 'contact'){
+      try{
+        sessionStorage.removeItem('bayan.study');
+        if(reg && S.role === 'student') sessionStorage.setItem('bayan.study', JSON.stringify(keepStudy()));
+      }catch{}
+    }
     const b = e.currentTarget; b.disabled = true;
+    rememberContact(addressKey() === 'contact');
     const { error } = await api.signInWithGoogle();
-    if(error){ b.disabled = false; toast(translate(error.message)); }
+    if(error){ rememberContact(false); b.disabled = false; toast(translate(error.message)); }
     /* ولا شيء بعدها: الصفحة تغادر إلى Google وتعود بجلسةٍ إلى boot. */
   };
 
@@ -254,7 +262,7 @@ function keepDraft(){
       بلا بطاقات — فواجهةٌ تسبق `444` (أو قاعدةٌ بلا اختبارات) لا تعرض بطاقةً فارغة.
    📌 وصيغتا البطاقتين للمتكلّم، فتصلحان للطالب والطالبة بلا `G()`.
    📌 والمكوّنُ واحدٌ لشاشتين: البوّابة وشاشةُ من دخل بـGoogle (`renderGradePicker`) — ونسختان تتفارقان. */
-let STUDY = null;    // { school: [المناهج ذات الصفوف], examScale, exams: [{id,name}] } — يُجلب مرّةً في الجلسة
+let studyCache = null;    // { school: [المناهج ذات الصفوف], examScale, exams: [{id,name}] } — يُجلب مرّةً في الجلسة
 
 function studyFields(schoolExtra = ''){
   return `
@@ -289,21 +297,31 @@ function keepStudy(){
            cur: document.getElementById('cur')?.value || '', gr: document.getElementById('gr')?.value || '' };
 }
 
+// قائمة واحدة للتجربة والبوابة. لا تُحفظ قائمة ناقصة إن فشل طلب الاختبارات.
+async function loadStudy(){
+  if(!studyCache){
+    if(!S.scales.length){
+      const { data, error } = await api.academicScales();
+      if(error) throw error;
+      S.scales = data || [];
+    }
+    const { data: subs, error } = await api.signupSubjects();
+    const options = { school:    S.scales.filter(sc => (sc.levels || []).length),
+              examScale: S.scales.find(sc => !(sc.levels || []).length) || null,
+              exams:     (subs || []).filter(x => x.exam) };
+    if(error) return {...options, examError:true};
+    studyCache = options;
+  }
+  return studyCache;
+}
+
 async function fillStudy(keep){
   const cs = document.getElementById("cur"), gs = document.getElementById("gr");
   if(!cs || !gs) return;
-
-  if(!STUDY){
-    if(!S.scales.length){
-      const { data, error } = await api.academicScales();
-      if(error){ toast("تعذّر تحميل المناهج"); return; }
-      S.scales = data || [];
-    }
-    const { data: subs } = await api.signupSubjects();    // ولا يُردّ لأجلها شيء: بلا اختباراتٍ تبقى البطاقةُ الأولى وحدها
-    STUDY = { school:    S.scales.filter(sc => (sc.levels || []).length),
-              examScale: S.scales.find(sc => !(sc.levels || []).length) || null,
-              exams:     (subs || []).filter(x => x.exam) };
-  }
+  let STUDY;
+  try{ STUDY = await loadStudy(); }
+  catch{ toast("تعذّر تحميل المناهج"); return; }
+  if(STUDY.examError) toast("تعذّر تحميل الاختبارات");
   if(!document.body.contains(cs)) return;                  // رُسمت الشاشةُ ثانيةً قبل أن يصل الجواب
   if(!STUDY.school.length && !STUDY.exams.length){ toast("لا توجد مناهج مُعدّة بعد"); return; }
 
@@ -344,13 +362,15 @@ async function fillStudy(keep){
   cs.onchange = fillLevels;
 
   // ما عبر إعادةَ الرسم يُعاد، وإلّا فمنهجٌ مدرسيٌّ واحد يُختار تلقائياً
-  if(keep?.cur) cs.value = keep.cur;
+  if(keep?.cur && STUDY.school.some(sc => String(sc.id) === keep.cur)) cs.value = keep.cur;
   else if(STUDY.school.length === 1) cs.value = STUDY.school[0].id;
   fillLevels();
   if(keep?.gr) gs.value = keep.gr;
-  (keep?.ex || []).forEach(id => document.querySelector(`#exs [data-id="${id}"]`)?.setAttribute('aria-pressed', 'true'));
+  document.querySelectorAll('#exs button').forEach(b => {
+    if(Array.isArray(keep?.ex) && keep.ex.includes(b.dataset.id)) b.setAttribute('aria-pressed','true');
+  });
   if(!both) pick('school');
-  else if(keep?.k) pick(keep.k);
+  else if(['school','exam'].includes(keep?.k)) pick(keep.k);
 
   function fillLevels(){
     const sc = STUDY.school.find(x=>String(x.id)===cs.value);
@@ -370,7 +390,7 @@ function readStudy(){
   const k = document.querySelector('#sk [aria-pressed="true"]')?.dataset.k;
   if(k === 'exam'){
     const exams = [...document.querySelectorAll('#exs [aria-pressed="true"]')].map(b => Number(b.dataset.id));
-    return exams.length ? { ok: true, kind: 'exam', scaleId: STUDY.examScale.id, levelId: null, exams }
+    return exams.length ? { ok: true, kind: 'exam', scaleId: studyCache.examScale.id, levelId: null, exams }
                         : { ok: false, msg: 'الاختبار مطلوب', at: '#exs' };
   }
   if(k === 'school'){
@@ -658,7 +678,7 @@ export function renderVerifyAuthor(msg){
 
   $('va_send').onclick    = e => send(e.currentTarget);
   $('va_again').onclick   = e => send(e.currentTarget);
-  $('va_skip').onclick    = () => loadTeacher();
+  $('va_skip').onclick    = () => addressKey() === 'contact' ? landing(loadTeacher) : loadTeacher();
   $('va_code').onkeydown  = e => { if(e.key === 'Enter') $('va_ok').click(); };
 
   $('va_ok').onclick = async e => {
@@ -700,6 +720,34 @@ export function translate(m){
 
 /* ═══════════ ② الإقلاع ═══════════ */
 
+// قد يعود مزوّد الدخول إلى جذر الموقع في تبويبة أخرى. نحفظ وقت الطلب وحده
+// على الأصل نفسه، ونستعيد مساراً ثابتاً مرة واحدة قبل شاشات التهيئة.
+const contactIntent = 'bayan.contact.googleAt';
+function rememberContact(wanted){
+  try{
+    if(wanted) localStorage.setItem(contactIntent, String(Date.now()));
+    else localStorage.removeItem(contactIntent);
+  }catch{} // يبقى رابط /contact المباشر صالحاً عند حظر التخزين.
+}
+
+function restoreContact(user){
+  let since;
+  try{ since = Number(localStorage.getItem(contactIntent)); }catch{ return; }
+  if(!since) return;
+  const elapsed = Date.now() - since;
+  if(elapsed < 0 || elapsed > 10 * 60 * 1000){
+    rememberContact(false);
+    return;
+  }
+  // لا تقطع رابط درس أو اختبار، ولا تستعمل جلسة أقدم من طلب التواصل.
+  if(addressKey() === 'contact'){ rememberContact(false); return; }
+  if(location.pathname !== '/' || location.hash) return;
+  const google = user.app_metadata?.provider === 'google' || user.app_metadata?.providers?.includes('google');
+  if(!google || !(Date.parse(user.last_sign_in_at) >= since - 30000)) return;
+  rememberContact(false);
+  history.replaceState(history.state, '', '/contact');
+}
+
 /* 🆕 b166 · بيتُ كلّ دورٍ يمرّ من هنا: من جاء بعنوان قسمٍ يفتحه دورُه بلغه،
    وإلّا فبيتُ دوره — **والعنوانُ يُردّ إلى «/»** فلا يبقى اسمُ قسمٍ فوق
    شاشةِ غيره (طالبٌ على /grading مثلاً). ثمّ nav() تكتب عنوانَ البيت.
@@ -708,6 +756,9 @@ export function translate(m){
    📌 والدخولُ بـGoogle يعود إلى العنوان نفسه (`redirectTo` في api.js
       يُبنى من `location.pathname`)، فالرابطُ يعبر البوّابة. */
 function landing(home){
+  if(addressKey()==='contact' && new URLSearchParams(location.search).has('signup')){
+    history.replaceState(history.state, '', '/contact');
+  }
   if(openAddress()) return;            // 🆕 b167 · القسمُ أو المادّةُ أو الدرس — ما يسمّيه العنوان
   if(location.pathname !== '/') history.replaceState(null, '', '/');
   return home();
@@ -716,6 +767,54 @@ function landing(home){
 export async function boot(){
   const { data:{ user } } = await api.currentUser();
   if(!user){
+    if(isTeachersPage()){
+      try {
+        const { showTeachers } = await import('./teachers_welcome.js');
+        showTeachers();
+      }catch(error){
+        console.error(error);
+        renderGate('تعذّر عرض صفحة المعلّمين. يمكنك الدخول أو إنشاء حساب هنا.');
+      }
+      return;
+    }
+    if(location.pathname === '/try'){
+      try{
+        const { showTrial } = await import('./try.js');
+        showTrial({ loadStudy, google: GOOGLE_SVG, register(st){
+          draft.st = st;
+          S.role = 'student'; S.rolePicked = true; S.gate = 'register';
+          history.replaceState(null, '', '/register');
+          renderGate();
+          window.scrollTo(0,0);
+        }});
+      }catch(error){
+        console.error(error);
+        renderGate('تعذّر فتح التجربة. يمكنك الدخول أو إنشاء حساب هنا.');
+      }
+      return;
+    }
+    /* صفحة الزائر عند الجذر وحده. روابط الدروس والاختبارات تعبر بوّابتها
+       المعتادة، ومن عاد بجلسة صالحة يبلغ بيته بلا ومضة من صفحة التعريف. */
+    if(location.pathname === '/' && !location.hash && !new URLSearchParams(location.search).has('code')){
+      try {
+        const { showWelcome } = await import('./welcome.js');
+        showWelcome();
+      } catch(error) {
+        console.error('تعذّر عرض صفحة التعريف', error);
+        renderGate('تعذّر عرض صفحة التعريف. يمكنك الدخول أو إنشاء حساب هنا.');
+      }
+      return;
+    }
+    // يحتفظ المسار بوجهة المراسلة عند تبديل البوّابة أو العودة من Google.
+    if(addressKey() === 'contact'){
+      S.gate = new URLSearchParams(location.search).get('signup') === '1' ? 'register' : 'login';
+      S.rolePicked = false;
+    }
+    if(location.pathname === '/register'){
+      S.gate = 'register';
+      S.role = new URLSearchParams(location.search).get('role') === 'teacher' ? 'teacher' : 'student';
+      S.rolePicked = true;
+    }
     /* 🆕 b336 · زائرُ رابط الاختبار (/ielts …) يُستقبَل بالتسجيل لا بالدخول: طالباً، و«أستعد لاختبار» مختارةً ومعها اختبارُه.
        ومرّةً واحدة (`linkGate`): من انتقل بعدها إلى «دخول» أو خرج لا يُعاد إلى التسجيل. والتعليلُ عند `LINK` */
     const x = linkGate ? await LINK : null;
@@ -723,6 +822,14 @@ export async function boot(){
     renderGate(); return;
   }
   S.user = user;
+  restoreContact(user);
+  if(location.pathname === '/register' || addressKey() === 'contact'){
+    try {
+      const saved = sessionStorage.getItem('bayan.study');
+      sessionStorage.removeItem('bayan.study');
+      if(saved) draft.st = JSON.parse(saved);
+    }catch{}
+  }
 
   const { data:p, error:eProf } = await api.myProfile(user.id);
   S.prof = p || { full_name:'طالب', role:'student' };
@@ -848,7 +955,11 @@ let LINK = Promise.resolve(null);    // { id, name, slug } للاختبار ال
 let linkGate = true;
 
 /* الاسمُ في العنوان إن كان مقطعاً واحداً لا يسمّي قسماً — قبل أن يُسجَّل نمطُه */
+function isTeachersPage(){
+  return location.pathname === '/teachers' || location.pathname === '/teachers/';
+}
 function linkSlug(){
+  if(isTeachersPage() || ['/login', '/register', '/try'].includes(location.pathname)) return null;
   const m = /^\/([a-z][a-z0-9-]{1,30})$/.exec(location.pathname.replace(/\/+$/, ''));
   return m && !addressKey() ? m[1] : null;
 }
@@ -929,7 +1040,7 @@ export function renderGradePicker(msg){
     <div class="nav"><button class="btn primary" id="go">حفظ ومتابعة</button></div>
     <div class="nav"><button class="btn ghost" id="out">خروج</button></div>`;
 
-  linkKeep().then(fillStudy);     // 🆕 b336 · ومن جاء برابط اختبارٍ (②) تُفتح على اختباره — والتعليلُ عند `LINK`
+  linkKeep().then(keep => fillStudy(keep ?? (location.pathname === '/register' ? draft.st : undefined)));  // رابط الاختبار أولى من مسوّدة التجربة
   let savedBd = '';
   api.myBirthdate().then(r => {
     const d = r?.data?.birth_date, f = document.getElementById("bd");
@@ -966,6 +1077,7 @@ export function renderGradePicker(msg){
 }
 
 export async function signOut(){
+  rememberContact(false);
   await api.signOutSession();
   S.user = null;
   S.counts = {};        // وإلا ورث الداخلُ التالي أرقام من خرج
@@ -1190,7 +1302,7 @@ export function start(){
     cards:      loadFlashcards,
     perf:       loadMyPerformance,
     feedback:   loadFeedback,
-    chat:       loadChat,
+    chat:       loadMessages,
     grade:      loadTeacher,
     students:   loadStudents,
     inbox:      loadInbox,
@@ -1200,6 +1312,7 @@ export function start(){
     /* 🆕 b119 · لوحةُ الإدارة (152) — الصلاحياتُ والسجلُّ والنبض.
        وحارسُها `is_admin()` في كلّ دالّةٍ تناديها، لا في المسار. */
     console:    loadConsole,
+    contact:    loadContact,
     /* 🆕 125 · وليست في DEST عمداً: تلك وجهاتُ العمل التي يعدّ لها
        الجرسُ ويضع لها الشريطُ أيقونة. والعلامةُ إعدادُ حسابٍ يُفتح
        من قائمة الحساب (b107)، **ووجهةٌ في الشريط لا عدد لها تُقرأ
@@ -1224,6 +1337,7 @@ export function start(){
     registerDeep([{ re: new RegExp('^/' + slug + '$'), key: 'subjects', open: openExamLink }]);
   }
   registerDeep([
+    { re: /^\/messages\/teacher$/, key: 'chat', open: loadChat },
     { re: /^\/subjects\/(\d+)\/lessons\/(\d+)$/, key: 'subjects', open: (s, l) => openLessonAt(s, l) },
     { re: /^\/subjects\/(\d+)\/past$/,           key: 'subjects', open: s => openLessonAt(s, null, true) },
     { re: /^\/subjects\/(\d+)$/,                 key: 'subjects', open: s => openLessonAt(s, null) },

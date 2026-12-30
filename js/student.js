@@ -6,6 +6,7 @@
    ⚠️ الدوال المصدَّرة بـ function لا const — لأجل الاستيراد الدائري.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
+import { messageNav, wireMessages } from './contact.js';
 import { S } from './state.js';
 import { app, head, toast, esc, escA, AR, bubble, errBox, nav,
          refreshCounts, scrollTop, scrollBottom, icon,
@@ -2009,12 +2010,22 @@ export async function loadFeedback(){
 /* ═══════════ ⑥ مراسلة المعلم ═══════════ */
 
 /* `said` ما يُقال بعد الإرسال في سطر الحالة تحت الحقل — الشاشةُ تُرسم من جديد فلا يبقى قولٌ كُتب قبلها */
+export function loadMessages({fromBell=false}={}){
+  if(fromBell) return loadChat();
+  nav('chat','/messages'); head('الرسائل');
+  app.innerHTML = `<div class="bc-hub">${messageNav('chat')}</div>`;
+  wireMessages(loadChat);
+}
+
 export async function loadChat(said){
-  const T = "مراسلة المعلم";
-  nav('chat'); head(T, S.prof.full_name);
+  const T = "مراسلات المعلّمين";
+  nav('chat','/messages/teacher'); head(T, S.prof.full_name);
   app.innerHTML = `<div class="sx sx-read">${sxTop({ title: T, sub: esc(S.prof.full_name || '') })}${skeleton('rows')}</div>`;
+  const screen = app.firstElementChild;
   const { data, error } = await api.studentThread(S.user.id);
+  if(!screen.isConnected) return;
   renderChat(data || [], error, typeof said === 'string' ? said : '');
+  if(error || !data?.length) return;
   await api.studentReadsThread(S.user.id);
   refreshCounts();
 }
@@ -2038,7 +2049,7 @@ function renderChat(msgs, error, said = ''){
       </div>`;
   };
   app.innerHTML = `<div class="sx sx-read">
-    ${sxTop({ title: "مراسلة المعلم", sub: esc(S.prof.full_name || '') })}
+    ${sxTop({ title: "مراسلات المعلّمين", back: "الرسائل" })}
     ${errBox(error,'المحادثة')}
     ${/* 🔓 b139 · وسقط «— وسؤالك يُكتب أدناه» من نصّ الفراغ، وصار
           «لا توجد رسائل جديدة» — **قرارُ صاحب المنصّة.** والشطرُ الساقط
@@ -2068,7 +2079,8 @@ function renderChat(msgs, error, said = ''){
       </form>
     </div></div>`;
   /* 🔁 b295 · وما يُقال عن الإرسال سطرٌ تحت الحقل (`aria-live`) لا نافذةٌ عابرة — يُقرأ حيث تنظر العين، ويسمعه قارئُ الشاشة */
-  const say = (t, warn) => { const el = document.getElementById('sndSay'); el.textContent = t; el.classList.toggle('is-warn', !!warn); };
+  document.getElementById('bk').onclick = () => goRoute('chat');
+  const say = (t, warn) => { const el = document.getElementById('sndSay'); if(!el) return; el.textContent = t; el.classList.toggle('is-warn', !!warn); };
   document.getElementById("sxSend").onsubmit = async e => {
     e.preventDefault();
     const btn = document.getElementById("snd");
@@ -2077,6 +2089,7 @@ function renderChat(msgs, error, said = ''){
     btn.disabled = true;
     const { error } = await api.sendMessage({
       studentId:S.user.id, senderId:S.user.id, senderRole:'student', body:t });
+    if(!btn.isConnected) return;
     if(error){ btn.disabled = false; say("تعذّر الإرسال", true); return; }   // والنصُّ يبقى في حقله: لا يُكتب ثانية
     loadChat("أُرسلت رسالتك");
   };

@@ -51,7 +51,7 @@ import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 ·
    شخّصنا في هذه الجلسة ثلاثَ مرّات منطقاً سليماً وسببُ العطل ملفٌّ
    لم يصل. ⇒ حين يختلف الختمان يُعلَن الاختلاف في الشاشة.
    ⚠️ ويُرفع مع BUILD في كلّ نسخة — وإلّا صار إنذاراً كاذباً يُتجاهل. */
-const MOD = "b367";
+const MOD = "b392";
 
 const F = { level:null, subject:null, view:'list', search:'', opts:null };
 /* 🔁 b292 · `d` و`dx` ما يُعرض الآن (لإعادة الرسم بلا جلب) · `more` ما فُتح باقيه · `view` فروعُ المادّة أم أسابيعُها · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
@@ -369,9 +369,16 @@ async function renderList(box){
     return;
   }
 
+  box.innerHTML = studentListHTML(rows);
+  box.querySelectorAll('[data-u]').forEach(el =>
+    el.onclick = () => openStudentCard(el.dataset.u));
+}
+
+// الرسم فقط مشترك مع جولة الزائر. يبقى فتح الملفّ الحقيقي في renderList.
+export function studentListHTML(rows){
   /* 🎨 الصفُّ زرٌّ إلى بطاقة الطالب: الاسمُ ثمّ النسبةُ بلون نطاقها وشريطُها، ثمّ ما يُعرف عنه سطراً واحداً.
      و«أكثر أخطائه» بالبرقوقيّ: صوتُ التشخيص وحده — يقول **لماذا** لا **كم** */
-  box.innerHTML = `<div class="tx-list">${rows.map(r => `
+  return `<div class="tx-list">${rows.map(r => `
     <button type="button" class="tx-row tx-go tx-stu" data-u="${escA(r.user_id)}">
       <span class="tx-rb">
         <span class="tx-sh"><span class="tx-nm">${esc(r.name||'طالب')}</span>${thinTag(r.thin)}</span>
@@ -386,8 +393,6 @@ async function renderList(box){
       <svg class="tx-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>`).join("")}</div>`;
 
-  box.querySelectorAll('[data-u]').forEach(el =>
-    el.onclick = () => openStudentCard(el.dataset.u));
 }
 
 async function renderBoard(box){

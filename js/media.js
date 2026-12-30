@@ -209,7 +209,7 @@ export const imageKey = (scope, file) =>
    كان يُسمع صفّين متتاليين معاً. والإيقافُ يخدم معها البطاقةَ عند الطالب وكلماتِ الكتاب.
    📌 ويعود بالعنصر لا بـtrue (وهو حقٌّ عند من يسأل «أنجح؟»): فيسمع المنادي تعذُّرَ الملفّ نفسِه
       (`bindSay`) — رابطٌ يُبنى ثمّ لا يُحمَّل كان صمتاً يُظنّ سماعةً معطّلة. */
-let NOW = null;
+let NOW = null, speechRequest = 0;
 
 /** يشغّل مفتاحاً مخزَّناً. يعيد false إن تعذّر بناء الرابط، وإلّا عنصرَ الصوت. */
 export function playAudio(key){
@@ -218,7 +218,7 @@ export function playAudio(key){
   try{
     /* `gone`: ما أُوقف لغيره لا يُعلن تعذُّرَه فوق الصوت الذي خلفه */
     if(NOW){ NOW.pause(); NOW.dataset.gone = '1'; }
-    try{ window.speechSynthesis?.cancel(); }catch(err){}
+    hush();
     NOW = new Audio(url);
     /* catch على الوعد لازمة: المتصفّح يرفض التشغيل بلا إيماءةٍ من
        المستخدم، ورفضٌ غيرُ ملتقَط يظهر خطأً أحمر في الطرفية. */
@@ -246,11 +246,13 @@ if(typeof window !== 'undefined' && window.speechSynthesis){
    ⚠️ وأسماءُ الأصوات ليست معياراً: تتغيّر بتحديث النظام، فالمطابقة
       بجزءٍ من الاسم لا بكامله، والساقطُ يقع على أوّل ما بقي. */
 const PREF = [
-  /natural/i,                            // Microsoft … (Natural) — أحسنُ ما في ويندوز
-  /premium|enhanced/i,                   // 🆕 b155 · أصواتُ آبل المحسَّنة — أعلى من أصلها
-  /google (us|uk) english/i,             // كروم وأندرويد
+  /natural|neural|premium/i,             // Microsoft … (Natural) والأصوات المحسّنة
+  /enhanced|high[ -]?quality|wavenet/i,  // 🆕 b155 · أصواتُ آبل المحسَّنة — أعلى من أصلها
+  /google.*english|google.*\ben[-_](us|gb)\b/i, // كروم وأندرويد
   /samantha|daniel|karen|moira/i,        // أصوات آبل الأصلية
-  /microsoft (aria|jenny|guy|ryan)/i
+  /microsoft (aria|jenny|guy|ryan)/i,
+  // في غياب الأصوات المحسّنة، كان نطق Hazel أوضح في عيّنة كلمات الزائر البريطانية.
+  /microsoft hazel\b/i
 ];
 
 /* 🔴 ويُستبعد المعروفُ رداءته: eSpeak على لينكس صوتٌ آليٌّ مشوّه،
@@ -261,11 +263,20 @@ const BAD = /espeak|pico|compact|eloquence/i;
       لسقطت مطابقةُ اللهجة هناك وحدها، صامتةً على كلّ جهازٍ آخر. */
 const tagOf = v => String(v?.lang || '').toLowerCase().replace(/_/g, '-');
 
-function bestVoice(lang){
-  const pool = VOICES.filter(v => tagOf(v).startsWith(lang) && !BAD.test(v.name || ''));
-  for(const re of PREF){ const hit = pool.find(v => re.test(v.name || '')); if(hit) return hit; }
-  return pool[0] || null;
+// اختيار واحد لبطاقات الزائر والطالب. قد يعرض المتصفّح صوتاً شبكيّاً حتى عند انقطاع الشبكة.
+function voiceRank(v){
+  const rank = PREF.findIndex(re => re.test(v.name || ''));
+  return rank < 0 ? PREF.length : rank;
 }
+function voicesFor(lang){
+  const code = tagOf({lang});
+  return VOICES.filter(v => {
+    const tag = tagOf(v);
+    return (tag === code || tag.startsWith(code + '-')) && !BAD.test(v.name || '') &&
+      !(v.localService === false && globalThis.navigator?.onLine === false);
+  }).sort((a,b)=> voiceRank(a)-voiceRank(b) || Number(!!b.default)-Number(!!a.default));
+}
+const bestVoice = lang => voicesFor(lang)[0] || null;
 
 /**
  * ما اللهجاتُ المتاحةُ فعلاً على هذا الجهاز؟ مصفوفةٌ من { code, label }.
@@ -283,36 +294,58 @@ function bestVoice(lang){
  */
 export function accents(lang = 'en'){
   if(typeof window === 'undefined' || !window.speechSynthesis) return [];
+  loadVoices();
   const one = code => [{ code, label: null }];
 
   if(lang !== 'en') return bestVoice(lang) || !VOICES.length ? one(lang) : [];
   if(!VOICES.length) return one('en');
 
   const gb = bestVoice('en-gb'), us = bestVoice('en-us');
-  if(gb && us) return [{ code: 'en-gb', label: 'UK' }, { code: 'en-us', label: 'US' }];
-  if(gb) return one('en-gb');
-  if(us) return one('en-us');
-  return bestVoice('en') ? one('en') : [];     // en-AU · en-IN · أو عامٌّ بلا بلد
+  if(gb && us){
+    // أوّل زرّ هو أيضاً ما يستعمله النطق التلقائيّ في القاموس.
+    const pair = [{ code: 'en-gb', label: 'UK' }, { code: 'en-us', label: 'US' }];
+    return voiceRank(us) < voiceRank(gb) ? pair.reverse() : pair;
+  }
+  // الزرّ الوحيد بلا وسم، فينتقي أفضل إنجليزية متاحة عند الضغط، ولو كانت en-AU أو en-IN.
+  return bestVoice('en') ? one('en') : [];
 }
 
 /**
  * ينطق نصّاً بلهجةٍ بعينها. يعيد false إن تعذّر — فينادي المنادي رسالته.
  * ويُبطئ قليلاً (0.9): المستمع متعلّمٌ لا ناطق.
  */
-export function speak(text, lang = 'en'){
+export function speak(text, lang = 'en', onError){
   const t = String(text || '').replace(/\{\{\s*\}\}/g, ' ').trim();
   if(!t || typeof window === 'undefined' || !window.speechSynthesis) return false;
   try{
-    window.speechSynthesis.cancel();      // نداءٌ فوق نداءٍ يتداخل صوتُهما
+    loadVoices(); // قد يكتمل تحميل الأصوات بعد رسم أول بطاقة.
+    const pool = voicesFor(lang);
+    if(VOICES.length && !pool.length) return false;
+    const request = ++speechRequest;
+    const synth = window.speechSynthesis;
+    if(synth.speaking || synth.pending) synth.cancel(); // نداءٌ فوق نداءٍ يتداخل صوتُهما
     if(NOW){ NOW.pause(); NOW.dataset.gone = '1'; }   // 🆕 b226 · والملفُّ الجاري كذلك (`playAudio`)
-    const u = new SpeechSynthesisUtterance(t);
-    const v = bestVoice(lang);
-    /* 🔑 وتُضبط u.lang ولو لم يوجد صوتٌ مطابق: المحرّك يختار بها عند
-       الغياب، فطلبُ en-GB يُقرَّب إليها بدل أن يقع على الافتراضيّ. */
-    if(v) u.voice = v;
-    u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : lang);
-    u.rate = 0.9;
-    window.speechSynthesis.speak(u);
+    function play(v, retry){
+      const u = new SpeechSynthesisUtterance(t);
+      /* 🔑 وتُضبط u.lang ولو لم يوجد صوتٌ مطابق: المحرّك يختار بها عند
+         الغياب، فطلبُ en-GB يُقرَّب إليها بدل أن يقع على الافتراضيّ. */
+      if(v) u.voice = v;
+      u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : lang);
+      u.rate = 0.9;
+      u.onerror = e => {
+        if(request !== speechRequest || ['canceled','interrupted'].includes(e.error)) return;
+        // إذا تعذّر الصوت الشبكي نجرّب صوتاً محلياً باللهجة المختارة مرّة واحدة.
+        if(retry && e.error !== 'not-allowed'){
+          const fallback = pool.find(other=>other !== v && other.localService);
+          if(fallback){
+            try{ play(fallback, false); return; }catch(err){}
+          }
+        }
+        onError?.();
+      };
+      synth.speak(u);
+    }
+    play(pool[0], true);
     return true;
   }catch(err){ return false; }
 }
@@ -333,6 +366,7 @@ export function narrate(text, { lang = 'en', rate = 0.9, onend, onerror, onstart
   const t = String(text || '').trim();
   const ss = typeof window !== 'undefined' ? window.speechSynthesis : null;
   if(!t || !ss) return false;
+  ++speechRequest;
   try{
     const u = new SpeechSynthesisUtterance(t);
     const v = bestVoice(lang);
@@ -356,6 +390,7 @@ export const voiceName = (lang = 'en') => bestVoice(lang)?.name || '';
 
 /** إيقافُ كلّ نطقٍ جارٍ — عند المغادرة أو الإيقاف المؤقّت. */
 export function hush(){
+  ++speechRequest;
   try{ window.speechSynthesis?.cancel(); }catch(err){}
 }
 

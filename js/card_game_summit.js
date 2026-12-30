@@ -197,12 +197,16 @@ export const gameReady = (subj, cards) => !!gameOf(subj) && deckFor(subj, cards)
 
 /* ═══════════ الإطار ═══════════ */
 
-export function openSummit({ subject, cards, onExit }){
+export function openSummit({ subject, cards, onExit, trial = false }){
   const game = gameOf(subject) || 'summit';
   const deck = deckFor(subject, cards);
   try{
-    sessionStorage.setItem(INPUT_KEY, JSON.stringify({ subject: subject?.id ?? null, deck }));
-  }catch(e){ /* تصفّحٌ خاصٌّ يمنع التخزين ⇒ تفتح اللعبةُ رزمتَها المدمجة، وهذا أهونُ من شاشةٍ فارغة */ }
+    sessionStorage.setItem(INPUT_KEY, JSON.stringify({ subject: subject?.id ?? null, deck, trial }));
+  }catch(e){
+    // الزائر تعلّم كلمات محدّدة للتوّ. فتح الرزمة المدمجة له يختبره في غيرها.
+    if(trial) return false;
+    /* تصفّحٌ خاصٌّ يمنع التخزين ⇒ تفتح اللعبةُ رزمتَها المدمجة، وهذا أهونُ من شاشةٍ فارغة */
+  }
 
   const back = document.activeElement;
   const wrap = document.createElement('div');
@@ -217,18 +221,18 @@ export function openSummit({ subject, cards, onExit }){
   const frame = wrap.querySelector('iframe');
   frame.addEventListener('load', () => { try{ frame.contentWindow.focus(); }catch(e){} }, { once: true });
 
-  const close = () => {
+  const close = result => {
     window.removeEventListener('message', onMsg);
     document.removeEventListener('keydown', onKey);
     document.documentElement.classList.remove('summit-open');
     wrap.remove();
     try{ sessionStorage.removeItem(INPUT_KEY); }catch(e){}
     if(back && back.isConnected) back.focus?.({ preventScroll: true });
-    onExit?.();
+    onExit?.(result);
   };
   const onMsg = e => {
     if(e.origin !== location.origin || e.source !== frame.contentWindow) return;
-    if(e.data?.type === 'bayan-summit-exit') close();
+    if(e.data?.type === 'bayan-summit-exit') close(trial ? e.data.correct : undefined);
   };
   /* Escape من الصفحة الأمّ وحدها — فداخل الإطار مفاتيحُه للّعبة */
   const onKey = e => { if(e.key === 'Escape') close(); };

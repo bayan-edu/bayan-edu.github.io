@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b367";
+export const BUILD = "b392";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -248,7 +248,9 @@ export function bindSay(root, c, say){
   root.querySelectorAll('[data-say]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const code = b.dataset.say;
-    const ok = code === 'audio' ? playAudio(c.audio) : speak(say.text, code);
+    const ok = code === 'audio' ? playAudio(c.audio) : speak(say.text, code, ()=>{
+      if(b.isConnected) toast('تعذّر النطق على هذا الجهاز');
+    });
     if(!ok) toast('تعذّر النطق على هذا الجهاز');
     /* 🆕 b226 · وملفٌّ لا يُحمَّل يُقال (`playAudio` تعيد عنصرَه): صوتٌ لا يُسمع بلا كلمةٍ يُظنّ سماعةً معطّلة */
     else if(ok instanceof HTMLMediaElement)
@@ -486,14 +488,16 @@ export function plainErr(m, lang){
    لاتينيّ كان سينقلب — فاللسانُ يقوله من كتب الجملة لا أوّلُ محرف. ويُردّ في كلّ نداء: الحاويةُ واحدةٌ للإشعارات كلِّها */
 /* 🆕 b338 · وكلُّ إشعارٍ يمرّ بـ`plainErr` — فـ`toast(error.message)` في عشرات المواضع تقول الاتصالَ بلا تعديلها واحداً واحداً.
    ورسالةُ الاتصال أطولُ من إشعارٍ عابر فتبقى خمسَ ثوانٍ لا ثلاثاً. */
+let toastTimer;
 export function toast(m, lang){
   const t = document.getElementById("toast");
+  clearTimeout(toastTimer);
   if(lang === 'en'){ t.dir = 'ltr'; t.lang = 'en'; }
   else { t.removeAttribute('dir'); t.removeAttribute('lang'); }
   const net = isNetErr(m);
   t.textContent = net ? plainErr(m, lang === 'en' ? 'en' : undefined) : m;
   t.classList.add("show");
-  setTimeout(()=>t.classList.remove("show"), net ? 5000 : 2800);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), net ? 5000 : 2800);
 }
 
 /* ── تنسيق خفيف: **غامق** _مائل_ __مسطَّر__ + رياضيات ──
@@ -791,11 +795,12 @@ const PATHS = {
   feedback: '/feedback',  chat: '/messages',
   grade: '/grading',      students: '/students', inbox: '/inbox',
   mySubjects: '/my-subjects', editor: '/editor', console: '/admin',
-  profile: '/profile',    avatar: '/avatar',
+  profile: '/profile',    avatar: '/avatar', contact: '/contact',
 };
 const KEY_OF = Object.fromEntries(Object.entries(PATHS).map(([k, p]) => [p, k]));
 /* إعدادُ حسابٍ لا وجهةُ عمل (b107) — فلكلّ دور، ولا مقعدَ لها في الدرج */
-const OPEN_TO_ALL = ['profile', 'avatar'];
+// «فريق بيان» وجهة داخل الرسائل. يبقى /contact صالحاً من صفحة الهبوط وبعد الدخول.
+const OPEN_TO_ALL = ['profile', 'avatar', 'contact'];
 
 /* 🆕 b167 · العناوينُ العميقة: نمطٌ ⇒ قسمُه ومَن يفتحه بما التقطه النمط.
    تُسجَّل من start() كما registerRoutes — فتبقى هذه الوحدةُ ورقةً لا تعرف
@@ -989,6 +994,7 @@ const ICO = {
   grade:     '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.3l2.6 2.6 4.4-5"/>',
   students:  '<circle cx="9.5" cy="8" r="3.2"/><path d="M3.8 19.2a5.7 5.7 0 0111.4 0"/><path d="M16.2 5.6a3.2 3.2 0 010 4.8"/><path d="M17.6 13.6a5.7 5.7 0 012.6 4.3"/>',
   inbox:     '<path d="M4 13.5l2.1-7.2A2 2 0 018 4.8h8a2 2 0 011.9 1.5L20 13.5"/><path d="M4 13.5h4.2l1.1 2.3h5.4l1.1-2.3H20v4a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>',
+  contact:   '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   mySubjects:'<path d="M7.5 3.5h9A1.5 1.5 0 0118 5v15.3l-6-3.5-6 3.5V5a1.5 1.5 0 011.5-1.5z"/>',
   editor:    '<path d="M4.5 19.5l.9-3.6L16 5.3a2 2 0 012.8 0l.9.9a2 2 0 010 2.8L9.1 19.6l-3.6.9z"/><path d="M14.6 6.7l2.7 2.7"/>',
   console:   '<path d="M4 7.8h8.4M17.6 7.8H20"/><circle cx="15" cy="7.8" r="2.6"/><path d="M4 16.2h2.4M11.6 16.2H20"/><circle cx="9" cy="16.2" r="2.6"/>',
@@ -1191,8 +1197,8 @@ export function skeleton(kind = 'rows', n){
    وليس في BELL أدناه لأنه حالٌ لا حدث (القرار ②). */
 /* 🆕 b246 · وشاشةُ التصحيح صار فيها اختبارُ المستوى (213) ⇒ شارتُها مجموعُ حقلين: `+` يجمع، ولا يُعَدّ شيءٌ هنا من جديد —
    الحقلان من `my_counts` كما هما، وكلٌّ منهما عدُّه في القاعدة وحدها (الثابت ⑨). */
-const NCOUNT = { cards:'due', feedback:'feedback', chat:'messages',
-                 inbox:'messages', grade:'grading+placement', requests:'requests' };
+const NCOUNT = { cards:'due', feedback:'feedback', chat:'messages+contact',
+                 inbox:'messages+contact', grade:'grading+placement', requests:'requests' };
 
 /* بنودُ الجرس — [الوجهة · الحقل · النصّ]. ولا يُعرض بندٌ لوجهةٍ ليست
    في دور المستخدم، فيُفرز chat عن inbox بلا شرطٍ على الدور. */
@@ -1201,8 +1207,9 @@ const BELL = [
      على المواد كلّها، وللطالب معلّمٌ في كلّ مادة. فواحدٌ مفردٌ خبرٌ
      غيرُ صادق قبل أن يكون صيغةً خاطئة. ⇒ يُسمّى **موضعُ الجديد**. */
   ['feedback', 'feedback', n => `${N(n,'ملاحظة جديدة','ملاحظتان جديدتان','ملاحظات جديدة','ملاحظة جديدة')} على إجاباتك`],
-  ['chat',     'messages', n => `${N(n,'رسالة جديدة','رسالتان جديدتان','رسائل جديدة','رسالة جديدة')} في مراسلاتك`],
+  ['chat',     'messages', n => `${N(n,'رسالة جديدة','رسالتان جديدتان','رسائل جديدة','رسالة جديدة')} في مراسلات المعلّمين`],
   ['inbox',    'messages', n => `${N(n,'رسالة','رسالتان','رسائل','رسالة')} من طلابك`],
+  ['contact', 'contact', n => `${N(n,'رسالة جديدة','رسالتان جديدتان','رسائل جديدة','رسالة جديدة')} ${roleOf()==='admin' ? 'في صندوق الوارد' : 'من فريق بيان'}`],
   /* 🔁 b325 · «محاولة» لا «إجابة مقالية»: `my_counts.grading` يعدّ المحاولاتِ التي فيها مقاليٌّ أو شفهيّ (435)، لا الإجابات */
   ['grade',    'grading',  n => `${N(n,'محاولة','محاولتان','محاولات','محاولة')} تنتظر تصحيحك`],
   /* 🆕 b246 · اختبارُ المستوى (213 · قرارُ المالك: الجرس لا الرسائل) — بندُه في شاشة التصحيح، أوّلَها.
@@ -1239,13 +1246,18 @@ function paintCounts(){
     document.getElementById('bellBtn')
       ?.setAttribute('aria-label', n ? `الإشعارات، ${AR(n)} جديدة` : 'الإشعارات، لا جديد');
   }
-  document.querySelectorAll('#drawer [data-n]').forEach(el => {
+  paintBadges(document);
+  const p = document.getElementById('bellPanel');
+  if(p && !p.hidden){ p.innerHTML = bellHtml(); wire(p); }
+}
+
+export function paintBadges(root){
+  const c = S.counts || {};
+  root.querySelectorAll('#drawer [data-n], .bc-badge[data-n]').forEach(el => {
     const n = el.dataset.n.split('+').reduce((s, k) => s + (c[k] || 0), 0);
     el.textContent = AR(n);
     el.hidden = !n;
   });
-  const p = document.getElementById('bellPanel');
-  if(p && !p.hidden) p.innerHTML = bellHtml();
 }
 
 const roleOf  = () => S.roleInfo?.role || S.prof?.role || 'student';
@@ -1362,8 +1374,8 @@ const roleWord = (role, g) =>
 :                              '';
 
 function bellHtml(){
-  const c = S.counts || {}, keys = destsOf().map(([k]) => k);
-  const rows = BELL.filter(([dest, field]) => keys.includes(dest) && (c[field] || 0) > 0);
+  const c = S.counts || {};
+  const rows = BELL.filter(([dest, field]) => keyAllowed(dest) && (c[field] || 0) > 0);
   if(!rows.length)
     return `<div class="bell-empty">لا جديد — وهذا خبر طيّب</div>`;
   return rows.map(([dest, field, text]) =>
@@ -1860,7 +1872,9 @@ function wire(root){
     const go = ROUTES[b.dataset.r];
     closeDrawer();
     closePops();
-    if(go) go();
+    if(b.classList.contains('bell-item') && ['chat','inbox','contact'].includes(b.dataset.r)){
+      go?.({fromBell:true});
+    }else if(go) go();
   });
 }
 
@@ -1930,7 +1944,7 @@ export function nav(active, path){
   ensureDrawer();
   ensureSearch();
   bindSlash();
-  renderDrawer(active);
+  renderDrawer(active === 'contact' ? (keyAllowed('chat') ? 'chat' : 'inbox') : active);
   paintCounts();
   syncMarks();      // مرّةً في عمر الصفحة — الحارسُ داخلها (125)
 

@@ -342,7 +342,7 @@ const seen = x => { const q = x.quizzes, r = x.retried, c = x.cleared, some = n 
 /* نصُّ الطالب في القاعدة «كذا. والحل: كذا.» ⇐ جملتان: ما وقع، وما يُفعل. والنصُّ لا يُمسّ، وما بلا «والحل» يبقى كما هو */
 const halves = t => { const m = String(t || '').trim().split(/\s*والحلّ?\s*:\s*/); return [m[0], m.slice(1).join(' ')]; };
 
-function errors(dx, p){
+export function errors(dx, p){
   const { me } = p, all = dx.patterns || [], r = dx.rush || {}, has = x => x.note && String(x.note).trim();
   /* 🔴 نمطٌ بلا صياغةٍ لا يحمل للطالب شيئاً (الكودُ والاسمُ محجوبان · 62) ⇒ يُطوى عنه **ويُعدّ**؛ وللمعلّم يُعرض موسوماً: هو من يملك أن يكتبها */
   const list = (me ? all.filter(has) : all), hidden = all.length - list.length;

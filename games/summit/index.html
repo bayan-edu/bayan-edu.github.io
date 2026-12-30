@@ -1636,6 +1636,18 @@
        RESPONSIVE — PHONE / NARROW SCREENS
     ========================================================================= */
     @media (max-width: 780px) {
+      /* في جولة الزائر يظهر السؤال مع الجبل. مراجعة الكلمات في شاشة الختام. */
+      .trial .mountain-viewport { height: 214px; }
+      .trial .mountain-panel { position:relative; padding: 6px; }
+      .trial :is(.word-bag,.game-hud,.brand-sub,.best-inline,.route-preview) { display:none; }
+      .trial .topbar { padding: 8px 10px; }
+      .trial .mountain-footer { margin: 0; position: absolute; top: 14px; right: 14px; z-index: 5; }
+      .trial .btn-anchor:disabled { visibility:hidden; }
+      .trial .stage-card { gap: 10px; padding: 12px; }
+      .trial .bets-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+      .trial .bet-btn { flex-direction:column; padding:8px 3px; gap:5px; }
+      .trial .bet-desc { text-align:center; }
+      .trial .choice-btn { padding-inline:2px; font-size:0.87rem; }
       .app-shell {
         padding: 10px 12px 22px;
         gap: 10px;
@@ -2177,7 +2189,7 @@
         try {
           const raw = window.sessionStorage.getItem('bayan-summit-input');
           const v = raw ? JSON.parse(raw) : null;
-          const ok = v && Array.isArray(v.deck) && v.deck.filter((d) => d && d.word && Array.isArray(d.sentences) && d.sentences.length).length >= 4;
+          const ok = v && Array.isArray(v.deck) && v.deck.filter((d) => d && d.word && Array.isArray(d.sentences) && d.sentences.length).length >= (v.trial ? 3 : 4);
           return ok ? v : null;
         } catch (_) { return null; }
       })();
@@ -2205,7 +2217,9 @@
       }
 
       const MAX_STEPS = 36;
-      const TOTAL_ROUNDS = 12;
+      // تجربة الزائر ثلاث كلمات مرة واحدة، ثم يعود إلى بيان بلا تسجيل رقم قياسي.
+      const TRIAL = BAYAN?.trial === true && DECK.length === 3;
+      const TOTAL_ROUNDS = TRIAL ? 3 : 12;
       const MAX_ANCHORS = 2;
 
       const BASE_PAD = 72;
@@ -4487,7 +4501,7 @@
         function resize() {
           const rect = els.mountainViewport.getBoundingClientRect();
           vpW = Math.max(180, Math.round(rect.width));
-          vpH = Math.max(320, Math.round(rect.height));
+          vpH = Math.max(TRIAL ? 200 : 320, Math.round(rect.height));
           dpr = Math.min(window.devicePixelRatio || 1, 2);
 
           [els.sceneCanvas, els.frontCloudsCanvas].forEach((cv) => {
@@ -5513,7 +5527,7 @@
           };
         });
         rounds.forEach((r, i) => { lastEx[keyOf(order[i])] = r.sentence; });
-        safeStorageSet(LAST_EX_KEY, JSON.stringify(lastEx));
+        if (!TRIAL) safeStorageSet(LAST_EX_KEY, JSON.stringify(lastEx));
         return rounds;
       }
 
@@ -5877,6 +5891,10 @@
       function finishClimb() {
         clearInteractiveFocus();
         clearMotionTimers();
+        if (TRIAL) {
+          window.parent.postMessage({type:'bayan-summit-exit', correct:state.correctCount}, location.origin);
+          return;
+        }
 
         const isNewBest = state.height > state.previousBest;
         if (isNewBest) {
@@ -6104,7 +6122,7 @@
 
           <div>
             <p class="step-heading"><span>1. Pick the word</span></p>
-            <div class="choices-grid" role="group" aria-label="Word choices">
+            <div class="choices-grid" role="group" aria-label="Word choices" ${TRIAL ? 'style="grid-template-columns:repeat(3,minmax(0,1fr))"' : ''}>
               ${choicesHtml}
             </div>
           </div>
@@ -6410,6 +6428,15 @@
       /* Initialize (title entrance waits for first-load Tap to begin gate) */
       renderAll();
       compaMgr.syncAllReducedMotion();
+      if (TRIAL) {
+        document.body.classList.add('trial');
+        entryGateDismissed = true;
+        els.entryGate.hidden = true;
+        els.hudHeight.nextElementSibling.hidden = true;
+        document.querySelector('.route-preview-left span').textContent = 'Practice climb';
+        document.addEventListener('pointerdown', () => sfx.unlockAndPreload(), { once:true });
+        startClimb();
+      }
     })();
   </script>
 </body>

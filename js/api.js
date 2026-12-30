@@ -81,9 +81,11 @@ export const onAuthChange   = cb                => db.auth.onAuthStateChange(cb)
       ولا يسافر في رمز الجلسة. */
 /* 🆕 b334 · و«اختباراتي» تعبر الفجوة كأخواتها (444 · ق١١): من نقر «أستعد لاختبار» يحمل حسابُه معرّفاتِ اختباراته،
    و`sealExams` تختمها عند أوّل دخولٍ ثمّ تمحوها. 🔴 **ولا تعبر في الرابط:** رابطُ التفعيل يعود إلى جذر الموقع (قِيس ٢١ ديسمبر). */
+// رابط ثابت فقط. لا نقبل وجهة إعادة توجيه من نص يختاره الزائر.
+const contactReturn = () => location.pathname === '/contact' ? {emailRedirectTo:location.origin+'/contact'} : {};
 export const signUp = (email, password, fullName, klass, scaleId, levelId, policyVersion, gramGender, birthDate, exams) =>
   db.auth.signUp({ email, password,
-    options:{ data:{ full_name: fullName, klass,
+    options:{ ...contactReturn(), data:{ full_name: fullName, klass,
                      scale_id: scaleId, level_id: levelId,
                      policy_version: policyVersion,
                      gram_gender: gramGender || null,
@@ -98,7 +100,7 @@ export const signUp = (email, password, fullName, klass, scaleId, levelId, polic
       منه**، إذ سقط رابط «انضم كمعلم». */
 export const signUpTeacher = (email, password, fullName, policyVersion, gramGender) =>
   db.auth.signUp({ email, password,
-    options:{ data:{ full_name: fullName, wants_teacher: true,
+    options:{ ...contactReturn(), data:{ full_name: fullName, wants_teacher: true,
                      policy_version: policyVersion,
                      gram_gender: gramGender || null } } });
 
@@ -422,7 +424,15 @@ export const tryAttempt = (quizId, answers, durationSec, auto, signal) => {
       المعلّم/المدير  grading · messages · requests · bell
    و bell رقمُ الجرس، يُقرَّر في القاعدة لا هنا — والمستحقّ خارجه عمداً.
    ⚠️ حلّت محلّ unreadFeedbackCount: عدٌّ في موضعين يختلف يوماً (ثابت ⑨). */
-export const myCounts = () => db.rpc('my_counts');
+// أثناء انتقال الخادم، لا تحجب نسخة أقدم من القاعدة جرس الطالب والمعلّم.
+export async function myCounts(){
+  const r = await db.rpc('contact_counts');
+  return r.error?.code === 'PGRST202' ? db.rpc('my_counts') : r;
+}
+export const contactSend = (topic, body) => db.rpc('contact_send',{p_topic:topic,p_body:body});
+export const contactLetters = (filter,skip) => db.rpc('contact_letters',{p_filter:filter,p_skip:skip});
+export const contactOpen = id => db.rpc('contact_open',{p_id:id});
+export const contactReply = (id,body) => db.rpc('contact_reply',{p_id:id,p_body:body});
 
 export const myFeedback = uid =>
   db.from('attempts')

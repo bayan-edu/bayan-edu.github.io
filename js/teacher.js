@@ -10,8 +10,9 @@
       ولا أخضرَ ولا أحمرَ هنا: ليس في عمل المعلّم حكمٌ على إجابة.
    ══════════════════════════════════════════════════════════ */
 import * as api from './api.js';
+import { messageNav, wireMessages } from './contact.js';
 import { S } from './state.js';
-import { app, head, toast, esc, escA, fmt, AR, mmss, bubble, errBox, nav, BUILD,
+import { app, head, toast, esc, escA, fmt, AR, mmss, bubble, errBox, nav, BUILD, icon,
          refreshCounts, scrollTop, scrollBottom, N, plainErr } from './ui.js';
 import { paragraphs, issueRows, noteDraft, mergeNote } from './reading_ai.js';
 
@@ -412,6 +413,33 @@ const answerHtml = t => {
   return ps.length ? ps.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="tx-none">— لم تُكتب —</p>';
 };
 
+// تشترك الجولة في رسم منضدة التصحيح وقراءة الرقم فقط. لا معرّف محاولة ولا إرسال فيها.
+export { toNum as readGrade };
+export function gradeBench({a, essays, kinds, voiceHtml, preview = false}){
+  return `
+    <div class="tx-bench">
+      <div class="tx-main">
+        ${essays.map((e, i)=>`
+          <article class="tx-card tx-pad tx-q">
+            <div class="tx-qb" dir="auto">${fmt(e.questions.body)}</div>${/* 🔁 b325 · dir=auto: سؤالٌ إنجليزيّ كانت نقطتُه تنقلب إلى أوّله */''}
+            ${e.questions.kind === 'speaking' ? `<div class="tx-ans">${voiceHtml(e, i)}</div>`
+              : `<div class="tx-ans" dir="auto">${answerHtml(e.essay_text)}</div>`}
+          </article>`).join("")}
+      </div>
+      <aside class="tx-side tx-stick">
+        <form class="tx-card tx-pad tx-form" id="txGrade" novalidate>
+          <label class="tx-lb" for="es">درجة الأسئلة ${kinds}</label>
+          <input class="tx-in tx-score" type="text" id="es" inputmode="decimal" autocomplete="off"
+                 value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">
+          <label class="tx-lb" for="fb">ملاحظاتك للطالب</label>
+          <textarea class="tx-in" id="fb" rows="8" placeholder="التشخيص والخطة العلاجية…">${esc(a.teacher_comment||'')}</textarea>
+          <button class="tx-btn primary tx-full" type="submit" id="sv">${preview ? 'معاينة الملاحظة' : 'حفظ وإرسال'}</button>
+          ${SAY('txSay')}
+        </form>
+      </aside>
+    </div>`;
+}
+
 export async function openGrade(id){
   app.innerHTML = loading('جار الفتح…');
   const { data:a,   error:e1 } = await api.attempt(id);
@@ -457,27 +485,7 @@ export async function openGrade(id){
     <p class="tx-ctx"><bdi>${esc(a.quizzes?.title||'')}</bdi> · ${new Date(a.submitted_at).toLocaleString('ar-EG')}
       <span class="tx-tag">اختيار من متعدد: ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪)</span></p>
     ${errBox(e2,'الإجابات ' + kinds)}${errBox(e3,'تسجيلات الإجابات')}
-    <div class="tx-bench">
-      <div class="tx-main">
-        ${essays.map((e, i)=>`
-          <article class="tx-card tx-pad tx-q">
-            <div class="tx-qb" dir="auto">${fmt(e.questions.body)}</div>${/* 🔁 b325 · dir=auto: سؤالٌ إنجليزيّ كانت نقطتُه تنقلب إلى أوّله */''}
-            ${e.questions.kind === 'speaking' ? `<div class="tx-ans">${voiceHtml(e, i)}</div>`
-              : `<div class="tx-ans" dir="auto">${answerHtml(e.essay_text)}</div>`}
-          </article>`).join("")}
-      </div>
-      <aside class="tx-side tx-stick">
-        <form class="tx-card tx-pad tx-form" id="txGrade" novalidate>
-          <label class="tx-lb" for="es">درجة الأسئلة ${kinds}</label>
-          <input class="tx-in tx-score" type="text" id="es" inputmode="decimal" autocomplete="off"
-                 value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">
-          <label class="tx-lb" for="fb">ملاحظاتك للطالب</label>
-          <textarea class="tx-in" id="fb" rows="8" placeholder="التشخيص والخطة العلاجية…">${esc(a.teacher_comment||'')}</textarea>
-          <button class="tx-btn primary tx-full" type="submit" id="sv">حفظ وإرسال</button>
-          ${SAY('txSay')}
-        </form>
-      </aside>
-    </div></div>`;
+    ${gradeBench({a, essays, kinds, voiceHtml})}</div>`;
 
   document.getElementById("bk").onclick = loadTeacher;
   document.getElementById("txGrade").onsubmit = async ev=>{
@@ -501,35 +509,46 @@ export async function openGrade(id){
 
 /* ═══════════ ② رسائل الطلاب ═══════════ */
 
-export async function loadInbox(){
-  nav('inbox'); head("رسائل الطلاب", S.prof.full_name);
-  app.innerHTML = loading();
+export async function loadInbox({fromBell=false}={}){
+  nav('inbox'); head('الرسائل');
+  app.innerHTML = `<div class="bc-hub">
+    ${messageNav('inbox')}
+    <div class="tx tx-narrow">${loading()}</div></div>`;
+  wireMessages();
+  const list = app.querySelector('.tx-narrow');
   const { data, error } = await api.teacherInbox();
+  if(!list.isConnected) return;
 
   const map = {};
   (data||[]).forEach(m=>{
     if(!map[m.student_id]) map[m.student_id] = { id:m.student_id,
-      name:m.student?.full_name||'طالب', last:m.body.slice(0,70), at:m.created_at, unread:0 };
+      name:m.student?.full_name||'طالب', last:m.body, at:m.created_at, unread:0 };
     if(m.sender_role==='student' && !m.read_by_teacher) map[m.student_id].unread++;
   });
   const thr = Object.values(map).sort((a,b)=>b.unread-a.unread);
+  if(fromBell && thr[0]?.unread && !thr[1]?.unread) return openThread(thr[0].id);
 
   /* 🎨 «جديد» كهرمانيّ: ما ينتظر ردّاً «انتبه» — لا أزرقَ (ليس اختياراً) ولا أخضر */
-  app.innerHTML = `<div class="tx tx-narrow">
+  list.innerHTML = `
     ${errBox(error,'رسائل الطلاب')}
-    ${thr.length?`<div class="tx-list">${thr.map(t=>`
-      <button type="button" class="tx-row tx-go${t.unread?' is-new':''}" data-i="${escA(t.id)}">
-        <span class="tx-rb"><span class="tx-nm">${esc(t.name)}</span>
-          <span class="tx-meta tx-clip"><span dir="auto">${esc(t.last)}…</span><span>· ${day(t.at)}</span></span></span>
-        <span class="tx-end">${t.unread?`<span class="tx-tag och">${AR(t.unread)} جديد</span>`:''}${CHEV}</span>
-      </button>`).join("")}</div>`:'<p class="tx-empty">لا توجد رسائل جديدة</p>'}</div>`;
+    ${thr.length?`<div class="bc-entries">${thr.map(t=>`
+      <button type="button" class="bc-entry" data-i="${escA(t.id)}">
+        <span class="bc-avatar">${icon('chat')}</span>
+        <span class="bc-preview"><strong dir="auto">${esc(t.name)}</strong>
+          <small dir="auto">${esc(t.last)}</small></span>
+        <span class="bc-meta"><small>${day(t.at)}</small>
+          ${t.unread?`<span class="bdg soft">${AR(t.unread)}</span>`:''}</span>
+        ${icon('back')}
+      </button>`).join("")}</div>`:error?'':'<p class="tx-empty">لا توجد رسائل جديدة من الطلاب</p>'}`;
 
   app.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>openThread(el.dataset.i));
 }
 
 export async function openThread(sid){
   app.innerHTML = loading('جار الفتح…');
+  const screen = app.firstElementChild;
   const { data, error } = await api.studentThread(sid);
+  if(!screen.isConnected) return;
 
   head("محادثة", data?.[0]?.profiles?.full_name || '');
   /* 🎨 فقاعةُ المعلّم محايدةٌ أغمقُ درجة، وفقاعةُ الطالب بيضاء — والأزرقُ للزرّ وحده (`.tx .msg` في screens.css) */
@@ -554,12 +573,14 @@ export async function openThread(sid){
     const b = document.getElementById("sr"); b.disabled = true;
     const { error } = await api.sendMessage({
       studentId:sid, senderId:S.user.id, senderRole:'teacher', body:t });
+    if(!b.isConnected) return;
     if(error){ b.disabled = false; say('txSay', "تعذّر الإرسال", 'och'); return; }   // ويبقى ما كُتب في الحقل
     toast("أُرسل الرد"); openThread(sid);
   };
+  if(error || !data?.length) return;
   await api.teacherReadsThread(sid);
   refreshCounts();          // قُرئت رسائلُ هذا الطالب ⇒ ينقص الجرس
-  scrollBottom();
+  if(document.getElementById("txReply")) scrollBottom();
 }
 
 /* ═══════════ ③ موادّ المعلم ═══════════ */
