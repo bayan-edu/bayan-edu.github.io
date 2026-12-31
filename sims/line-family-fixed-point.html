@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستقيماتٌ تدور حول نقطةٍ ثابتة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لعائلة مستقيمات فيها ثابت ك. يرسم الطالب المستقيم لقيمٍ مختلفة فيراه يدور حول نقطةٍ ثابتة، ثم يبحث عن قيم ك التي لا تكوّن عندها ثلاثة مستقيماتٍ مثلثاً: التوازي والتلاقي في نقطةٍ واحدة. مهمّتان وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لرياضيات الصف الثاني الثانوي.">
+<!--
+  محاكاة «مستقيماتٌ تدور حول نقطةٍ ثابتة» · الرياضيات، الصف الثاني الثانوي · الدرسان 4-14 و4-15 (lessons 430، 431)
+  الأهداف: LN.FIXEDPT · LN.NOTRI (ويلمس LN.INTPT: تقاطع الثابتين بالحلّ الآنيّ).
+  الترميز المصريّ (mathStyle: 'ar'): ما في ⟦…⟧ يُكتب x y k فيصير س ص ك، والأرقام مشرقية.
+  المشهد مستوى إحداثيّ مسطّح في SVG، والسبب في NOTES.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#EEF1EC}
+.calc p{margin:.12em 0;line-height:1.5}
+.calc .nt{font-size:.82em;color:#5F574B}
+.calc .q{color:#8A8378}
+#r-e .v{font-size:14px;line-height:1.15}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="line-family-fixed-point-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var X0 = -4, X1 = 6, Y0 = -3, Y1 = 5, U = 50;
+var PL = 30, PR = PL + (X1 - X0) * U, PT = 46, PB = PT + (Y1 - Y0) * U;
+var VBW = PR + 16, VBH = PB + 14;
+var INK = '#24324A', TEAL = '#2E9C99', PLUM = '#5B5FA8', WARN = '#8A5E12';
+function sx(x){ return PL + (x - X0) * U; }
+function sy(y){ return PB - (y - Y0) * U; }
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج ──────────────────────────────────────────── */
+/* العائلة: (k + 1)x + (k − 1)y − 2k = 0، أي k(x + y − 2) + (x − y) = 0؛ تمرّ كلّها بـ (1, 1). */
+function fam(k){ return [k + 1, k - 1, -2 * k]; }
+/* المستقيمان الثابتان (قوسا العائلة نفسها) والثالث kx + y − 3 = 0 */
+var L1 = [1, -1, 0], L2 = [1, 1, -2];
+function third(k){ return [k, 1, -3]; }
+function meet(p, q){
+  var d = p[0] * q[1] - q[0] * p[1];
+  if (Math.abs(d) < 1e-12) return null;
+  return [(p[1] * q[2] - q[1] * p[2]) / d, (p[2] * q[0] - q[2] * p[0]) / d];
+}
+function tri(k){
+  var L3 = third(k), P = meet(L1, L2), Q = meet(L1, L3), R = meet(L2, L3), r = { k: k, P: P, Q: Q, R: R };
+  if (!Q){ r.kind = 'p1'; }
+  else if (!R){ r.kind = 'p2'; }
+  else if (Math.hypot(Q[0] - R[0], Q[1] - R[1]) < 1e-9){ r.kind = 'cc'; }
+  else { r.kind = 'tri'; r.area = Math.abs((Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1])) / 2; }
+  return r;
+}
+/* مقطع المستقيم ax + by + c = 0 داخل المستطيل (يصحّ في الرأسيّ والأفقيّ بلا قسمةٍ على صفر) */
+function clipLine(L){
+  var a = L[0], b = L[1], c = L[2], pts = [], e = 1e-9;
+  if (Math.abs(b) > e){ [X0, X1].forEach(function(x){ var y = -(a * x + c) / b; if (y >= Y0 - e && y <= Y1 + e) pts.push([x, y]); }); }
+  if (Math.abs(a) > e){ [Y0, Y1].forEach(function(y){ var x = -(b * y + c) / a; if (x >= X0 - e && x <= X1 + e) pts.push([x, y]); }); }
+  if (pts.length < 2) return null;
+  var A = pts[0], B = pts[0], best = -1;
+  for (var i = 0; i < pts.length; i++) for (var j = i + 1; j < pts.length; j++){ var d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (d > best){ best = d; A = pts[i]; B = pts[j]; } }
+  return [A, B];
+}
+/* نصّ المعادلة داخل ⟦…⟧ بحروفٍ لاتينية يكتبها القالب س ص */
+function nstr(v){ var s = String(Math.round(v * 1000) / 1000); return s === '-0' ? '0' : s; }
+function term(v, s, first){
+  if (Math.abs(v) < 1e-12) return '';
+  var m = Math.abs(v), sg = v < 0 ? (first ? '-' : ' − ') : (first ? '' : ' + ');
+  return sg + (m === 1 && s ? '' : nstr(m)) + s;
+}
+function eq(L){
+  var t = term(L[0], 'x', true), f = !t, tb = term(L[1], 'y', f);
+  t += tb; f = f && !tb; t += term(L[2], '', f);
+  return (t || '0') + ' = 0';
+}
+function kStr(k){ return nstr(k).replace('-', '−'); }
+
+/* ── الحالة ──────────────────────────────────────────── */
+var api, svg, G = {}, FS = 1, SC = 1, VX = 0, VWID = VBW, trail = [], labTrail = [], animK = null, LO = null;
+function ph(a){ return a.phase(); }
+function view(a){ var p = ph(a); return p.key === 'm1' ? 1 : p.key === 'm2' ? 2 : a.S.v; }
+function free(a){ var p = ph(a); return p.lab || p.quiz; }
+/* في المهمّة ٢ لا تُكتب الميول ولا ميل الثالث قبل الرسم الأوّل: هي نصف الجواب (شرط التوازي) */
+function ran2(a){ var p = ph(a); return free(a) || p.solved || a.attempts().some(function(x){ return x.ph === 'm2'; }); }
+function shown2(a){
+  var p = ph(a); if (free(a) || p.solved) return true;
+  var L = a.last(); return !!(L && L.ph === 'm2' && L.k === a.S.k);
+}
+
+/* ── المشهد ──────────────────────────────────────────── */
+var DEFS = '<defs>' +
+  '<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F4F2EC"/></linearGradient>' +
+  '<linearGradient id="trig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D27A"/><stop offset="1" stop-color="#E8B33A"/></linearGradient>' +
+  '<filter id="shd" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#24324A" flood-opacity=".22"/></filter>' +
+  '<clipPath id="plotclip"><rect x="' + PL + '" y="' + PT + '" width="' + (PR - PL) + '" height="' + (PB - PT) + '"/></clipPath>' +
+  '<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5F574B"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مستوى إحداثيّ بشبكة، عليه مستقيمٌ يدور مع الثابت ك، ومستقيمان ثابتان ومستقيمٌ ثالث قد يكوّن معهما مثلثاً' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: PL, y: PT, width: PR - PL, height: PB - PT, rx: 6, fill: 'url(#paper)', stroke: '#D9D5CC', filter: 'url(#shd)' }, svg);
+  var gr = el('g', { stroke: '#ECE9E2', 'stroke-width': 1 }, svg), x, y;
+  for (x = X0 + 1; x < X1; x++) el('line', { x1: sx(x), y1: PT, x2: sx(x), y2: PB }, gr);
+  for (y = Y0 + 1; y < Y1; y++) el('line', { x1: PL, y1: sy(y), x2: PR, y2: sy(y) }, gr);
+  el('line', { x1: PL + 2, y1: sy(0), x2: PR - 4, y2: sy(0), stroke: '#5F574B', 'stroke-width': 1.5, 'marker-end': 'url(#ah)' }, svg);
+  el('line', { x1: sx(0), y1: PB - 2, x2: sx(0), y2: PT + 4, stroke: '#5F574B', 'stroke-width': 1.5, 'marker-end': 'url(#ah)' }, svg);
+  G.ticks = el('g', {}, svg);
+  ['tri', 'trace', 'sweep', 'fixed', 'line', 'marks', 'labels', 'head'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  ['tri', 'trace', 'sweep', 'fixed', 'line'].forEach(function(k){ G[k].setAttribute('clip-path', 'url(#plotclip)'); });
+}
+/* وضع الوسوم بلا تراكب: كلّ وسمٍ يُجرَّب في مواضعه بالترتيب ويبقى في أوّل موضعٍ لا يمسّ ما سبقه.
+   الوسم اللازم يبقى في آخر مواضعه إن لم يخلُ له موضع؛ والتدريج واسما المحورين يُحذفان */
+function layout(){
+  var occ = [];
+  function bb(g){ try { var b = g.getBBox(); return b.width ? [b.x, b.y, b.x + b.width, b.y + b.height] : null; } catch (e) { return null; } }
+  function hit(b){ return !!b && occ.some(function(o){ return b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]; }); }
+  return {
+    keep: function(g){ var b = bb(g); if (b) occ.push(b); return g; },
+    place: function(cands, must){
+      for (var i = 0; i < cands.length; i++){
+        var g = cands[i](), b = bb(g);
+        if (!hit(b) || (must && i === cands.length - 1)){ if (b) occ.push(b); return g; }
+        g.parentNode.removeChild(g);
+      }
+      return null;
+    }
+  };
+}
+/* تدريج المحورين واسماهما بعد الوسوم، بأرقامٍ مشرقية بهالةٍ بيضاء؛ المحور الأفقيّ يتزايد إلى اليمين */
+function ticks(L){
+  var fs = 10 * FS, x, y;
+  function tk(x, y, s, anchor){ return function(){ var t = el('text', { x: x, y: y, 'font-size': fs, fill: '#6B6458', 'text-anchor': anchor, direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.ticks); t.textContent = s; return t; }; }
+  function nm(x, y, s){ return function(){ return BayanSim.svgMath(el('text', { x: x, y: y, 'font-size': 14 * FS, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.ticks), s); }; }
+  L.place([nm(PR - 10, sy(0) - 8, '⟦x⟧'), nm(PR - 10, sy(0) + 4 + 14 * FS, '⟦x⟧')]);
+  L.place([nm(sx(0) + 12, PT + 16 * FS, '⟦y⟧'), nm(sx(0) - 12, PT + 16 * FS, '⟦y⟧')]);
+  for (x = X0 + 1; x < X1; x++){ if (x) L.place([tk(sx(x), sy(0) + 4 + fs, BayanSim.num(x), 'middle')]); }
+  for (y = Y0 + 1; y < Y1; y++){ if (y) L.place([tk(sx(0) - 6, sy(y) + fs * .36, BayanSim.num(y), 'end')]); }
+  L.place([tk(sx(0) - 6, sy(0) + 4 + fs, BayanSim.num(0), 'end')]);
+}
+/* وسمٌ على بطاقةٍ بيضاء تتّسع لنصّها؛ align: 'mid' أو 'left' (الحافة اليسرى عند x) أو 'right' */
+function pill(parent, x, y, s, o){
+  o = o || {};
+  var fs = (o.fs || 11) * FS, hh = Math.round(fs * 1.75);
+  var g = el('g', {}, parent), r = el('rect', { y: y - hh / 2, height: hh, rx: hh / 2, fill: o.bg || '#fff', opacity: .95, stroke: o.line || '#D9D5CC' }, g);
+  var t = el('text', { x: x, y: y + fs * .36, 'font-size': fs, 'font-weight': o.bold ? 700 : 400, fill: o.color || INK, 'text-anchor': 'middle' }, g);
+  BayanSim.svgMath(t, s);
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  if (!w) w = BayanSim.plain(s).length * fs * .56;
+  var cx = o.align === 'left' ? x + w / 2 + 9 : o.align === 'right' ? x - w / 2 - 9 : x;
+  var lo = o.wide ? VX + 2 : PL, hi = o.wide ? VX + VWID - 2 : PR;
+  cx = Math.max(lo + w / 2 + 11, Math.min(hi - w / 2 - 11, cx));
+  t.setAttribute('x', cx); r.setAttribute('x', cx - w / 2 - 9); r.setAttribute('width', w + 18);
+  return g;
+}
+function seg(L, parent, attrs){
+  var s = clipLine(L); if (!s) return null;
+  var a = { x1: sx(s[0][0]).toFixed(1), y1: sy(s[0][1]).toFixed(1), x2: sx(s[1][0]).toFixed(1), y2: sy(s[1][1]).toFixed(1) };
+  for (var k in attrs) a[k] = attrs[k];
+  return el('line', a, parent);
+}
+function bold(L, color, parent){
+  seg(L, parent, { stroke: '#fff', 'stroke-width': 6.5, 'stroke-linecap': 'round', opacity: .85 });
+  return seg(L, parent, { stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round' });
+}
+function dot(x, y, color, ring){
+  if (ring) el('circle', { cx: sx(x), cy: sy(y), r: 11, fill: 'none', stroke: color, 'stroke-width': 2, opacity: .55 }, G.marks);
+  el('circle', { cx: sx(x), cy: sy(y), r: 5.5, fill: '#fff', stroke: color, 'stroke-width': 3 }, G.marks);
+}
+/* الشريط العلويّ: المعادلة يميناً والحالة يساراً، وإن تصادما على الجوال نزلت الحالة إلى أسفل الرسم */
+/* الشريط العلويّ: المعادلة يميناً والحالة يساراً فوق الرسم، وعلى الجوال يتّسعان لعرض المشهد كلّه؛
+   وإن لم يتّسع السطر لهما نزلت الحالة سطراً تحت المعادلة، أو إلى أسفل الرسم */
+function head(eqS, stS, stColor){
+  G.head.textContent = '';
+  var hh = Math.round(11 * FS * 1.75), y = Math.max(PT / 2, Math.round(12 * FS * 1.75) / 2 + 2), L = LO;
+  var e = L.place([function(){ return pill(G.head, PR - 2, y, eqS, { align: 'right', fs: 12, bold: true }); },
+                   function(){ return pill(G.head, VX + VWID - 2, y, eqS, { align: 'right', fs: 12, bold: true, wide: true }); }], true);
+  if (!stS) return;
+  var o = { fs: 11, color: stColor || INK, bg: stColor === WARN ? '#FFF4DC' : '#fff', line: stColor === WARN ? '#E7C98A' : '#D9D5CC' };
+  function at(x, yy, al, wide){ return function(){ var q = {}; for (var k in o) q[k] = o[k]; q.align = al; q.wide = wide; return pill(G.head, x, yy, stS, q); }; }
+  var eb = e.getBBox(), y2 = eb.y + eb.height + 3 + hh / 2;
+  L.place([at(PL + 2, y, 'left'), at(VX + 2, y, 'left', true), at(VX + VWID - 2, y2, 'right', true), at((PL + PR) / 2, PB - hh / 2 - 4, 'mid')], true);
+}
+function clearAll(){ ['tri', 'trace', 'sweep', 'fixed', 'line', 'marks', 'labels', 'head', 'ticks'].forEach(function(k){ if (k !== 'sweep' || animK == null) G[k].textContent = ''; }); }
+
+/* المشهد الأوّل: المستقيم الدوّار وآثاره */
+function draw1(a){
+  var p = ph(a), k = animK != null ? animK : a.S.k, lab = free(a);
+  var ks = lab ? labTrail : trail;
+  ks.forEach(function(kk){ if (kk !== k || animK != null) seg(fam(kk), G.trace, { stroke: INK, 'stroke-width': 1.6, opacity: .22 }); });
+  var L = a.last(), cur = lab || animK != null || (L && L.ph === 'm1' && L.k === a.S.k && trail.indexOf(a.S.k) >= 0);
+  if (cur) bold(fam(k), INK, G.line);
+  var known = lab || p.quiz || (p.key === 'm1' && p.solved);
+  head('⟦(k + 1)x + (k − 1)y − 2k = 0⟧', cur ? '⟦k = ' + kStr(k) + '⟧: ⟦' + eq(fam(k)) + '⟧' : 'يُرسم المستقيم عند الانطلاق', cur ? INK : '#5F574B');
+  if (known && animK == null){
+    dot(1, 1, '#B3261E', true);
+    var ml = function(dx, dy, al){ return function(){ return pill(G.labels, sx(1) + dx * 16, sy(1) + dy * 22 * FS, '⟦م(1, 1)⟧', { align: al, fs: 11, bold: true, color: '#7A1C16' }); }; };
+    LO.place([ml(1, 1, 'left'), ml(1, -1, 'left'), ml(-1, 1, 'right'), ml(-1, -1, 'right')], true);
+  }
+}
+/* المشهد الثاني: مستقيمان ثابتان والثالث */
+function draw2(a){
+  var sh = shown2(a), k = animK != null ? animK : a.S.k, r = tri(k);
+  var par1 = sh && animK == null && r.kind === 'p1', par2 = sh && animK == null && r.kind === 'p2';
+  bold(L1, par1 ? WARN : TEAL, G.fixed); bold(L2, par2 ? WARN : PLUM, G.fixed);
+  function names(){
+    var lb = function(s, c){ return function(p){ return function(){ return pill(G.labels, sx(p[0]), sy(p[1]), s, { fs: 10.5, color: c }); }; }; };
+    LO.place([[4.3, 2.5], [4.7, 3.4], [-2.4, -1.4], [3.1, 4.6]].map(lb('⟦x − y = 0⟧', '#1F6E6B')), true);
+    LO.place([[3.0, -2.55], [4.6, -1.7], [-2.6, 3.6], [-1.6, 4.5]].map(lb('⟦x + y − 2 = 0⟧', '#3F4380')), true);
+  }
+  if (!sh && animK == null){ head('⟦kx + y − 3 = 0⟧', 'يُرسم المستقيم الثالث عند الانطلاق', '#5F574B'); names(); return; }
+  var L3 = third(k);
+  if (animK == null && r.kind === 'tri'){
+    el('polygon', { points: [r.P, r.Q, r.R].map(function(q){ return sx(q[0]).toFixed(1) + ',' + sy(q[1]).toFixed(1); }).join(' '), fill: 'url(#trig)', opacity: .45, stroke: '#C99A22', 'stroke-width': 1 }, G.tri);
+    [r.P, r.Q, r.R].forEach(function(q){ if (q[0] >= X0 && q[0] <= X1 && q[1] >= Y0 && q[1] <= Y1) el('circle', { cx: sx(q[0]), cy: sy(q[1]), r: 4, fill: INK }, G.marks); });
+  }
+  bold(L3, (par1 || par2) ? WARN : INK, G.line);
+  if (animK != null){ head('⟦k = ' + kStr(k) + '⟧: ⟦' + eq(L3) + '⟧'); names(); return; }
+  if (r.kind === 'cc') dot(1, 1, WARN, true);
+  /* رأسٌ خارج المستوى المرسوم (عند ⟦k = −0.5⟧ مثلاً في (٦، ٦)) لا يُرى المثلث مغلقاً، فتقول اللافتة ذلك */
+  var out = r.kind === 'tri' && [r.P, r.Q, r.R].some(function(q){ return q[0] < X0 || q[0] > X1 || q[1] < Y0 || q[1] > Y1; });
+  var st = r.kind === 'tri' ? 'يتكوّن مثلث' + (out ? ' ورأسٌ منه خارج الرسم' : '') : r.kind === 'cc' ? 'تتلاقى الثلاثة في نقطة: لا مثلث' : 'الثالث يوازي ⟦' + (r.kind === 'p1' ? 'x − y = 0' : 'x + y − 2 = 0') + '⟧: لا مثلث';
+  head('⟦k = ' + kStr(k) + '⟧: ⟦' + eq(L3) + '⟧', st, r.kind === 'tri' ? '#1F6E6B' : WARN);
+  names();
+}
+function draw(a){ clearAll(); LO = layout(); if (view(a) === 1) draw1(a); else draw2(a); ticks(LO); if (BayanSim.fitText) BayanSim.fitText(); }
+
+/* ── بطاقة الحساب والقراءات ───────────────────────────── */
+function setRead(id, k, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.k').innerHTML = BayanSim.math(k); e.querySelector('.v').innerHTML = BayanSim.math(v); e.querySelector('.s').innerHTML = s ? BayanSim.math(s) : '&nbsp;'; }
+/* المعادلة لا تلتفّ (⟦…⟧ سطرٌ واحد): بطاقة الحساب على الحاسوب بعرض نحو ٢٢٠ بكسل، وقراءة المعادلة على جوال ٣٦٠،
+   فإن زاد سطرٌ على عرضه صغُر خطّه حتى يتّسع (لا دون ١٠ بكسل)، بعد ردّ خطّه إلى أصله أوّلاً كي لا يصغر مرّةً بعد مرّة */
+function fitData(){
+  [].forEach.call(document.querySelectorAll('#calc p, .reads .read .v'), function(e){
+    e.style.fontSize = '';
+    for (var i = 0; i < 4; i++){
+      var w = e.clientWidth, sw = e.scrollWidth; if (!w || sw <= w) return;
+      e.style.fontSize = Math.max(10, parseFloat(getComputedStyle(e).fontSize) * w / sw * .98).toFixed(2) + 'px';
+    }
+  });
+}
+function data(a){ data0(a); fitData(); }
+function data0(a){
+  var box = document.getElementById('calc'); if (!box) return;
+  var p = ph(a), k = a.S.k, h;
+  if (view(a) === 1){
+    var known = free(a) || (p.key === 'm1' && p.solved);
+    h = '<p>' + BayanSim.math('⟦(k + 1)x + (k − 1)y − 2k = 0⟧') + '</p>';
+    if (known){
+      h += '<p>' + BayanSim.math('⟦k(x + y − 2) + (x − y) = 0⟧') + '</p>';
+      h += '<p>' + BayanSim.math('⟦x + y − 2 = 0⟧ و⟦x − y = 0⟧') + '</p>';
+      h += '<p class="nt">' + BayanSim.math('بجمعهما: ⟦2x = 2⟧، فـ⟦x = 1⟧ و⟦y = 1⟧.') + '</p>';
+    } else h += '<p class="q">' + BayanSim.math('نجمع حدود ⟦k⟧ بعد ثلاثة مستقيمات') + '</p>';
+    box.innerHTML = h;
+    var drawn = free(a) ? labTrail.length : trail.length, L = a.last(), cur = free(a) || (L && L.ph === 'm1' && L.k === k);
+    setRead('r-k', 'الثابت ⟦k⟧', '⟦' + kStr(k) + '⟧', '');
+    setRead('r-e', 'المستقيم', cur ? '⟦' + eq(fam(k)) + '⟧' : '—', cur ? (k === 1 ? 'رأسيّ' : k === -1 ? 'أفقيّ' : '') : 'يظهر بعد الرسم');
+    setRead('r-n', 'المرسوم', BayanSim.digits(String(drawn)), 'مستقيمات بقيمٍ مختلفة');
+    setRead('r-p', 'النقطة المشتركة', known ? '⟦(1, 1)⟧' : '؟', known ? 'ينعدم فيها القوسان' : 'تظهر بعد ثلاثة');
+    return;
+  }
+  var sh = shown2(a), r = tri(k), rn = ran2(a);
+  h = rn ? '<p>' + BayanSim.math('الميول: ⟦1⟧ و⟦−1⟧ و⟦−k⟧') + '</p>' : '<p class="q">' + BayanSim.math('الميول تظهر بعد الرسم الأوّل') + '</p>';
+  if (sh){
+    h += '<p>' + BayanSim.math('تقاطع الثابتين بالجمع: ⟦2x − 2 = 0⟧') + '</p>';
+    h += '<p>' + BayanSim.math('فـ⟦x = 1⟧ و⟦y = 1⟧، النقطة ⟦(1, 1)⟧') + '</p>';
+  } else h += '<p class="q">تقاطع الثابتين يظهر بعد الرسم</p>';
+  box.innerHTML = h;
+  setRead('r-k', 'الثابت ⟦k⟧', '⟦' + kStr(k) + '⟧', '');
+  setRead('r-e', 'ميل الثالث', rn ? '⟦' + kStr(-k) + '⟧' : '—', rn ? 'يساوي ⟦−k⟧' : 'يظهر بعد الرسم');
+  if (!sh){ setRead('r-n', 'الحالة', '—', 'تظهر بعد الرسم'); setRead('r-p', 'مساحة المثلث', '—', 'تظهر بعد الرسم'); return; }
+  setRead('r-n', 'الحالة', r.kind === 'tri' ? 'مثلث' : r.kind === 'cc' ? 'تلاقٍ' : 'توازٍ', r.kind === 'tri' ? 'ثلاثة رؤوس' : 'لا مثلث');
+  setRead('r-p', 'مساحة المثلث', r.kind === 'tri' ? BayanSim.num(r.area, 2) : '⟦0⟧', r.kind === 'tri' ? 'وحدة مربعة' : 'لا رأس ثالث');
+}
+
+/* ── الحركة ──────────────────────────────────────────── */
+function sweep(a, from, to){
+  if (BayanSim.reduced || from === to) return Promise.resolve();
+  return new Promise(function(done){
+    var t0 = 0, DUR = 1100, lastGhost = -1;
+    function step(ts){
+      if (!t0) t0 = ts;
+      var q = Math.min(1, (ts - t0) / DUR), e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+      animK = from + (to - from) * e;
+      draw(a);
+      var gi = Math.floor(q * 10);
+      if (gi !== lastGhost && view(a) === 1){ lastGhost = gi; seg(fam(animK), G.sweep, { stroke: INK, 'stroke-width': 1, opacity: .1 }); }
+      if (q < 1){ requestAnimationFrame(step); return; }
+      animK = null; done();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#EEF1EC"/>' +
+  '<rect x="40" y="10" width="380" height="130" rx="6" fill="#fff" stroke="#D9D5CC"/>' +
+  '<line x1="40" y1="100" x2="420" y2="100" stroke="#5F574B" stroke-width="1.4"/><line x1="170" y1="10" x2="170" y2="140" stroke="#5F574B" stroke-width="1.4"/>' +
+  '<g stroke="#24324A" stroke-width="1.6" opacity=".25"><line x1="60" y1="20" x2="360" y2="120"/><line x1="90" y1="140" x2="330" y2="0"/><line x1="40" y1="70" x2="420" y2="70"/><line x1="230" y1="10" x2="190" y2="140"/></g>' +
+  '<line x1="120" y1="135" x2="300" y2="5" stroke="#24324A" stroke-width="3.2"/><circle cx="210" cy="70" r="6" fill="#fff" stroke="#B3261E" stroke-width="3"/><circle cx="210" cy="70" r="12" fill="none" stroke="#B3261E" stroke-width="2" opacity=".5"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#24324A" stroke-width="1.8" stroke-linecap="round"><path d="M4 18L20 6"/><path d="M4 9l16 6" opacity=".5"/><circle cx="12" cy="12" r="2.2"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────── */
+api = BayanSim.start({
+  title: 'مستقيماتٌ تدور حول نقطةٍ ثابتة', sub: 'النقطة الثابتة وشرطا عدم تكوين مثلث', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.LF_VOICE, voiceBase: 'line-family-fixed-point-voice/', intro: 'intro',
+  stageLabel: 'المستوى الإحداثيّ', runLabel: 'رسم المستقيم', resetLabel: 'مسح الرسم', dataLabel: 'الحساب والقراءات',
+  sceneAspect: VBW / VBH,
+  state: { v: 1, k: 0 },
+  knobs: [
+    { id: 'k', label: 'الثابت ⟦k⟧', color: '#24324A', min: -4, max: 4, step: 0.5,
+      fmt: function(v){ return '⟦' + kStr(v) + '⟧'; }, say: function(v){ return String(v); } },
+    { id: 'v', label: 'المشهد', color: '#2E9C99', min: 1, max: 2, step: 1,
+      fmt: function(v){ return v === 1 ? 'المستقيم الدوّار' : 'ثلاثة مستقيمات'; }, say: function(v){ return v === 1 ? 'المستقيم الدوّار' : 'ثلاثة مستقيمات'; } }
+  ],
+  logCols: [
+    { h: 'المشهد', f: function(r){ return r.ph === 'm1' || r.v === 1 ? 'الدوّار' : 'ثلاثة'; } },
+    { h: '⟦k⟧', f: function(r){ return '⟦' + kStr(r.k) + '⟧'; } },
+    { h: 'المعادلة', f: function(r){ return '⟦' + r.eq + '⟧'; } },
+    { h: 'النتيجة', f: function(r){ return r.v === 1 ? 'مستقيم' : r.kind === 'tri' ? 'مثلث' : r.kind === 'cc' ? 'تلاقٍ' : 'توازٍ'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 النقطة الثابتة', title: 'بأيّ نقطةٍ تمرّ المستقيمات؟', setup: { v: 1, k: 0 }, free: ['k'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'ok', t: 'النقطة ⟦(1, 1)⟧' }, { k: 'zero', t: 'النقطة ⟦(0, 0)⟧' }, { k: 'neg', t: 'النقطة ⟦(−1, −1)⟧' } ],
+      why: { ok: 'm1_ok', zero: 'm1_zero', neg: 'm1_neg' },
+      check: function(A){ var r = A.filter(function(x){ return x.ph === 'm1'; })[0]; return r && r.n >= 3 ? r : null; },
+      miss: function(r, a){
+        if (!r || r.ph !== 'm1') return null;
+        var k = r.dup ? 'm1_same' : 'm1_more';
+        return { clip: k, html: a.T(k) + ' ' + BayanSim.math('رسمنا ⟦' + r.n + '⟧ من ⟦3⟧.') }; },
+      result: function(r){ return BayanSim.math('ثلاثة مستقيماتٍ مختلفة تمرّ كلّها بـ⟦(1, 1)⟧: هي النقطة التي يُصفّر فيها القوسان ⟦x + y − 2⟧ و⟦x − y⟧.'); } },
+    { key: 'm2', chip: '2 متى لا مثلث؟', title: 'متى لا يتكوّن مثلث؟', setup: { v: 2, k: 0 }, free: ['k'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: '⟦k = −1⟧ و⟦1⟧ و⟦2⟧' }, { k: 'par', t: '⟦k = −1⟧ و⟦1⟧ فقط' }, { k: 'conc', t: '⟦k = 2⟧ فقط' } ],
+      why: { ok: 'm2_ok', par: 'm2_par', conc: 'm2_conc' },
+      check: function(A){
+        var B = A.filter(function(x){ return x.ph === 'm2'; });
+        function has(k){ return B.some(function(x){ return x.k === k; }); }
+        return has(-1) && has(1) && has(2) ? { n: 3 } : null; },
+      miss: function(r, a){
+        if (!r || r.ph !== 'm2') return null;
+        var found = [-1, 1, 2].filter(function(k){ return a.attempts().some(function(x){ return x.ph === 'm2' && x.k === k; }); }).length;
+        var c = r.kind === 'tri' ? 'm2_tri' : 'm2_found';
+        return { clip: c, html: a.T(c) + ' ' + BayanSim.math('وجدنا ⟦' + found + '⟧ من ⟦3⟧ قيم.') }; },
+      result: function(){ return BayanSim.math('عند ⟦k = −1⟧ و⟦k = 1⟧ يتوازى مستقيمان، وعند ⟦k = 2⟧ تتلاقى الثلاثة في ⟦(1, 1)⟧. وفي غيرها يتكوّن مثلث.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'المستقيمات ⟦x + 2y − 4 = 0⟧ و⟦x − y − 1 = 0⟧ و⟦kx + y − 7 = 0⟧. ما كلّ قيم ⟦k⟧ التي لا تكوّن عندها مثلثاً؟',
+    opts: [ { k: 'a', ok: true, t: '⟦k = −1⟧ و⟦{1}/{2}⟧ و⟦3⟧' },
+            { k: 'b', ok: false, t: '⟦k = −1⟧ و⟦{1}/{2}⟧ فقط', why: 'هاتان قيمتا التوازي وحدهما. وتقاطع الأوّلين ⟦(2, 1)⟧ يجعل ⟦2k + 1 − 7 = 0⟧، فعند ⟦k = 3⟧ تتلاقى الثلاثة ولا مثلث.' },
+            { k: 'c', ok: false, t: '⟦k = 3⟧ فقط', why: 'هذه قيمة التلاقي وحدها. وميل الثالث ⟦−k⟧ يساوي ⟦1⟧ أو ⟦−{1}/{2}⟧ عند ⟦k = −1⟧ أو ⟦{1}/{2}⟧، فيتوازى مستقيمان.' },
+            { k: 'd', ok: false, t: '⟦k = 1⟧ و⟦−{1}/{2}⟧ و⟦3⟧', why: 'ميل ⟦kx + y − 7 = 0⟧ هو ⟦−k⟧ لا ⟦k⟧. فالتوازي عند ⟦−k = 1⟧ أو ⟦−k = −{1}/{2}⟧، أي ⟦k = −1⟧ أو ⟦{1}/{2}⟧.' } ],
+    summary: [ 'نجمع كلّ حدٍّ فيه ⟦k⟧: ⟦k(x + y − 2) + (x − y) = 0⟧، ونصفّر القوسين معاً، فالنقطة الثابتة ⟦(1, 1)⟧.',
+               'ثلاثة مستقيماتٍ لا تكوّن مثلثاً في حالتين: توازي اثنين منها، أو تلاقيها في نقطةٍ واحدة.',
+               'نقطة تقاطع مستقيمين نجدها بحلّ معادلتيهما آنياً، ثم نعوّض بها في الثالث لحالة التلاقي.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'ما الذي يجمع المستقيمين الثابتين بالنقطة ⟦(1, 1)⟧؟', 'عند أيّ ⟦k⟧ يصير المستقيم الدوّار رأسياً؟ وعند أيّها أفقياً؟', 'كيف تتغيّر مساحة المثلث كلّما اقتربت ⟦k⟧ من ⟦2⟧؟' ],
+    note: function(a){
+      var k = a.S.k;
+      if (a.S.v === 1){
+        if (k === 1) return { clip: 'lab_vert' };
+        return { html: BayanSim.math('عند ⟦k = ' + kStr(k) + '⟧: ⟦' + eq(fam(k)) + '⟧، والتعويض بـ⟦(1, 1)⟧ يعطي ⟦' + nstr(k + 1).replace('-', '−') + ' + (' + kStr(k - 1) + ') − (' + kStr(2 * k) + ') = 0⟧.') };
+      }
+      var r = tri(k);
+      if (r.kind === 'tri') return { html: BayanSim.math('يتكوّن مثلثٌ مساحته ⟦' + nstr(Math.round(r.area * 100) / 100) + '⟧ وحدة مربعة.') };
+      return { html: BayanSim.math(r.kind === 'cc' ? 'تتلاقى الثلاثة في ⟦(1, 1)⟧: لا مثلث.' : 'ميل الثالث ⟦' + kStr(-k) + '⟧ يساوي ميل أحد الثابتين: لا مثلث.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الحساب</h3><div class="calc" id="calc"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-k"><div class="k">الثابت</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-e"><div class="k">المستقيم</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">المرسوم</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">النقطة المشتركة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    /* على الجوال تظهر البطاقة حين يُفتح تبويبها، وعلى الحاسوب يتغيّر عرضها مع النافذة: يُعاد ضبط الخطّ عندئذٍ */
+    if (window.ResizeObserver){ var fq = 0; new ResizeObserver(function(){ cancelAnimationFrame(fq); fq = requestAnimationFrame(fitData); }).observe(a.data); }
+  },
+  reset: function(a){ trail = []; labTrail = []; animK = null; },
+  /* المشهد بعرض نحو 556 يُرى على جوال 360 بنحو 0.6 من حجمه: الوسوم تُكبَّر حتى نحو 9.5px */
+  /* المشهد يأخذ عرضه كلّه (viewBox بنسبة إطاره، والمستوى في وسطه)، فيتّسع الشريط العلويّ على الجوال؛
+     والوسوم تُكبَّر بالمقياس الحقيقيّ حتى يبلغ أصغرها ٩ بكسل تقريباً، فلا يكبّرها القالب بعد وضعها */
+  resize: function(a){
+    var w = a.scene.clientWidth || VBW, h = a.scene.clientHeight || VBH;
+    VWID = Math.max(VBW, Math.round(VBH * w / h)); VX = -Math.round((VWID - VBW) / 2);
+    svg.setAttribute('viewBox', VX + ' 0 ' + VWID + ' ' + VBH);
+    SC = Math.min(w / VWID, h / VBH) || 1;
+    FS = Math.max(1, Math.min(3, 9.3 / (10 * SC)));
+    if (animK == null){ draw(a); data(a); }
+  },
+  change: function(a){
+    if (free(a) && a.S.v === 1 && labTrail[labTrail.length - 1] !== a.S.k){ labTrail.push(a.S.k); if (labTrail.length > 14) labTrail.shift(); }
+    draw(a); data(a);
+  },
+  run: function(a){
+    var p = ph(a), k = a.S.k, v = view(a), r = { ph: p.key, v: v, k: k };
+    if (v === 1){
+      var prev = trail.length ? trail[trail.length - 1] : (k > -3.5 ? k - 1.5 : k + 1.5);
+      r.dup = trail.indexOf(k) >= 0;
+      r.eq = eq(fam(k));
+      return sweep(a, prev, k).then(function(){
+        if (!r.dup) trail.push(k);
+        r.n = trail.length; draw(a); data(a);
+        a.live.textContent = 'رُسم المستقيم ' + BayanSim.plain('⟦' + r.eq + '⟧') + '. عدد المستقيمات ' + BayanSim.num(r.n) + '.';
+        return r;
+      });
+    }
+    var t = tri(k); r.kind = t.kind; r.area = t.area; r.eq = eq(third(k));
+    var L = a.last(), from = L && L.v === 2 ? L.k : 0;
+    return sweep(a, from, k).then(function(){
+      draw(a); data(a);
+      a.live.textContent = t.kind === 'tri' ? 'يتكوّن مثلث.' : t.kind === 'cc' ? 'تتلاقى المستقيمات الثلاثة في نقطة واحدة، فلا مثلث.' : 'المستقيم الثالث يوازي أحد الثابتين، فلا مثلث.';
+      return r;
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
