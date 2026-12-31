@@ -1,0 +1,122 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "62a999ce8d6202d8",
+   "ms": 16752,
+   "bytes": 100512
+  },
+  "m1_ask": {
+   "hash": "db9192fa1d72819a",
+   "ms": 11448,
+   "bytes": 68688
+  },
+  "m1_go": {
+   "hash": "5f2c960fcd912bd4",
+   "ms": 6360,
+   "bytes": 38205
+  },
+  "m1_stop": {
+   "hash": "ebe78c6714669039",
+   "ms": 11040,
+   "bytes": 66240
+  },
+  "m1_eq": {
+   "hash": "717f24a770d378cc",
+   "ms": 16440,
+   "bytes": 98640
+  },
+  "m1_ok": {
+   "hash": "ce30032eb60b89f6",
+   "ms": 16920,
+   "bytes": 101520
+  },
+  "m2_ask": {
+   "hash": "69afc71c05dc832f",
+   "ms": 9792,
+   "bytes": 58752
+  },
+  "m2_go": {
+   "hash": "947929457747dc17",
+   "ms": 9288,
+   "bytes": 55728
+  },
+  "m2_same": {
+   "hash": "26eb60e5e698c578",
+   "ms": 15504,
+   "bytes": 93024
+  },
+  "m2_k": {
+   "hash": "8c7df308651c6f2a",
+   "ms": 15000,
+   "bytes": 90000
+  },
+  "m2_ok": {
+   "hash": "f1263863ab5889a7",
+   "ms": 12576,
+   "bytes": 75456
+  },
+  "m2_vol": {
+   "hash": "808034d6fb710e82",
+   "ms": 4656,
+   "bytes": 27936
+  },
+  "m3_ask": {
+   "hash": "73fafa24d46d7543",
+   "ms": 12240,
+   "bytes": 73440
+  },
+  "m3_go": {
+   "hash": "6119b73782ca6109",
+   "ms": 8736,
+   "bytes": 52416
+  },
+  "m3_same": {
+   "hash": "f11131ac51ea3e59",
+   "ms": 16080,
+   "bytes": 96480
+  },
+  "m3_more": {
+   "hash": "1a020b881a1d85c5",
+   "ms": 13896,
+   "bytes": 83376
+  },
+  "m3_ok": {
+   "hash": "e5c9552e3cb221ae",
+   "ms": 15288,
+   "bytes": 91728
+  },
+  "m3_temp": {
+   "hash": "a4cd8929a7137101",
+   "ms": 6000,
+   "bytes": 36192
+  },
+  "q_ask": {
+   "hash": "723dbb9c84aa0648",
+   "ms": 6288,
+   "bytes": 37728
+  },
+  "q_right": {
+   "hash": "2c333b179acfbc25",
+   "ms": 10080,
+   "bytes": 60480
+  },
+  "q_wrong": {
+   "hash": "47dbc046fb7109bf",
+   "ms": 11616,
+   "bytes": 69696
+  },
+  "lab": {
+   "hash": "be1a87a7493b496c",
+   "ms": 9696,
+   "bytes": 58176
+  },
+  "lab_cat": {
+   "hash": "121f25123adf51f1",
+   "ms": 8760,
+   "bytes": 52560
+  }
+ }
+}

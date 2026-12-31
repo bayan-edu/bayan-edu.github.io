@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الغاز في الأسطوانة — من قوانين الغازات إلى القانون الأول</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لغازٍ أحاديّ الذرّة في أسطوانةٍ بمكبس فوق مسخّن: جزيئاتٌ تتحرّك أسرع مع الحرارة وتصطدم بالجدار والمكبس، ومنحنى P–V، وأعمدة Q_in وW_in وΔU بإشاراتها. ثلاث مهمّات: الضغط من التصادمات، والتسخين بحجمٍ ثابت مقابل ضغطٍ ثابت، والانضغاط الأديباتيّ، لفيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الغاز في الأسطوانة» · الفيزياء، الصف الثاني الثانوي · الدروس 466–471.
+  الأهداف المغطّاة: KIN.ORIGIN · KIN.SCALE · UINT.CALC · FLAW.SIGN · FLAW.WORK · FLAW.PROCESS · FLAW.ADIAB · CMOL.CHOOSE · CMOL.MAYER (ويلمس GAS.KELVIN وGAS.IDEALEQ).
+  الترميز كما في اختبار الدرس: لاتينيّ، أرقامٌ غربية، R = 8.3 J/mol·K، T(K) = t + 273، U = 3/2 nRT، ΔU = Q_in + W_in.
+  النموذج: n = 0.10 mol من الهيليوم (M = 4 g/mol)، T1 = 300 K، P0 = 1.0 × 10⁵ Pa (مكبسٌ مهمل الكتلة)، V1 = nRT1/P0 = 2.49 L.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+/* مقبض T₂ حين يُدفع المكبس: قيمته «لا يُستعمل هنا»، فلا يُلحق به «ثابت هنا» */
+.ctrl.locked.unused label::after{content:""}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="gas-piston-thermodynamics-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 260;
+var GX0 = 52, GX1 = 288, GY0 = 40, GY1 = 204;          // مساحة منحنى P–V
+var VMAX = 10, PMAX = 450;                             // L و kPa
+var RUN = 5;
+var R = 8.3, N_MOL = 0.10, T1 = 300, P0 = 1.0e5, MHE = 0.004;
+var V1 = N_MOL * R * T1 / P0;                          // 2.49 × 10⁻³ m³
+var NP = 36;                                           // جسيمات المشهد
+var CR = 1.05, YB0 = 0, H1 = .72;                      // نصف قطر الأسطوانة من الداخل، وارتفاع عمود الغاز عند V1 (عند 4V1 يبقى المكبس كلّه داخل الزجاج)
+var COLQ = '#C0532B', COLW = '#2E7D9C', COLU = '#7A4FA0';
+var PROC = ['بحجمٍ ثابت', 'بضغطٍ ثابت', 'انضغاطٌ معزول'];
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function sg(x, d){ var r = x.toFixed(d == null ? 0 : d); if (/^-?0(\.0+)?$/.test(r)) return (0).toFixed(d == null ? 0 : d); return (x < 0 ? '−' : (x > 0 ? '+' : '')) + r.replace('-', ''); }
+function f0(x){ return Math.round(x).toString(); }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+
+/* ── النموذج: غازٌ مثاليّ أحاديّ الذرّة ───────────────────── */
+/* الحالة عند جزءٍ f من العملية (0..1) */
+function stateAt(proc, T2, f){
+  var T, V, P;
+  if (proc === 2){ V = V1 * (1 - f / 2); T = T1 * Math.pow(V1 / V, 2 / 3); P = N_MOL * R * T / V; }
+  else if (proc === 1){ T = T1 + (T2 - T1) * f; P = P0; V = N_MOL * R * T / P0; }
+  else { T = T1 + (T2 - T1) * f; V = V1; P = N_MOL * R * T / V1; }
+  var dU = 1.5 * N_MOL * R * (T - T1);
+  var W = proc === 0 ? 0 : (proc === 1 ? -P0 * (V - V1) : dU);   // W_in: الشغل المبذول على الغاز
+  return { T: T, V: V, P: P, dU: dU, W: W, Q: dU - W, v: Math.sqrt(3 * R * T / MHE) };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, PLATE = null, PIST = null, ROD = null, M3 = null, A = null;
+var parts = [], hits = 0, cur = null, shown = null, moving = false, lastKey = '';
+var DEFS = '<defs>' +
+  '<linearGradient id="gpWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="gpBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<filter id="gpShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function gx(v){ return GX0 + (GX1 - GX0) * v / VMAX; }
+function gy(p){ return GY1 - (GY1 - GY0) * p / PMAX; }
+function colH(Vm3){ return H1 * Vm3 / V1; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار منحنى الضغط مقابل الحجم، وإلى اليمين أسطوانةٌ زجاجية بمكبسٍ فوق مسخّن فيها ذرّات الغاز' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#gpWall)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 22, fill: 'url(#gpBench)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: 6, y: 6, width: 300, height: 248, rx: 10, fill: '#fff', filter: 'url(#gpShd)' }, svg);
+  ['grid', 'axes', 'ghost', 'curve'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  /* لافتة العدّاد فوق الأسطوانة */
+  G.card = el('rect', { x: 384, y: 6, width: 170, height: 30, rx: 9, fill: '#fff', opacity: .94 }, svg);
+  G.hitT = el('text', { x: 469, y: 25, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.procT = el('text', { x: 469, y: 254, 'font-size': 10, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+  var B3 = BayanSim.three, M = B3.M;
+  /* الكاميرا: fov 26، على بعد 12.8 وارتفاع 12° فوق الأفق (الحساب في NOTES.md): القاعدة عند y ≈ 236 وأعلى الذراع عند y ≈ 47 */
+  V = B3.view({ svg: svg, box: [324, 34, 270, 210], layer: G.v3, orbit: 26,
+                camera: { fov: 26, target: [0, 2.3, 0], pos: [0, 4.96, 12.52] } });
+  PLATE = V.add(B3.parts.hotplate({ w: 3.4, d: 2.8, h: .5 }));
+  var base = PLATE.top;
+  YB0 = base + .14;
+  V.add(B3.cyl(1.25, .14, M.darksteel).at(0, base, 0));                       // قاعدةٌ معدنية
+  V.add(B3.cyl(1.2, 3.3, M.glass, { open: true }).at(0, base + .14, 0));      // جدار زجاجيّ
+  V.add(B3.ring(1.2, .05, M.steel).at(0, base + 3.44, 0));                    // حافّة الفوهة
+  PIST = V.add(B3.group());
+  PIST.add(B3.cyl(1.16, .22, M.steel));                                       // المكبس
+  PIST.add(B3.ring(1.15, .035, M.rubber).at(0, .11, 0));                      // حلقة إحكام
+  ROD = B3.cyl(.09, .6, M.steel).at(0, .22, 0); PIST.add(ROD);               // ذراع المكبس
+  PIST.add(B3.cyl(.22, .12, M.darksteel).at(0, .82, 0));
+  M3 = V.add(B3.molecules('He', NP, { scale: .8 }));   // نصف قطر الذرّة 0.16، فتتّسع لها أدنى طبقة (0.36 عند V1/2)
+  for (var i = 0; i < NP; i++){
+    var a = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * (CR - .2), th = Math.acos(2 * Math.random() - 1), ph = Math.random() * 6.283;
+    parts.push({ x: rr * Math.cos(a), y: Math.random(), z: rr * Math.sin(a), d: [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)] });
+  }
+}
+/* الجسيمات: سرعتها في المشهد تتناسب مع √T، وكلّ ارتدادٍ عن الجدار أو القاع أو المكبس يُعدّ */
+function moveParts(dt){
+  var h = colH(cur.V), top = YB0 + h, sp = 1.5 * Math.sqrt(cur.T / T1), rA = .16, pv = cur.pv || 0;
+  parts.forEach(function(p, i){
+    if (p.y < 0 || p.y > 1){ p.y = Math.random(); }
+    var y = YB0 + p.y * h;
+    p.x += p.d[0] * sp * dt; y += p.d[1] * sp * dt; p.z += p.d[2] * sp * dt;
+    var r = Math.hypot(p.x, p.z), lim = CR - rA;
+    if (r > lim){ var nx = p.x / r, nz = p.z / r, dot = p.d[0] * nx + p.d[2] * nz; p.x = nx * lim; p.z = nz * lim; if (dot > 0){ p.d[0] -= 2 * dot * nx; p.d[2] -= 2 * dot * nz; if (moving) hits++; } }
+    if (y < YB0 + rA){ y = YB0 + rA; if (p.d[1] < 0){ p.d[1] = -p.d[1]; if (moving) hits++; } }
+    if (y > top - rA){ y = top - rA; if (p.d[1] > 0){ p.d[1] = -p.d[1]; if (moving) hits++; } }
+    p.y = h > 2 * rA ? (y - YB0) / h : .5;
+    M3.set(i, p.x, y, p.z, 0, 0, 0);
+  });
+  PIST.at(0, top, 0);
+  V.frame();
+}
+function svgScale(){ try { var m = svg.getScreenCTM(); return m ? Math.hypot(m.a, m.b) : 0; } catch (e){ return 0; } }
+function setHeat(k){ PLATE.heat(k); V.live = !!k || moving; V.frame(); }
+function drawLabels(){
+  G.hitT.textContent = 'التصادمات: ' + hits;
+  BayanSim.svgMath(G.procT, 'هيليوم ⟦' + N_MOL.toFixed(2) + ' mol⟧');
+  var w = 150; try { w = G.hitT.getComputedTextLength() + 22; } catch (e) {}
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var fs = parseFloat(G.hitT.getAttribute('font-size')) || 11.5;
+    G.card.setAttribute('height', (fs * 1.6 + 8).toFixed(1)); G.hitT.setAttribute('y', (6 + fs * 1.1 + 4).toFixed(1));
+    try { w = G.hitT.getComputedTextLength() + 22; } catch (e) {}
+  }
+  G.card.setAttribute('x', (469 - w / 2).toFixed(1)); G.card.setAttribute('width', w.toFixed(1));
+}
+
+/* ── منحنى P–V ─────────────────────────────────────────── */
+function drawAxes(){
+  var g = G.grid, ax = G.axes; g.textContent = ''; ax.textContent = '';
+  for (var p = 0; p <= 400; p += 100){
+    el('line', { x1: GX0, y1: gy(p), x2: GX1, y2: gy(p), stroke: '#EEECE8' }, g);
+    el('text', { x: GX0 - 6, y: gy(p) + 3.5, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = String(p);
+  }
+  for (var v = 0; v <= VMAX; v += 2){
+    el('line', { x1: gx(v), y1: GY0, x2: gx(v), y2: GY1, stroke: '#F3F1EE' }, g);
+    el('text', { x: gx(v), y: GY1 + 14, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, ax).textContent = String(v);
+  }
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 6, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  BayanSim.svgMath(el('text', { x: 18, y: 24, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦P⟧ (kPa)');
+  el('text', { x: 104, y: 24, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'end' }, ax).textContent = 'الضغط';
+  BayanSim.svgMath(el('text', { x: GX1, y: GY1 + 32, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, ax), '⟦V⟧ (L)');
+  el('text', { x: GX1 - 56, y: GY1 + 32, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = 'الحجم';
+}
+function pathOf(proc, T2, upto){
+  var pts = [];
+  for (var i = 0; i <= 40; i++){ var f = upto * i / 40, s = stateAt(proc, T2, f); pts.push(gx(s.V * 1000).toFixed(1) + ',' + gy(s.P / 1000).toFixed(1)); }
+  return pts.join(' ');
+}
+function drawCurve(){
+  var gg = G.ghost; gg.textContent = '';
+  if (A){
+    var seen = {};
+    A.attempts().forEach(function(r){
+      if (r === shown || seen[r.proc + ':' + r.T2]) return; seen[r.proc + ':' + r.T2] = 1;
+      el('polyline', { points: pathOf(r.proc, r.T2, 1), fill: 'none', stroke: '#B9B4AD', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, gg);
+    });
+  }
+  var c = G.curve; c.textContent = '';
+  if (cur.f > 0) el('polyline', { points: pathOf(cur.proc, cur.T2, cur.f), fill: 'none', stroke: '#0D345E', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, c);
+  el('circle', { cx: gx(cur.V * 1000), cy: gy(cur.P / 1000), r: 4.4, fill: '#fff', stroke: '#0D345E', 'stroke-width': 2.4 }, c);
+}
+
+/* ── الأعمدة والقراءات ─────────────────────────────────── */
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawBars(){
+  var box = document.getElementById('gpbars'); if (!box) return; box.textContent = '';
+  var has = cur.f > 0, end = stateAt(cur.proc, cur.T2, 1);
+  var mx = Math.max(60, Math.abs(end.Q), Math.abs(end.W), Math.abs(end.dU));
+  var rows = [ { s: '⟦Q_in⟧', v: cur.Q, c: COLQ }, { s: '⟦W_in⟧', v: cur.W, c: COLW }, { s: '⟦ΔU⟧', v: cur.dU, c: COLU } ];
+  var X0 = 136, HW = 112;
+  el('line', { x1: X0, y1: 8, x2: X0, y2: 156, stroke: '#9A938A', 'stroke-width': 1.2 }, box);
+  rows.forEach(function(rw, i){
+    var y = 20 + i * 48;
+    BayanSim.svgMath(el('text', { x: 8, y: y, 'font-size': 12, 'font-weight': 700, fill: rw.c, 'text-anchor': 'start', direction: 'ltr' }, box), rw.s);
+    BayanSim.svgMath(el('text', { x: 252, y: y, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'end', direction: 'ltr' }, box), has ? '⟦' + sg(rw.v, 0) + ' J⟧' : '—');
+    el('rect', { x: 24, y: y + 8, width: 224, height: 14, rx: 3, fill: '#F3F1EE' }, box);
+    if (has && Math.abs(rw.v) > .5){ var w = HW * Math.abs(rw.v) / mx; el('rect', { x: rw.v > 0 ? X0 : X0 - w, y: y + 8, width: w, height: 14, rx: 3, fill: rw.c }, box); }
+  });
+  el('text', { x: 252, y: 170, 'font-size': 10, fill: '#5F574B', 'text-anchor': 'start' }, box).textContent = 'الموجب داخلٌ إلى الغاز';
+  BayanSim.svgMath(el('text', { x: 8, y: 170, 'font-size': 10.5, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr' }, box), '⟦ΔU = Q_in + W_in⟧');
+  if (BayanSim.fitText) BayanSim.fitText();
+  fitCard(box);
+}
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; }
+function drawReads(){
+  setRead('r-t', f0(cur.T) + ' K', BayanSim.math('⟦t = ' + sg(cur.T - 273, 0).replace('+', '') + ' °C⟧'));
+  setRead('r-p', f0(cur.P / 1000) + ' kPa', cur.proc === 1 ? 'المكبس حرّ' : (cur.proc === 0 ? 'المكبس مثبّت' : 'لا حرارة تدخل'));
+  setRead('r-v', f2(cur.V * 1000) + ' L', BayanSim.math('⟦n = ' + N_MOL.toFixed(2) + ' mol⟧'));
+  setRead('r-u', f0(cur.v) + ' m/s', 'تتناسب مع ' + BayanSim.math('⟦√(T)⟧'));
+}
+/* سطر الحالة أثناء التشغيل يتبع ما يحدث فعلاً: المسخّن يعمل حين ترتفع T، والغاز يبرد حين تنخفض، ولا تبادل حين T₂ = T₁ */
+function doing(){ return cur.proc === 2 ? 'المكبس يُدفع' : (cur.T2 > T1 ? 'المسخّن يعمل' : (cur.T2 < T1 ? 'الغاز يبرد' : 'الحرارة لا تتغيّر')); }
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>' + doing() + '</span><span>' + BayanSim.math('⟦T = ' + f0(cur.T) + ' K⟧') + '</span>' : '<span>' + (cur.f > 0 ? 'انتهت العملية' : 'جاهز') + '</span>';
+}
+function unusedT2(){ return !!(A && A.S.proc === 2); }
+function markKnobs(){ var c = document.getElementById('c-T2'); if (c) c.classList.toggle('unused', unusedT2()); }
+function drawAll(a){ drawAxes(); drawCurve(); drawBars(); drawReads(); drawLabels(); markKnobs(); if (a) hud(a); }
+function fresh(S){ var s = stateAt(S.proc, S.T2, 0); s.proc = S.proc; s.T2 = S.T2; s.f = 0; s.pv = 0; return s; }
+function sync(a){
+  var key = a.S.proc + ':' + a.S.T2;
+  if (key !== lastKey || !cur){ lastKey = key; cur = fresh(a.S); shown = null; hits = 0; }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="20" y="14" width="220" height="108" rx="8" fill="#fff"/><path d="M40,104 H226 M40,104 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M60,84 L60,40 L170,40" fill="none" stroke="#0D345E" stroke-width="3" stroke-linecap="round"/>' +
+  '<rect x="318" y="30" width="86" height="88" rx="4" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/><rect x="320" y="58" width="82" height="9" fill="#8A949E"/><rect x="357" y="20" width="8" height="38" fill="#8A949E"/>' +
+  '<rect x="300" y="118" width="122" height="10" rx="3" fill="#3E464E"/><rect x="314" y="117" width="94" height="2.5" fill="#FF6A2A"/>' +
+  '<circle cx="335" cy="96" r="4" fill="#7FD6E0"/><circle cx="372" cy="80" r="4" fill="#7FD6E0"/><circle cx="390" cy="104" r="4" fill="#7FD6E0"/><circle cx="352" cy="108" r="4" fill="#7FD6E0"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="14" rx="1"/><path d="M6 10h12M12 3v7"/></svg>';
+
+function find(At, proc, T2){ return At.filter(function(r){ return r.proc === proc && (proc === 2 || r.T2 === T2); })[0]; }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الغاز في الأسطوانة', sub: 'من تصادمات الجزيئات إلى القانون الأول', icon: ICON, art: ART,
+  voice: window.GP_VOICE, voiceBase: 'gas-piston-thermodynamics-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'منحنى الضغط والحجم والأسطوانة فوق المسخّن', runLabel: 'التشغيل', resetLabel: 'إعادة الغاز',
+  dataLabel: 'الطاقة والقياسات',
+  state: { T2: 600, proc: 0 },
+  knobs: [
+    { id: 'T2', label: 'درجة الحرارة النهائية ⟦T_2⟧', color: '#0D345E', min: 150, max: 1200, step: 150,
+      /* الانضغاط المعزول ينتهي عند نصف الحجم أيّاً كانت T₂، فالمقبض لا يُستعمل فيه (في المهمّة 3 وفي التجربة الحرّة) */
+      fmt: function(v){ return unusedT2() ? 'لا يُستعمل هنا' : v + ' K'; }, say: function(v){ return unusedT2() ? 'لا يُستعمل هنا' : v + ' كلفن'; },
+      sub: function(v, S){ return S && S.proc === 2 ? 'المكبس المدفوع يحدّد ⟦T_2⟧ بنفسه' : 'البداية دائماً من ⟦300 K⟧'; } },
+    { id: 'proc', label: 'المكبس', color: '#7A8794', min: 0, max: 2, step: 1,
+      fmt: function(v){ return ['مثبّت', 'حرّ', 'يُدفع بسرعة'][v]; }, say: function(v){ return ['مثبّت', 'حرّ', 'يُدفع بسرعة'][v]; },
+      sub: function(v){ return ['حجمٌ ثابت', 'ضغطٌ ثابت', 'معزول إلى نصف الحجم'][v]; } }
+  ],
+  logCols: [
+    { h: 'العملية', f: function(r){ return PROC[r.proc]; } },
+    { h: '⟦T_2⟧', f: function(r){ return f0(r.Tf) + ' K'; } },
+    { h: '⟦Q_in⟧', f: function(r){ return sg(r.Q, 0) + ' J'; } },
+    { h: '⟦W_in⟧', f: function(r){ return sg(r.W, 0) + ' J'; } },
+    { h: '⟦ΔU⟧', f: function(r){ return sg(r.dU, 0) + ' J'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الضغط من التصادمات', title: 'الضغط من التصادمات', setup: { T2: 1200, proc: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'two', t: 'ضعف ما كان، كالسرعة' }, { k: 'ok', t: 'أربعة أمثال ما كان' }, { k: 'same', t: 'لا يتغيّر، فعدد الجزيئات ثابت' } ],
+      why: { two: 'm1_two', ok: 'm1_ok', same: 'm1_same' },
+      check: function(At){ return find(At, 0, 1200) || null; },
+      result: function(r){ return BayanSim.math('ارتفع الضغط من ⟦100 kPa⟧ إلى ⟦' + f0(r.Pf / 1000) + ' kPa⟧، وسرعة الجزيئات من ⟦' + f0(r.v1) + ' m/s⟧ إلى ⟦' + f0(r.v2) + ' m/s⟧.'); } },
+    { key: 'm2', chip: '2 مكبس مثبّت أم حرّ؟', title: 'مكبسٌ مثبّت أم حرّ؟', setup: { T2: 600, proc: 0 }, free: ['proc'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'v', t: 'المثبّت، فضغطه يرتفع أكثر' }, { k: 'eq', t: 'متساويتان، فارتفاع ⟦T⟧ واحد' }, { k: 'ok', t: 'الحرّ، فجزءٌ منها يدفع المكبس' } ],
+      why: { v: 'm2_v', eq: 'm2_eq', ok: 'm2_ok' },
+      check: function(At){ var a = find(At, 1, 600), b = find(At, 0, 600); return a && b ? { p: a, v: b } : null; },
+      miss: function(r){ if (!r || r.T2 !== 600 || r.proc === 2) return null; return { clip: 'm2_more', html: api.T('m2_more') }; },
+      result: function(res){ return BayanSim.math('بحجمٍ ثابت ⟦Q_in = ' + f0(res.v.Q) + ' J⟧، وبضغطٍ ثابت ⟦Q_in = ' + f0(res.p.Q) + ' J⟧ منها ⟦W_in = ' + sg(res.p.W, 0) + ' J⟧، و⟦ΔU = ' + f0(res.p.dU) + ' J⟧ في الحالتين.'); } },
+    { key: 'm3', chip: '3 انضغاطٌ بلا حرارة', title: 'انضغاطٌ بلا حرارة', setup: { T2: 300, proc: 2 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'zero', t: 'تبقى ثابتة، فلا حرارة تدخل' }, { k: 'boyle', t: 'تبقى ثابتة ويتضاعف الضغط كقانون بويل' }, { k: 'ok', t: 'ترتفع، فالشغل المبذول يزيد ⟦U⟧' } ],
+      why: { zero: 'm3_zero', boyle: 'm3_boyle', ok: 'm3_ok' },
+      check: function(At){ return find(At, 2) || null; },
+      result: function(r){ return BayanSim.math('ارتفعت ⟦T⟧ من ⟦300 K⟧ إلى ⟦' + f0(r.Tf) + ' K⟧ و⟦Q_in = 0⟧، فـ⟦ΔU = W_in = +' + f0(r.W) + ' J⟧، وصار الضغط ⟦' + f0(r.Pf / 1000) + ' kPa⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'سُخّن ⟦0.20 mol⟧ من غازٍ أحاديّ الذرّة في أسطوانةٍ بمكبسٍ حرّ من ⟦27 °C⟧ إلى ⟦77 °C⟧ ⟦(R = 8.3 J/mol·K)⟧. ما ⟦Q_in⟧؟',
+    opts: [ { k: 'a', ok: false, t: '⟦125 J⟧', why: 'هذا ⟦ΔU⟧ وحده، كأنّ المكبس مثبّت. المكبس الحرّ يأخذ شغلاً ⟦W_in = −83 J⟧ فيلزم أكثر.' },
+            { k: 'b', ok: false, t: '⟦42 J⟧', why: 'جُمع ⟦ΔU⟧ و⟦W_in⟧ كأنّ ⟦Q_in = ΔU + W_in⟧. الصحيح ⟦Q_in = ΔU − W_in = 125 + 83⟧.' },
+            { k: 'c', ok: true, t: '⟦208 J⟧' },
+            { k: 'd', ok: false, t: '⟦1.3 × 10^3 J⟧', why: 'أُضيف 273 إلى الفرق. الفرق لا يُحوَّل: ⟦ΔT = 50 K⟧.' } ],
+    summary: [ 'الضغط متوسّط ضربات الجزيئات: مضاعفة سرعتها تضاعف قوّة الضربة وعددها معاً، فالضغط أربعة أمثاله ⟦P ∝ v^2 ∝ T⟧.',
+               'بإشارات الكتاب ⟦ΔU = Q_in + W_in⟧، و⟦U = {3}/{2}nRT⟧ تتبع ⟦T⟧ وحدها، والمكبس الحرّ يأخذ شغلاً فـ⟦C_P = C_V + R⟧.',
+               'في الانضغاط المعزول ⟦Q_in = 0⟧ لكنّ ⟦ΔU = W_in > 0⟧، فترتفع ⟦T⟧؛ وفي التمدّد المعزول تنخفض.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نبرّد الغاز إلى ⟦150 K⟧ بمكبسٍ حرّ: ما إشارة كلّ عمود؟', 'عند ⟦600 K⟧: كم ⟦{Q_in}/{ΔU}⟧ بحجمٍ ثابت وبضغطٍ ثابت؟', 'أيّ عمليةٍ يبقى فيها عمود ⟦W_in⟧ صفراً، ولماذا؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.Tf < T1) return { clip: 'lab_cool' };
+      if (L) return { html: BayanSim.math('آخر تشغيل ' + PROC[L.proc] + ': ⟦Q_in = ' + sg(L.Q, 0) + ' J⟧ و⟦W_in = ' + sg(L.W, 0) + ' J⟧ و⟦ΔU = ' + sg(L.dU, 0) + ' J⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الحرارة والشغل والطاقة (J)</h3><svg id="gpbars" viewBox="0 0 260 178" role="img" aria-label="أعمدة الحرارة الداخلة والشغل المبذول على الغاز وتغيّر طاقته الداخلية بإشاراتها"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">درجة الحرارة ' + BayanSim.math('⟦T⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">الضغط ' + BayanSim.math('⟦P⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">الحجم ' + BayanSim.math('⟦V⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-u"><div class="k">السرعة ' + BayanSim.math('⟦v_{rms}⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var gb = document.getElementById('gpbars'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(gb); }).observe(gb);
+    setHeat(0); sync(a); drawAll(a);
+    var lt = 0, lastSc = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      /* المشهد يكبر ويصغر بين المراحل فيتغيّر تكبير النصّ: نعيد قياس لافتة العدّاد كلّما تغيّر مقياس الرسم */
+      var sc = svgScale(); if (sc && Math.abs(sc - lastSc) > 1e-4 && !moving){ lastSc = sc; drawLabels(); }
+      if (!BayanSim.reduced || moving) moveParts(dt);
+      requestAnimationFrame(idle);
+    })(0);
+    moveParts(0);
+  },
+  reset: function(a){ if (moving) return; lastKey = ''; cur = null; sync(a); setHeat(0); drawAll(a); moveParts(0); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); moveParts(0); },
+  run: function(a){
+    return new Promise(function(done){
+      lastKey = ''; cur = null; sync(a);
+      var S = a.S, cfg = { proc: S.proc, T2: S.proc === 2 ? T1 : S.T2 }, t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN;
+      var v1 = stateAt(cfg.proc, cfg.T2, 0).v;
+      moving = true; hits = 0; setHeat(cfg.proc === 2 ? 0 : (cfg.T2 > T1 ? 1 : 0));
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur), s = stateAt(cfg.proc, cfg.T2, f);
+        for (var k in s) cur[k] = s[k]; cur.f = f;
+        drawCurve(); drawBars(); drawReads(); drawLabels(); hud(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; setHeat(0);
+        var r = { proc: cfg.proc, T2: S.T2, Tf: s.T, Pf: s.P, Vf: s.V, Q: s.Q, W: s.W, dU: s.dU, v1: v1, v2: s.v, hits: hits };
+        shown = r; drawAll(a);
+        a.live.textContent = 'انتهت العملية: الحرارة الداخلة ' + f0(r.Q) + ' جول، والشغل المبذول على الغاز ' + f0(r.W) + ' جول، وتغيّر الطاقة الداخلية ' + f0(r.dU) + ' جول.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

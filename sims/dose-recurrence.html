@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>علاقة التكرار: جرعة الدواء اليومية</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لعلاقات التكرار في متتابعة جرعة الدواء اليومية. يحرّك الطالب الجرعة الأولى والنسبة الباقية من الدواء والجرعة اليومية، ويتوقّع الحدود بالتعويض المتتالي، ويميّز العلاقة الحسابية من الهندسية، ثم يرى الكمية تقترب من القيمة الثابتة والفرق عنها يُضرب في النسبة نفسها كلّ يوم. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرسي علاقات التكرار في رياضيات الصف الثاني الثانوي.">
+<!--
+  محاكاة «علاقة التكرار: جرعة الدواء اليومية» · الرياضيات، الصف الثاني الثانوي · الدرسان 2-20 و2-22 (lessons 390، 392)
+  الأهداف: RC.TERMS · RC.APGP · RC.LINEAR. الترميز ar: ⟦أ_{ن+1} = ف أ_ن + ق⟧، والقيمة الثابتة جـ، والفرق عن جـ ب_ن = أ_ن − جـ (كان «البعد»، وصار «الفرق عن جـ» لأنّه يكون سالباً).
+  الرسم البيانيّ في SVG، ومخزون الدواء وعاءٌ مجسّم من قطع القالب.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#EEF1EC}
+table.rt{width:100%;border-collapse:collapse;font-size:13px}
+table.rt th,table.rt td{padding:2px 4px;text-align:center;border-bottom:1px solid #ECE9E2}
+table.rt th{color:#5F574B;font-weight:700}
+table.rt .q{color:#8A8378}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="dose-recurrence-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300, NDAY = 6;
+var PL = 46, PR = 380, PT = 60, PB = 234, ROWN = 252, ROWB = 276;
+var INK = '#24324A', BAR = '#2E6F9E', BAR1 = '#1D4E73', AMB = '#B07A1E', GREY = '#8A8378', PLUM = '#7B3F7A';
+var VMAX = 400, VH = 3, VB0 = .2;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function dec(v, d){ var p = Math.pow(10, d), s = String((v < 0 ? -1 : 1) * Math.round(Math.abs(v) * p) / p); return s === '-0' ? '0' : s; }   // يقرّب الأنصاف بعيداً عن الصفر في الجهتين: −6.25 ← −6.3
+function lab1(v){ return Math.abs(v) >= 1000 ? dec(v, 0) : dec(v, 1); }
+
+/* ── النموذج: أ_1 معطاة، أ_{ن+1} = ف أ_ن + ق ─────────────────── */
+function model(a1, f, q){
+  var m = { a1: a1, f: f, q: q, a: [a1] };
+  for (var i = 1; i < NDAY; i++) m.a.push(f * m.a[i - 1] + q);
+  m.hasC = f !== 1;
+  if (m.hasC){ m.C = q / (1 - f); m.b = m.a.map(function(v){ return v - m.C; }); }
+  m.fixed = m.hasC && Math.abs(a1 - m.C) < 1e-9;
+  m.conv = m.hasC && (Math.abs(f) < 1 || m.fixed);
+  if (f === 1) m.type = q === 0 ? 'حسابية وهندسية' : 'حسابية';
+  else if (q === 0) m.type = 'هندسية';
+  else m.type = 'خطية';
+  m.typeS = f === 1 ? (q === 0 ? 'ثابتة' : 'فرقها ⟦ق = ' + q + '⟧') : q === 0 ? 'أساسها ⟦ف = ' + f + '⟧' : 'ترجع إلى هندسية';
+  if (f === 1) m.beh = q === 0 ? 'ثابتة' : 'لا قيمة ثابتة';
+  else if (m.fixed) m.beh = 'ثابتة عند ⟦جـ⟧';
+  else if (f === 0) m.beh = 'تبلغ ⟦جـ⟧ في اليوم ٢';
+  else if (Math.abs(f) < 1) m.beh = f < 0 ? 'تقترب متذبذبة' : 'تقترب من ⟦جـ⟧';
+  else if (f === -1) m.beh = 'تتذبذب بين قيمتين';
+  else m.beh = 'تبتعد عن ⟦جـ⟧';
+  return m;
+}
+function shown(a){
+  var ph = a.phase(); if (ph.lab || ph.quiz || ph.solved) return true;
+  var L = a.last(), S = a.S; return !!(L && L.a1 === S.a1 && L.f === S.f && L.q === S.q);
+}
+/* الفرق عن جـ (صفّ ب_ن وقراءتا ب_1 وسلوك الكمية) جوابُ المهمّة ٣: يظهر فيها بعد تشغيلها وفي التجربة الحرّة وحدهما */
+function showDiff(a){ var ph = a.phase(); return !!(ph.lab || ph.key === 'm3'); }
+/* القيمة الثابتة ⟦جـ⟧ (خطّها ولافتتها وقراءتها وعمودها في السجلّ) من المهمّة ٣ أيضاً: خطّ ⟦جـ = 200⟧ فوق أعمدة المهمّة ١
+   يُظهر الفرق عنها يتنصّف (١٠٠، ٥٠، ٢٥…)، وهو جواب المهمّة ٣ */
+function showC(a){ if (!a) return true; var ph = a.phase(); return !!(ph.lab || ph.quiz || ph.key === 'm3'); }
+
+/* ── المشهد ──────────────────────────────────────────── */
+var svg, G = {}, FS = 1, V = null, LIQ = null, PILL = null, VES = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="drWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F1EA"/><stop offset="1" stop-color="#E6E1D6"/></linearGradient>' +
+  '<linearGradient id="drBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A57E"/><stop offset="1" stop-color="#A9825C"/></linearGradient>' +
+  '<linearGradient id="drBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E8DBA"/><stop offset="1" stop-color="#2E6F9E"/></linearGradient>' +
+  '<filter id="drShd" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#24324A" flood-opacity=".2"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'رسمٌ بيانيّ لأعمدة كمية الدواء في الجسم يوماً بيوم مع خطّ القيمة الثابتة، وبجانبه وعاءٌ يمثّل مخزون الدواء' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#drWall)' }, svg);
+  el('rect', { x: 396, y: 232, width: 204, height: 24, fill: 'url(#drBench)' }, svg);
+  el('rect', { x: 396, y: 232, width: 204, height: 2, fill: '#8F6C49' }, svg);
+  el('rect', { x: 8, y: 8, width: 382, height: 284, rx: 10, fill: '#fff', filter: 'url(#drShd)' }, svg);
+  ['grid', 'line', 'bars', 'diff', 'tags', 'head'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  G.side = el('g', {}, svg);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [404, 44, 184, 206], layer: G.v3, orbit: 24,
+                camera: { fov: 26, target: [0, 1.7, 0], pos: [0, 4.24, 11] } });
+  V.add(B3.box(3.1, VB0, 2.3, B3.M.wood, { r: .05 }));
+  VES = V.add(B3.parts.vessel({ r: 1.15, h: VH }).at(0, VB0, 0));
+  PILL = V.add(B3.sphere(.2, B3.mat('#C94F6D', 'gloss')).at(0, 3.9, 0));
+  PILL.show(false);
+}
+function lvl(v){ return .12 + Math.max(0, Math.min(1, v / VMAX)) * (VH - .3); }
+var LMAT = null;
+function setLiquid(v){ if (!LMAT) LMAT = BayanSim.three.mat('#E39AB0', 'water', { opacity: .62 }); VES.liquid(lvl(v), LMAT); }
+function pill(parent, x, y, s, o){
+  o = o || {};
+  var fs = (o.fs || 11) * FS, hh = Math.round(20 * Math.max(1, FS * .92));
+  var g = el('g', {}, parent), r = o.bare ? null : el('rect', { y: y - hh / 2, height: hh, rx: hh / 2, fill: o.bg || '#fff', opacity: .94, stroke: o.line || '#D9D5CC' }, g);
+  var t = el('text', { x: x, y: y + fs * .36, 'font-size': fs, 'font-weight': o.bold ? 700 : 400, fill: o.color || INK, 'text-anchor': 'middle' }, g);
+  if (o.bare){ t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', 3); t.setAttribute('paint-order', 'stroke'); }
+  BayanSim.svgMath(t, s);
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  if (!w) w = BayanSim.plain(s).length * fs * .56;
+  var cx = o.align === 'left' ? x + w / 2 + 9 : o.align === 'right' ? x - w / 2 - 9 : x;
+  t.setAttribute('x', cx); if (r){ r.setAttribute('x', cx - w / 2 - 9); r.setAttribute('width', w + 18); }
+  return g;
+}
+var slot = (PR - PL) / NDAY;
+function bx(i){ return PL + slot * (i + .5); }
+function scaleFor(m, withC){
+  var lo = 0, hi = 0;
+  m.a.forEach(function(v){ lo = Math.min(lo, v); hi = Math.max(hi, v); });
+  if (withC && m.hasC && isFinite(m.C)){ lo = Math.min(lo, m.C); hi = Math.max(hi, m.C); }
+  if (hi - lo < 1) hi = lo + 1;
+  return { lo: lo, hi: hi, y: function(v){ return PB - (v - lo) / (hi - lo) * (PB - PT); } };
+}
+/* upto: الأيام المكتملة (1..6)، grow: نموّ عمود اليوم التالي (0..1)، full: هل تُرسم النتائج (جـ وب_ن) */
+function drawChart(a, m, upto, grow, mode){
+  var full = mode === 'full';
+  ['grid', 'line', 'bars', 'diff', 'tags', 'head'].forEach(function(k){ G[k].textContent = ''; });
+  var sc = scaleFor(m, showC(a)), i;
+  if (mode === 'pre'){ var hiP = Math.max(VMAX, m.a1); sc = { y: function(v){ return PB - v / hiP * (PB - PT); } }; }
+  var y0 = sc.y(0);
+  /* شبكةٌ خفيفة ومحور الصفر */
+  for (i = 1; i <= 3; i++){ var gy = PT + (PB - PT) * (i - 1) / 3; el('line', { x1: PL, y1: gy, x2: PR, y2: gy, stroke: '#ECE9E2', 'stroke-width': 1 }, G.grid); }
+  el('line', { x1: PL, y1: y0, x2: PR, y2: y0, stroke: '#5F574B', 'stroke-width': 1.5 }, G.grid);
+  /* العنوان والوسم */
+  pill(G.head, 382, 30, 'كمية الدواء ⟦أ_ن⟧ (ملغم)', { align: 'right', fs: 11.5, bold: true, bare: true });
+  if (full && showC(a)){
+    if (!m.hasC) pill(G.head, 16, 30, m.q === 0 ? 'كلّ حدٍّ يساوي سابقه' : 'لا قيمة ثابتة: ⟦ف = 1⟧', { align: 'left', fs: 10.5, color: GREY });
+    else pill(G.head, 16, 30, '⟦جـ = ' + dec(m.C, 2) + '⟧' + (m.conv ? '' : ' (لا تقترب منها)'), { align: 'left', fs: 10.5, bold: true, color: m.conv ? '#8A5E12' : '#5F574B' });
+  }
+  /* أرقام الأيام */
+  BayanSim.svgMath(el('text', { x: PL - 18, y: ROWN + 4, 'font-size': 11 * FS, fill: '#5F574B', 'text-anchor': 'middle' }, G.tags), '⟦ن⟧');
+  for (i = 0; i < NDAY; i++){
+    var tn = el('text', { x: bx(i), y: ROWN + 4, 'font-size': 10.5 * FS, fill: '#5F574B', 'text-anchor': 'middle', direction: 'ltr' }, G.tags);
+    tn.textContent = BayanSim.num(i + 1);
+  }
+  /* الأعمدة */
+  var bw = slot * .56;
+  for (i = 0; i < NDAY; i++){
+    var X = bx(i);
+    if (i >= upto && !(i === upto && grow > 0)){
+      el('rect', { x: X - bw / 2, y: PB - 40, width: bw, height: 40, rx: 3, fill: 'none', stroke: '#C9C3B8', 'stroke-dasharray': '4 3' }, G.bars);
+      pill(G.tags, X, PB - 52, '؟', { fs: 11, bare: true, color: GREY });
+      continue;
+    }
+    var v = i < upto ? m.a[i] : m.a[i] * grow, yv = sc.y(v), top = Math.min(yv, y0), h = Math.max(1, Math.abs(yv - y0));
+    el('rect', { x: X - bw / 2, y: top, width: bw, height: h, rx: 3, fill: i === 0 ? BAR1 : 'url(#drBar)' }, G.bars);
+    if (i < upto) pill(G.tags, X, v >= 0 ? yv - 9 * FS : y0 - 9 * FS, '⟦' + lab1(v) + '⟧', { fs: 10, bare: true, bold: true, color: '#1D3A52' });
+  }
+  if (!full || !m.hasC || !showC(a)) return;
+  /* خطّ جـ */
+  var yc = sc.y(m.C);
+  el('line', { x1: PL, y1: yc, x2: PR, y2: yc, stroke: m.conv ? AMB : GREY, 'stroke-width': 2.2, 'stroke-dasharray': m.conv ? '7 4' : '3 4' }, G.line);
+  if (!showDiff(a)) return;
+  /* الفرق عن جـ ب_ن: خطوطٌ برقوقية بين جـ وقمّة العمود، وصفٌّ بقيمها */
+  BayanSim.svgMath(el('text', { x: PL - 18, y: ROWB + 4, 'font-size': 11 * FS, fill: PLUM, 'text-anchor': 'middle' }, G.diff), '⟦ب_ن⟧');
+  for (i = 0; i < NDAY; i++){
+    var xd = bx(i) + bw / 2 + 4, ya = sc.y(m.a[i]);
+    if (Math.abs(ya - yc) > 2){
+      el('line', { x1: xd, y1: yc, x2: xd, y2: ya, stroke: PLUM, 'stroke-width': 2 }, G.diff);
+      el('line', { x1: xd - 3, y1: ya, x2: xd + 3, y2: ya, stroke: PLUM, 'stroke-width': 2 }, G.diff);
+    }
+    var tb = el('text', { x: bx(i), y: ROWB + 4, 'font-size': 10.5 * FS, 'font-weight': 700, fill: PLUM, 'text-anchor': 'middle', direction: 'ltr' }, G.diff);
+    tb.textContent = BayanSim.num(lab1(m.b[i]));
+  }
+}
+/* لافتة اليوم فوق الوعاء */
+function drawSide(n, v){
+  G.side.textContent = '';
+  pill(G.side, 496, 18, 'اليوم ' + BayanSim.num(n), { fs: 11, bold: true });
+  /* القالب يكتب الرمز السفليّ في الرسم كما هو (بلا أرقامٍ مشرقية)، فنكتب رقم اليوم مشرقيّاً بين قوسين */
+  pill(G.side, 496, 18 + 24 * FS, '⟦أ_{' + BayanSim.num(n) + '} = ' + lab1(v) + '⟧', { fs: 11, color: '#1D3A52' });
+  var cap = v < 0 ? 'سالبة: ليست دواءً' : v > VMAX ? 'فوق سعة الوعاء' : 'الدواء في الجسم';
+  pill(G.side, 496, 272, cap, { fs: 10.5, color: v < 0 || v > VMAX ? '#8A5E12' : '#5F574B', bare: true });
+}
+
+/* ── القراءات والجدول ─────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = BayanSim.math(v); e.querySelector('.s').innerHTML = s ? BayanSim.math(s) : '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawData(a, m, full){
+  var sb = showDiff(a), rc = document.getElementById('r-c');
+  ['r-b', 'r-s'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = sb ? '' : 'none'; });
+  if (rc) rc.style.display = showC(a) ? '' : 'none';
+  var t = document.getElementById('rtab');
+  if (t){
+    var h = '<table class="rt"><tr><th>' + BayanSim.math('⟦ن⟧') + '</th><th>' + BayanSim.math('⟦أ_ن⟧') + '</th><th>' + BayanSim.math('⟦أ_{ن+1}⟧') + '</th></tr>';
+    for (var i = 0; i < 4; i++){
+      if (!full && i > 0) break;
+      h += '<tr><td>' + BayanSim.num(i + 1) + '</td><td>' + BayanSim.math('⟦' + dec(m.a[i], 2) + '⟧') + '</td><td' + (full ? '>' + BayanSim.math('⟦' + dec(m.f * m.a[i] + m.q, 2) + '⟧') : ' class="q">؟') + '</td></tr>';
+    }
+    t.innerHTML = h + '</table>';
+  }
+  if (!full){ ['r-c', 'r-b', 'r-t', 'r-s'].forEach(function(id){ setRead(id, '—', 'يظهر بعد التشغيل', true); }); return; }
+  if (m.hasC){ setRead('r-c', '⟦' + dec(m.C, 2) + '⟧', 'من ⟦جـ = ف جـ + ق⟧'); setRead('r-b', '⟦' + dec(m.b[0], 2) + '⟧', 'ثم يُضرب في ⟦ف⟧'); }
+  else if (m.q === 0){ setRead('r-c', 'كلّ قيمة', 'كلّ حدٍّ يساوي سابقه'); setRead('r-b', '—', ''); }
+  else { setRead('r-c', 'لا توجد', 'المقام ⟦1 − ف⟧ صفر'); setRead('r-b', '—', 'لا قيمة ثابتة'); }
+  /* «ترجع إلى هندسية» نصف جواب المهمّة ٣، فلا تُكتب قبلها */
+  setRead('r-t', m.type, m.type === 'خطية' && !sb ? 'ضربٌ في ⟦ف⟧ ثم جمع ⟦ق⟧' : m.typeS);
+  setRead('r-s', m.beh, m.hasC ? (m.fixed ? 'الفرق عن ⟦جـ⟧ صفر' : 'الفرق عن ⟦جـ⟧ × ⟦ف⟧ يومياً') : '');
+}
+function drawAll(a){
+  var S = a.S, m = model(S.a1, S.f, S.q), full = shown(a);
+  drawChart(a, m, full ? NDAY : 1, 0, full ? 'full' : 'pre');
+  var n = full ? NDAY : 1;
+  drawSide(n, m.a[n - 1]); setLiquid(m.a[n - 1]); PILL.show(false); V.frame();
+  drawData(a, m, full);
+}
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#EEF1EC"/><rect x="16" y="10" width="300" height="130" rx="8" fill="#fff" stroke="#D9D5CC"/>' +
+  '<line x1="30" y1="122" x2="304" y2="122" stroke="#5F574B" stroke-width="1.5"/><line x1="30" y1="40" x2="304" y2="40" stroke="#B07A1E" stroke-width="2" stroke-dasharray="7 4"/>' +
+  '<rect x="44" y="82" width="26" height="40" rx="3" fill="#1D4E73"/><rect x="90" y="62" width="26" height="60" rx="3" fill="#2E6F9E"/><rect x="136" y="52" width="26" height="70" rx="3" fill="#2E6F9E"/>' +
+  '<rect x="182" y="46" width="26" height="76" rx="3" fill="#2E6F9E"/><rect x="228" y="43" width="26" height="79" rx="3" fill="#2E6F9E"/><rect x="274" y="41.5" width="26" height="80.5" rx="3" fill="#2E6F9E"/>' +
+  '<rect x="360" y="40" width="64" height="86" rx="6" fill="#E8F2F6" stroke="#9DB7C4" stroke-width="2"/><rect x="363" y="78" width="58" height="45" rx="4" fill="#E39AB0" opacity=".8"/>' +
+  '<circle cx="392" cy="26" r="8" fill="#C94F6D"/><rect x="340" y="126" width="104" height="10" rx="3" fill="#B08A63"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#24324A" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18"/><path d="M5 20v-6M9 20v-9M13 20v-11M17 20v-12"/><path d="M3 6h18" stroke-dasharray="3 2"/></svg>';
+
+/* السجلّ: عمود ⟦جـ⟧ «—» حتى المهمّة ٣، ثم يمتلئ لكلّ الصفوف */
+function syncLog(a){
+  var At = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    var td = tr.children[5], r = At[i]; if (r && td) td.innerHTML = BayanSim.math(r.hasC && showC(a) ? '⟦' + dec(r.C, 2) + '⟧' : '—');
+  });
+}
+var moving = false;
+function fmtF(v){ return '⟦' + v + '⟧'; }
+var api = BayanSim.start({
+  title: 'علاقة التكرار: جرعة الدواء اليومية', sub: 'الحدود والقيمة الثابتة', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.DR_VOICE, voiceBase: 'dose-recurrence-voice/', intro: 'intro',
+  stageLabel: 'الدواء يوماً بيوم', runLabel: 'مرور الأيام', resetLabel: 'العودة إلى اليوم الأول', dataLabel: 'الجدول والقراءات',
+  sceneAspect: VBW / VBH,
+  state: { a1: 100, f: .5, q: 100 },
+  knobs: [
+    { id: 'a1', label: 'الجرعة الأولى ⟦أ_1⟧ (ملغم)', color: '#1D4E73', min: 0, max: 400, step: 50, fmt: fmtF, say: function(v){ return v + ' ملّيجرام'; } },
+    { id: 'f', label: 'النسبة الباقية كلّ يوم ⟦ف⟧', color: AMB, min: -1, max: 2, step: .25, fmt: fmtF, say: function(v){ return String(v); },
+      sub: function(v){ return v === 1 ? 'لا يُطرح من الدواء شيء' : v < 0 ? 'سالبة: لا تمثّل دواءً حقيقياً' : v > 1 ? 'أكبر من ١: تتضاعف الكمية' : 'يبقى ' + BayanSim.num(v * 100) + '٪ كلّ يوم'; } },
+    { id: 'q', label: 'الجرعة اليومية ⟦ق⟧ (ملغم)', color: PLUM, min: -100, max: 200, step: 50, fmt: fmtF, say: function(v){ return v + ' ملّيجرام'; },
+      sub: function(v){ return v === 0 ? 'لا جرعة جديدة' : v < 0 ? 'سالبة: يُطرح مقدارٌ كلّ يوم' : 'تُضاف كلّ يوم'; } }
+  ],
+  logCols: [
+    { h: '⟦أ_1⟧', f: function(r){ return '⟦' + r.a1 + '⟧'; } },
+    { h: '⟦ف⟧', f: function(r){ return '⟦' + r.f + '⟧'; } },
+    { h: '⟦ق⟧', f: function(r){ return '⟦' + r.q + '⟧'; } },
+    { h: '⟦أ_4⟧', f: function(r){ return '⟦' + dec(r.a[3], 2) + '⟧'; } },
+    { h: '⟦جـ⟧', f: function(r){ return r.hasC && showC(api) ? '⟦' + dec(r.C, 2) + '⟧' : '—'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 اليوم الرابع', title: 'كمية اليوم الرابع', setup: { a1: 100, f: .5, q: 100 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'rank', t: '⟦175⟧ ملغم' }, { k: 'ok', t: '⟦187.5⟧ ملغم' }, { k: 'arith', t: '⟦400⟧ ملغم' } ],
+      why: { ok: 'm1_ok', rank: 'm1_rank', arith: 'm1_arith' },
+      check: function(A){ return A.filter(function(r){ return r.a1 === 100 && r.f === .5 && r.q === 100; })[0] || null; },
+      result: function(r){ return BayanSim.math('الحدود: ⟦100⟧، ⟦150⟧، ⟦175⟧، ⟦187.5⟧، فـ⟦أ_4 = 187.5⟧ ملغم.'); } },
+    { key: 'm2', chip: '2 بلا جرعة جديدة', title: 'حين تتوقّف الجرعات', setup: { a1: 200, f: .5, q: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'arith', t: '⟦أ_ن = 200 − 0.5(ن − 1)⟧' }, { k: 'shift', t: '⟦أ_ن = 200 × 0.5^{ن}⟧' }, { k: 'ok', t: '⟦أ_ن = 200 × 0.5^{ن−1}⟧' } ],
+      why: { ok: 'm2_ok', arith: 'm2_arith', shift: 'm2_shift' },
+      check: function(A){ return A.filter(function(r){ return r.a1 === 200 && r.f === .5 && r.q === 0; })[0] || null; },
+      result: function(r){ return BayanSim.math('الحدود ⟦200⟧، ⟦100⟧، ⟦50⟧، ⟦25⟧: كلّ حدٍّ نصف سابقه، فهي هندسية أساسها ⟦0.5⟧.'); } },
+    { key: 'm3', chip: '3 القيمة الثابتة', title: 'إلى أين تقترب الكمية؟', setup: { a1: 350, f: .5, q: 100 }, free: ['a1'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: 'يُضرب في ⟦0.5⟧ كلّ يوم' }, { k: 'raw', t: 'الكمية ⟦أ_ن⟧ نفسها تتنصّف كلّ يوم' }, { k: 'const', t: 'يتغيّر بمقدارٍ ثابت ⟦75⟧ كلّ يوم' } ],
+      why: { ok: 'm3_ok', raw: 'm3_raw', const: 'm3_const' },
+      check: function(A){
+        /* تشغيلات هذه المهمّة وحدها: تشغيل المهمّة ١ (من ⟦أ_1 = 100⟧ بالعلاقة نفسها) لا يُحسب بدايةً ثانية */
+        var R = A.filter(function(r){ return r.key === 'm3' && r.f === .5 && r.q === 100 && r.a1 !== 200; }), seen = {}, out = [];
+        R.forEach(function(r){ if (!seen[r.a1]){ seen[r.a1] = 1; out.push(r); } });
+        return out.length >= 2 ? { a: out[1], b: out[0] } : null; },
+      miss: function(r, a){
+        if (!r || r.f !== .5 || r.q !== 100) return null;
+        var k = r.a1 === 200 ? 'm3_same' : 'm3_more';
+        return { clip: k, html: a.T(k) }; },
+      result: function(p){ return BayanSim.math('من ⟦أ_1 = ' + p.a.a1 + '⟧ ومن ⟦أ_1 = ' + p.b.a1 + '⟧ اقتربت الكمية من ⟦200⟧، وفي المرّتين ⟦ب_{ن+1} = 0.5ب_ن⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'متتابعةٌ فيها ⟦أ_1 = 4⟧ و⟦أ_{ن+1} = 2أ_ن − 3⟧. ما حدّها العام؟',
+    opts: [ { k: 'b', ok: false, t: '⟦أ_ن = 4 × 2^{ن−1} + 3⟧', why: 'نُسي طرح ⟦جـ⟧ من الحدّ الأول: ⟦ب_1 = 4 − 3 = 1⟧ لا ⟦4⟧. وهذه الصيغة تعطي ⟦أ_1 = 7⟧.' },
+            { k: 'a', ok: true, t: '⟦أ_ن = 2^{ن−1} + 3⟧' },
+            { k: 'c', ok: false, t: '⟦أ_ن = 2^{ن} + 3⟧', why: 'الأسّ ⟦ن⟧ يزيد ضربةً فتعطي ⟦أ_1 = 5⟧. من ⟦ب_1⟧ إلى ⟦ب_ن⟧ نضرب ⟦ن − 1⟧ مرّة.' },
+            { k: 'd', ok: false, t: '⟦أ_ن = 7 × 2^{ن−1} − 3⟧', why: 'عُكست إشارة ⟦جـ⟧، وهي ⟦3⟧. الصيغة تعطي ⟦أ_1 = 4⟧ لكنّها تعطي ⟦أ_2 = 11⟧، والعلاقة تعطي ⟦5⟧.' } ],
+    summary: [ 'نعوّض الحدّ السابق في كلّ خطوة، و⟦ن⟧ في ⟦أ_{ن+1}⟧ رتبة الحدّ السابق: من ⟦أ_1⟧ إلى ⟦أ_4⟧ ثلاث خطوات.',
+               'إضافة ثابتٍ تعطي متتابعةً حسابية، والضرب في ثابتٍ يعطي هندسية حدّها العام ⟦أ_1 × ف^{ن−1}⟧.',
+               'في ⟦أ_{ن+1} = ف أ_ن + ق⟧ نجد ⟦جـ = ق ÷ (1 − ف)⟧، فالفرق عن ⟦جـ⟧ ⟦أ_ن − جـ⟧ هندسيّ أساسه ⟦ف⟧، ويقترب من الصفر حين ⟦|ف| < 1⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'ماذا يحدث حين ⟦ف = 1⟧؟ ولماذا لا توجد ⟦جـ⟧؟', 'حين ⟦ف = 0⟧: في أيّ يومٍ تبلغ الكمية ⟦جـ⟧؟', 'حين ⟦ف = 1.5⟧: أتقترب الكمية من ⟦جـ⟧ أم تبتعد؟' ],
+    note: function(a){
+      var S = a.S, m = model(S.a1, S.f, S.q);
+      if (S.f === 1 && S.q === 0) return { html: BayanSim.math('⟦ف = 1⟧ و⟦ق = 0⟧: كلّ حدٍّ يساوي سابقه، فالمتتابعة ثابتة.') };
+      if (S.f === 1) return { clip: 'lab_f1' };
+      if (m.fixed) return { html: BayanSim.math('بدأنا من ⟦جـ = ' + dec(m.C, 2) + '⟧ نفسها، فالفرق عن ⟦جـ⟧ صفر والكمية ثابتة.') };
+      if (S.f === 0) return { html: BayanSim.math('⟦ف = 0⟧: لا يبقى شيءٌ من كمية الأمس، فتصير الكمية ⟦جـ = ' + dec(m.C, 2) + '⟧ من اليوم ٢.') };
+      if (S.f === -1) return { clip: 'lab_osc' };
+      if (Math.abs(S.f) > 1) return { clip: 'lab_away' };
+      return { html: BayanSim.math('⟦جـ = ' + dec(m.C, 2) + '⟧، والفرق عن ⟦جـ⟧ ⟦ب_ن⟧ يُضرب في ⟦' + S.f + '⟧ كلّ يوم فيقترب من الصفر.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>التعويض المتتالي</h3><div id="rtab"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-c"><div class="k">القيمة الثابتة ' + BayanSim.math('⟦جـ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-b"><div class="k">' + BayanSim.math('الفرق عن ⟦جـ⟧: ⟦ب_1⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">نوع العلاقة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-s"><div class="k">سلوك الكمية</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    /* على الجوال يغيب المشهد في سؤال الختام فتُقاس بطاقات الشريط العلويّ بالتقدير؛ نعيد الرسم حين يظهر أو يتغيّر حجمه */
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!moving) drawAll(a); }).observe(a.scene);
+    drawAll(a);
+  },
+  reset: function(a){ if (moving) return; drawAll(a); },
+  /* المشهد بعرض 600 يُرى على الجوال بنحو 0.57 من حجمه: نكبّر الوسوم حتى يبلغ أصغرها نحو 9.5px */
+  resize: function(a){
+    var w = a.scene.clientWidth || 600, k = Math.max(1, Math.min(1.6, 9.5 * VBW / (10 * w)));
+    if (Math.abs(k - FS) < .02) return; FS = k; PT = Math.round(44 + 16 * FS);
+    if (!moving) drawAll(a);
+  },
+  change: function(a){ if (moving) return; drawAll(a); syncLog(a); },
+  run: function(a){
+    var S = a.S, m = model(S.a1, S.f, S.q), DAY = BayanSim.reduced ? 160 : 950;
+    var keep = S.f >= 0 && S.f <= 1;
+    moving = true; V.live = true;
+    drawData(a, m, false);
+    return new Promise(function(done){
+      var t0 = 0;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var T = (ts - t0) / DAY, d = Math.min(NDAY - 1, Math.floor(T)), k = T - d;
+        if (T >= NDAY - 1){ d = NDAY - 1; k = 0; }
+        var cur = m.a[d], nxt = d < NDAY - 1 ? m.a[d + 1] : cur, low = keep ? S.f * cur : cur, v = cur, grow = 0;
+        PILL.show(false);
+        if (d < NDAY - 1){
+          if (k < .35) v = cur + (low - cur) * (k / .35);
+          else if (k < .65){ v = low; if (S.q > 0){ var p = (k - .35) / .3; PILL.show(true); PILL.at(0, 3.9 - p * p * (3.9 - (VB0 + lvl(low))), 0); } }
+          else { v = low + (nxt - low) * ((k - .65) / .35); grow = (k - .65) / .35; }
+        }
+        setLiquid(v); V.frame();
+        drawChart(a, m, d + 1, grow, 'run');
+        drawSide(d + 1, d < NDAY - 1 && k >= .65 ? nxt : cur);
+        if (T < NDAY - 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false; PILL.show(false);
+        var r = m; r.key = a.phase().key;
+        a.live.textContent = 'في اليوم السادس صارت الكمية ' + BayanSim.plain('⟦' + dec(m.a[5], 2) + '⟧') + ' ملّيجرام' + (!showC(a) ? '' : m.hasC ? '، والقيمة الثابتة ' + BayanSim.plain('⟦' + dec(m.C, 2) + '⟧') : '، ولا قيمة ثابتة') + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

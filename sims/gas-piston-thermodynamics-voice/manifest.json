@@ -1,0 +1,122 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "2eab28bd29e2209b",
+   "ms": 11136,
+   "bytes": 66816
+  },
+  "m1_ask": {
+   "hash": "654052ae886a6a76",
+   "ms": 10608,
+   "bytes": 63648
+  },
+  "m1_go": {
+   "hash": "2936ba946cdfef4e",
+   "ms": 5208,
+   "bytes": 31440
+  },
+  "m1_ok": {
+   "hash": "6a502acafab2124e",
+   "ms": 17952,
+   "bytes": 107712
+  },
+  "m1_two": {
+   "hash": "1ca1341563fe9a84",
+   "ms": 10752,
+   "bytes": 64512
+  },
+  "m1_same": {
+   "hash": "771dce3b482c72df",
+   "ms": 9480,
+   "bytes": 56880
+  },
+  "m2_ask": {
+   "hash": "52bae0310d7f80f3",
+   "ms": 11400,
+   "bytes": 68400
+  },
+  "m2_go": {
+   "hash": "53f3f1a8959f81e4",
+   "ms": 6912,
+   "bytes": 41472
+  },
+  "m2_ok": {
+   "hash": "ad7fe2626adc72d1",
+   "ms": 15768,
+   "bytes": 94608
+  },
+  "m2_eq": {
+   "hash": "b9021b4b8740386f",
+   "ms": 18144,
+   "bytes": 108864
+  },
+  "m2_v": {
+   "hash": "a243f020f556adf9",
+   "ms": 13032,
+   "bytes": 78192
+  },
+  "m2_hint": {
+   "hash": "9cdf99a69d7d8cc2",
+   "ms": 6984,
+   "bytes": 41904
+  },
+  "m2_more": {
+   "hash": "f03221ae5f4d0a6a",
+   "ms": 3576,
+   "bytes": 21456
+  },
+  "m3_ask": {
+   "hash": "7b8298528a17cf7f",
+   "ms": 9360,
+   "bytes": 56160
+  },
+  "m3_go": {
+   "hash": "7e85c4a8d2544b81",
+   "ms": 9072,
+   "bytes": 54432
+  },
+  "m3_ok": {
+   "hash": "987047479689d6fd",
+   "ms": 17232,
+   "bytes": 103392
+  },
+  "m3_zero": {
+   "hash": "1876aef684dad624",
+   "ms": 13944,
+   "bytes": 83664
+  },
+  "m3_boyle": {
+   "hash": "b14033d5540f9ecf",
+   "ms": 12000,
+   "bytes": 72000
+  },
+  "q_ask": {
+   "hash": "e3c4f3c073d3fd6f",
+   "ms": 2592,
+   "bytes": 15552
+  },
+  "q_right": {
+   "hash": "3a8d465f539fa783",
+   "ms": 4992,
+   "bytes": 29952
+  },
+  "q_wrong": {
+   "hash": "fb59caabe882551b",
+   "ms": 14544,
+   "bytes": 87264
+  },
+  "lab": {
+   "hash": "a35d89f1048fd6ea",
+   "ms": 5496,
+   "bytes": 32976
+  },
+  "lab_cool": {
+   "hash": "a123a2c281890939",
+   "ms": 15312,
+   "bytes": 91872
+  }
+ }
+}

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وحدة الخلية في البلورات الفلزية والأيونية</title>
+<meta name="claude:search" content="محاكاة تفاعلية مجسّمة بالعربية لوحدة الخلية في البلورات: خلايا BCC وFCC وNaCl وCsCl من كراتٍ متلامسة يمكن تدويرها، تُقصّ ذرّاتها عند حدود الخلية لعدّ ما يخصّها (1/8 و1/4 و1/2 و1)، ويُمدّ خطّ التلامس على الضلع أو قطر الوجه أو قطر الجسم لربط r بـ a، ويُبرز أيونٌ لعدّ جيرانه المخالفين في الشحنة. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرسَي بنية البلورات الفلزية والأيونية في كيمياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «وحدة الخلية» · الكيمياء، الصف الثاني الثانوي · 1-12 بنية البلورات الفلزية (314) و1-13 بنية البلورات الأيونية (315)
+  الأهداف: CR.COUNT · CR.RADIUS · CR.IONCN · CR.CELLID (ويلمس CR.PACKING).
+  الترميز كما في اختبار الدرسين: لاتينيّ من اليسار وأرقامٌ غربية، a وr وr⁺ وr⁻، وBCC وFCC وNaCl وCsCl.
+  أنصاف الأقطار الأيونية (Shannon): Na⁺ 102 pm (CN 6)، Cs⁺ 174 pm (CN 8)، Cl⁻ 181 pm. والخلايا الأيونية بمقياسٍ واحد: a(NaCl) = 2(r⁺ + r⁻) = 566 pm، وa(CsCl) = 2(r⁺ + r⁻)/√3 = 410 pm.
+  الفلزّان افتراضيان: r = (√3/4)a في BCC وr = (√2/4)a في FCC، بأطوالٍ للعرض فقط.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DDE2E7}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="crystal-unit-cells-3d-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var BOX = [150, 6, 300, 284];                 /* مستطيل المجسّم في المشهد */
+var YC = 2.5, ROT = 0.5, PED = 0.4;           /* ارتفاع مركز الخلية، ودورانها حول الرأسيّ، وارتفاع القاعدة */
+var LC = 72, RC = 528;                         /* مركزا البطاقتين على جانبي المجسّم */
+var KPM = 2.4 / 566;                           /* وحدة المشهد لكلّ picometer: ضلع NaCl = 2.4 */
+var GOLD = '#D9930B', CONT = '#E0A100';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج: مواقع الجسيمات في كلّ بنية ─────────────────── */
+var SP = {
+  Fe: { c: '#9AA6B2', kind: 'metal', name: 'ذرّة الفلز' },
+  Cu: { c: '#C98A5B', kind: 'metal', name: 'ذرّة الفلز' },
+  Na: { c: '#8E5AD6', kind: 'gloss', name: 'Na⁺', q: 1 },
+  Cs: { c: '#5B3BA8', kind: 'gloss', name: 'Cs⁺', q: 1 },
+  Cl: { c: '#3DBE5C', kind: 'gloss', name: 'Cl⁻', q: -1 }
+};
+function corners(){ var o = []; [0, 1].forEach(function(x){ [0, 1].forEach(function(y){ [0, 1].forEach(function(z){ o.push([x, y, z]); }); }); }); return o; }
+function faces(){ return [[.5, .5, 0], [.5, .5, 1], [.5, 0, .5], [.5, 1, .5], [0, .5, .5], [1, .5, .5]]; }
+function edges(){ var o = []; [0, 1].forEach(function(p){ [0, 1].forEach(function(q){ o.push([.5, p, q], [p, .5, q], [p, q, .5]); }); }); return o; }
+var STR = [
+  { key: 'BCC', name: 'مركزي الجسم', a: 2.1, r: { Fe: 2.1 * Math.sqrt(3) / 4 },
+    sites: corners().map(function(u){ return ['Fe', u]; }).concat([['Fe', [.5, .5, .5]]]),
+    Z: '2', zs: '⟦8 × 1/8 + 1 = 2⟧', CN: 8, cnS: 'ذرّات الأركان', cont: 'قطر الجسم', law: '⟦√(3) a = 4r⟧', pack: 0.680, center: [.5, .5, .5],
+    line: [[0, 0, 0], [1, 1, 1]] },
+  { key: 'FCC', name: 'مركزي الأوجه', a: 2.3, r: { Cu: 2.3 * Math.sqrt(2) / 4 },
+    sites: corners().map(function(u){ return ['Cu', u]; }).concat(faces().map(function(u){ return ['Cu', u]; })),
+    Z: '4', zs: '⟦8 × 1/8 + 6 × 1/2 = 4⟧', CN: 12, cnS: '8 هنا و4 في المجاورة', cont: 'قطر الوجه', law: '⟦√(2) a = 4r⟧', pack: 0.740, center: [.5, .5, 1],
+    line: [[0, 0, 1], [1, 1, 1]] },
+  { key: 'NaCl', name: 'كلوريد الصوديوم', a: 2.4, r: { Na: 102 * KPM, Cl: 181 * KPM },
+    sites: corners().map(function(u){ return ['Cl', u]; }).concat(faces().map(function(u){ return ['Cl', u]; }), edges().map(function(u){ return ['Na', u]; }), [['Na', [.5, .5, .5]]]),
+    Z: '4 NaCl', zs: '4 Na⁺ و4 Cl⁻', CN: 6, cnS: '⟦6 : 6⟧', cont: 'الضلع', law: '⟦a = 2r^+ + 2r^-⟧', pack: 0.646, center: [.5, .5, .5],
+    line: [[0, 0, 1], [1, 0, 1]] },
+  { key: 'CsCl', name: 'كلوريد السيزيوم', a: 2 * (174 + 181) / Math.sqrt(3) * KPM, r: { Cs: 174 * KPM, Cl: 181 * KPM },
+    sites: corners().map(function(u){ return ['Cl', u]; }).concat([['Cs', [.5, .5, .5]]]),
+    Z: '1 CsCl', zs: 'Cs⁺ واحد وCl⁻ واحد', CN: 8, cnS: '⟦8 : 8⟧', cont: 'قطر الجسم', law: '⟦√(3) a = 2r^+ + 2r^-⟧', pack: 0.681, center: [.5, .5, .5],
+    line: [[0, 0, 0], [1, 1, 1]] }
+];
+/* حصّة الموقع من الخلية: النصف لكلّ إحداثيٍّ على حدودها (ركن 1/8، حرف 1/4، وجه 1/2، مركز 1)، واتّجاه الداخل منه */
+function isB(x){ return x === 0 || x === 1; }
+function share(u){ return Math.pow(.5, u.filter(isB).length); }
+function inward(u){ return u.map(function(x){ return x === 0 ? 1 : x === 1 ? -1 : 0; }); }
+function kindOf(u){ var n = u.filter(isB).length; return n === 3 ? 1 : n === 2 ? 2 : n === 1 ? 3 : 4; }
+function frac(s){ return s === 1 ? '1' : '1/' + Math.round(1 / s); }
+/* جدول العدّ لكلّ نوعٍ من الجسيمات: [{sp, n, s}] */
+function tally(st){
+  var map = {}, out = [];
+  st.sites.forEach(function(x){ var k = x[0] + kindOf(x[1]); if (!map[k]){ map[k] = { sp: x[0], kind: kindOf(x[1]), n: 0, s: share(x[1]) }; out.push(map[k]); } map[k].n++; });
+  out.sort(function(p, q){ return p.sp === q.sp ? p.kind - q.kind : (p.sp < q.sp ? 1 : -1); });
+  return out;
+}
+function dist(p, q){ return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+/* الجيران الملامسون للجسيم المُبرز: أقرب الجسيمات المخالفة له (أو كلّ الأقرب في الفلز) داخل الخلية */
+function neighbours(st){
+  var ci = -1; st.sites.forEach(function(x, i){ if (dist(x[1], st.center) < 1e-6) ci = i; });
+  var csp = st.sites[ci][0], q = SP[csp].q, best = 9, out = [];
+  st.sites.forEach(function(x, i){ if (i === ci) return; if (q && SP[x[0]].q === q) return; best = Math.min(best, dist(x[1], st.center)); });
+  st.sites.forEach(function(x, i){ if (i === ci) return; if (q && SP[x[0]].q === q) return; if (dist(x[1], st.center) < best + 1e-6) out.push(i); });
+  return { c: ci, n: out };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, B3 = null, CELLS = [], A = null, moving = false, shown = null, jit = 0;
+var cur = { s: -1, v: -1, h: -1 };
+var DEFS = '<defs>' +
+  '<linearGradient id="cuWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="1" stop-color="#CDD5DC"/></linearGradient>' +
+  '<linearGradient id="cuBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<radialGradient id="cuSpot" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+  '<filter id="cuShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '</defs>';
+function rod(p, q, r, spec){
+  var d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]);
+  d = d.map(function(x){ return x / L; });
+  var th = Math.acos(Math.max(-1, Math.min(1, d[1]))), ph = Math.atan2(-d[2], d[0]);
+  var o = B3.cyl(r, L, spec, { seg: 14 }).turn(0, ph, -th).at(p[0], p[1], p[2]);
+  o.castShadow = false; o.L = L;
+  return o;
+}
+function buildCell(st, idx){
+  var g = B3.group().at(0, YC, 0).turn(0, ROT, 0), a = st.a;
+  function P(u){ return [(u[0] - .5) * a, (u[1] - .5) * a, (u[2] - .5) * a]; }
+  var cell = { st: st, g: g, at: [], rods: [], line: null, edge: null, posts: [] };
+  /* إطار الخلية: اثنا عشر قضيباً فولاذياً رفيعاً */
+  var C = corners();
+  C.forEach(function(u, i){ C.forEach(function(w, j){ if (j > i && dist(u, w) === 1) g.add(rod(P(u), P(w), .02, B3.mat('#56616B', 'metal', { rough: .4 }))); }); });
+  /* حدود الخلية في عرض القصّ: صندوقٌ زجاجيّ خافت */
+  cell.box = B3.box(a, a, a, B3.mat('#DCEAF2', 'glass', { opacity: .1 })).at(0, -a / 2, 0); cell.box.show(false); g.add(cell.box);
+  st.sites.forEach(function(x){
+    var sp = SP[x[0]], r = st.r[x[0]], c = P(x[1]), sh = share(x[1]), dir = inward(x[1]), rs = r * Math.pow(sh, 1 / 3);
+    var solid = B3.sphere(r, B3.mat(sp.c, sp.kind, sp.kind === 'metal' ? { rough: .3 } : { rough: .26 }));
+    var ghost = B3.sphere(r, B3.mat(B3.shade(sp.c, 1.3), 'glass', { opacity: .2 }));
+    solid.castShadow = false; ghost.castShadow = false; ghost.show(false);
+    g.add(ghost); g.add(solid);
+    var at = { sp: x[0], u: x[1], r: r, c: c, sh: sh, solid: solid, ghost: ghost,
+      /* الأوضاع: 0 كاملة، 1 الجزء الداخل (كرةٌ حجمها حجم ذلك الجزء مصغّرةً بالنسبة pk أدناه، ملاصقةٌ لحدود الخلية من الداخل)، 2 نواةٌ صغيرة في قلب الغلاف الشفّاف */
+      pos: [c, [c[0] + dir[0] * rs, c[1] + dir[1] * rs, c[2] + dir[2] * rs], c], sc: [1, rs / r, .1 / r],
+      p: c.slice(), k: 1, ph: Math.random() * 6.28 };
+    cell.at.push(at);
+  });
+  /* بحجمها الكامل تتداخل كرات الجزء الداخل (أوجه FCC المتجاورة، ومركز BCC وأركانه، وNa⁺ المركز وأوجه NaCl):
+     تُصغَّر كلّها بنسبةٍ واحدة pk حتى لا تمسّ كرةٌ أخرى ولو مع الاهتزاز (.012 في place)، ويبعد مركز كلّ كرةٍ عن حدود الخلية
+     نصفَ قطرها كاملاً وهامشَ الاهتزاز، فلا تخرج إلى الصندوق الزجاجيّ */
+  var J = .012, part = function(at, k){ return at.c.map(function(x, i){ var d = at.pos[1][i] - x; return d ? x + d * k + (d > 0 ? J : -J) : x; }); };
+  for (var pk = 1; pk > .3; pk -= .01) if (cell.at.every(function(p, i){ return cell.at.every(function(q, j){ return j <= i || dist(part(p, pk), part(q, pk)) >= pk * (p.sc[1] * p.r + q.sc[1] * q.r) + 2 * J * Math.sqrt(3); }); })) break;
+  cell.at.forEach(function(at){ at.pos[1] = part(at, pk); at.sc[1] *= pk; });
+  /* أعمدةٌ أربعة تحمل الخلية من أركانها السفلية فوق القاعدة: ينتهي العمود تحت كرة الركن بنصف قطرها كاملاً وهامشِ الاهتزاز J،
+     فلا يدخل غلافها الشفّاف في عرضَي الجزء الداخل والشفّاف */
+  C.filter(function(u){ return u[1] === 0; }).forEach(function(u){
+    var p = P(u), r0 = st.r[st.sites[0][0]];
+    cell.posts.push(g.add(rod([p[0], PED - YC, p[2]], [p[0], p[1] - r0 - J, p[2]], .045, B3.M.steel)));
+  });
+  /* خطّ التلامس وضلعٌ للمقارنة: يُرسمان مضيئَين في العرض الشفّاف */
+  var gl = B3.mat(CONT, 'glow', { emissive: CONT, ei: .9 });
+  cell.line = rod(P(st.line[0]), P(st.line[1]), .045, gl); cell.line.show(false); g.add(cell.line);
+  cell.edge = rod(P([0, 0, 1]), P([1, 0, 1]), .045, B3.mat('#6C7A88', 'gloss')); cell.edge.show(false); g.add(cell.edge);
+  cell.nb = neighbours(st);
+  g.show(false);
+  V.add(g);
+  return cell;
+}
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'نموذجٌ مجسّم لوحدة خلية بلّورية من كراتٍ على قاعدة، وعلى جانبيه بطاقتا العدّ والتلامس' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#cuWall)' }, svg);
+  el('ellipse', { cx: 300, cy: 150, rx: 190, ry: 140, fill: 'url(#cuSpot)' }, svg);
+  el('rect', { x: 0, y: 262, width: VBW, height: 38, fill: 'url(#cuBench)' }, svg);
+  el('rect', { x: 0, y: 262, width: VBW, height: 2, fill: '#A78462' }, svg);
+  G.v3 = el('g', {}, svg);
+  G.lc = el('g', {}, svg); G.rc = el('g', {}, svg);
+  B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX, layer: G.v3, orbit: 30,
+                camera: { fov: 26, target: [0, 2.1, 0], pos: [0, 5.465, 12.557] } });
+  V.add(B3.box(2.7, PED, 2.7, B3.M.wood, { r: .06 }).turn(0, ROT, 0));
+  STR.forEach(function(st, i){ CELLS.push(buildCell(st, i)); });
+}
+
+/* ── حالة العرض: الوضع (0 كاملة، 1 القصّ، 2 الشفّاف) والإبراز ── */
+var disp = { mode: 0, hl: 0, nShow: 99, line: 0, edge: 0, tally: 99, cnt: 0 };
+function setMode(cell, mode, t){
+  /* t من 0 إلى 1: انتقالٌ من الوضع الكامل إلى mode */
+  cell.at.forEach(function(at){
+    var k = Math.max(0, Math.min(1, typeof t === 'function' ? t(at) : t));
+    var p0 = at.pos[0], p1 = at.pos[mode], s1 = at.sc[mode];
+    at.p = [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k, p0[2] + (p1[2] - p0[2]) * k];
+    at.k = 1 + (s1 - 1) * k;
+    at.ghost.show(mode > 0 && k > .02 && V.ok);
+  });
+  /* الرسم المسطّح (بلا WebGL أو #flat) يرسم الكرة الزجاجية والصندوق الزجاجيّ معتمَين فوق كلّ شيء، فيُخفيان الجزء الداخل وخطّ التلامس:
+     فيه لا تُرسم الأغلفة ولا صندوق الحدود (انظر «للقالب» في NOTES.md) */
+  cell.box.show(mode === 1 && V.ok);
+}
+function applyHL(cell, on, nShow){
+  var nb = cell.nb;
+  cell.at.forEach(function(at, i){
+    var isC = i === nb.c, idx = nb.n.indexOf(i), isN = idx >= 0 && idx < nShow;
+    at.solid.glow(GOLD, on && isC ? .55 : on && isN ? .3 : 0);
+    var dim = on && !isC && !(idx >= 0);
+    at.dim = dim;
+  });
+}
+function place(cell){
+  cell.at.forEach(function(at){
+    var j = (!BayanSim.reduced && jit) ? .012 : 0, tt = jit;
+    var dx = j * Math.sin(tt * 7.1 + at.ph), dy = j * Math.sin(tt * 8.3 + at.ph * 1.7), dz = j * Math.sin(tt * 6.4 + at.ph * 2.3);
+    at.solid.at(at.p[0] + dx, at.p[1] + dy, at.p[2] + dz); at.solid.scale.setScalar(at.k);
+    at.ghost.at(at.c[0] + dx, at.c[1] + dy, at.c[2] + dz);
+    if (at.dim){ at.solid.show(false); at.ghost.show(V.ok); } else at.solid.show(true);
+  });
+}
+function draw3D(){
+  CELLS.forEach(function(c, i){ c.g.show(i === cur.s); });
+  var cell = CELLS[cur.s]; if (!cell) return;
+  if (!moving){
+    setMode(cell, disp.mode, 1); applyHL(cell, disp.hl, disp.nShow);
+    cell.line.show(disp.line > 0); cell.line.scale.set(1, Math.max(.001, disp.line), 1);
+    cell.edge.show(disp.edge > 0 && cell.st.key === 'BCC');
+  }
+  place(cell); V.frame();
+}
+
+/* ── البطاقتان في المشهد ─────────────────────────────────── */
+/* lines: [{t, c, b}] تُرسم متوسّطةً، ثم تُباعد بعد تكبير الخطّ على الجوال، وتتّسع البطاقة لأطولها */
+function card(g, cx, lines){
+  g.textContent = '';
+  if (!lines.length) return;
+  var bg = el('rect', { x: cx - 60, y: 10, width: 120, height: 40, rx: 9, fill: '#fff', opacity: .93, filter: 'url(#cuShd)' }, g), ts = [];
+  lines.forEach(function(L, i){
+    var t = el('text', { x: cx, y: 26 + i * 17, 'font-size': L.b ? 12.5 : 11.5, 'font-weight': L.b ? 700 : 400, fill: L.c || '#2C2C2A', 'text-anchor': 'middle' }, g);
+    BayanSim.svgMath(t, L.t); ts.push(t);
+  });
+  if (BayanSim.fitText) BayanSim.fitText();
+  var y = 10, w = 0;
+  ts.forEach(function(t){ var f = parseFloat(t.getAttribute('font-size')); y += f * 1.42; t.setAttribute('y', y.toFixed(1)); try { w = Math.max(w, t.getComputedTextLength()); } catch (e) { w = Math.max(w, 100); } });
+  w = Math.min(136, Math.max(84, w + 16));
+  bg.setAttribute('x', (cx - w / 2).toFixed(1)); bg.setAttribute('width', w.toFixed(1));
+  bg.setAttribute('height', (y - 10 + parseFloat(ts[ts.length - 1].getAttribute('font-size')) * .62).toFixed(1));
+}
+function spColor(sp){ return BayanSim.three ? BayanSim.three.shade(SP[sp].c, .8) : SP[sp].c; }
+function leftLines(st, nT){
+  var L = [{ t: st.key, b: true, c: '#0D345E' }, { t: st.name, c: '#5F574B' }];
+  var T = tally(st);
+  if (nT <= 0){
+    if (st.key === 'NaCl' || st.key === 'CsCl') Object.keys(st.r).forEach(function(sp){ L.push({ t: '● ' + SP[sp].name + (sp === 'Cl' ? ' أنيون' : ' كاتيون'), c: spColor(sp) }); });
+    return L;
+  }
+  T.slice(0, nT).forEach(function(x){ L.push({ t: '⟦' + x.n + ' × ' + frac(x.s) + ' = ' + (x.n * x.s) + '⟧', c: spColor(x.sp) }); });
+  if (nT >= T.length){
+    var by = {}; T.forEach(function(x){ by[x.sp] = (by[x.sp] || 0) + x.n * x.s; });
+    var ks = Object.keys(by);
+    var zz = by[ks[ks.length - 1]];
+    L.push({ t: '⟦Z = ' + zz + '⟧' + (ks.length > 1 ? (zz === 1 ? ' وحدة صيغة' : ' وحدات صيغة') : ''), b: true, c: '#0D345E' });
+  }
+  return L;
+}
+function lawLines(st){
+  if (st.key === 'CsCl') return [{ t: '⟦√(3) a =⟧' }, { t: '⟦2r^+ + 2r^-⟧' }];
+  return [{ t: st.law }];
+}
+function drawCards(){
+  var st = STR[cur.s];
+  card(G.lc, LC, leftLines(st, disp.tally));
+  var R = [];
+  if (disp.line >= 1 || disp.edge >= 1){
+    R.push({ t: 'التلامس', b: true, c: '#0D345E' });
+    if (disp.edge >= 1 && st.key === 'BCC') R.push({ t: 'على الضلع فجوة', c: '#6C7A88' });
+    if (disp.line >= 1) R = R.concat([{ t: 'على ' + st.cont, c: '#8A5E12' }], lawLines(st));
+  }
+  if (disp.cnt > 0){
+    R.push({ t: 'الملامسة له', b: true, c: '#0D345E' });
+    R.push({ t: '⟦' + disp.cnt + '⟧' + (st.key === 'FCC' && disp.cnt >= 8 ? ' في هذه الخلية' : ''), c: '#8A5E12', b: true });
+    if (st.key === 'FCC' && disp.cnt >= 8) R.push({ t: '⟦+ 4⟧ في المجاورة', c: '#8A5E12' });
+  }
+  card(G.rc, RC, R);
+}
+
+/* ── بطاقة القياسات: مستوى التلامس مقطوعاً عند حدود الخلية ── */
+function drawPlane(){
+  var g = document.getElementById('plane'); if (!g) return; g.textContent = '';
+  var st = STR[cur.s], open = reveal();
+  if (!open){ el('text', { x: 130, y: 92, 'font-size': 12, fill: '#8A8378', 'text-anchor': 'middle' }, g).textContent = 'يظهر بعد التشغيل'; fitCard(g); return; }
+  var diag = st.key === 'BCC' || st.key === 'CsCl', W = diag ? Math.SQRT2 : 1, H = 1;
+  var sc = Math.min(200 / W, 118 / H), x0 = 130 - W * sc / 2, y0 = 18, a = st.a;
+  var id = 'cuClip' + cur.s;
+  var cp = el('clipPath', { id: id }, el('defs', {}, g)); el('rect', { x: x0, y: y0, width: W * sc, height: H * sc }, cp);
+  el('rect', { x: x0, y: y0, width: W * sc, height: H * sc, fill: '#F6F8FA', stroke: '#9AA6B2', 'stroke-width': 1.2 }, g);
+  var cg = el('g', { 'clip-path': 'url(#' + id + ')' }, g);
+  /* مواقع المستوى بإحداثيّاتٍ (أفقيّ، رأسيّ) بوحدة a */
+  var pts = [];
+  st.sites.forEach(function(x){
+    var u = x[1], h, v;
+    if (diag){ if (Math.abs(u[0] - u[2]) > 1e-6) return; h = u[0] * Math.SQRT2; v = u[1]; }
+    else { if (u[2] !== 1) return; h = u[0]; v = u[1]; }
+    pts.push({ sp: x[0], h: h, v: v, r: st.r[x[0]] / a });
+  });
+  pts.forEach(function(p){ el('circle', { cx: x0 + p.h * sc, cy: y0 + (1 - p.v) * sc, r: p.r * sc, fill: SP[p.sp].c, 'fill-opacity': .78, stroke: B3.shade(SP[p.sp].c, .6), 'stroke-width': 1 }, cg); });
+  var l0, l1;
+  if (diag){ l0 = [0, 0]; l1 = [W, 1]; } else if (st.key === 'NaCl'){ l0 = [0, 0]; l1 = [1, 0]; } else { l0 = [0, 0]; l1 = [1, 1]; }
+  el('line', { x1: x0 + l0[0] * sc, y1: y0 + (1 - l0[1]) * sc, x2: x0 + l1[0] * sc, y2: y0 + (1 - l1[1]) * sc, stroke: CONT, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+  var lbl = el('text', { x: 130, y: y0 + H * sc + 22, 'font-size': 12, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, g);
+  BayanSim.svgMath(lbl, st.law);
+  fitCard(g);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+/* قبل التشغيل في المهمّات لا تُكتب النتائج: تُعرض المعطيات وحدها */
+function reveal(){ var ph = A ? A.phase() : null; return !ph || ph.lab || (shown && shown.s === cur.s && !moving); }
+function drawReads(){
+  var st = STR[cur.s], open = reveal();
+  setRead('r-z', open ? st.Z : '—', open ? BayanSim.math(st.zs) : 'بعد التشغيل', !open);
+  setRead('r-cn', open ? String(st.CN) : '—', open ? BayanSim.math(st.cnS) : '&nbsp;', !open);
+  setRead('r-c', open ? st.cont : '—', open ? BayanSim.math(st.law) : '&nbsp;', !open);
+  setRead('r-p', open ? Math.round(st.pack * 100) + ' %' : '—', open ? (st.key.length > 3 ? 'بالأقطار الأيونية' : 'حجم الكرات على ' + BayanSim.math('⟦a^3⟧')) : '&nbsp;', !open);
+}
+function hud(a){
+  var st = STR[cur.s];
+  /* على الجوال يقف شريط الحالة في صفّ الألسنة، فيكفيه رمز البنية */
+  a.hud.innerHTML = '<span>' + st.key + (a.phase().narrow ? '' : ' · ' + st.name) + '</span>' + (moving ? '<span>جارٍ الكشف</span>' : '');
+}
+function drawAll(a){ draw3D(); drawCards(); drawPlane(); drawReads(); if (a) hud(a); }
+
+/* ما يُعرض بعد آخر تشغيلٍ على هذه البنية، أو ما تطلبه المقابض في التجربة الحرّة */
+function settle(a){
+  var ph = a.phase(), S = a.S;
+  disp = { mode: 0, hl: 0, nShow: 99, line: 0, edge: 0, tally: 0, cnt: 0 };
+  if (ph.lab){
+    disp.mode = S.v; disp.hl = S.h; disp.tally = S.v === 1 ? 99 : 0; disp.line = S.v === 2 ? 1 : 0; disp.edge = S.v === 2 ? 1 : 0;
+    disp.cnt = S.h ? CELLS[S.s].nb.n.length : 0;
+  } else if (shown && shown.s === S.s){
+    var m = shown.rev;
+    if (m === 'count'){ disp.mode = 1; disp.tally = 99; }
+    if (m === 'contact'){ disp.mode = 2; disp.line = 1; disp.edge = 1; }
+    if (m === 'cn'){ disp.hl = 1; disp.cnt = CELLS[S.s].nb.n.length; }
+  }
+}
+function sync(a){
+  var S = a.S;
+  if (S.s !== cur.s){ shown = null; }
+  cur = { s: S.s, v: S.v, h: S.h };
+  settle(a);
+}
+
+/* ── الكشف المتحرّك ─────────────────────────────────────── */
+function animate(dur, step){
+  return new Promise(function(done){
+    var t0 = 0;
+    function f(ts){ if (!t0) t0 = ts; var t = Math.min(1, (ts - t0) / 1000 / dur); step(t); if (t < 1) requestAnimationFrame(f); else done(); }
+    requestAnimationFrame(f);
+  });
+}
+function ease(x){ x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+function revCount(cell){
+  /* تُقصّ الذرّات نوعاً نوعاً بترتيب جدول العدّ، ويُضاف سطرها إلى البطاقة */
+  var T = tally(cell.st), n = T.length, dur = BayanSim.reduced ? 1.2 : 1.1 * n + .6;
+  return animate(dur, function(t){
+    var seg = t * (n + .4);
+    setMode(cell, 1, function(at){ var i = 0; T.forEach(function(x, j){ if (x.sp === at.sp && x.kind === kindOf(at.u)) i = j; }); return ease(seg - i); });
+    var nt = Math.min(n, Math.floor(seg + .05)); if (nt !== disp.tally){ disp.tally = nt; drawCards(); }
+    place(cell); V.frame();
+  }).then(function(){ disp.mode = 1; disp.tally = 99; });
+}
+function revContact(cell){
+  var dur = BayanSim.reduced ? 1.2 : 3.4, bcc = cell.st.key === 'BCC';
+  return animate(dur, function(t){
+    setMode(cell, 2, ease(t / .25));
+    if (bcc){ cell.edge.show(t > .25); cell.edge.scale.set(1, Math.max(.001, ease((t - .25) / .2)), 1); if (t > .45 && !disp.edge){ disp.edge = 1; drawCards(); } }
+    var l0 = bcc ? .55 : .3;
+    cell.line.show(t > l0); cell.line.scale.set(1, Math.max(.001, ease((t - l0) / .3)), 1);
+    if (t > l0 + .3 && !disp.line){ disp.line = 1; drawCards(); }
+    place(cell); V.frame();
+  }).then(function(){ disp.mode = 2; disp.line = 1; disp.edge = 1; });
+}
+function revCN(cell){
+  var n = cell.nb.n.length, dur = BayanSim.reduced ? 1.2 : .5 * n + 1;
+  return animate(dur, function(t){
+    var k = Math.min(n, Math.floor(t * dur / .5 - 1));
+    applyHL(cell, 1, Math.max(0, k)); if (Math.max(0, k) !== disp.cnt){ disp.cnt = Math.max(0, k); drawCards(); }
+    place(cell); V.frame();
+  }).then(function(){ disp.hl = 1; disp.cnt = n; disp.nShow = 99; });
+}
+var REV = { m1: 'count', m2: 'contact', m3: 'cn' };
+
+/* ── المقبضان المقفلان يتبعان العرض بعد الكشف في المهمّات ──────────
+   بعد الكشف يصير «طريقة العرض» على ما يعرضه المشهد (الجزء الداخل، أو شفّافة)، و«إبراز الجيران» مُبرزاً،
+   ويعودان إلى قيمة الإعداد عند «إعادة الخلية» وعند تشغيلٍ جديد. api.set يمسح آخر محاولة (last)،
+   فنكتب القيمة في الحالة ونرسم المقبض بأنفسنا كما يرسمه القالب (syncKnobs). */
+var KN = [
+    { id: 's', label: 'البنية', color: '#0D345E', min: 0, max: 3, step: 1,
+      fmt: function(v){ return STR[v].key; }, say: function(v){ return STR[v].key + '، ' + STR[v].name; }, sub: function(v){ return STR[v].name; } },
+    { id: 'v', label: 'طريقة العرض', color: '#7A8794', min: 0, max: 2, step: 1,
+      fmt: function(v){ return ['كرات كاملة', 'الجزء الداخل', 'شفّافة'][v]; }, say: function(v){ return ['كرات كاملة متلامسة', 'الجزء الداخل في الخلية من كلّ جسيم', 'كرات شفّافة مع خطّ التلامس'][v]; },
+      sub: function(v){ return ['الكرات متلامسة كما في البلورة', 'كرةٌ حجمها حجم ما يخصّ الخلية', 'مع خطّ التلامس'][v]; } },
+    { id: 'h', label: 'إبراز جيران الجسيم', color: GOLD, min: 0, max: 1, step: 1,
+      fmt: function(v){ return v ? 'مُبرز' : 'بلا إبراز'; }, say: function(v){ return v ? 'الجيران مبرزون' : 'بلا إبراز'; } }
+];
+var SETUP = { m1: { s: 1, v: 0, h: 0 }, m2: { s: 0, v: 0, h: 0 }, m3: { s: 2, v: 0, h: 0 } };
+var VIEW = { count: { v: 1, h: 0 }, contact: { v: 2, h: 0 }, cn: { v: 0, h: 1 } };
+function showKnob(a, id, v){
+  if (a.S[id] === v) return;
+  a.S[id] = v;
+  var kn = KN.filter(function(k){ return k.id === id; })[0], inp = document.getElementById('k-' + id); if (!kn || !inp) return;
+  inp.value = v;
+  document.getElementById('o-' + id).innerHTML = BayanSim.math(kn.fmt(v));
+  var sub = kn.sub ? kn.sub(v) : '';
+  if (kn.sub) document.getElementById('s-' + id).innerHTML = BayanSim.math(sub);
+  inp.setAttribute('aria-valuetext', kn.say(v) + (sub ? '، ' + BayanSim.plain(sub) : ''));
+}
+function knobsTo(a, o){ Object.keys(o).forEach(function(k){ showKnob(a, k, o[k]); }); }
+var lastKey = null;
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><defs><radialGradient id="cuA" cx=".35" cy=".32" r=".7"><stop offset="0" stop-color="#E4C2A8"/><stop offset="1" stop-color="#A8683E"/></radialGradient><radialGradient id="cuB" cx=".35" cy=".32" r=".7"><stop offset="0" stop-color="#B9F0C6"/><stop offset="1" stop-color="#2E9A4A"/></radialGradient><radialGradient id="cuC" cx=".35" cy=".32" r=".7"><stop offset="0" stop-color="#D9C6F5"/><stop offset="1" stop-color="#6A3FB0"/></radialGradient></defs>' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<path d="M60,112 L130,122 L180,104 L110,94 Z" fill="#B98A5E"/>' +
+  '<path d="M78,98 L132,106 L132,52 L78,44 Z M132,106 L168,92 L168,40 L132,52 M78,44 L114,30 L168,40" fill="none" stroke="#56616B" stroke-width="1.6"/>' +
+  '<circle cx="78" cy="44" r="13" fill="url(#cuA)"/><circle cx="168" cy="40" r="12" fill="url(#cuA)"/><circle cx="114" cy="30" r="11" fill="url(#cuA)"/><circle cx="123" cy="70" r="15" fill="url(#cuA)"/><circle cx="78" cy="98" r="13" fill="url(#cuA)"/><circle cx="132" cy="106" r="14" fill="url(#cuA)"/><circle cx="168" cy="92" r="12" fill="url(#cuA)"/><circle cx="132" cy="52" r="14" fill="url(#cuA)"/>' +
+  '<path d="M290,112 L360,122 L410,104 L340,94 Z" fill="#B98A5E"/>' +
+  '<path d="M306,98 L362,106 L362,50 L306,42 Z M362,106 L398,92 L398,38 L362,50 M306,42 L342,28 L398,38" fill="none" stroke="#56616B" stroke-width="1.6"/>' +
+  '<circle cx="306" cy="42" r="12" fill="url(#cuB)"/><circle cx="398" cy="38" r="11" fill="url(#cuB)"/><circle cx="362" cy="50" r="13" fill="url(#cuB)"/><circle cx="306" cy="98" r="12" fill="url(#cuB)"/><circle cx="362" cy="106" r="13" fill="url(#cuB)"/><circle cx="398" cy="92" r="11" fill="url(#cuB)"/><circle cx="342" cy="28" r="10" fill="url(#cuB)"/>' +
+  '<circle cx="334" cy="74" r="8" fill="url(#cuC)"/><circle cx="380" cy="72" r="7" fill="url(#cuC)"/><circle cx="352" cy="62" r="13" fill="url(#cuB)"/><circle cx="352" cy="86" r="7" fill="url(#cuC)"/>' +
+  '<path d="M200,74 h60" stroke="#D9930B" stroke-width="3" stroke-dasharray="6 5"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/><circle cx="12" cy="12" r="1.6" fill="#0D345E"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'وحدة الخلية', sub: 'البلورات الفلزية والأيونية', icon: ICON, art: ART,
+  voice: window.CU_VOICE, voiceBase: 'crystal-unit-cells-3d-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'نموذجٌ مجسّم لوحدة الخلية', runLabel: 'الكشف', resetLabel: 'إعادة الخلية',
+  dataLabel: 'التلامس والقياسات',
+  state: { s: 1, v: 0, h: 0 },
+  knobs: KN,
+  logCols: [
+    { h: 'البنية', f: function(r){ return STR[r.s].key; } },
+    { h: 'ما كُشف', f: function(r){ return { count: 'العدّ', contact: 'التلامس', cn: 'التناسق', none: 'عرض' }[r.rev]; } },
+    { h: 'في الخلية ⟦Z⟧', f: function(r){ return STR[r.s].Z; } },
+    { h: 'التناسق', f: function(r){ return String(STR[r.s].CN); } },
+    { h: 'التلامس', f: function(r){ return STR[r.s].cont; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 كم ذرّةً تخصّ الخلية؟', title: 'كم ذرّةً تخصّ خلية FCC؟', setup: SETUP.m1, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'all', t: '14 ذرّة، فكلّ كرةٍ مرسومة تُعدّ' }, { k: 'face', t: '7 ذرّات: ذرّة من الأركان وستّ من الأوجه' }, { k: 'ok', t: '4 ذرّات' } ],
+      why: { all: 'm1_all', face: 'm1_face', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.s === 1 && r.rev === 'count'; })[0] || null; },
+      result: function(){ return BayanSim.math('الأركان ⟦8 × 1/8 = 1⟧ والأوجه ⟦6 × 1/2 = 3⟧، فتخصّ الخلية ⟦4⟧ ذرّات.'); } },
+    { key: 'm2', chip: '2 أين تتلامس الذرّات؟', title: 'أين تتلامس ذرّات BCC؟', setup: SETUP.m2, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'edge', t: 'على الضلع، فـ ⟦r = {a}/{2}⟧' }, { k: 'face', t: 'على قطر الوجه، فـ ⟦r = {√(2)}/{4} a⟧' }, { k: 'ok', t: 'على قطر الجسم، فـ ⟦r = {√(3)}/{4} a⟧' } ],
+      why: { edge: 'm2_edge', face: 'm2_face', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.s === 0 && r.rev === 'contact'; })[0] || null; },
+      result: function(){ return BayanSim.math('على الضلع فجوة، والتلامس على قطر الجسم: ⟦√(3) a = 4r⟧.'); } },
+    { key: 'm3', chip: '3 كم أيوناً يلمس Na⁺؟', title: 'عدد تناسق Na⁺ في NaCl', setup: SETUP.m3, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'same', t: '12، أيونات Na⁺ على الأحرف' }, { k: 'cell', t: '4، عدد أيونات Na⁺ في الخلية' }, { k: 'ok', t: '6، أيونات Cl⁻ على مراكز الأوجه' } ],
+      why: { same: 'm3_same', cell: 'm3_cell', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.s === 2 && r.rev === 'cn'; })[0] || null; },
+      result: function(){ return 'يلمس Na⁺ ستّة أيونات Cl⁻، وأيونات Na⁺ الأخرى أبعد منه.'; } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'بلورة AX من نمط CsCl، طول ضلع خليتها ⟦a = 0.380 nm⟧ ونصف قطر ⟦X^-⟧ يساوي ⟦0.180 nm⟧. ما نصف قطر ⟦A^+⟧؟ (⟦√(3) ≈ 1.732⟧)',
+    opts: [ { k: 'e', ok: false, t: '⟦0.010 nm⟧', why: 'جُعل التلامس على الضلع ⟦a = 2r^+ + 2r^-⟧ كما في NaCl، وفي CsCl يلمس المركزيّ الأركان على قطر الجسم.' },
+            { k: 'f', ok: false, t: '⟦0.089 nm⟧', why: 'استُعمل قطر الوجه ⟦√(2) a⟧، ولا أيون على مركز الوجه في CsCl؛ التلامس على قطر الجسم.' },
+            { k: 'a', ok: true, t: '⟦0.149 nm⟧' },
+            { k: 'n', ok: false, t: '⟦0.478 nm⟧', why: 'على قطر الجسم نصفا قطر لكلّ أيون، فنقسم على ⟦2⟧: ⟦{1.732 × 0.380}/{2} − 0.180⟧.' } ],
+    summary: [ 'حصّة الخلية من الجسيم: الركن ⟦1/8⟧، والحرف ⟦1/4⟧، والوجه ⟦1/2⟧، والمركز ⟦1⟧؛ فتخصّ FCC أربع ذرّات وBCC ذرّتان.',
+               'التلامس على قطر الجسم في BCC وCsCl، وعلى قطر الوجه في FCC، وعلى الضلع في NaCl، ومنه نربط ⟦r⟧ بـ ⟦a⟧.',
+               'عدد التناسق عدد الجيران الملامسين، وفي البلورة الأيونية المخالفين في الشحنة: ⟦6 : 6⟧ في NaCl و⟦8 : 8⟧ في CsCl.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'في عرض الجزء الداخل: كم تعطي الأحرف في NaCl، ولماذا ربع؟', 'أيّ البنيتين أكفأ تعبئةً: FCC أم BCC؟ ولماذا؟', 'نُبرز الجيران في FCC: أين الأربعة الباقية من الاثني عشر؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && At.some(function(r){ return r.s === 2; }) && At.some(function(r){ return r.s === 3; })) return { clip: 'lab_ions' };
+      if (L) return { html: BayanSim.math(STR[L.s].key + ': في الخلية ' + STR[L.s].Z + '، وعدد التناسق ⟦' + STR[L.s].CN + '⟧، والتلامس على ' + STR[L.s].cont + '.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>مستوى التلامس</h3><svg id="plane" viewBox="0 0 260 180" role="img" aria-label="مقطعٌ في المستوى الذي تتلامس فيه الجسيمات، مقصوصاً عند حدود الخلية، وعليه خطّ التلامس"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-z"><div class="k">في الخلية ' + BayanSim.math('⟦Z⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-cn"><div class="k">عدد التناسق</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-c"><div class="k">خطّ التلامس</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">كفاءة التعبئة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    sync(a); drawAll(a);
+    /* حين يتغيّر حجم المشهد بين المراحل يتغيّر تكبير الخطّ على الجوال، فتُعاد البطاقتان بحجم نصّهما الفعليّ */
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!moving) drawCards(); }).observe(svg);
+    var pl = document.getElementById('plane'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(pl); }).observe(pl);
+    (function idle(ts){
+      if (!BayanSim.reduced && !moving && CELLS[cur.s]){ jit = ts / 1000; place(CELLS[cur.s]); V.frame(); }
+      requestAnimationFrame(idle);
+    })(0);
+  },
+  reset: function(a){
+    if (moving) return;
+    var ph = a.phase(), enter = ph.key !== lastKey; lastKey = ph.key;
+    /* في المهمّة: قيم الإعداد كلّها (المقابض مقفلة فيها)؛ وعند دخول الختام أو التجربة الحرّة: العرض الكامل بلا إبراز، كما كان قبل الكشف */
+    if (SETUP[ph.key]) knobsTo(a, SETUP[ph.key]); else if (enter) knobsTo(a, { v: 0, h: 0 });
+    shown = null; sync(a); drawAll(a);
+  },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    sync(a);
+    var ph = a.phase(), S = a.S, cell = CELLS[S.s];
+    var rev = ph.lab ? (S.h ? 'cn' : ['none', 'count', 'contact'][S.v]) : REV[ph.key];
+    if (!ph.lab) knobsTo(a, { v: 0, h: 0 });
+    shown = null; disp = { mode: 0, hl: 0, nShow: 99, line: 0, edge: 0, tally: 0, cnt: 0 };
+    drawAll(a);
+    moving = true; V.live = true; hud(a);
+    var go = rev === 'count' ? revCount(cell) : rev === 'contact' ? revContact(cell) : rev === 'cn' ? revCN(cell) : animate(.4, function(){});
+    return go.then(function(){
+      moving = false; V.live = false;
+      var r = { s: S.s, rev: rev, v: S.v, h: S.h };
+      if (!ph.lab) knobsTo(a, VIEW[rev]);
+      shown = r; settle(a); drawAll(a);
+      var st = STR[S.s];
+      a.live.textContent = st.key + ': في الخلية ' + BayanSim.plain(st.Z) + '، وعدد التناسق ' + st.CN + '، والتلامس على ' + st.cont + '.';
+      return r;
+    });
+  }
+});
+void api;
+})();
+</script>
+</body>
+</html>

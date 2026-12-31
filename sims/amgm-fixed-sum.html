@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مجموعٌ ثابت وحاصل ضربٍ أكبر — متباينة الوسطين</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمتباينة الوسط الحسابي والوسط الهندسي: خيطٌ مغلق ثابت الطول يُشدّ مستطيلاً على لوحة دبابيس، فيتغيّر الطول وتتغيّر المساحة، ويُرسم منحنى المساحة مقابل الطول، ويظهر الوسطان على خطّ أعداد. ثلاث مهمّات (أكبر مساحة عند المربع، والمساواة عند تساوي الحدّين، وسقوط المتباينة مع حدّين سالبين) وسؤال ختام وتجربة حرّة، لدرس الرياضيات في الصف الثاني الثانوي.">
+<!--
+  محاكاة «مجموعٌ ثابت وحاصل ضربٍ أكبر» · رياضيات الصف الثاني الثانوي · الدرس 1-16 متباينة الوسط الحسابي والوسط الهندسي (lesson 370)
+  الأهداف: IP.AMGMMAX (المهمّة ١) · IP.EQUALITY (المهمّة ٢) · IP.AMGM (المهمّة ٣: شرط الموجبية بالعددين −٢ و−٨).
+  الترميز المصريّ (mathStyle: 'ar'): س وص، والأرقام ٠–٩ عبر BayanSim.num/digits، والوحدات سم وسم².
+  النموذج: الطول س والعرض ص = ح ÷ ٢ − س، والمساحة س ص. الوسط الحسابي (س + ص) ÷ ٢ والهندسي √(س ص).
+  وضع الحدّين (المهمّة ٣): س و١٦ ÷ س، حاصل ضربهما ١٦ دائماً، فالهندسي √١٦ = ٤.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+:root{--q1:#0D345E;--q2:#2E9C99;--q3:#B07A1E}
+.scene{background:#EFE8DC}
+.datarow.one{grid-template-columns:minmax(0,1fr)}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="amgm-fixed-sum-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 520, VBH = 324;
+var PROD = 16;                                          /* حاصل ضرب الحدّين في المهمّة ٣ */
+var AV = [-16, -8, -4, -2, -1, 1, 2, 4, 8, 16];         /* قيم س في وضع الحدّين: قواسم ١٦، فالحدّ الثاني عددٌ صحيح، ولا صفر */
+var C_T1 = '#0D345E', C_T2 = '#5A6F86', C_AM = '#B07A1E', C_GM = '#1F7A77';
+/* اللوحة والرسم والخطّ */
+var GX0 = 44, GX1 = 252, GY0 = 188, GY1 = 34;           /* منطقة الرسم البيانيّ */
+var BOX = 328, BOY = 196, BW = 172, BH = 160;           /* أصل المستطيل على اللوحة (الركن الأيسر السفليّ) والمساحة المتاحة */
+var NLX0 = 34, NLX1 = 486, NLY = 248;                   /* خطّ الأعداد */
+var ST = null, svg, G = {}, anim = null, shown = null;
+
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function N(v){ var r = Math.round(v * 100) / 100; return BayanSim.num(Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r.toFixed(2).replace(/0$/, '')); }
+function aval(S){ return AV[S.ai]; }
+/* النموذج: الحدّان ومجموعهما وحاصل ضربهما والوسطان */
+function model(S, mode){
+  var t1, t2;
+  if (mode === 'pair'){ t1 = aval(S); t2 = PROD / t1; }
+  else { t1 = S.x; t2 = S.P / 2 - S.x; }
+  var prod = t1 * t2;
+  return { mode: mode, t1: t1, t2: t2, prod: prod, am: (t1 + t2) / 2, gm: Math.sqrt(prod), P: S.P, x: S.x, ai: S.ai };
+}
+function curMode(a){ return a.phase().key === 'm3' ? 'pair' : 'rect'; }
+/* الوسطان وحكمهما جواب المهمّة الثانية («متساويان» عند ⟦10 × 10⟧)، فالمهمّة الأولى تعرض البعدين والمساحة وحدها،
+   ويظهر الوسطان (القراءتان والأعمدة وعلامتا خطّ الأعداد وأعمدة السجلّ) بعد توقّع الثانية */
+function showMeans(a){ var ph = a.phase(); return ph.lab || ph.quiz || ph.key === 'm3' || (ph.key === 'm2' && !!ph.pred); }
+function same(r, m){ return r && r.mode === m.mode && r.t1 === m.t1 && r.t2 === m.t2; }
+function niceStep(v){ var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+
+/* ── المشهد ─────────────────────────────────────────── */
+var DEFS = '<defs>' +
+  '<linearGradient id="cork" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2C493"/><stop offset=".55" stop-color="#D4AF77"/><stop offset="1" stop-color="#C79F66"/></linearGradient>' +
+  '<linearGradient id="frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C7148"/><stop offset="1" stop-color="#7A5432"/></linearGradient>' +
+  '<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F6F3EE"/></linearGradient>' +
+  '<radialGradient id="pin" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#F3D9A4"/><stop offset=".45" stop-color="#C98F2E"/><stop offset="1" stop-color="#7E5410"/></radialGradient>' +
+  '<linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBE8"/><stop offset="1" stop-color="#A8D8D3"/></linearGradient>' +
+  '<filter id="shd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.2" dy="2" stdDeviation="1.6" flood-color="#3B2A14" flood-opacity=".3"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'لوحة دبابيس عليها مستطيلٌ من خيطٍ ثابت الطول، ورسمٌ بيانيّ للمساحة مقابل الطول، وخطّ أعدادٍ للحدّين والوسطين' }, box);
+  svg.innerHTML = DEFS;
+  /* بطاقة الرسم البيانيّ */
+  el('rect', { x: 6, y: 6, width: 262, height: 204, rx: 10, fill: 'url(#paper)', stroke: '#DCD6CC', filter: 'url(#shd)' }, svg);
+  /* لوحة الدبابيس: إطارٌ خشبيّ وفلّين */
+  el('rect', { x: 276, y: 6, width: 238, height: 204, rx: 8, fill: 'url(#frame)', filter: 'url(#shd)' }, svg);
+  el('rect', { x: 284, y: 14, width: 222, height: 188, rx: 4, fill: 'url(#cork)' }, svg);
+  var spk = el('g', { opacity: .35 }, svg);
+  for (var i = 0; i < 70; i++){ var h = Math.sin(i * 91.7) * 43758.5; h -= Math.floor(h); var h2 = Math.sin(i * 47.3) * 9371.2; h2 -= Math.floor(h2);
+    el('circle', { cx: (288 + h * 214).toFixed(1), cy: (18 + h2 * 180).toFixed(1), r: .9 + (i % 3) * .4, fill: i % 2 ? '#8E6A3C' : '#F2DDB4' }, spk); }
+  /* شريط خطّ الأعداد */
+  el('rect', { x: 6, y: 216, width: 508, height: 104, rx: 10, fill: 'url(#paper)', stroke: '#DCD6CC', filter: 'url(#shd)' }, svg);
+  ['grid', 'graph', 'board', 'boardTxt', 'nl'].forEach(function(k){ G[k] = el('g', {}, svg); });
+}
+
+/* ── الرسم ───────────────────────────────────────────── */
+function txt(parent, attrs, s, math){ var t = el('text', attrs, parent); if (math) BayanSim.svgMath(t, s); else t.textContent = s; return t; }
+function halo(o){ o.stroke = '#fff'; o['stroke-width'] = 3; o['paint-order'] = 'stroke'; o['stroke-linejoin'] = 'round'; return o; }
+
+function draw(a, tw){
+  if (!svg) return;
+  var S = a.S, ph = a.phase(), mode = curMode(a), m = model(S, mode);
+  var L = a.last(), ran = same(L, m) ? L : null;     /* آخر قياسٍ ما دامت المقابض لم تتغيّر */
+  if (tw != null) ran = null;                       /* أثناء الحركة لا تظهر النتيجة */
+  var showRes = ph.lab || !!ran, showCurve = ph.lab || ph.solved;
+  var sc = BayanSim.textScale ? BayanSim.textScale(svg, 9, 9) : 1, F = function(f){ return +(f * sc).toFixed(2); };
+  drawGraph(a, m, mode, showCurve, sc, F, tw);
+  drawBoard(m, mode, showRes, sc, F, tw);
+  drawLine(m, mode, showRes && showMeans(a), sc, F);
+}
+
+function drawGraph(a, m, mode, showCurve, sc, F, tw){
+  var g = G.graph; g.textContent = '';
+  var xmin, xmax, ymin, ymax, f, title;
+  if (mode === 'pair'){ xmin = -17; xmax = 17; ymin = -10; ymax = 10; f = function(t){ return (t + PROD / t) / 2; }; title = 'الوسط الحسابي'; }
+  else { xmin = 0; xmax = m.P / 2; ymin = 0; var top = m.P * m.P / 16, st = niceStep(top * 1.2 / 4); ymax = Math.ceil(top * 1.2 / st) * st; f = function(t){ return t * (m.P / 2 - t); }; title = 'المساحة (سم²)'; }
+  /* أسفل الرسم يرتفع حين يكبر الخطّ (المشهد الصغير على الجوال)، فتبقى أرقام التدريج داخل بطاقتها فوق خطّ الأعداد */
+  var B0 = Math.min(GY0, 206 - F(12) - 2);
+  var X = function(t){ return GX0 + (t - xmin) / (xmax - xmin) * (GX1 - GX0); }, Y = function(v){ return B0 - (v - ymin) / (ymax - ymin) * (B0 - GY1); };
+  /* المحور الرأسيّ يُسمّى بمعناه (المساحة، أو الوسط الحسابي في المهمّة ٣) بلا رمز: ص في الصفحة هو العرض */
+  txt(g, { x: (GX0 + GX1) / 2, y: 22, 'font-size': F(10.5), 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, title);
+  /* الشبكة والتدريج من النموذج */
+  var ys = mode === 'pair' ? 5 : niceStep((ymax - ymin) / 4), xs = mode === 'pair' ? 8 : (xmax <= 12 ? 2 : 5);
+  for (var v = Math.ceil(ymin / ys) * ys; v <= ymax + 1e-9; v += ys){
+    el('line', { x1: GX0, y1: Y(v), x2: GX1, y2: Y(v), stroke: v === 0 ? '#9C968C' : '#ECE7DF', 'stroke-width': v === 0 ? 1.2 : 1 }, g);
+    txt(g, { x: GX0 - 5, y: Y(v) + (v === ymin ? -F(2) : F(3.2)), 'font-size': F(9), fill: '#7A7468', 'text-anchor': 'start' }, BayanSim.num(v));   /* أدنى رقمٍ فوق خطّه، بعيداً عن أوّل أرقام المحور الأفقيّ */
+  }
+  for (var u = Math.ceil(xmin / xs) * xs; u <= xmax + 1e-9; u += xs){
+    el('line', { x1: X(u), y1: B0, x2: X(u), y2: GY1, stroke: u === 0 ? '#9C968C' : '#ECE7DF', 'stroke-width': u === 0 ? 1.2 : 1 }, g);
+    txt(g, { x: X(u), y: B0 + F(12), 'font-size': F(9), fill: '#7A7468', 'text-anchor': 'middle' }, BayanSim.num(u));
+  }
+  el('rect', { x: GX0, y: GY1, width: GX1 - GX0, height: B0 - GY1, fill: 'none', stroke: '#BCB7B1' }, g);
+  txt(g, { x: GX1 + 8, y: B0 - F(3), 'font-size': F(11), 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, '⟦x⟧', true);   /* اسم المحور الأفقيّ فوق خطّه، فلا يلامس آخر رقمٍ في التدريج */
+  /* المنحنى بعد حلّ المهمّة وفي التجربة الحرّة */
+  if (showCurve){
+    var segs = mode === 'pair' ? [[-17, -0.94], [0.94, 17]] : [[0, m.P / 2]];
+    segs.forEach(function(sg){
+      var pts = [];
+      for (var k = 0; k <= 120; k++){ var t = sg[0] + (sg[1] - sg[0]) * k / 120, yv = f(t); if (yv < ymin - .5 || yv > ymax + .5) continue; pts.push(X(t).toFixed(1) + ',' + Y(Math.max(ymin, Math.min(ymax, yv))).toFixed(1)); }
+      el('polyline', { points: pts.join(' '), fill: 'none', stroke: C_AM, 'stroke-width': 2.2, opacity: .85 }, g);
+    });
+    if (mode === 'pair'){
+      el('line', { x1: GX0, y1: Y(4), x2: GX1, y2: Y(4), stroke: C_GM, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, g);
+      txt(g, halo({ x: X(-9), y: Y(4) - F(5), 'font-size': F(9.5), fill: C_GM, 'text-anchor': 'middle' }), 'الهندسي ' + BayanSim.num(4));
+    } else {
+      var pk = m.P / 4;
+      el('line', { x1: X(pk), y1: Y(pk * pk), x2: X(pk), y2: B0, stroke: C_AM, 'stroke-width': 1, 'stroke-dasharray': '3 3' }, g);
+    }
+  }
+  /* نقاط القياسات السابقة في الوضع نفسه */
+  a.attempts().forEach(function(r){
+    if (r.mode !== mode || (mode === 'rect' && r.P !== m.P)) return;
+    var yv = mode === 'pair' ? r.am : r.prod;
+    el('circle', { cx: X(r.t1), cy: Y(Math.max(ymin, Math.min(ymax, yv))), r: 3.4, fill: '#fff', stroke: C_T1, 'stroke-width': 1.8 }, g);
+  });
+  /* النقطة الجارية: موضعها الأفقيّ معطى، وارتفاعها بعد القياس أو أثناء سقوطها */
+  var L = a.last(), yr = null;
+  if (tw != null) yr = ymax - (ymax - (mode === 'pair' ? m.am : m.prod)) * tw;
+  else if (a.phase().lab || same(L, m)) yr = mode === 'pair' ? m.am : m.prod;
+  el('line', { x1: X(m.t1), y1: B0, x2: X(m.t1), y2: GY1, stroke: C_T1, 'stroke-width': 1, opacity: .35 }, g);
+  if (yr != null) el('circle', { cx: X(m.t1), cy: Y(Math.max(ymin, Math.min(ymax, yr))), r: 4.6, fill: C_T1, stroke: '#fff', 'stroke-width': 1.5 }, g);
+}
+
+function drawBoard(m, mode, showRes, sc, F, tw){
+  var g = G.board, gt = G.boardTxt; g.textContent = ''; gt.textContent = '';
+  var maxS = mode === 'pair' ? PROD : m.P / 2, k = Math.min(BW, BH) / maxS;
+  /* شبكة سنتيمترات خفيفة على الفلّين */
+  var gr = el('g', { stroke: '#B48A52', 'stroke-width': .6, opacity: .45 }, g);
+  for (var i = 0; i * k <= BW + .1; i++) el('line', { x1: BOX + i * k, y1: BOY, x2: BOX + i * k, y2: BOY - BH, 'stroke-width': i % 5 ? .5 : 1 }, gr);
+  for (var j = 0; j * k <= BH + .1; j++) el('line', { x1: BOX, y1: BOY - j * k, x2: BOX + BW, y2: BOY - j * k, 'stroke-width': j % 5 ? .5 : 1 }, gr);
+  if (mode === 'pair' && m.t1 < 0){
+    var t = txt(gt, halo({ x: BOX + BW / 2, y: BOY - BH / 2 - F(6), 'font-size': F(11), 'font-weight': 700, fill: '#5F3A0E', 'text-anchor': 'middle' }), 'لا مستطيل بضلعٍ سالب');
+    txt(gt, halo({ x: BOX + BW / 2, y: BOY - BH / 2 + F(10), 'font-size': F(10), fill: '#5F3A0E', 'text-anchor': 'middle' }), BayanSim.digits('الحدّان ' + BayanSim.num(m.t1) + ' و' + BayanSim.num(m.t2)));
+    return t;
+  }
+  var w = m.t1 * k, h = m.t2 * k, x0 = BOX, y0 = BOY - h;
+  el('rect', { x: x0, y: y0, width: w, height: h, fill: 'url(#fill)', opacity: showRes ? .85 : (tw != null ? .85 * tw : .25) }, g);
+  el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#7A2E12', 'stroke-width': 2.2, 'stroke-linejoin': 'round', filter: 'url(#shd)' }, g);
+  [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]].forEach(function(p){
+    el('circle', { cx: p[0], cy: p[1], r: 4.4, fill: 'url(#pin)', stroke: '#5E3E0C', 'stroke-width': .6 }, g);
+  });
+  /* الطول فوق الضلع العلويّ، والعرض يسار الضلع الأيسر (الوحدة في المقبض والقراءة) */
+  txt(gt, halo({ x: x0 + w / 2, y: y0 - F(7), 'font-size': F(10.5), 'font-weight': 700, fill: C_T1, 'text-anchor': 'middle' }), N(m.t1));
+  txt(gt, halo({ x: x0 - 8, y: y0 + h / 2 + F(3.5), 'font-size': F(10.5), 'font-weight': 700, fill: C_T2, 'text-anchor': 'start' }), N(m.t2));
+  /* شارة المساحة في ركن اللوحة: معطاةٌ في وضع الحدّين، ونتيجةٌ في وضع المستطيل */
+  var lab = mode === 'pair' ? 'المساحة ' + BayanSim.num(PROD) : (showRes ? 'المساحة ' + N(m.prod) + ' سم²' : 'المساحة ؟');
+  var pt = txt(gt, { x: 498, y: 30, 'font-size': F(10.5), 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, BayanSim.digits(lab));
+  var tw2 = pt.getComputedTextLength ? pt.getComputedTextLength() : 60;
+  var pill = el('rect', { x: 498 - tw2 - 8, y: 30 - F(10.5) - 1, width: tw2 + 16, height: F(10.5) + 8, rx: 6, fill: '#fff', opacity: .9 }, gt);
+  gt.insertBefore(pill, pt);
+}
+
+function drawLine(m, mode, showRes, sc, F){
+  var g = G.nl; g.textContent = '';
+  var lo = mode === 'pair' ? -17 : 0, hi = mode === 'pair' ? 17 : m.P / 2, step = mode === 'pair' ? 4 : 5;
+  var X = function(v){ return NLX0 + (v - lo) / (hi - lo) * (NLX1 - NLX0); };
+  el('line', { x1: NLX0 - 6, y1: NLY, x2: NLX1 + 6, y2: NLY, stroke: '#6E685E', 'stroke-width': 1.6 }, g);
+  for (var v = lo; v <= hi + 1e-9; v += 1){
+    var big = Math.round(v) % step === 0;
+    el('line', { x1: X(v), y1: NLY - (big ? 5 : 3), x2: X(v), y2: NLY + (big ? 5 : 3), stroke: '#6E685E', 'stroke-width': big ? 1.3 : .8 }, g);
+    if (big) txt(g, { x: X(v), y: NLY + F(15), 'font-size': F(9), fill: '#7A7468', 'text-anchor': 'middle' }, BayanSim.num(v));
+  }
+  /* الوسطان: علامتان تعبران الخطّ تحت نقطتي الحدّين، واسماهما تحت أرقام التدريج في صفّين فلا يتراكبان؛
+     وإن لم يتّسع الشريط لصفّين (المشهد الصغير على الجوال) كُتبا في سطرٍ واحد */
+  var rows = [], two = NLY + F(29) + F(10) + 5 + F(3) <= VBH - 2;
+  if (showRes) rows = [[m.am, C_AM, 'الحسابي ', F(29)], [m.gm, C_GM, 'الهندسي ', F(29) + F(10) + 5]];
+  rows.forEach(function(q){ el('line', { x1: X(q[0]), y1: NLY - 8, x2: X(q[0]), y2: NLY + 8, stroke: q[1], 'stroke-width': 3, 'stroke-linecap': 'round' }, g); });
+  function clampX(x, wd){ return Math.max(14 + wd / 2, Math.min(VBW - 14 - wd / 2, x)); }
+  /* الحدّان: نقطتان على الخطّ، وقيمتاهما فوقه؛ وإن تقاربتا تباعد الوسمان أفقيّاً */
+  var fs = F(10.5), cw = fs * .62;
+  var ta = { v: m.t1, c: C_T1, s: N(m.t1) }, tb = { v: m.t2, c: C_T2, s: N(m.t2) };
+  [ta, tb].forEach(function(t){ el('circle', { cx: X(t.v), cy: NLY, r: 5, fill: t.c, stroke: '#fff', 'stroke-width': 1.5 }, g); });
+  if (Math.abs(m.t1 - m.t2) < 1e-9){
+    var se = 'الحدّان ' + ta.s;
+    txt(g, halo({ x: clampX(X(ta.v), se.length * cw), y: NLY - 8, 'font-size': fs, 'font-weight': 700, fill: C_T1, 'text-anchor': 'middle' }), se);
+  } else {
+    var wa = (ta.s.length + 1) * cw, wb = (tb.s.length + 1) * cw, xa = X(ta.v), xb = X(tb.v), gap = (wa + wb) / 2 + 4;
+    if (Math.abs(xa - xb) < gap){ var mid = (xa + xb) / 2, sg = xa < xb ? -1 : 1; xa = mid + sg * gap / 2; xb = mid - sg * gap / 2; }
+    xa = clampX(xa, wa); xb = clampX(xb, wb);
+    if (Math.abs(xa - xb) < gap){ if (xa < xb) xb = xa + gap; else xa = xb + gap; }
+    txt(g, halo({ x: xa, y: NLY - 8, 'font-size': fs, 'font-weight': 700, fill: ta.c, 'text-anchor': 'middle' }), ta.s);
+    txt(g, halo({ x: xb, y: NLY - 8, 'font-size': fs, 'font-weight': 700, fill: tb.c, 'text-anchor': 'middle' }), tb.s);
+  }
+  if (rows.length && !two){
+    /* سطرٌ واحد: «الحسابي … · الهندسي …» في الوسط بين العلامتين، ولكلّ اسمٍ لونه */
+    var s1 = rows[0][2] + N(rows[0][0]), s2 = rows[1][2] + N(rows[1][0]), w1 = (s1.length + s2.length + 3) * F(10) * .58, xm = (X(rows[0][0]) + X(rows[1][0])) / 2;
+    rows.forEach(function(q){ el('line', { x1: X(q[0]), y1: NLY + F(18), x2: X(q[0]), y2: NLY + F(29) - F(9), stroke: q[1], 'stroke-width': 1, 'stroke-dasharray': '2 2' }, g); });
+    var one = el('text', halo({ x: clampX(xm, w1), y: NLY + F(29), 'font-size': F(10), 'font-weight': 700, 'text-anchor': 'middle' }), g);
+    [[s1, rows[0][1]], [' · ', '#7A7468'], [s2, rows[1][1]]].forEach(function(p){ el('tspan', { fill: p[1] }, one).textContent = p[0]; });
+    return;
+  }
+  rows.forEach(function(q){
+    var x = X(q[0]), s = q[2] + N(q[0]), wd = s.length * F(10) * .58;
+    el('line', { x1: x, y1: NLY + F(18), x2: x, y2: NLY + q[3] - F(9), stroke: q[1], 'stroke-width': 1, 'stroke-dasharray': '2 2' }, g);
+    txt(g, halo({ x: clampX(x, wd), y: NLY + q[3], 'font-size': F(10), 'font-weight': 700, fill: q[1], 'text-anchor': 'middle' }), s);
+  });
+}
+
+/* ── بطاقة القياسات ─────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawData(a){
+  var mode = curMode(a), m = model(a.S, mode), L = a.last(), ok = a.phase().lab || same(L, m), sm = showMeans(a);
+  ['r-a', 'r-g'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = sm ? '' : 'none'; });
+  var bc = document.getElementById('meansCard'); if (bc){ bc.style.display = sm ? '' : 'none'; bc.parentNode.classList.toggle('one', !sm); }
+  setRead('r-t', N(m.t1) + ' و ' + N(m.t2), mode === 'pair' ? 'الحدّ س وشريكه' : 'الطول والعرض (سم)');
+  if (mode === 'pair') setRead('r-p', BayanSim.num(PROD), 'ثابت في هذه المهمّة');
+  else setRead('r-p', ok ? N(m.prod) : '—', ok ? 'المساحة (سم²)' : 'تظهر بعد القياس', !ok);
+  setRead('r-a', ok ? N(m.am) : '—', ok ? 'نصف المجموع' : 'يظهر بعد القياس', !ok);
+  setRead('r-g', ok ? N(m.gm) : '—', ok ? 'جذر حاصل الضرب' : 'يظهر بعد القياس', !ok);
+  /* أعمدة الوسطين */
+  var b = document.getElementById('bars'); if (!b) return; b.textContent = '';
+  var zero = 130, lim = mode === 'pair' ? 9 : Math.max(5, a.S.P / 4), k = 104 / lim;
+  el('line', { x1: zero, y1: 14, x2: zero, y2: 150, stroke: '#9C968C', 'stroke-width': 1.2 }, b);
+  txt(b, { x: zero, y: 166, 'font-size': 11, fill: '#7A7468', 'text-anchor': 'middle' }, BayanSim.num(0));
+  [[m.am, C_AM, 'الحسابي', 40], [m.gm, C_GM, 'الهندسي', 98]].forEach(function(q){
+    var wv = ok ? q[0] * k : 0, x = wv >= 0 ? zero : zero + wv;
+    el('rect', { x: x, y: q[3], width: Math.abs(wv), height: 30, rx: 4, fill: q[1], opacity: .85 }, b);
+    txt(b, { x: 250, y: q[3] - 6, 'font-size': 12, 'font-weight': 700, fill: q[1], 'text-anchor': 'start' }, q[2] + (ok ? ' ' + N(q[0]) : ' —'));
+  });
+  fitCard(b);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+
+/* ── السجلّ: أعمدة الوسطين والحكم «—» حتى توقّع المهمّة الثانية، ثم تمتلئ لكلّ الصفوف ── */
+var LOGCOLS = [
+  { h: 'الحدّان', f: function(r){ return N(r.t1) + ' و ' + N(r.t2); } },
+  { h: 'حاصل الضرب', f: function(r){ return N(r.prod); } },
+  { h: 'الحسابي', f: function(r){ return showMeans(api) ? N(r.am) : '—'; } },
+  { h: 'الهندسي', f: function(r){ return showMeans(api) ? N(r.gm) : '—'; } },
+  { h: 'الحكم', f: function(r){ return !showMeans(api) ? '—' : Math.abs(r.am - r.gm) < 1e-9 ? 'متساويان' : (r.am > r.gm ? 'الحسابي أكبر' : 'الحسابي أصغر'); } }
+];
+function syncLog(a){
+  var A = a.attempts();
+  [].forEach.call(document.querySelectorAll('.logpane tbody tr'), function(tr, i){
+    if (A[i]) LOGCOLS.forEach(function(c, j){ var td = tr.children[j]; if (td) td.innerHTML = BayanSim.math(c.f(A[i])); });
+  });
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#EFE8DC"/><rect x="250" y="10" width="200" height="130" rx="8" fill="#8E6440"/><rect x="258" y="18" width="184" height="114" rx="4" fill="#D6B27A"/>' +
+  '<rect x="280" y="40" width="70" height="70" fill="#BFE3DF" stroke="#7A2E12" stroke-width="2.4"/><rect x="360" y="86" width="70" height="24" fill="none" stroke="#7A2E12" stroke-width="2" stroke-dasharray="4 3" opacity=".6"/>' +
+  '<circle cx="280" cy="40" r="4.5" fill="#C98F2E"/><circle cx="350" cy="40" r="4.5" fill="#C98F2E"/><circle cx="280" cy="110" r="4.5" fill="#C98F2E"/><circle cx="350" cy="110" r="4.5" fill="#C98F2E"/>' +
+  '<rect x="14" y="10" width="222" height="130" rx="8" fill="#fff"/><path d="M34,120 Q125,-10 216,120" fill="none" stroke="#B07A1E" stroke-width="3"/><line x1="125" y1="56" x2="125" y2="120" stroke="#B07A1E" stroke-dasharray="3 3"/>' +
+  '<line x1="30" y1="120" x2="222" y2="120" stroke="#9C968C"/><line x1="34" y1="22" x2="34" y2="124" stroke="#9C968C"/><circle cx="125" cy="55" r="5" fill="#0D345E"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="10" height="10"/><path d="M4 21 Q12 3 20 21"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'مجموعٌ ثابت وحاصل ضربٍ أكبر', sub: 'متباينة الوسطين', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.AMGM_VOICE, voiceBase: 'amgm-fixed-sum-voice/', intro: 'intro',
+  stageLabel: 'لوحة الدبابيس والرسم وخطّ الأعداد', runLabel: 'القياس', resetLabel: 'إعادة',
+  sceneAspect: VBW / VBH,
+  state: { x: 16, P: 40, ai: 6 },
+  knobs: [
+    { id: 'x', label: 'طول المستطيل', color: C_T1, min: 1, max: 29, step: 1,
+      fmt: function(v){ return BayanSim.digits(BayanSim.num(v) + ' سم'); }, say: function(v){ return v + ' سنتيمتر'; },
+      sub: function(v){ var w = ST ? ST.P / 2 - v : 0; return BayanSim.digits('والعرض ' + BayanSim.num(w) + ' سم'); } },
+    { id: 'P', label: 'محيط المستطيل', color: '#7A2E12', min: 20, max: 60, step: 4,
+      fmt: function(v){ return BayanSim.digits(BayanSim.num(v) + ' سم'); }, say: function(v){ return v + ' سنتيمتر'; },
+      sub: function(v){ return BayanSim.digits('فمجموع البعدين ' + BayanSim.num(v / 2) + ' سم'); } },
+    { id: 'ai', label: 'الحدّ الأوّل ⟦x⟧', color: C_T2, min: 0, max: AV.length - 1, step: 1,
+      fmt: function(i){ return BayanSim.num(AV[i]); }, say: function(i){ return String(AV[i]); },
+      sub: function(i){ return BayanSim.digits('والثاني ' + N(PROD / AV[i])); } }
+  ],
+  logCols: LOGCOLS,
+  missions: [
+    { key: 'm1', chip: '١ أكبر مساحة', title: 'أكبر مساحة بمحيطٍ ثابت', setup: { x: 16, P: 40, ai: 6 }, free: ['x'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok', hint: 'm1_hint', hintAfter: 2,
+      opts: [ { k: 'same', t: 'كلّها متساوية، فالمحيط واحد' }, { k: 'long', t: 'الأطول، كـ⟦19 × 1⟧' }, { k: 'ok', t: 'المربع ⟦10 × 10⟧' } ],
+      why: { same: 'm1_same', long: 'm1_long', ok: 'm1_ok' },
+      check: function(A){
+        var R = A.filter(function(r){ return r.mode === 'rect' && r.P === 40; }), xs = {};
+        R.forEach(function(r){ xs[r.t1] = 1; });
+        return Object.keys(xs).length >= 3 && xs[10] ? R.filter(function(r){ return r.t1 === 10; })[0] : null; },
+      miss: function(r){
+        if (!r || r.mode !== 'rect' || r.P !== 40) return null;
+        var xs = {}; api.attempts().forEach(function(q){ if (q.mode === 'rect' && q.P === 40) xs[q.t1] = 1; });
+        var k = Object.keys(xs).length < 3 ? 'm1_few' : 'm1_more';
+        return { clip: k, html: api.T(k) };
+      },
+      result: function(r){ return BayanSim.math('المربع ⟦10 × 10⟧ مساحته ⟦100 سم²⟧، أكبر ما قسناه بمحيط ⟦40 سم⟧.'); } },
+    { key: 'm2', chip: '٢ الوسطان', title: 'الوسطان الحسابي والهندسي', setup: { x: 11, P: 28, ai: 6 }, free: ['x'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'never', t: 'لا يساويها أبداً' }, { k: 'always', t: 'عند أيّ طول' }, { k: 'ok', t: 'حين يتساوى الطول والعرض' } ],
+      why: { never: 'm2_never', always: 'm2_always', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return r.mode === 'rect' && r.P === 28 && Math.abs(r.am - r.gm) < 1e-9; })[0] || null; },
+      miss: function(r){
+        if (!r || r.mode !== 'rect' || r.P !== 28) return null;
+        return { clip: 'm2_miss', html: api.T('m2_miss') + ' ' + BayanSim.math('⟦' + N(r.gm) + ' < 7⟧') };
+      },
+      result: function(r){ return BayanSim.math('عند ⟦x = y = 7⟧ صار الوسطان ⟦7⟧ معاً، والمساحة ⟦49 سم²⟧.'); } },
+    { key: 'm3', chip: '٣ حين يكون س = −٢', title: 'حين يكون س = −٢', setup: { x: 16, P: 40, ai: 6 }, free: ['ai'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'holds', t: 'نعم، فحاصل الضرب ⟦16⟧ موجب ثابت' }, { k: 'abs', t: 'نعم، فالحسابي ⟦5⟧ كما في ⟦2⟧ و⟦8⟧' }, { k: 'ok', t: 'لا، فالحدّان سالبان' } ],
+      why: { holds: 'm3_holds', abs: 'm3_abs', ok: 'm3_ok' },
+      /* س = −٢ وس = −٨ يعطيان الزوج نفسه (−٢ و−٨)، فكلاهما يحلّ المهمّة */
+      check: function(A){ return A.filter(function(r){ return r.mode === 'pair' && (r.t1 === -2 || r.t1 === -8); })[0] || null; },
+      miss: function(r){ if (!r || r.mode !== 'pair') return null; var k = r.t1 > 0 ? 'm3_miss' : 'm3_other'; return { clip: k, html: api.T(k) }; },
+      result: function(r){ return BayanSim.math('عند ⟦−2⟧ و⟦−8⟧: الحسابي ⟦−5⟧ والهندسي ⟦4⟧، فالحسابي أصغر وسقطت المتباينة.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'مستطيلٌ محيطه ⟦48 سم⟧ وبُعداه موجبان. أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'أكبر مساحةٍ له ⟦144 سم²⟧' },
+            { k: 'b', ok: false, t: 'أكبر مساحةٍ له ⟦576 سم²⟧', why: 'هذا مربع نصف المحيط ⟦24²⟧ بلا قسمةٍ على ⟦4⟧. والصحيح ⟦(24 ÷ 2)² = 144 سم²⟧.' },
+            { k: 'c', ok: true, t: 'تُبلغ حين يكون مربعاً طول ضلعه ⟦12 سم⟧' },
+            { k: 'd', ok: false, t: 'كلّ مستطيلٍ محيطه ⟦48 سم⟧ مساحته ⟦144 سم²⟧', why: 'ثبات المحيط لا يثبّت المساحة: ⟦8 × 16 = 128 سم²⟧ أقلّ، والعظمى عند تساوي البعدين وحده.' } ],
+    summary: [ 'إذا ثبت مجموع حدّين موجبين ⟦x + y⟧ فأكبر حاصل ضربٍ ⟦xy ≤ ({x + y}/{2})²⟧، كأكبر مساحةٍ بمحيطٍ ثابت.',
+               'المساواة في ⟦x + y ≥ 2√(xy)⟧ تتحقّق عند ⟦x = y⟧ وحده، فالقيمة العظمى عند المربع.',
+               'الشرط حدّان موجبان: مع ⟦−2⟧ و⟦−8⟧ الحسابي ⟦−5⟧ أصغر من الهندسي ⟦4⟧.' ] },
+  lab: { intro: 'lab', free: ['x', 'P'],
+    ideas: [ 'محيط ⟦60 سم⟧: أين قمّة المنحنى، وكم ارتفاعها؟', 'طولان مختلفان يعطيان المساحة نفسها: ما العلاقة بينهما؟', 'متى يقترب الوسط الهندسي من الحسابي؟' ],
+    note: function(a){
+      var m = model(a.S, 'rect');
+      if (Math.abs(m.t1 - m.t2) < 1e-9) return { html: BayanSim.math('مربعٌ: الوسطان متساويان ⟦' + N(m.am) + '⟧، والمساحة في القمّة ⟦' + N(m.prod) + ' سم²⟧.') };
+      return { html: BayanSim.math('الفرق بين الوسطين ⟦' + N(m.am - m.gm) + '⟧، وأكبر مساحةٍ بهذا المحيط ⟦' + N(m.am * m.am) + ' سم²⟧.') };
+    } },
+  mount: function(a){
+    ST = a.S;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card" id="meansCard"><h3>الوسطان</h3><svg id="bars" viewBox="0 0 260 176" role="img" aria-label="عمودان للوسط الحسابي والوسط الهندسي من الصفر"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">الحدّان</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">حاصل الضرب</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">الوسط الحسابي</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-g"><div class="k">الوسط الهندسي</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var bs = document.getElementById('bars'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(bs); }).observe(bs);
+  },
+  reset: function(a){ anim = null; },
+  resize: function(a){ if (anim == null) draw(a); },
+  change: function(a){
+    /* في التجربة الحرّة لا يتجاوز الطول نصف المحيط ناقص واحد، فيبقى العرض موجباً */
+    if (a.S.x > a.S.P / 2 - 1){ a.set('x', a.S.P / 2 - 1); return; }
+    if (anim == null) draw(a);
+    drawData(a); syncLog(a);
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var mode = curMode(a), m = model(a.S, mode), t0 = 0, dur = BayanSim.reduced ? 150 : 900;
+      anim = 0;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        anim = e; draw(a, e);
+        if (p < 1){ requestAnimationFrame(step); return; }
+        anim = null;
+        var r = { mode: m.mode, t1: m.t1, t2: m.t2, prod: m.prod, am: m.am, gm: m.gm, P: m.P };
+        a.live.textContent = BayanSim.plain('الحدّان ' + N(m.t1) + ' و' + N(m.t2) + '، حاصل الضرب ' + N(m.prod) + (showMeans(a) ? '، الوسط الحسابي ' + N(m.am) + '، والهندسي ' + N(m.gm) : ''));
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

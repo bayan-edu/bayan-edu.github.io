@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاتزان الكيميائي ومبدأ لوشاتيليه</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للاتزان الكيميائي ومبدأ لوشاتيليه: وعاءٌ مجسّمٌ بمكبس فيه جزيئات N2O4 وNO2 تتفكّك وتتّحد، ومنحنيات التركيز مع الزمن وعدّادا السرعتين الطردية والعكسية وQ مقابل K. الطالب يغيّر الحجم ودرجة الحرارة والحفّاز، ويتوقّع قبل التشغيل. كيمياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الاتزان الكيميائي ومبدأ لوشاتيليه» · الكيمياء، الصف الثاني الثانوي · الدروس 324 و325 و332
+  النظام: N2O4(g) ⇌ 2NO2(g)، ماصّ للحرارة (ΔH = +57 kJ). K = 0.18 mol/L عند 87 °C (قيمة الكتاب في سؤال EQ.KCALC).
+  النموذج حركيّ: v_f = k_f[N2O4] و v_r = k_r[NO2]^2، والثابتان يتبعان أرهينيوس (Ea للعكسيّ 8 kJ، وللطرديّ 65 kJ)،
+  فـ K = k_f/k_r يتبع فانت هوف تلقائياً. الحفّاز يضرب الثابتين في 4 فلا يتغيّر K.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="chemical-equilibrium-le-chatelier-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 260;
+var GX0 = 292, GX1 = 580, GY0 = 30, GY1 = 150;      // رسم التركيز–الزمن
+var TEND = 40, TDIST = 8, RUN = 10;                    // زمن النموذج بالثواني، ولحظة التغيير، وثوانٍ حقيقية للتشغيل
+/* TEND = 40 s: أبطأ حالةٍ (20 L عند 47 °C) تدخل نطاق الاتزان ±2% عند t ≈ 32 s وتنتهي عند Q/K = 1.005؛ وكانت 1.03 عند 30 s */
+var EQBAND = .02;                                      // Q و K متساويان إن اختلفا بأقلّ من 2%
+function qkSide(Q, K){ return Q > K * (1 + EQBAND) ? 1 : (Q < K * (1 - EQBAND) ? -1 : 0); }
+var CA = '#7A8794', CB = '#A0522D';                    // N2O4 رماديّ مزرقّ، NO2 بنّيّ
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f3(x){ return (Math.round(x * 1000) / 1000).toFixed(3); }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function kfmt(x){ return x >= 0.1 ? f2(x) : x >= 0.01 ? f3(x) : x.toFixed(4); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var R = 8.314, T0 = 360, DH = 57000, EAR = 8000, K0 = 0.18, KR0 = 3, N0 = 0.5, V0 = 10, TC0 = 87;
+function Kof(t){ return K0 * Math.exp(-DH / R * (1 / (t + 273) - 1 / T0)); }
+function krOf(t, cat){ return KR0 * (cat ? 4 : 1) * Math.exp(-EAR / R * (1 / (t + 273) - 1 / T0)); }
+function kfOf(t, cat){ return Kof(t) * krOf(t, cat); }
+/* التشغيل كلّه: 0.50 mol من N2O4 في 10 L عند 87 °C (والحفّاز من البداية إن أُضيف)، ثم عند TDIST يُطبَّق الحجم والحرارة المختاران حتّى TEND */
+function simulate(V, t, cat){
+  var nA = N0, nB = 0, dt = .005, pts = [], every = 20, i = 0, snap = null, jump = null;
+  for (var s = 0; s <= TEND + 1e-9; s += dt, i++){
+    var after = s >= TDIST, VV = after ? V : V0, tt = after ? t : TC0, cc = cat;
+    var A = nA / VV, B = nB / VV, kr = krOf(tt, cc), kf = kfOf(tt, cc);
+    if (after && !jump) jump = { A: A, B: B, Q: B * B / A, K: Kof(tt) };
+    if (!after) snap = { nA: nA, nB: nB, A: A, B: B, vf: kf * A, vr: kr * B * B };
+    if (i % every === 0) pts.push({ s: s, A: A, B: B, nA: nA, nB: nB, vf: kf * A, vr: kr * B * B, K: Kof(tt), V: VV });
+    var x = (kf * A - kr * B * B) * VV * dt; nA -= x; nB += 2 * x;
+  }
+  var L = pts[pts.length - 1], vmax = Math.max.apply(null, pts.map(function(p){ return Math.max(p.vf, p.vr); })) * 1.05;
+  return { vmax: vmax, V: V, t: t, cat: cat, pts: pts, eq1: snap, jump: jump, eq2: L, K1: K0, K2: Kof(t) };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V3 = null, MA = null, MB = null, PIST = null, ROD = null, A = null;
+var NMA = 16, NMB = 32, SCALEN = 32;                   // 0.50 mol ↔ 16 جزيئاً من N2O4 (192 ذرّة على الأكثر)
+var RV = 1.25, HV = 3.0, YB = .26;
+var cur = { run: null, s: 0, V: V0 }, shown = null, moving = false, key = '';
+var molsA = [], molsB = [];
+var ATOMS_A = [['N', -.16, 0, 0], ['N', .16, 0, 0], ['O', -.3, .19, 0], ['O', -.3, -.19, 0], ['O', .3, .19, 0], ['O', .3, -.19, 0]];
+var ATOMS_B = [['N', 0, .05, 0], ['O', -.2, -.07, 0], ['O', .2, -.07, 0]];
+var DEFS = '<defs>' +
+  '<linearGradient id="eqWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="eqBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<filter id="eqShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+function pistonY(V){ return .26 + 2.7 * V / 20; }   // حجم الغاز يتناسب مع ارتفاعه تحت المكبس
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليمين وعاءٌ زجاجيّ بمكبس فيه جزيئات N2O4 وNO2، وإلى اليسار منحنيا التركيز مع الزمن وعدّادا السرعتين وQ مقابل K' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#eqWall)' }, svg);
+  el('rect', { x: 0, y: 222, width: 236, height: 38, fill: 'url(#eqBench)' }, svg);
+  el('rect', { x: 0, y: 222, width: 236, height: 2, fill: '#A78462' }, svg);
+  /* بطاقة الرسوم */
+  el('rect', { x: 240, y: 6, width: 354, height: 248, rx: 10, fill: '#fff', filter: 'url(#eqShd)' }, svg);
+  ['grid', 'axes', 'curve', 'gtags', 'rates', 'qk'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  /* لافتة الحالة فوق الوعاء */
+  G.card = el('rect', { x: 50, y: 6, width: 130, height: 22, rx: 8, fill: '#fff', opacity: .92 }, svg);
+  G.stateT = el('text', { x: 115, y: 21, 'font-size': 11, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.condT = el('text', { x: 115, y: 252, 'font-size': 10, fill: '#F4EDE4', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  var B3 = BayanSim.three;
+  V3 = B3.view({ svg: svg, box: [10, 30, 210, 204], layer: G.v3, orbit: 24,
+                 camera: { fov: 26, target: [0, 1.82, 0], pos: [0, 4.0, 10.27] } });
+  V3.add(B3.cyl(RV + .15, .14, B3.M.darksteel));
+  V3.add(B3.parts.vessel({ r: RV, h: HV }).at(0, .14, 0));
+  PIST = V3.add(B3.cyl(RV - .04, .16, B3.M.steel));
+  ROD = V3.add(B3.cyl(.09, .6, B3.M.darksteel));
+  MA = V3.add(B3.molecules(ATOMS_A, NMA, { scale: MS }));
+  MB = V3.add(B3.molecules(ATOMS_B, NMB, { scale: MS }));
+  /* نصف قطر الجزيء كلّه (أبعد ذرّة مع نصف قطرها)، فلا يخرج جزيءٌ من الزجاج ولا يعلو المكبس */
+  BDA = molR(ATOMS_A); BDB = molR(ATOMS_B);
+  for (var i = 0; i < NMA; i++) molsA.push(newMol());
+  for (var j = 0; j < NMB; j++) molsB.push(newMol());
+  setPiston(V0);
+}
+var MS = .5, BDA = .33, BDB = .26;
+function molR(at){ var A3 = BayanSim.three.ATOM; return MS * Math.max.apply(null, at.map(function(a){ return Math.hypot(a[1], a[2], a[3]) + (A3[a[0]] || A3.C).r; })); }
+function newMol(){ var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (RV - .3); return { x: r * Math.cos(a), y: YB + .2 + Math.random() * 1.5, z: r * Math.sin(a), vx: 0, vy: 0, vz: 0, r: [Math.random() * 3, Math.random() * 3, 0], w: [0, 0, 0] }; }
+function setPiston(V){ cur.V = V; var y = pistonY(V); PIST.at(0, y, 0); ROD.at(0, y + .16, 0); }
+/* عدد الجزيئات الظاهرة يتبع المولات: كلّ جزيءٍ يتفكّك يعطي جزيئين */
+function showCounts(nA){
+  var a = Math.max(0, Math.min(NMA, Math.round(nA * SCALEN))), b = 2 * (NMA - a);
+  for (var i = 0; i < NMA; i++) MA.showMol(i, i < a);
+  for (var j = 0; j < NMB; j++) MB.showMol(j, j < b);
+}
+function moveMols(dt, tC){
+  var py = pistonY(cur.V), k = Math.sqrt((tC + 273) / 360), sp = 1.6 * k;
+  function mv(list, M, bd){
+    var bot = YB + bd, top = Math.max(bot, py - bd), lim = RV - .05 - bd;
+    list.forEach(function(mo, i){
+      mo.vx += (Math.random() - .5) * sp * .7; mo.vy += (Math.random() - .5) * sp * .7; mo.vz += (Math.random() - .5) * sp * .7;
+      var v = Math.hypot(mo.vx, mo.vy, mo.vz) || 1; mo.vx *= sp / v; mo.vy *= sp / v; mo.vz *= sp / v;
+      mo.x += mo.vx * dt; mo.y += mo.vy * dt; mo.z += mo.vz * dt;
+      if (mo.y < bot){ mo.y = bot; mo.vy = Math.abs(mo.vy); }
+      if (mo.y > top){ mo.y = top; mo.vy = -Math.abs(mo.vy); }
+      var rr = Math.hypot(mo.x, mo.z);
+      if (rr > lim){ var nx = mo.x / rr, nz = mo.z / rr, d = mo.vx * nx + mo.vz * nz; mo.x = nx * lim; mo.z = nz * lim; if (d > 0){ mo.vx -= 2 * d * nx; mo.vz -= 2 * d * nz; } }
+      for (var b = 0; b < 3; b++){ mo.w[b] += (Math.random() - .5) * 1.2; mo.w[b] = Math.max(-3, Math.min(3, mo.w[b])); mo.r[b] += mo.w[b] * dt; }
+      M.set(i, mo.x, mo.y, mo.z, mo.r[0], mo.r[1], mo.r[2]);
+    });
+  }
+  mv(molsA, MA, BDA); mv(molsB, MB, BDB); V3.frame();
+}
+
+/* ── الرسوم ─────────────────────────────────────────────── */
+var YMAX = .1;
+function gx(s){ return GX0 + (GX1 - GX0) * s / TEND; }
+function gy(c){ return GY1 - (GY1 - GY0) * c / YMAX; }
+function niceMax(c){ var st = [.05, .1, .15, .2, .3]; for (var i = 0; i < st.length; i++) if (c <= st[i]) return st[i]; return .5; }
+function drawAxes(){
+  var g = G.grid, ax = G.axes; g.textContent = ''; ax.textContent = '';
+  var n = 5;
+  for (var i = 0; i <= n; i++){
+    var c = YMAX * i / n, y = gy(c);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, g);
+    el('text', { x: GX0 - 5, y: y + 3.5, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = c.toFixed(YMAX <= .15 ? 3 : 2);
+  }
+  for (var s = 0; s < TEND; s += 10){
+    el('text', { x: gx(s), y: GY1 + 13, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, ax).textContent = String(s);
+  }
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 4, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  BayanSim.svgMath(el('text', { x: GX0 - 6, y: 20, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦c⟧ (mol/L)');
+  el('text', { x: GX1, y: 20, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = 'التركيز مع الزمن';
+  BayanSim.svgMath(el('text', { x: GX1, y: GY1 + 13, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'end', direction: 'ltr' }, ax), '⟦t⟧ (s)');
+}
+function drawCurve(){
+  var c = G.curve, tg = G.gtags; c.textContent = ''; tg.textContent = '';
+  var run = cur.run; if (!run) return;
+  var pts = run.pts.filter(function(p){ return p.s <= cur.s + 1e-9; }); if (pts.length < 2) return;
+  if (cur.s >= TDIST) el('line', { x1: gx(TDIST), y1: GY0, x2: gx(TDIST), y2: GY1, stroke: '#B9B4AD', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, c);
+  [['A', CA], ['B', CB]].forEach(function(q){
+    el('polyline', { points: pts.map(function(p){ return gx(p.s).toFixed(1) + ',' + gy(p[q[0]]).toFixed(1); }).join(' '), fill: 'none', stroke: q[1], 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, c);
+  });
+  var L = pts[pts.length - 1], yA = gy(L.A), yB = gy(L.B);
+  var lx = Math.min(gx(L.s) + 4, GX1 - 46);
+  var tA = el('text', { x: lx, y: yA + 3.5, 'font-size': 10, 'font-weight': 700, fill: CA, 'text-anchor': 'start', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg);
+  var tB = el('text', { x: lx, y: yB + 3.5, 'font-size': 10, 'font-weight': 700, fill: CB, 'text-anchor': 'start', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, tg);
+  BayanSim.svgMath(tA, '⟦N_2O_4⟧'); BayanSim.svgMath(tB, '⟦NO_2⟧');
+  /* وسما المنحنيين عند طرفهما، يتباعدان إن تقاربا بقدر خطّهما بعد التكبير (على الجوال يكبر الخطّ فيلزم تباعدٌ أكبر)،
+     ويبقيان فوق محور الزمن فلا يلمسان وسمه ⟦t⟧ (s) */
+  if (BayanSim.fitText) BayanSim.fitText();
+  var fs = parseFloat(tA.getAttribute('font-size')) || 10, sep = Math.max(14, fs * 1.45), lo = GY1 - .9 * fs, hi = GY0 + .6 * fs;
+  var aUp = yA <= yB, y1 = Math.min(yA, yB), y2 = Math.max(yA, yB);
+  if (y2 - y1 < sep){ var m = (y1 + y2) / 2; y1 = m - sep / 2; y2 = m + sep / 2; }
+  if (y2 > lo){ y1 -= y2 - lo; y2 = lo; }
+  if (y1 < hi){ y2 += hi - y1; y1 = hi; }
+  yA = aUp ? y1 : y2; yB = aUp ? y2 : y1;
+  tA.setAttribute('y', (yA + .35 * fs).toFixed(1)); tB.setAttribute('y', (yB + .35 * fs).toFixed(1));
+}
+function svgScale(){ try { var m = svg.getScreenCTM(); return m ? Math.hypot(m.a, m.b) : 0; } catch (e){ return 0; } }
+function curPt(){ var run = cur.run; if (!run) return null; var p = null; for (var i = 0; i < run.pts.length; i++){ if (run.pts[i].s <= cur.s + 1e-9) p = run.pts[i]; } return p; }
+/* عدّادا السرعتين و Q مقابل K في أسفل البطاقة */
+function drawRates(){
+  var g = G.rates, q = G.qk; g.textContent = ''; q.textContent = '';
+  var p = curPt(), vmax = cur.run ? cur.run.vmax : 1, W = 110;
+  var rows = [['⟦v_f⟧', p ? p.vf : 0, '#0D345E'], ['⟦v_r⟧', p ? p.vr : 0, '#2E9C99']];
+  (G.rT = el('text', { x: 586, y: 182, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, g)).textContent = 'السرعتان';
+  rows.forEach(function(r, i){
+    var y = 198 + i * 22;
+    BayanSim.svgMath(el('text', { x: 586, y: y + 4, 'font-size': 10.5, 'font-weight': 700, fill: r[2], 'text-anchor': 'start' }, g), r[0]);
+    el('rect', { x: 436, y: y - 6, width: W, height: 12, rx: 3, fill: '#F3F1EE' }, g);
+    var w = p ? Math.max(1.5, Math.min(W, W * r[1] / vmax)) : 0;
+    if (p) el('rect', { x: 436 + W - w, y: y - 6, width: w, height: 12, rx: 3, fill: r[2] }, g);
+  });
+  BayanSim.svgMath(el('text', { x: 586, y: 246, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'start' }, g), 'بوحدة ⟦mol/(L·s)⟧');
+  /* Q مقابل K */
+  BayanSim.svgMath(el('text', { x: 400, y: 182, 'font-size': 10.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start' }, q), '⟦Q⟧ مقابل ⟦K⟧');
+  var Qv = p ? p.B * p.B / p.A : null, Kv = p ? p.K : null;
+  BayanSim.svgMath(el('text', { x: 256, y: 202, 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', direction: 'ltr' }, q), p ? '⟦Q = ' + kfmt(Qv) + '⟧' : '⟦Q⟧ —');
+  BayanSim.svgMath(el('text', { x: 256, y: 222, 'font-size': 11, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'start', direction: 'ltr' }, q), p ? '⟦K = ' + kfmt(Kv) + '⟧' : '⟦K⟧ —');
+  var side = p ? qkSide(Qv, Kv) : 0;
+  BayanSim.svgMath(el('text', { x: 400, y: 242, 'font-size': 9.5, fill: '#5F574B', 'text-anchor': 'start' }, q), p ? (side > 0 ? '⟦Q > K⟧ نحو ⟦N_2O_4⟧' : side < 0 ? '⟦Q < K⟧ نحو ⟦NO_2⟧' : '⟦Q = K⟧ اتزان') : 'بتراكيز اللحظة');
+}
+function drawLabels(){
+  var p = curPt();
+  /* الحكم بالاتزان بالنطاق نفسه الذي يقارن Q بـ K (±2%)، فلا تقول اللافتة «اتزان» والسطر تحتها «Q > K» */
+  G.stateT.textContent = !p ? 'جاهز للبدء' : (qkSide(p.B * p.B / p.A, p.K) === 0 ? 'اتزانٌ ديناميكيّ' : (p.vf > p.vr ? 'يتفكّك أكثر ممّا يتّحد' : 'يتّحد أكثر ممّا يتفكّك'));
+  var S = A ? A.S : { V: V0, t: TC0, cat: 0 };
+  /* السطر تحت الوعاء يصف الوعاء كما هو: حالة البداية ⟦10 L⟧ و⟦87 °C⟧ حتّى لحظة التغيير في التشغيل، لا الظروف المختارة قبل أن تُطبَّق */
+  var shownV = cur.run && cur.s >= TDIST ? cur.run.V : V0, shownT = cur.run && cur.s >= TDIST ? cur.run.t : TC0, cat = cur.run ? cur.run.cat : S.cat;
+  BayanSim.svgMath(G.condT, '⟦V = ' + shownV + ' L⟧ · ⟦' + shownT + ' °C⟧' + (cat ? ' · حفّاز' : ''));
+  var w = 110; try { w = G.stateT.getComputedTextLength() + 22; } catch (e) {}
+  if (BayanSim.fitText){ BayanSim.fitText(); try { w = G.stateT.getComputedTextLength() + 22; } catch (e) {} var fs = parseFloat(G.stateT.getAttribute('font-size')) || 11; G.card.setAttribute('height', (fs + 11).toFixed(1)); G.stateT.setAttribute('y', (6 + fs + 4).toFixed(1)); }
+  /* عنوان «السرعتان» تحت وسم الزمن ⟦t⟧ (s) في الجهة نفسها: حين يكبر الخطّ في مشهدٍ صغير (الجوال) يُنزَل بقدر ما يلزم فلا تلمس حروفُه الوسمَ */
+  if (G.rT){ var fr = parseFloat(G.rT.getAttribute('font-size')) || 10.5; G.rT.setAttribute('y', Math.max(182, GY1 + 13 + 1.1 * fr).toFixed(1)); }
+  G.card.setAttribute('x', 115 - w / 2); G.card.setAttribute('width', w);
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var p = curPt();
+  if (!p){ ['r-a', 'r-b', 'r-k', 'r-q'].forEach(function(id){ setRead(id, '—', '', true); }); return; }
+  setRead('r-a', f3(p.A) + ' mol/L', '<span dir="ltr">' + f3(p.nA) + ' mol</span>');
+  setRead('r-b', f3(p.B) + ' mol/L', '<span dir="ltr">' + f3(p.nB) + ' mol</span>');
+  setRead('r-k', kfmt(p.K) + ' mol/L', 'عند حرارة الخليط الآن');
+  var sd = qkSide(p.B * p.B / p.A, p.K);
+  setRead('r-q', kfmt(p.B * p.B / p.A) + ' mol/L', sd > 0 ? 'أكبر من K' : sd < 0 ? 'أصغر من K' : 'يساوي K');
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawSwatch(){
+  var s = document.getElementById('swatch'); if (!s) return; s.textContent = '';
+  var p = curPt(), a = p ? Math.min(1, p.B / .1) : 0;
+  el('rect', { x: 10, y: 20, width: 240, height: 70, rx: 10, fill: '#F7F4EF', stroke: '#D8D3CC' }, s);
+  el('rect', { x: 10, y: 20, width: 240, height: 70, rx: 10, fill: CB, opacity: (a * .85).toFixed(2) }, s);
+  BayanSim.svgMath(el('text', { x: 130, y: 112, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'middle' }, s), p ? 'يغمق كلّما زاد ⟦[NO_2]⟧' : 'لم يبدأ التفاعل');
+  fitCard(s);
+}
+function hud(a){ a.hud.innerHTML = '<span>' + (moving ? 'التفاعل جارٍ' : (cur.run ? 'انتهى التشغيل' : 'جاهز')) + '</span>' + (cur.run ? '<span>' + BayanSim.math('⟦t = ' + Math.round(cur.s) + ' s⟧') + '</span>' : ''); }
+function drawAll(a){
+  YMAX = niceMax(cur.run ? Math.max.apply(null, cur.run.pts.map(function(p){ return Math.max(p.A, p.B); })) * 1.08 : .1);
+  drawAxes(); drawCurve(); drawRates(); drawReads(); drawLabels(); drawSwatch();
+  var p = curPt(); showCounts(p ? p.nA : N0);
+  if (a) hud(a);
+}
+function sync(a){
+  var S = a.S, k = S.V + '|' + S.t + '|' + S.cat;
+  if (k !== key){ key = k; if (!moving){ cur.run = null; cur.s = 0; shown = null; setPiston(V0); } }
+}
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="60" y="26" width="90" height="102" rx="6" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/><rect x="62" y="50" width="86" height="8" fill="#8A949D"/><rect x="101" y="14" width="8" height="36" fill="#4A535B"/>' +
+  '<rect x="62" y="58" width="86" height="68" fill="#A0522D" opacity=".35"/>' +
+  '<circle cx="86" cy="90" r="5" fill="#3B6FB6"/><circle cx="79" cy="86" r="4" fill="#C0392B"/><circle cx="93" cy="86" r="4" fill="#C0392B"/>' +
+  '<circle cx="120" cy="105" r="5" fill="#3B6FB6"/><circle cx="113" cy="101" r="4" fill="#C0392B"/><circle cx="127" cy="101" r="4" fill="#C0392B"/>' +
+  '<rect x="200" y="18" width="230" height="104" rx="8" fill="#fff"/><path d="M220,104 H418 M220,104 V28" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M222,36 C260,80 290,88 418,88" fill="none" stroke="#7A8794" stroke-width="3"/><path d="M222,104 C260,64 290,56 418,56" fill="none" stroke="#A0522D" stroke-width="3"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-3-3"/><path d="M20 15H6l3 3"/></svg>';
+
+var api = BayanSim.start({
+  title: 'الاتزان الكيميائي ومبدأ لوشاتيليه', sub: 'N₂O₄ ⇌ 2NO₂ في وعاءٍ بمكبس', icon: ICON, art: ART,
+  voice: window.EQ_VOICE, voiceBase: 'chemical-equilibrium-le-chatelier-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الوعاء بمكبس ومنحنيات التركيز', runLabel: 'بدء التفاعل', resetLabel: 'إعادة الخليط',
+  dataLabel: 'التراكيز والقياسات',
+  state: { V: 10, t: 87, cat: 0 },
+  knobs: [
+    { id: 'V', label: 'الحجم بعد الاتزان ⟦V⟧', color: '#0D345E', min: 5, max: 20, step: 5, fmt: function(v){ return v + ' L'; }, say: function(v){ return v + ' لتر'; } },
+    { id: 't', label: 'درجة الحرارة بعد الاتزان', color: '#B5541E', min: 47, max: 127, step: 20, fmt: function(v){ return v + ' °C'; }, say: function(v){ return v + ' درجة'; } },
+    { id: 'cat', label: 'الحفّاز', color: '#7A8794', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'مضاف' : 'بلا حفّاز'; }, say: function(v){ return v ? 'مضاف' : 'بلا حفّاز'; } }
+  ],
+  logCols: [
+    { h: '⟦V⟧', f: function(r){ return r.V + ' L'; } }, { h: '⟦t⟧', f: function(r){ return r.t + ' °C'; } },
+    { h: 'الحفّاز', f: function(r){ return r.cat ? 'نعم' : 'لا'; } },
+    { h: '⟦n_{NO_2}⟧', f: function(r){ return f3(r.eq2.nB) + ' mol'; } }, { h: '⟦K⟧', f: function(r){ return kfmt(r.K2); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 ماذا يحدث عند الاتزان؟', title: 'ماذا يحدث عند الاتزان؟', setup: { V: 10, t: 87, cat: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'stop', t: 'يتوقّف التفاعلان فيثبت اللون' }, { k: 'eq', t: 'يتساوى تركيزا المادّتين' }, { k: 'ok', t: 'يستمرّ التفاعلان بسرعتين متساويتين' } ],
+      why: { stop: 'm1_stop', eq: 'm1_eq', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.V === 10 && r.t === 87 && !r.cat; })[0] || null; },
+      result: function(r){ return BayanSim.math('عند الاتزان ⟦v_f = v_r = ' + f3(r.eq1.vf) + ' mol/(L·s)⟧، و⟦[NO_2] = ' + f3(r.eq1.B) + '⟧ و⟦[N_2O_4] = ' + f3(r.eq1.A) + ' mol/L⟧.'); } },
+    { key: 'm2', chip: '2 نضغط المكبس', title: 'نضغط المكبس', setup: { V: 10, t: 87, cat: 0 }, free: ['V'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'ok', t: 'يقلّ، فيتّحد بعضه' }, { k: 'same', t: 'لا يتغيّر، فالضغط لا يغيّر المولات' }, { k: 'k', t: 'يزيد، لأنّ ⟦K⟧ يكبر بالضغط' } ],
+      why: { ok: 'm2_ok', same: 'm2_same', k: 'm2_k' },
+      check: function(At){ return At.filter(function(r){ return r.V === 5 && r.t === 87 && !r.cat; })[0] || null; },
+      miss: function(r){ if (!r || r.V === 5) return null; return { clip: 'm2_vol', html: api.T('m2_vol') }; },
+      result: function(r){ return BayanSim.math('لحظة الضغط صار ⟦Q = ' + kfmt(r.jump.Q) + '⟧ أكبر من ⟦K = 0.18⟧، فنقص ⟦NO_2⟧ من ⟦' + f3(r.eq1.nB) + '⟧ إلى ⟦' + f3(r.eq2.nB) + ' mol⟧.'); } },
+    { key: 'm3', chip: '3 نبرّد الخليط', title: 'نبرّد الخليط', setup: { V: 10, t: 87, cat: 0 }, free: ['t'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'same', t: 'يبقى ⟦K⟧ كما هو، فالتبريد يبطئ فقط' }, { k: 'more', t: 'يكبر ⟦K⟧ ويغمق اللون' }, { k: 'ok', t: 'يصغر ⟦K⟧ ويفتح اللون' } ],
+      why: { same: 'm3_same', more: 'm3_more', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.t === 47 && r.V === 10 && !r.cat; })[0] || null; },
+      miss: function(r){ if (!r || r.t === 47) return null; return { clip: 'm3_temp', html: api.T('m3_temp') }; },
+      result: function(r){ return BayanSim.math('صغر ⟦K⟧ من ⟦0.18⟧ إلى ⟦' + kfmt(r.K2) + ' mol/L⟧، ونقص ⟦NO_2⟧ إلى ⟦' + f3(r.eq2.nB) + ' mol⟧ ففتح اللون.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'وُضع ⟦0.60 mol⟧ من ⟦N_2O_4⟧ في وعاءٍ حجمه ⟦4.0 L⟧، فبقي منه عند الاتزان ⟦0.36 mol⟧. ما قيمة ⟦K⟧ للتفاعل ⟦N_2O_4 ⇌ 2NO_2⟧؟',
+    opts: [ { k: 'm', ok: false, t: '⟦0.64 mol/L⟧', why: 'عُوّض بالمولات لا بالتراكيز. نقسم على الحجم أوّلاً: ⟦[NO_2] = 0.12⟧ و⟦[N_2O_4] = 0.09 mol/L⟧.' },
+            { k: 'a', ok: true, t: '⟦0.16 mol/L⟧' },
+            { k: 's', ok: false, t: '⟦1.3 mol/L⟧', why: 'أُغفل التربيع: ⟦[NO_2]⟧ مرفوعٌ لمعامله 2، فـ⟦K = {0.12^2}/{0.09} = 0.16 mol/L⟧.' },
+            { k: 'x', ok: false, t: '⟦0.040 mol/L⟧', why: 'نُسي أنّ كلّ مولٍ يتفكّك يعطي مولين: التغيّر ⟦−0.24⟧ يقابله ⟦+0.48 mol⟧ من ⟦NO_2⟧ لا ⟦0.24⟧.' } ],
+    summary: [ 'الاتزان ديناميكيّ: التفاعلان مستمرّان بسرعتين متساويتين، فتثبت التراكيز دون أن تتساوى.',
+               'تغيير التركيز أو الضغط يغيّر ⟦Q⟧ وحده، فينزاح الاتزان حتّى يعود ⟦Q = K⟧، والضغط يزيحه نحو الطرف الأقلّ مولاتٍ غازية.',
+               'درجة الحرارة وحدها تغيّر ⟦K⟧، والحفّاز يسرّع الوصول إلى الاتزان ولا يغيّر ⟦K⟧ ولا الكمّية.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نقارن تشغيلاً بالحفّاز وآخر بدونه: أيّهما أسرع، وأيّهما أكثر ⟦NO_2⟧؟', 'نكبّر الحجم إلى ⟦20 L⟧: إلى أيّ طرفٍ ينزاح الاتزان؟', 'نسخّن إلى ⟦127 °C⟧: كم يصير ⟦K⟧؟' ],
+    note: function(a){
+      var L = a.last(); if (!L) return null;
+      if (L.cat && L.t === TC0 && L.V === V0) return { clip: 'lab_cat' };
+      return { html: BayanSim.math('آخر تشغيل: ⟦K = ' + kfmt(L.K2) + ' mol/L⟧ و⟦n_{NO_2} = ' + f3(L.eq2.nB) + ' mol⟧.') };
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>لون الخليط</h3><svg id="swatch" viewBox="0 0 260 120" role="img" aria-label="لون الخليط يغمق كلّما زاد تركيز ثاني أكسيد النيتروجين"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-a"><div class="k">' + BayanSim.math('⟦[N_2O_4]⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-b"><div class="k">' + BayanSim.math('⟦[NO_2]⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">ثابت الاتزان ' + BayanSim.math('⟦K⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-q"><div class="k">' + BayanSim.math('⟦Q⟧') + ' الآن</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var sw = document.getElementById('swatch'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(sw); }).observe(sw);
+    key = a.S.V + '|' + a.S.t + '|' + a.S.cat;
+    drawAll(a);
+    var lt = 0, lastSc = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      /* المشهد يكبر ويصغر بين المراحل فيتغيّر تكبير النصّ: نعيد وضع وسمَي المنحنيين واللافتة كلّما تغيّر مقياس الرسم */
+      var sc = svgScale(); if (sc && Math.abs(sc - lastSc) > 1e-4 && !moving){ lastSc = sc; drawCurve(); drawLabels(); }
+      if (!BayanSim.reduced || moving) moveMols(dt, cur.run && cur.s >= TDIST ? cur.run.t : TC0);
+      requestAnimationFrame(idle);
+    })(0);
+    moveMols(0, TC0);
+  },
+  reset: function(a){ if (moving) return; cur.run = null; cur.s = 0; shown = null; setPiston(V0); key = a.S.V + '|' + a.S.t + '|' + a.S.cat; drawAll(a); moveMols(0, TC0); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); moveMols(0, TC0); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, run = simulate(S.V, S.t, S.cat), t0 = 0, dur = BayanSim.reduced ? 1.5 : RUN;
+      key = S.V + '|' + S.t + '|' + S.cat;
+      cur.run = run; cur.s = 0; setPiston(V0); moving = true; V3.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        cur.s = TEND * f;
+        if (cur.s >= TDIST) setPiston(V0 + (run.V - V0) * Math.min(1, (cur.s - TDIST) / 1));
+        drawAll(a);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; V3.live = false; shown = run; drawAll(a);
+        a.live.textContent = 'انتهى التشغيل: ثابت الاتزان ' + kfmt(run.K2) + '، وعدد مولات ثاني أكسيد النيتروجين ' + f3(run.eq2.nB) + '.';
+        done(run);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

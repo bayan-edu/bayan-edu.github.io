@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المتتابعة الهندسية — الضرب في ر كلّ خطوة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للمتتابعة الهندسية: أعمدةٌ للحدود تتناوب إشارتها حين يكون الأساس سالباً، وأسهم «× ر» بينها، ومنحنى المجاميع الجزئية، ومقارنةٌ بمتتابعةٍ حسابية لها الحدّان الأوّلان نفسهما. يغيّر الطالب الحدّ الأوّل والأساس وعدد الحدود، ويتوقّع قبل التشغيل. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس المتتابعة الهندسية في رياضيات الصف الثاني الثانوي.">
+<!--
+  محاكاة «المتتابعة الهندسية: الضرب في ر كلّ خطوة» · الرياضيات، الصف الثاني الثانوي · الدروس 2-7 إلى 2-10 (lessons 377–380)
+  الأهداف: GS.RATIO · GS.NTERM · GS.SUM (ويلمس GS.MISSING وGS.TWOTERMS).
+  الترميز كما في اختبار الدرس (mathStyle: 'ar'): أ_ن = أ × ر^(ن−١)، م_ن، أرقام ٠–٩، والأساس السالب بين قوسين (−٢)^٦.
+  رسمٌ بيانيّ مسطّح في SVG، وسببه في NOTES.md. الحدّ الأوّل يساراً والترتيب يتزايد إلى اليمين كما في الكتاب.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#E4E8EC}
+#cmpBtn{cursor:pointer}
+#cmpBtn:focus{outline:none}
+#cmpBtn:focus-visible rect.bg{stroke:#0D345E;stroke-width:2}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="geometric-sequence-growth-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 280;
+var PX0 = 40, PX1 = 584, PT = 56, PB = 206;           // مساحة الأعمدة
+var POS = '#2E9C99', NEG = '#5B6C8F', ARI = '#B07A1E', GIV = '#8A8378';
+var STEP = 0.45;                                      // ثوانٍ لكلّ حدٍّ في التشغيل
+
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function r2(x){ var v = Math.round(x * 100) / 100; return Math.abs(v) < 1e-9 ? 0 : v; }
+function mn(x){ return String(r2(x)).replace('-', '−'); }          // رقمٌ داخل ⟦…⟧ (القالب يجعله مشرقيّاً)
+function vn(x){ return BayanSim.num(r2(x)); }                      // رقمٌ تكتبه الصفحة في الرسم
+function sub(k){ return BayanSim.digits(String(k)); }              // رمزٌ سفليّ في الرسم
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var AL = [1, 2, 3, 4, 5, 6, 8, 12, 16, 27, 48, 64];
+var RL = [
+  { v: -3, tx: '−3', g: '−3', say: 'سالب تلاتة' }, { v: -2, tx: '−2', g: '−2', say: 'سالب اتنين' }, { v: -1, tx: '−1', g: '−1', say: 'سالب واحد' },
+  { v: -1 / 2, tx: '−{1}/{2}', g: '−½', say: 'سالب نص' }, { v: -1 / 3, tx: '−{1}/{3}', g: '−⅓', say: 'سالب تلت' },
+  { v: 1 / 3, tx: '{1}/{3}', g: '⅓', say: 'تلت' }, { v: 1 / 2, tx: '{1}/{2}', g: '½', say: 'نص' }, { v: 2 / 3, tx: '{2}/{3}', g: '⅔', say: 'تلتين' },
+  { v: 1, tx: '1', g: '1', say: 'واحد' }, { v: 3 / 2, tx: '{3}/{2}', g: '1.5', say: 'واحد ونص' }, { v: 2, tx: '2', g: '2', say: 'اتنين' }, { v: 3, tx: '3', g: '3', say: 'تلاتة' }
+];
+function IA(v){ return AL.indexOf(v); }
+function IR(v){ for (var i = 0; i < RL.length; i++) if (Math.abs(RL[i].v - v) < 1e-9) return i; return -1; }
+function seq(a, r, n){
+  var t = [], s = [], acc = 0;
+  for (var k = 1; k <= n; k++){ var v = a * Math.pow(r, k - 1); v = Math.round(v * 1e9) / 1e9; t.push(v); acc += v; s.push(Math.round(acc * 1e9) / 1e9); }
+  var d = t.length > 1 ? t[1] - t[0] : 0, ar = [];
+  for (var j = 1; j <= n; j++) ar.push(a + (j - 1) * d);
+  return { terms: t, sums: s, S: s[s.length - 1], d: d, arith: ar, arS: n * (2 * a + (n - 1) * d) / 2 };
+}
+function form(r){ return Math.abs(r - 1) < 1e-9 ? 'ر = ١: ن × أ' : (r < 1 ? 'صورة ر أصغر من ١' : 'صورة ر أكبر من ١'); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, CMP = false, shown = null, moving = false, anim = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="gsWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="1" stop-color="#D5DCE2"/></linearGradient>' +
+  '<linearGradient id="gsPos" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#46B3AF"/><stop offset=".55" stop-color="#2E9C99"/><stop offset="1" stop-color="#227C7A"/></linearGradient>' +
+  '<linearGradient id="gsNeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7586A8"/><stop offset=".55" stop-color="#5B6C8F"/><stop offset="1" stop-color="#46546F"/></linearGradient>' +
+  '<filter id="gsShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".25"/></filter>' +
+  '<marker id="gsArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#0D345E"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'أعمدة حدود المتتابعة الهندسية من الحدّ الأوّل يساراً، وبين كلّ عمودين سهم الضرب في الأساس' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#gsWall)' }, svg);
+  el('rect', { x: 6, y: 38, width: VBW - 12, height: VBH - 44, rx: 10, fill: '#fff', filter: 'url(#gsShd)' }, svg);
+  ['grid', 'giv', 'bars', 'ari', 'vals', 'arrows', 'idx'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* بطاقة الحدّ العام (يمين) */
+  G.fCard = el('rect', { x: 440, y: 7, width: 150, height: 24, rx: 12, fill: '#fff', opacity: .95 }, svg);
+  G.fT = el('text', { x: 582, y: 24, 'font-size': 12, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start' }, svg);
+  /* المجموع بعد التشغيل (وسط) */
+  G.sCard = el('rect', { x: 250, y: 7, width: 100, height: 24, rx: 12, fill: '#F6EEDF', opacity: 0 }, svg);
+  G.sT = el('text', { x: 300, y: 24, 'font-size': 12, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, svg);
+  /* زرّ المقارنة بالحسابية (يسار) */
+  G.btn = el('g', { id: 'cmpBtn', role: 'button', tabindex: 0, 'aria-pressed': 'false', 'aria-label': 'المقارنة بمتتابعةٍ حسابية لها الحدّان الأوّلان نفسهما' }, svg);
+  G.bBg = el('rect', { 'class': 'bg', x: 8, y: 7, width: 150, height: 24, rx: 12, fill: '#fff', stroke: '#C9CFD6', 'stroke-width': 1 }, G.btn);
+  G.bBox = el('rect', { x: 16, y: 13, width: 12, height: 12, rx: 3, fill: '#fff', stroke: ARI, 'stroke-width': 1.6 }, G.btn);
+  G.bTick = el('path', { d: 'M18.5,19 l2.6,2.6 l4.6,-5.2', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G.btn);
+  G.bT = el('text', { x: 150, y: 24, 'font-size': 11.5, 'font-weight': 700, fill: '#5F4A1E', 'text-anchor': 'start' }, G.btn);
+  G.bT.textContent = 'مقارنة بالحسابية';
+  function tog(){ CMP = !CMP; drawAll(A); }
+  G.btn.addEventListener('click', tog);
+  G.btn.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tog(); } });
+}
+var A = null;
+function givens(a){
+  var p = a.phase();
+  if (p.key === 'm1') return seq(27, -1 / 3, 4).terms;
+  if (p.key === 'm2') return seq(6, -2, 3).terms;
+  return [];
+}
+/* ما يُرسم: المحاولة المعروضة، أو معاينة المقابض في التجربة الحرّة */
+function current(a){
+  if (shown) return shown;
+  if (a.phase().lab && !moving){ var S = a.S; return mkRun(AL[S.a], S.r, S.n); }
+  return null;
+}
+function mkRun(av, ri, n){ var q = seq(av, RL[ri].v, n); q.a = av; q.ri = ri; q.r = RL[ri].v; q.n = n; return q; }
+function layout(a, run, giv, n){
+  var vals = giv.slice();
+  if (run){ vals = vals.concat(run.terms); if (CMP) vals = vals.concat(run.arith); }
+  var mp = 0, mg = 0; vals.forEach(function(v){ if (v > mp) mp = v; if (-v > mg) mg = -v; });
+  if (!mp && !mg) mp = 1;
+  /* حين يكبُر الخطّ في المشهد الصغير (الجوال) ينزل أعلى الأعمدة، فلا يبلغ رقمُ أطولها بطاقاتِ الصفّ العلويّ */
+  var fk = BayanSim.textScale ? BayanSim.textScale(svg, 10.5, 9) : 1, pt = PT + Math.round(10 * (fk - 1));
+  var span = mp + mg, y0 = pt + (PB - pt) * mp / span, k = (PB - pt) / span;
+  return { n: n, w: (PX1 - PX0) / n, y0: y0, k: k, up: Math.round(6 * (fk - 1)) };   /* up: رفعُ صفّ الترتيب وأسهم الأساس بقدر تكبير الخطّ، فلا يُقصّ الرمز السفليّ أسفل المشهد */
+}
+function cx(L, i){ return PX0 + (i + .5) * L.w; }
+function Y(L, v){ return L.y0 - v * L.k; }
+function valTag(g, L, i, v, col, bold){
+  var up = v >= 0, y = up ? Y(L, v) - 6 : Y(L, v) + 13;
+  if (Math.abs(v) < 1e-9) y = L.y0 - 6;
+  el('text', { x: cx(L, i), y: y, 'font-size': 10.5, 'font-weight': bold ? 700 : 400, fill: col, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g).textContent = vn(v);
+}
+/* f: كم حدّاً اكتمل من المحاولة (عددٌ كسريّ أثناء التشغيل) */
+function drawPlot(a, run, f){
+  var giv = givens(a), n = Math.max(run ? run.n : a.S.n, giv.length);
+  var L = run && run.L ? run.L : layout(a, run, giv, n);
+  ['grid', 'giv', 'bars', 'ari', 'vals', 'arrows', 'idx'].forEach(function(k){ G[k].textContent = ''; });
+  var bw = Math.min(36, L.w * .52);
+  /* خطّ الصفر */
+  el('line', { x1: PX0 - 8, y1: L.y0, x2: PX1 + 4, y2: L.y0, stroke: '#9A938A', 'stroke-width': 1.3 }, G.grid);
+  el('text', { x: PX0 - 12, y: L.y0 + 4, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle' }, G.grid).textContent = vn(0);
+  for (var i = 0; i < n; i++){
+    if (i) el('line', { x1: PX0 + i * L.w, y1: PT - 8, x2: PX0 + i * L.w, y2: PB + 6, stroke: '#F1EFEC', 'stroke-width': 1 }, G.grid);
+    BayanSim.svgMath(el('text', { x: cx(L, i), y: 268 - L.up, 'font-size': 11, fill: '#5F574B', 'text-anchor': 'middle' }, G.idx), '⟦أ_{' + sub(i + 1) + '}⟧');
+  }
+  /* الحدود المعطاة: أعمدةٌ مفرّغة */
+  var done = run ? Math.floor(f + 1e-9) : 0;
+  giv.forEach(function(v, i){
+    var y = Y(L, v);
+    el('rect', { x: cx(L, i) - bw / 2, y: Math.min(y, L.y0), width: bw, height: Math.max(1.5, Math.abs(y - L.y0)), rx: 3, fill: 'none', stroke: GIV, 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, G.giv);
+    if (i >= done) valTag(G.vals, L, i, v, GIV, false);
+  });
+  if (!run) return L;
+  /* أعمدة المحاولة */
+  for (var j = 0; j < run.n; j++){
+    var g = Math.max(0, Math.min(1, f - j)); if (g <= 0) break;
+    var v = run.terms[j] * g, yy = Y(L, v);
+    el('rect', { x: cx(L, j) - bw / 2, y: Math.min(yy, L.y0), width: bw, height: Math.max(1.5, Math.abs(yy - L.y0)), rx: 3, fill: run.terms[j] >= 0 ? 'url(#gsPos)' : 'url(#gsNeg)' }, G.bars);
+    if (g >= 1) valTag(G.vals, L, j, run.terms[j], run.terms[j] >= 0 ? '#1B6664' : '#3E4A63', true);
+    /* سهم «× ر» إلى الحدّ التالي */
+    if (j > 0 && g > .2){
+      var x1 = cx(L, j - 1) + 6, x2 = cx(L, j) - 6, xm = (x1 + x2) / 2;
+      var ya = 236 - L.up / 2;
+      el('path', { d: 'M' + x1.toFixed(1) + ',' + ya + ' Q' + xm.toFixed(1) + ',' + (ya - 14) + ' ' + x2.toFixed(1) + ',' + ya, fill: 'none', stroke: '#0D345E', 'stroke-width': 1.4, 'marker-end': 'url(#gsArr)' }, G.arrows);
+      el('text', { x: xm, y: ya + 13, 'font-size': 10, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle' }, G.arrows).textContent = BayanSim.digits('× ' + (run.r < 0 ? '(' + RL[run.ri].g + ')' : RL[run.ri].g));
+    }
+  }
+  /* المقارنة بالحسابية: بعد اكتمال التشغيل فقط */
+  if (CMP && f >= run.n){
+    el('polyline', { points: run.arith.map(function(v, i){ return cx(L, i).toFixed(1) + ',' + Y(L, v).toFixed(1); }).join(' '), fill: 'none', stroke: ARI, 'stroke-width': 2.2, 'stroke-dasharray': '6 4' }, G.ari);
+    run.arith.forEach(function(v, i){ el('circle', { cx: cx(L, i), cy: Y(L, v), r: 3.6, fill: '#fff', stroke: ARI, 'stroke-width': 2 }, G.ari); });
+  }
+  return L;
+}
+function drawTop(a, run, fin){
+  G.fT.setAttribute('font-size', 12); G.sT.setAttribute('font-size', 12);
+  BayanSim.svgMath(G.fT, 'الحدّ العام ⟦أ_ن = أ × ر^{ن − 1}⟧');
+  BayanSim.svgMath(G.sT, fin ? '⟦م_{' + sub(run.n) + '} = ' + mn(run.S) + '⟧' : '');
+  G.sCard.setAttribute('opacity', fin ? 1 : 0);
+  G.bBox.setAttribute('fill', CMP ? ARI : '#fff'); G.bTick.setAttribute('opacity', CMP ? 1 : 0);
+  G.btn.setAttribute('aria-pressed', CMP ? 'true' : 'false');
+  if (BayanSim.fitText) BayanSim.fitText();
+  try {
+    var wf = G.fT.getComputedTextLength() + 20; G.fCard.setAttribute('width', wf.toFixed(1)); G.fCard.setAttribute('x', (592 - wf).toFixed(1));
+    var ws = G.sT.getComputedTextLength() + 22; G.sCard.setAttribute('width', ws.toFixed(1)); G.sCard.setAttribute('x', (300 - ws / 2).toFixed(1));
+    var wb = G.bT.getComputedTextLength(), bx = 28 + 6 + wb; G.bT.setAttribute('x', bx.toFixed(1)); G.bBg.setAttribute('width', (bx + 10 - 8).toFixed(1));
+    var fs = parseFloat(G.fT.getAttribute('font-size')) || 12, fb = parseFloat(G.bT.getAttribute('font-size')) || 11.5, h = Math.max(24, Math.max(fs, fb) * 1.7);
+    [G.fCard, G.sCard, G.bBg].forEach(function(r){ r.setAttribute('height', h.toFixed(1)); r.setAttribute('y', (19 - h / 2).toFixed(1)); });
+    [G.fT, G.sT, G.bT].forEach(function(t){ t.setAttribute('y', (19 + .35 * (parseFloat(t.getAttribute('font-size')) || 12)).toFixed(1)); });
+  } catch (e) {}
+}
+
+/* ── بطاقة القياسات ─────────────────────────────────────── */
+function drawSums(run){
+  var box = document.getElementById('sums'); if (!box) return; box.textContent = '';
+  var X0 = 22, X1 = 244, T0 = 22, T1 = 146;
+  if (!run){ el('text', { x: 133, y: 90, 'font-size': 11, fill: '#8A8378', 'text-anchor': 'middle' }, box).textContent = 'يظهر بعد التشغيل'; fitCard(box); return; }
+  var mx = 0, mg = 0; run.sums.forEach(function(v){ if (v > mx) mx = v; if (-v > mg) mg = -v; });
+  if (!mx && !mg) mx = 1;
+  var y0 = T0 + (T1 - T0) * mx / (mx + mg), k = (T1 - T0) / (mx + mg), n = run.n, w = (X1 - X0) / Math.max(1, n - 1);
+  function px(i){ return n > 1 ? X0 + i * w : (X0 + X1) / 2; }
+  el('line', { x1: X0 - 6, y1: y0, x2: X1 + 6, y2: y0, stroke: '#BCB7B1', 'stroke-width': 1.2 }, box);
+  el('polyline', { points: run.sums.map(function(v, i){ return px(i).toFixed(1) + ',' + (y0 - v * k).toFixed(1); }).join(' '), fill: 'none', stroke: '#0D345E', 'stroke-width': 2 }, box);
+  run.sums.forEach(function(v, i){
+    el('circle', { cx: px(i), cy: y0 - v * k, r: 3.4, fill: '#fff', stroke: '#0D345E', 'stroke-width': 2 }, box);
+    el('text', { x: px(i), y: 168, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle' }, box).textContent = sub(i + 1);
+  });
+  var lv = run.sums[n - 1], ly = y0 - lv * k;
+  el('text', { x: px(n - 1) - 6, y: lv >= 0 ? Math.max(12, ly - 8) : Math.min(156, ly + 16), 'font-size': 11, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, box).textContent = vn(lv);
+  fitCard(box);
+}
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(run){
+  if (!run){
+    ['r-r', 'r-an', 'r-sn', 'r-ar'].forEach(function(id){ setRead(id, '—', 'يظهر بعد التشغيل', true); });
+    return;
+  }
+  setRead('r-r', BayanSim.math('⟦' + RL[run.ri].tx + '⟧'), 'اللاحق ÷ السابق');
+  setRead('r-an', BayanSim.math('⟦' + mn(run.terms[run.n - 1]) + '⟧'), BayanSim.math('⟦ن = ' + run.n + '⟧'));
+  setRead('r-sn', BayanSim.math('⟦' + mn(run.S) + '⟧'), form(run.r));
+  setRead('r-ar', BayanSim.math('⟦' + mn(run.arS) + '⟧'), BayanSim.math('بفرقٍ ثابت ⟦د = ' + mn(run.d) + '⟧'));
+}
+function hud(a, j){
+  var nw = a.phase().narrow;   /* على الجوال يقف شريط الحالة في صفّ الألسنة، فيُختصر */
+  a.hud.innerHTML = moving ? '<span>' + BayanSim.math('الحدّ ⟦أ_{' + sub(j) + '}⟧') + '</span>' : '<span>' + (shown ? (nw ? 'اكتمل' : 'اكتمل التشغيل') : (nw ? 'جاهز' : 'جاهز للتشغيل')) + '</span>';
+}
+function drawAll(a){
+  if (!a || moving) return;
+  var run = current(a);
+  drawPlot(a, run, run ? run.n : 0); drawTop(a, run, !!run); drawSums(run); drawReads(run); hud(a);
+}
+function same(a){ var S = a.S; return shown && shown.a === AL[S.a] && shown.ri === S.r && shown.n === S.n; }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect x="14" y="12" width="432" height="126" rx="10" fill="#fff"/>' +
+  '<line x1="30" y1="84" x2="430" y2="84" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<rect x="44" y="76" width="26" height="8" rx="2" fill="#2E9C99"/><rect x="96" y="84" width="26" height="12" rx="2" fill="#5B6C8F"/>' +
+  '<rect x="148" y="66" width="26" height="18" rx="2" fill="#2E9C99"/><rect x="200" y="84" width="26" height="26" rx="2" fill="#5B6C8F"/>' +
+  '<rect x="252" y="46" width="26" height="38" rx="2" fill="#2E9C99"/><rect x="304" y="84" width="26" height="46" rx="2" fill="#5B6C8F"/>' +
+  '<rect x="356" y="20" width="26" height="64" rx="2" fill="#2E9C99"/>' +
+  '<path d="M57,40 Q83,28 109,40 M161,36 Q187,24 213,36 M265,30 Q291,18 317,30" fill="none" stroke="#0D345E" stroke-width="1.6"/>' +
+  '<polyline points="57,80 109,72 161,64 213,56 265,48 317,40 369,32" fill="none" stroke="#B07A1E" stroke-width="2" stroke-dasharray="5 4"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20v-2M9 20v-4M13 20v-7M18 20v-14"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'المتتابعة الهندسية', sub: 'الضرب في الأساس كلّ خطوة', icon: ICON, art: ART,
+  mathStyle: 'ar',
+  voice: window.GS_VOICE, voiceBase: 'geometric-sequence-growth-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'أعمدة الحدود وأسهم الضرب في الأساس', runLabel: 'التشغيل', resetLabel: 'مسح الأعمدة',
+  dataLabel: 'المجموع والقياسات',
+  state: { a: IA(27), r: IR(2), n: 4 },
+  knobs: [
+    { id: 'a', label: 'الحدّ الأوّل ⟦أ⟧', color: '#0D345E', min: 0, max: AL.length - 1, step: 1, fmt: function(v){ return '⟦' + AL[v] + '⟧'; }, say: function(v){ return String(AL[v]); } },
+    { id: 'r', label: 'الأساس ⟦ر⟧', color: '#2E9C99', min: 0, max: RL.length - 1, step: 1, fmt: function(v){ return '⟦' + RL[v].tx + '⟧'; }, say: function(v){ return RL[v].say; } },
+    { id: 'n', label: 'عدد الحدود ⟦ن⟧', color: '#7A8794', min: 2, max: 8, step: 1, fmt: function(v){ return '⟦' + v + '⟧'; }, say: function(v){ return String(v); } }
+  ],
+  logCols: [
+    { h: '⟦أ⟧', f: function(r){ return BayanSim.math('⟦' + r.a + '⟧'); } }, { h: '⟦ر⟧', f: function(r){ return BayanSim.math('⟦' + RL[r.ri].tx + '⟧'); } },
+    { h: '⟦ن⟧', f: function(r){ return BayanSim.math('⟦' + r.n + '⟧'); } }, { h: '⟦أ_ن⟧', f: function(r){ return BayanSim.math('⟦' + mn(r.terms[r.n - 1]) + '⟧'); } },
+    { h: '⟦م_ن⟧', f: function(r){ return BayanSim.math('⟦' + mn(r.S) + '⟧'); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الأساس من حدّين', title: 'الأساس: اللاحق مقسوماً على السابق', setup: { a: IA(27), r: IR(2), n: 4 }, free: ['r'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'inv', t: '⟦ر = −3⟧' }, { k: 'ok', t: '⟦ر = −{1}/{3}⟧' }, { k: 'diff', t: '⟦ر = −36⟧' } ],
+      why: { ok: 'm1_ok', inv: 'm1_inv', diff: 'm1_diff' },
+      check: function(At){ return At.filter(function(r){ return r.a === 27 && r.n === 4 && Math.abs(r.r + 1 / 3) < 1e-9; })[0] || null; },
+      miss: function(r){ if (!r || r.a !== 27) return null; var k = Math.abs(r.r + 3) < 1e-9 ? 'm1_back' : 'm1_miss'; return { clip: k, html: api.T(k) }; },
+      result: function(r){ return BayanSim.math('انطبقت الأعمدة على المعطيات: ⟦ر = −{1}/{3}⟧، وكلّ حدٍّ ثلث سابقه بإشارةٍ معاكسة.'); } },
+    { key: 'm2', chip: '2 الحدّ السابع', title: 'الأُسّ يقع على الأساس وحده', setup: { a: IA(6), r: IR(-2), n: 3 }, free: ['n'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'neg', t: '⟦أ_٧ = −384⟧' }, { k: 'prod', t: '⟦أ_٧ = (6 × −2)^6 = 2985984⟧' }, { k: 'ok', t: '⟦أ_٧ = 384⟧' } ],
+      why: { ok: 'm2_ok', neg: 'm2_neg', prod: 'm2_prod' },
+      check: function(At){ return At.filter(function(r){ return r.a === 6 && r.r === -2 && r.n >= 7; })[0] || null; },
+      miss: function(r){ if (!r || r.a !== 6 || r.r !== -2 || r.n >= 7) return null; return { clip: 'm2_short', html: api.T('m2_short') }; },
+      result: function(r){ return BayanSim.math('الحدّ السابع ⟦أ_٧ = ' + mn(r.terms[6]) + '⟧، والحدود تتناوب إشارتها لأنّ ⟦ر⟧ سالب.'); } },
+    { key: 'm3', chip: '3 أساسٌ سالب والمجموع', title: 'الأساس السالب والمجموع', setup: { a: IA(48), r: IR(1 / 2), n: 6 }, free: ['r'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'neg', t: '⟦م_٦ = −94.5⟧، تنقلب إشارته' }, { k: 'same', t: '⟦م_٦ = 94.5⟧، فالمقادير نفسها' }, { k: 'ok', t: '⟦م_٦ = 31.5⟧' } ],
+      why: { ok: 'm3_ok', neg: 'm3_neg', same: 'm3_same' },
+      check: function(At){ return At.filter(function(r){ return r.a === 48 && r.n === 6 && Math.abs(r.r + 1 / 2) < 1e-9; })[0] || null; },
+      miss: function(r){ if (!r || r.a !== 48 || r.n !== 6 || Math.abs(r.r - 1 / 2) < 1e-9) return null; return { clip: 'm3_pos', html: api.T('m3_pos') }; },
+      result: function(r){ return BayanSim.math('⟦م_٦ = ' + mn(r.S) + '⟧ بدل ⟦94.5⟧: المجاميع الجزئية تتذبذب حول ⟦32⟧ وتقترب منه.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'المتتابعة الهندسية ⟦80، −40، 20⟧، … أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'أساسها ⟦ر = −{1}/{2}⟧' },
+            { k: 'b', ok: false, t: 'أساسها ⟦ر = −2⟧', why: 'هذه قسمة السابق على اللاحق ⟦80 ÷ (−40)⟧. الأساس اللاحق ÷ السابق: ⟦−40 ÷ 80 = −{1}/{2}⟧.' },
+            { k: 'c', ok: true, t: '⟦م_٤ = 50⟧' },
+            { k: 'd', ok: false, t: '⟦أ_٥ = −5⟧', why: 'أُسقط القوسان. ⟦(−{1}/{2})^4 = {1}/{16}⟧ موجبٌ لأنّ الأُسّ زوجيّ، فـ⟦أ_٥ = 80 × {1}/{16} = 5⟧.' } ],
+    summary: [ 'الأساس اللاحقُ مقسوماً على السابق: ⟦ر = {أ_٢}/{أ_١}⟧، لا العكس ولا الفرق، ونتحقّق على زوجٍ آخر.',
+               '⟦أ_ن = أ × ر^{ن − 1}⟧: الأُسّ على الأساس وحده، والأساس السالب بين قوسين، فـ⟦(−2)^6 = 64⟧.',
+               'بأساسٍ بين ⟦0⟧ و⟦1⟧ يقترب المجموع من حدٍّ، وبأساسٍ سالب تتناوب الحدود فيطرح بعضها بعضاً.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'أساسٌ بين ⟦0⟧ و⟦1⟧: إلى أين يقترب المجموع كلّما زاد ⟦ن⟧؟', 'المقارنة بالحسابية مع ⟦ر = 2⟧: متى تسبق الهندسية؟', 'ما الذي يحدث للحدود والمجموع حين ⟦ر = −1⟧؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.r > 0 && L.r < 1) return { clip: 'lab_frac' };
+      if (L && CMP && L.r > 1) return { clip: 'lab_cmp' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ⟦أ_ن = ' + mn(L.terms[L.n - 1]) + '⟧ و⟦م_ن = ' + mn(L.S) + '⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>المجموع حدّاً بعد حدّ</h3><svg id="sums" viewBox="0 0 266 176" role="img" aria-label="المجاميع الجزئية من مجموع الحدّ الأوّل إلى مجموع الحدود كلّها"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-r"><div class="k">الأساس ' + BayanSim.math('⟦ر⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-an"><div class="k">الحدّ الأخير ' + BayanSim.math('⟦أ_ن⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-sn"><div class="k">المجموع ' + BayanSim.math('⟦م_ن⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-ar"><div class="k">مجموع الحسابية</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var sm = document.getElementById('sums'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(sm); }).observe(sm);
+    /* على الجوال يغيب المشهد في سؤال الختام فتُقاس نصوص الشريط العلويّ صفراً؛ نعيد الرسم حين يظهر */
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!moving) drawAll(a); }).observe(a.scene);
+    drawAll(a);
+  },
+  reset: function(a){ if (moving) return; shown = null; drawAll(a); },
+  change: function(a){ if (moving) return; if (shown && !same(a)) shown = null; drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, run = mkRun(AL[S.a], S.r, S.n), giv = givens(a);
+      run.L = layout(a, run, giv, Math.max(run.n, giv.length));
+      shown = null; moving = true;
+      var t0 = 0, dur = (BayanSim.reduced ? .12 : STEP) * run.n;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(run.n, (ts - t0) / 1000 / dur * run.n);
+        drawPlot(a, run, f); drawTop(a, run, false); hud(a, Math.min(run.n, Math.floor(f) + 1));
+        if (f < run.n){ requestAnimationFrame(step); return; }
+        moving = false; delete run.L; shown = run;
+        drawAll(a);
+        a.live.textContent = 'اكتمل التشغيل: الحدّ الأخير ' + BayanSim.plain('⟦' + mn(run.terms[run.n - 1]) + '⟧') + '، والمجموع ' + BayanSim.plain('⟦' + mn(run.S) + '⟧') + '.';
+        done(run);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
