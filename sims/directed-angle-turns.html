@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الزاوية الموجّهة — دورانٌ له اتجاه</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للزاوية الموجّهة: ضلعٌ يدور حول رأسه من الاتجاه الموجب لمحور السينات مع عقارب الساعة أو عكسها ولأكثر من دورة، وقوسٌ حلزونيّ يبيّن الدورات واتجاهها. يتوقّع الطالب القياس وإشارته، والزوايا المكافئة، وأصغر قياسٍ موجب، والربع أو المحور، ثم يشغّل الدوران. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لرياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «الزاوية الموجّهة: دورانٌ له اتجاه» · رياضيات الصف الأول الثانوي · الدروس 2-1-أ (112) و2-1-ب (113) و2-1-جـ (114)
+  الأهداف: AN.DIRECTED · AN.SIGNMEAS · AN.COTERM · AN.SMALLEST · AN.STDPOS
+  الترميز المصريّ (mathStyle: 'ar'): س وص، أرقام ٠–٩، والعدد الصحيح «ك» كما في اختبار الدرس.
+  القياس θ = اتجاه × (٣٦٠° × عدد الدورات + الزاوية الزائدة)، وعكس عقارب الساعة موجب. المحور الأفقيّ يتزايد إلى اليمين.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#F6F4EF}
+@media (max-width:560px){.log .w2{display:block}}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="directed-angle-turns-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 480, VBH = 300, CX = 240, CY = 150, ARM = 104, AXL = 128;
+var R0 = 18, RK = 15;                          /* نصف قطر الحلزون: يبدأ ١٨ ويزيد ١٥ لكلّ دورة */
+var POS = '#1F7F7C', NEG = '#B4561E', ARMC = '#0D345E', INI = '#5F574B';
+var rad = function(d){ return d * Math.PI / 180; };
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج الرياضيّ ─────────────────────────────── */
+function theta(p){ return p.dir * (360 * p.turns + p.deg); }
+function smallest(t){ return ((t % 360) + 360) % 360; }        /* القياس المكافئ في [٠°، ٣٦٠°[، لقراءة الموضع */
+/* أصغر قياسٍ موجبٍ مكافئ: في ]٠°، ٣٦٠°]. فالضلع على الاتجاه الموجب لمحور السينات (دورةٌ كاملة مثلاً) أصغر قياسه الموجب ٣٦٠°، لأنّ الصفر ليس موجباً */
+function smallestPos(t){ var a = smallest(t); return a === 0 ? 360 : a; }
+function place(t){
+  var a = smallest(t);
+  if (a === 0) return { q: 0, axis: true, v: 'محور السينات الموجب' };
+  if (a === 90) return { q: 0, axis: true, v: 'محور الصادات الموجب' };
+  if (a === 180) return { q: 0, axis: true, v: 'محور السينات السالب' };
+  if (a === 270) return { q: 0, axis: true, v: 'محور الصادات السالب' };
+  var q = a < 90 ? 1 : a < 180 ? 2 : a < 270 ? 3 : 4;
+  return { q: q, axis: false, v: 'الربع ' + ['', 'الأول', 'الثاني', 'الثالث', 'الرابع'][q] };
+}
+function deg(t){ return '⟦' + t + '°⟧'; }
+function dirWord(d){ return d > 0 ? 'عكس عقارب الساعة' : 'مع عقارب الساعة'; }
+
+/* ── المشهد: مستوى إحداثيّ وضلعٌ يدور ──────────────── */
+var svg, G = {}, shown = null, anim = null;
+var DEFS = '<defs>' +
+  '<radialGradient id="pl" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1EEE6"/></radialGradient>' +
+  '<linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F4F2EC"/></linearGradient>' +
+  '<filter id="shd" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#2C2C2A" flood-opacity=".18"/></filter>' +
+  '<marker id="mp" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + POS + '"/></marker>' +
+  '<marker id="mn" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + NEG + '"/></marker>' +
+  '<marker id="ma" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#8A8378"/></marker>' +
+  '</defs>';
+function halo(e){ e.setAttribute('stroke', '#fff'); e.setAttribute('stroke-width', 3.5); e.setAttribute('paint-order', 'stroke'); e.setAttribute('stroke-linejoin', 'round'); return e; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مستوى إحداثيّ فيه ضلعٌ ابتدائيّ على الاتجاه الموجب لمحور السينات، وضلعٌ نهائيّ يدور حول نقطة الأصل، وقوسٌ حلزونيّ يبيّن الدورات واتجاهها' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: '#F6F4EF' }, svg);
+  el('circle', { cx: CX, cy: CY, r: AXL + 6, fill: 'url(#pl)', filter: 'url(#shd)' }, svg);
+  ['quad', 'grid', 'axes', 'ghost', 'spiral', 'arms', 'labels', 'badges'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* الأرباع: تُضاء بعد التشغيل وحده */
+  G.qfill = [];
+  [[1, 1, -1], [2, -1, -1], [3, -1, 1], [4, 1, 1]].forEach(function(q){
+    G.qfill[q[0]] = el('path', { d: 'M' + CX + ',' + CY + ' L' + (CX + q[1] * AXL) + ',' + CY + ' A' + AXL + ',' + AXL + ' 0 0 ' + (q[1] * q[2] < 0 ? 0 : 1) + ' ' + CX + ',' + (CY + q[2] * AXL) + ' z', fill: '#E3EEF6', opacity: 0 }, G.quad);
+  });
+  /* شبكةٌ خفيفة: دوائر ودرجات كلّ ٣٠° */
+  [40, 72, 104].forEach(function(r){ el('circle', { cx: CX, cy: CY, r: r, fill: 'none', stroke: '#E6E2D8', 'stroke-width': 1 }, G.grid); });
+  for (var a = 0; a < 360; a += 30){ if (a % 90) el('line', { x1: CX + 18 * Math.cos(rad(a)), y1: CY - 18 * Math.sin(rad(a)), x2: CX + AXL * Math.cos(rad(a)), y2: CY - AXL * Math.sin(rad(a)), stroke: '#ECE8DF', 'stroke-width': 1 }, G.grid); }
+  el('line', { x1: CX - AXL, y1: CY, x2: CX + AXL + 4, y2: CY, stroke: '#8A8378', 'stroke-width': 1.4, 'marker-end': 'url(#ma)' }, G.axes);
+  el('line', { x1: CX, y1: CY + AXL, x2: CX, y2: CY - AXL - 4, stroke: '#8A8378', 'stroke-width': 1.4, 'marker-end': 'url(#ma)' }, G.axes);
+  el('text', { x: CX + AXL + 6, y: CY + 20, 'font-size': 14, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle' }, G.axes).textContent = BayanSim.plain('⟦x⟧');
+  el('text', { x: CX - 16, y: CY - AXL + 2, 'font-size': 14, 'font-weight': 700, fill: '#5F574B', 'text-anchor': 'middle' }, G.axes).textContent = BayanSim.plain('⟦y⟧');
+  /* درجات المحاور عند أطرافها */
+  G.degT = [[0, CX + AXL - 6, CY - 9], [90, CX + 20, CY - AXL + 10], [180, CX - AXL + 12, CY - 9], [270, CX + 22, CY + AXL - 2]].map(function(t){
+    var e = halo(el('text', { x: t[1], y: t[2], 'font-size': 11, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, G.axes)); e.textContent = BayanSim.num(t[0]) + '°'; return e;
+  });
+  /* أسماء الأرباع في الزوايا */
+  G.qname = [];
+  [[1, CX + 172, CY - 72], [2, CX - 172, CY - 72], [3, CX - 172, CY + 76], [4, CX + 172, CY + 76]].forEach(function(q){
+    G.qname[q[0]] = el('text', { x: q[1], y: q[2], 'font-size': 12, 'font-weight': 700, fill: '#A29A8C', 'text-anchor': 'middle' }, G.labels);
+    G.qname[q[0]].textContent = 'الربع ' + ['', 'الأول', 'الثاني', 'الثالث', 'الرابع'][q[0]];
+  });
+  /* الضلع المتقطّع ⟦٤٠°⟧ في المهمّة الثانية */
+  G.ghostL = el('line', { x1: CX, y1: CY, x2: CX + ARM * Math.cos(rad(40)), y2: CY - ARM * Math.sin(rad(40)), stroke: POS, 'stroke-width': 2.4, 'stroke-dasharray': '6 5', 'stroke-linecap': 'round', opacity: .8 }, G.ghost);
+  /* وسمه في مجموعة الأسماء بعد الضلعين: على الجوال يكبر خطّه فيلامس نقطة الضلع النهائي حين ينطبق عليه، فيُرسم فوقها لا تحتها */
+  G.ghostT = halo(el('text', { x: CX + (ARM + 18) * Math.cos(rad(40)), y: CY - (ARM + 18) * Math.sin(rad(40)) + 4, 'font-size': 12, 'font-weight': 700, fill: POS, 'text-anchor': 'middle' }, G.labels));
+  BayanSim.svgMath(G.ghostT, '⟦40°⟧');
+  /* الحلزون والضلعان */
+  G.sp = el('polyline', { fill: 'none', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G.spiral);
+  el('line', { x1: CX, y1: CY, x2: CX + ARM, y2: CY, stroke: INI, 'stroke-width': 4, 'stroke-linecap': 'round' }, G.arms);
+  G.term = el('g', {}, G.arms);
+  G.termL = el('line', { x1: CX, y1: CY, x2: CX + ARM, y2: CY, stroke: ARMC, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, G.term);
+  G.termD = el('circle', { cx: CX + ARM, cy: CY, r: 5.5, fill: ARMC, stroke: '#fff', 'stroke-width': 1.6 }, G.term);
+  el('circle', { cx: CX, cy: CY, r: 5, fill: '#2C2C2A', stroke: '#fff', 'stroke-width': 1.6 }, G.arms);
+  /* مفتاح الرسم أسفل اليسار */
+  var lg = G.lg = el('g', { transform: 'translate(14,' + (VBH - 34) + ')' }, G.labels);
+  el('line', { x1: 0, y1: 0, x2: 22, y2: 0, stroke: INI, 'stroke-width': 4, 'stroke-linecap': 'round' }, lg);
+  G.lgT = [el('text', { x: 30, y: 4, 'font-size': 12, fill: '#5F574B', 'text-anchor': 'end' }, lg)]; G.lgT[0].textContent = 'الضلع الابتدائي';
+  G.lgL = el('line', { x1: 0, y1: 20, x2: 22, y2: 20, stroke: ARMC, 'stroke-width': 4, 'stroke-linecap': 'round' }, lg);
+  G.lgT.push(el('text', { x: 30, y: 24, 'font-size': 12, fill: '#5F574B', 'text-anchor': 'end' }, lg)); G.lgT[1].textContent = 'الضلع النهائي';
+  /* البطاقتان: القياس أعلى اليسار، والدورات أعلى اليمين، والموضع أسفل اليمين */
+  G.bm = badge(10, 10, 'start'); G.bt = badge(VBW - 10, 10, 'end'); G.bp = badge(VBW - 10, VBH - 42, 'end');
+}
+/* سطرا المفتاح يتباعدان بقدر خطّهما بعد أن يكبّره القالب على الجوال */
+function layoutLegend(){
+  if (!G.lg) return;
+  if (BayanSim.fitText) BayanSim.fitText();
+  var fs = parseFloat(G.lgT[0].getAttribute('font-size')) || 12, gap = Math.max(20, fs * 1.3);
+  G.lgL.setAttribute('y1', gap.toFixed(1)); G.lgL.setAttribute('y2', gap.toFixed(1)); G.lgT[1].setAttribute('y', (gap + 4).toFixed(1));
+  G.lg.setAttribute('transform', 'translate(14,' + (VBH - 14 - gap).toFixed(1) + ')');
+}
+/* درجة محورٍ تحت بطاقةٍ اتّسعت بخطّ الجوال (٢٧٠° تحت «محور السينات السالب») تُخفى ما دامت البطاقة هناك */
+function dodgeDeg(){
+  if (!G.degT) return;
+  if (BayanSim.fitText) BayanSim.fitText();
+  var bs = [G.bm, G.bt, G.bp].filter(function(b){ return b.g.style.display !== 'none'; }).map(function(b){ try { return b.r.getBBox(); } catch (e){ return null; } });
+  G.degT.forEach(function(t){
+    t.style.display = ''; var tb = null; try { tb = t.getBBox(); } catch (e){}
+    if (tb && bs.some(function(b){ return b && tb.x < b.x + b.width + 2 && b.x < tb.x + tb.width + 2 && tb.y < b.y + b.height + 2 && b.y < tb.y + tb.height + 2; })) t.style.display = 'none';
+  });
+}
+function badge(x, y, side){
+  var g = el('g', { filter: 'url(#shd)' }, G.badges);
+  var r = el('rect', { x: x, y: y, width: 10, height: 32, rx: 10, fill: 'url(#card)', stroke: '#E1DCD1', 'stroke-width': 1 }, g);
+  var t = el('text', { x: x, y: y + 21.5, 'font-size': 15, 'font-weight': 800, fill: ARMC, 'text-anchor': 'middle' }, g);
+  return { g: g, r: r, t: t, x: x, y: y, side: side };
+}
+function setBadge(b, s, color){
+  if (!s){ b.g.style.display = 'none'; return; }
+  b.g.style.display = '';
+  b.t.setAttribute('fill', color || ARMC);
+  b.t.setAttribute('x', b.x);
+  BayanSim.svgMath(b.t, s);
+  if (BayanSim.fitText) BayanSim.fitText();   /* العرض بعد خطّ الجوال */
+  var w = 60;
+  try { w = b.t.getComputedTextLength() || 60; } catch (e) {}
+  var bw = w + 24, x0 = b.side === 'start' ? b.x : b.x - bw;
+  b.r.setAttribute('x', x0); b.r.setAttribute('width', bw);
+  b.t.setAttribute('x', x0 + bw / 2);
+}
+function pt(phi, r){ return [CX + r * Math.cos(rad(phi)), CY - r * Math.sin(rad(phi))]; }
+/* يرسم الدوران حتى القياس t (بالدرجات بإشارته) */
+function drawTurn(t, dir){
+  var s = Math.abs(t), pts = [], step = 3;
+  if (s < .5){ G.sp.setAttribute('points', ''); G.sp.removeAttribute('marker-end'); }
+  else {
+    for (var u = 0; u <= s; u += step) pts.push(pt(dir * u, R0 + RK * u / 360));
+    if (pts.length && (s % step)) pts.push(pt(dir * s, R0 + RK * s / 360));
+    G.sp.setAttribute('points', pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+    G.sp.setAttribute('stroke', dir > 0 ? POS : NEG);
+    G.sp.setAttribute('marker-end', 'url(#' + (dir > 0 ? 'mp' : 'mn') + ')');
+  }
+  var e = pt(t, ARM);
+  G.termL.setAttribute('x2', e[0].toFixed(1)); G.termL.setAttribute('y2', e[1].toFixed(1));
+  G.termD.setAttribute('cx', e[0].toFixed(1)); G.termD.setAttribute('cy', e[1].toFixed(1));
+}
+function lightQuad(t){
+  var p = t == null ? null : place(t);
+  for (var q = 1; q <= 4; q++){
+    var on = p && p.q === q;
+    G.qfill[q].setAttribute('opacity', on ? 1 : 0);
+    G.qname[q].setAttribute('fill', on ? ARMC : '#A29A8C');
+  }
+}
+function same(a, b){ return a && b && a.dir === b.dir && a.turns === b.turns && a.deg === b.deg; }
+
+/* ما يظهر في المشهد: الضلع النهائيّ والحلزون بعد التشغيل في المهمّات، وحيّاً في التجربة الحرّة */
+function drawScene(a){
+  if (anim) return;
+  var S = a.S, ph = a.phase(), L = a.last();
+  G.ghost.style.display = G.ghostT.style.display = ph.key === 'm2' ? '' : 'none';
+  var live = ph.lab, done = L && same(L, S);
+  var t = theta(S);
+  if (live || done){
+    G.term.style.display = '';
+    drawTurn(t, S.dir); lightQuad(t);
+    setBadge(G.bm, '⟦θ = ' + t + '°⟧');
+    setBadge(G.bt, BayanSim.digits('الدورات الكاملة: ' + S.turns));
+    var p = place(t);
+    setBadge(G.bp, p.v, p.axis ? '#8A5E12' : ARMC);
+  } else {
+    G.term.style.display = 'none';
+    drawTurn(0, S.dir); lightQuad(null);
+    /* قبل التشغيل: المعطيات وحدها. القياس معطًى في المهمّتين ٢ و٣، ومطلوبٌ في الأولى */
+    setBadge(G.bm, ph.key === 'm1' ? '' : '⟦θ = ' + t + '°⟧');
+    setBadge(G.bt, BayanSim.digits('الدورات الكاملة: ' + S.turns));
+    setBadge(G.bp, '');
+  }
+  dodgeDeg();
+}
+
+/* ── بطاقة القياسات: الزاوية بعد ردّها إلى دورةٍ واحدة ─ */
+function drawMini(a){
+  var m = document.getElementById('mini'); if (!m) return; m.textContent = '';
+  var ph = a.phase(), L = a.last(), S = a.S, ok = ph.lab || (L && same(L, S));
+  var cx = 100, cy = 78, r = 56;
+  el('circle', { cx: cx, cy: cy, r: r, fill: '#FAF8F3', stroke: '#E1DCD1', 'stroke-width': 1 }, m);
+  el('line', { x1: cx - r - 8, y1: cy, x2: cx + r + 8, y2: cy, stroke: '#A29A8C', 'stroke-width': 1 }, m);
+  el('line', { x1: cx, y1: cy - r - 8, x2: cx, y2: cy + r + 8, stroke: '#A29A8C', 'stroke-width': 1 }, m);
+  el('line', { x1: cx, y1: cy, x2: cx + r, y2: cy, stroke: INI, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, m);
+  if (!ok){
+    halo(el('text', { x: cx, y: cy + r + 22, 'font-size': 12, fill: '#8A8378', 'text-anchor': 'middle' }, m)).textContent = 'تظهر بعد التشغيل';
+    fitCard(m); return;
+  }
+  var al = smallestPos(theta(S)), rr = 24;
+  if (al === 360) el('circle', { cx: cx, cy: cy, r: rr, fill: '#DCEEED', stroke: POS, 'stroke-width': 1.6 }, m);   /* دورةٌ كاملة */
+  else {
+    var e = [cx + rr * Math.cos(rad(al)), cy - rr * Math.sin(rad(al))];
+    el('path', { d: 'M' + cx + ',' + cy + ' L' + (cx + rr) + ',' + cy + ' A' + rr + ',' + rr + ' 0 ' + (al > 180 ? 1 : 0) + ' 0 ' + e[0].toFixed(1) + ',' + e[1].toFixed(1) + ' z', fill: '#DCEEED', stroke: POS, 'stroke-width': 1.6 }, m);
+  }
+  var tip = [cx + r * Math.cos(rad(al)), cy - r * Math.sin(rad(al))];
+  el('line', { x1: cx, y1: cy, x2: tip[0].toFixed(1), y2: tip[1].toFixed(1), stroke: ARMC, 'stroke-width': 3, 'stroke-linecap': 'round' }, m);
+  /* وسم القياس بعد الردّ على منتصف القوس: داخله إن اتّسع، وخارج الدائرة إن ضاق، فيبتعد عن الضلعين */
+  var mid = al === 360 ? 135 : al / 2, lr = al < 70 ? r + 16 : al === 360 ? 42 : 38, lx = cx + lr * Math.cos(rad(mid)), ly = cy - lr * Math.sin(rad(mid));
+  var t = halo(el('text', { x: lx.toFixed(1), y: (ly + 4).toFixed(1), 'font-size': 13, 'font-weight': 800, fill: POS, 'text-anchor': 'middle' }, m));
+  BayanSim.svgMath(t, '⟦' + al + '°⟧');
+  G.miniLab = al < 70 ? null : { t: t, mid: mid, lr: lr };
+  fitCard(m); placeMini();
+}
+/* الوسم داخل الدائرة على نصف قطرٍ ثابت كان يلمس القطاع المظلّل في الزوايا الواسعة (٢٧٠° إلى ٣٤٥°): يُدفع على منتصف القوس حتى يبعد صندوقه ٤ وحداتٍ عن القطاع.
+   يُستدعى بعد fitCard، ومن ResizeObserver في mount، لأنّ الرسم المخفيّ خلف تبويبٍ مغلق لا صندوق له */
+function placeMini(){
+  var L = G.miniLab; if (!L || !L.t.isConnected) return;
+  var cx = 100, cy = 78, rr = 24, c = Math.cos(rad(L.mid)), s = Math.sin(rad(L.mid)), lr = L.lr;
+  for (var i = 0; i < 5; i++){
+    L.t.setAttribute('x', (cx + lr * c).toFixed(1)); L.t.setAttribute('y', (cy - lr * s + 4).toFixed(1));
+    var q = null; try { q = L.t.getBBox(); } catch (e) {}
+    if (!q || !q.width) return;
+    var dx = Math.max(q.x - cx, 0, cx - q.x - q.width), dy = Math.max(q.y - cy, 0, cy - q.y - q.height), gap = Math.hypot(dx, dy) - rr;
+    if (gap >= 4) return;
+    lr += 4 - gap + .5;
+  }
+}
+/* القالب لا يكبّر نصّ رسوم بطاقة القياسات: على الجوال يصغر رسم #mini في مرحلة التشغيل (مقياس ٠٫٦٩ تقريباً) فيصغر نصّه عن ٩ بكسل.
+   fitCard منقولةٌ كما هي من momentum-collisions: تكبّر كلّ نصٍّ حتى ٩ بكسل على الشاشة، وتُستدعى بعد كلّ رسمٍ ومن ResizeObserver في mount */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); fitRead(e.querySelector('.v')); }
+/* قيمة القراءة لا تلتفّ (nowrap) واتجاهها من نصّها: «محور الصادات الموجب» على جوالٍ بعرض ٣٦٠ يخرج من يسار مربّعه.
+   نعيد الخطّ إلى حجمه أوّلاً ثم نصغّره بنصف بكسل حتى يسع النصّ مربّعه؛ وتُستدعى بعد كلّ كتابةٍ ومن ResizeObserver في mount */
+function fitRead(v){
+  if (!v || !v.clientWidth) return;
+  v.style.fontSize = '';
+  var rg = document.createRange(); rg.selectNodeContents(v);
+  var fs = parseFloat(getComputedStyle(v).fontSize) || 16;
+  while (rg.getBoundingClientRect().width > v.clientWidth && fs > 11){ fs -= .5; v.style.fontSize = fs + 'px'; }
+}
+function drawReads(a){
+  var S = a.S, ph = a.phase(), L = a.last(), ok = ph.lab || (L && same(L, S)), t = theta(S);
+  if (ok || ph.key !== 'm1') setRead('r-t', BayanSim.math(deg(t)), dirWord(S.dir));
+  else setRead('r-t', '—', 'يظهر بعد التشغيل', true);
+  setRead('r-n', BayanSim.digits(String(S.turns)), BayanSim.math('ثم ' + deg(S.deg)));
+  if (ok){
+    var p = place(t);
+    var al = smallestPos(t);
+    setRead('r-a', BayanSim.math(deg(al)), BayanSim.math(al === 360 ? '⟦0°⟧ ليس موجباً' : 'بين ⟦0°⟧ و⟦360°⟧'));
+    setRead('r-q', p.v, p.axis ? 'زاويةٌ ربعيّة' : 'الضلع النهائي');
+  } else {
+    setRead('r-a', '—', 'يظهر بعد التشغيل', true); setRead('r-q', '—', 'يظهر بعد التشغيل', true);
+  }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><radialGradient id="ag" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECE8DF"/></radialGradient></defs>' +
+  '<rect width="460" height="150" fill="#F6F4EF"/><circle cx="230" cy="75" r="68" fill="url(#ag)"/>' +
+  '<line x1="150" y1="75" x2="312" y2="75" stroke="#8A8378" stroke-width="1.4"/><line x1="230" y1="145" x2="230" y2="5" stroke="#8A8378" stroke-width="1.4"/>' +
+  '<path d="M242,75 A12,12 0 1 1 230,63 A16,16 0 1 1 214,75 A20,20 0 0 1 244,92" fill="none" stroke="#B4561E" stroke-width="2.6" stroke-linecap="round"/>' +
+  '<line x1="230" y1="75" x2="295" y2="75" stroke="#5F574B" stroke-width="4" stroke-linecap="round"/>' +
+  '<line x1="230" y1="75" x2="276" y2="121" stroke="#0D345E" stroke-width="4.5" stroke-linecap="round"/><circle cx="276" cy="121" r="5" fill="#0D345E"/>' +
+  '<circle cx="230" cy="75" r="4.5" fill="#2C2C2A"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12h8"/><path d="M12 12l5-5"/><path d="M15 12a3 3 0 1 0-3 3"/><circle cx="12" cy="12" r="1.2" fill="#0D345E"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────── */
+var api = BayanSim.start({
+  mathStyle: 'ar',
+  minTextPx: 9.1,   /* القالب يترك نصّاً بين ٨٫٩١ و٩ بكسل بلا تكبير (يتسامح بـ١٪)؛ فنطلب ٩٫١ ليبقى كلّ نصٍّ ٩ بكسل على الأقلّ */
+  title: 'الزاوية الموجّهة', sub: 'دورانٌ له اتجاه', icon: ICON, art: ART,
+  voice: window.DA_VOICE, voiceBase: 'directed-angle-turns-voice/', intro: 'intro',
+  stageLabel: 'المستوى الإحداثيّ', runLabel: 'تشغيل الدوران', resetLabel: 'إعادة الضلع',
+  sceneAspect: VBW / VBH,
+  state: { dir: 1, turns: 0, deg: 120 },
+  knobs: [
+    { id: 'dir', label: 'اتجاه الدوران', color: ARMC, min: -1, max: 1, step: 2, fmt: function(v){ return dirWord(v); }, say: function(v){ return dirWord(v); } },
+    { id: 'turns', label: 'عدد الدورات الكاملة', color: '#2E9C99', min: 0, max: 3, step: 1, fmt: function(v){ return BayanSim.num(v); }, say: function(v){ return String(v); } },
+    { id: 'deg', label: 'الدوران بعد الدورات الكاملة', color: '#B07A1E', min: 0, max: 355, step: 5, fmt: function(v){ return deg(v); }, say: function(v){ return v + ' درجة'; } }
+  ],
+  logCols: [
+    { h: 'الاتجاه', f: function(r){ return r.dir > 0 ? 'عكس العقارب' : 'مع العقارب'; } },
+    { h: 'الدورات', f: function(r){ return BayanSim.num(r.turns); } },
+    { h: 'القياس ⟦θ⟧', f: function(r){ return deg(r.t); } },
+    { h: 'أصغر قياس موجب', f: function(r){ return deg(r.a); } },
+    { h: 'الموضع', f: function(r){ return r.axis ? r.where.replace(/ (\S+)$/, ' <span class="w2">$1</span>') : r.where; } }   /* اسم المحور على سطرين في الجوال (.w2): خلايا السجلّ لا تلتفّ، فيُقطع على ٣٦٠ */
+  ],
+  missions: [
+    { key: 'm1', chip: '1 دورةٌ ونصف', title: 'دورةٌ ونصف مع عقارب الساعة', setup: { dir: -1, turns: 1, deg: 180 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'pos', t: '⟦540°⟧' }, { k: 'ok', t: '⟦-540°⟧' }, { k: 'half', t: '⟦-180°⟧، فالدورة الكاملة لا تُحسب' } ],
+      why: { pos: 'm1_pos', half: 'm1_half', ok: 'm1_ok' },
+      check: function(A){ return A.filter(function(r){ return r.t === -540; })[0] || null; },
+      result: function(r){ return BayanSim.math('القياس ⟦' + r.t + '°⟧، وانتهى الضلع على الاتجاه السالب لمحور السينات، لا في ربع.'); } },
+    { key: 'm2', chip: '2 زاويةٌ مكافئة', title: 'هل تكافئ الزاوية ٤٠ درجة؟', setup: { dir: -1, turns: 0, deg: 320 }, free: ['turns'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'ok', t: 'نعم، عند ⟦ك = -2⟧' }, { k: 'pos', t: 'لا، فـ⟦ك⟧ موجبٌ ولا يعطي قياساً سالباً' }, { k: 'flip', t: 'لا، فمكافئها السالب ⟦-40°⟧' } ],
+      why: { ok: 'm2_ok', pos: 'm2_pos', flip: 'm2_flip' },
+      check: function(A){ return A.filter(function(r){ return r.t === -680; })[0] || null; },
+      miss: function(r){
+        if (!r || r.t === -680) return null;
+        var k = (r.t - 40) / 360, eq = r.t !== 40 && smallest(r.t) === 40;
+        return { clip: 'm2_miss', html: BayanSim.math('القياس ⟦' + r.t + '°⟧' + (eq ? '، وهو مكافئٌ أيضاً عند ⟦ك = ' + k + '⟧' : '') + '. والمطلوب ⟦-680°⟧: نغيّر عدد الدورات ثم نشغّل.') };
+      },
+      result: function(r){ return BayanSim.math('⟦' + r.t + '° = 40° + 360° × (-2)⟧، فانطبق الضلع النهائي على ضلع ⟦40°⟧.'); } },
+    { key: 'm3', chip: '3 أصغر قياس موجب', title: 'أصغر قياسٍ موجب ثم الربع', setup: { dir: -1, turns: 3, deg: 30 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'neg', t: '⟦-30°⟧، في الربع الرابع' }, { k: 'abs', t: '⟦30°⟧، في الربع الأول' }, { k: 'ok', t: '⟦330°⟧، في الربع الرابع' } ],
+      why: { neg: 'm3_neg', abs: 'm3_abs', ok: 'm3_ok' },
+      check: function(A){ return A.filter(function(r){ return r.t === -1110; })[0] || null; },
+      result: function(r){ return BayanSim.math('⟦' + r.t + '° + 1440° = ' + r.a + '°⟧، والضلع النهائي في ' + r.where + '.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 2, right: 'q_right', wrong: 'q_wrong',
+    ask: 'زاويةٌ موجّهة في الوضع القياسيّ قياسها ⟦-1170°⟧. أيّ عبارتين صحيحتان؟',
+    opts: [ { k: 'a', ok: true, t: 'أصغر قياسٍ موجبٍ مكافئٍ لها ⟦270°⟧' },
+            { k: 'b', ok: false, t: 'أصغر قياسٍ موجبٍ مكافئٍ لها ⟦-90°⟧', why: '⟦-90°⟧ مكافئٌ لكنّه سالب، فنضيف دورةً أخرى: ⟦-90° + 360° = 270°⟧.' },
+            { k: 'c', ok: true, t: 'ضلعها النهائي على الاتجاه السالب لمحور الصادات' },
+            { k: 'd', ok: false, t: 'ضلعها النهائي في الربع الثالث', why: '⟦270°⟧ حدٌّ بين الربعين الثالث والرابع، فالضلع على محور الصادات، والزاوية ربعيّة لا تقع في ربع.' } ],
+    summary: [ 'القياس موجبٌ إذا كان الدوران عكس عقارب الساعة، وسالبٌ إذا كان معها، وكلّ دورةٍ كاملة تضيف ⟦360°⟧ إلى المقدار.',
+               'القياسات المكافئة لزاويةٍ قياسها ⟦α⟧ هي ⟦α + 360° ك⟧، و⟦ك⟧ عددٌ صحيح موجبٌ أو سالبٌ أو صفر.',
+               'نردّ القياس إلى موجبٍ أقلّ من ⟦360°⟧ أوّلاً ثم نقرأ الربع، والزاوية الربعيّة على محورٍ لا في ربع.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'ما الاتجاه والدورات التي تعطي قياساً مكافئاً لزاوية ⟦100°⟧ وسالباً؟', 'متى ينطبق الضلع النهائي على محور الصادات؟', 'القياس نفسه بلا إشارة، مع العقارب وعكسها: أين ينتهي الضلع؟' ],
+    note: function(a){
+      var t = theta(a.S), al = smallestPos(t), k = (t - al) / 360, p = place(t);
+      if (p.axis) return { clip: 'lab_axis', html: ' ' + BayanSim.math('(⟦' + t + '° = ' + al + '° + 360° × (' + k + ')⟧)') };
+      return { html: BayanSim.math('⟦' + t + '° = ' + al + '° + 360° × (' + k + ')⟧، أي ⟦ك = ' + k + '⟧، والضلع النهائي في ' + p.v + '.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>بعد الردّ إلى دورةٍ واحدة</h3><svg id="mini" viewBox="0 0 200 160" role="img" aria-label="الزاوية بعد ردّها إلى أصغر قياسٍ موجبٍ مكافئ"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-t"><div class="k">القياس ' + BayanSim.math('⟦θ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">الدورات الكاملة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">أصغر قياس موجب</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-q"><div class="k">الموضع</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var mini = document.getElementById('mini'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(mini); placeMini(); }).observe(mini);
+    var rds = a.data.querySelector('.reads'); if (window.ResizeObserver) new ResizeObserver(function(){ [].forEach.call(rds.querySelectorAll('.read .v'), fitRead); }).observe(rds);
+  },
+  reset: function(a){ if (anim){ cancelAnimationFrame(anim); anim = null; } drawScene(a); },
+  change: function(a){ drawScene(a); drawMini(a); drawReads(a); layoutLegend(); },
+  resize: function(a){ drawScene(a); layoutLegend(); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, cfg = { dir: S.dir, turns: S.turns, deg: S.deg }, T = theta(cfg), s = Math.abs(T);
+      var dur = BayanSim.reduced ? 400 : Math.max(900, Math.min(5200, s / 360 * 1500)), t0 = 0;
+      G.term.style.display = ''; lightQuad(null); setBadge(G.bp, ''); dodgeDeg();
+      function frame(ts){
+        if (!t0) t0 = ts;
+        var u = Math.min(1, (ts - t0) / dur), e = u < 1 ? (1 - Math.cos(Math.PI * u)) / 2 : 1;
+        var cur = Math.round(T * e);
+        drawTurn(T * e, cfg.dir);
+        setBadge(G.bm, '⟦θ = ' + cur + '°⟧');
+        setBadge(G.bt, BayanSim.digits('الدورات الكاملة: ' + Math.floor(Math.abs(T * e) / 360 + 1e-9)));
+        if (u < 1){ anim = requestAnimationFrame(frame); return; }
+        anim = null;
+        var p = place(T), r = { dir: cfg.dir, turns: cfg.turns, deg: cfg.deg, t: T, a: smallestPos(T), where: p.v, axis: p.axis };
+        a.live.textContent = BayanSim.plain('القياس ' + T + ' درجة، وأصغر قياسٍ موجب ' + r.a + ' درجة، والضلع النهائي ' + (p.axis ? 'على ' : 'في ') + p.v);
+        done(r);
+      }
+      anim = requestAnimationFrame(frame);
+    });
+  }
+});
+void api;
+})();
+</script>
+</body>
+</html>

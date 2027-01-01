@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قوّة النقطة — خطّان من نقطةٍ واحدة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لقوّة النقطة بالنسبة إلى دائرة: وتران متقاطعان داخلها، وقاطعان ومماسٌّ من نقطةٍ خارجها. يدير الطالب الخطّ حول النقطة ويتوقّع قبل الدوران أيّ حاصل ضربٍ يبقى ثابتاً، ثم يرى الأطوال والحاصلين ومستطيلين متساويي المساحة. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لرياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «قوّة النقطة» · رياضيات الصف الأول الثانوي · الدروس 137 و138 و139 (3-4-أ، 3-4-ب، 3-4-جـ)
+  الأهداف: CR.CHORDS · CR.SECANTS · CR.TANGENT · CR.PICKREL (وجزءٌ من CR.CONVTAN).
+  الترميز المصريّ (mathStyle: 'ar'): م أ، م ب، جـ، د، هـ، وأرقامٌ مشرقية، كما في اختبار الدرس.
+  الدائرة نصف قطرها 5 سم، والنقطة م على بُعد ف من المركز إلى يساره. الخطّ من م بزاوية φ عن الاتّجاه نحو المركز
+  يقطع الدائرة عند t = ف cos φ ± √(25 − ف² sin² φ)، وحاصل الجذرين ف² − 25: قوّة النقطة.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#F4F1E8}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="power-of-a-point-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var RAD = 5;                          // نصف القطر بالسنتيمتر
+var VBW = 600, VBH = 300, KPX = 22;    // المشهد، وبكسل لكلّ سنتيمتر (مقياسٌ واحد للمحورين)
+var OY = 150;
+var C1 = '#0D345E', C2 = '#1F7A77', CP = '#B07A1E';
+var NS = 'http://www.w3.org/2000/svg';
+var PI = Math.PI;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function n1(x){ return BayanSim.num(Math.abs(x) < .05 ? 0 : x, 1); }
+function l1(x){ var s = (Math.round(x * 10) / 10).toFixed(1); return s === '-0.0' ? '0.0' : s; }   // رقمٌ لاتينيّ داخل ⟦…⟧، يحوّله القالب
+function approx(x){ return Math.abs(x * 10 - Math.round(x * 10)) < 1e-6 ? '=' : '≈'; }   // «=» حين تكون القيمة مضبوطةً برقمٍ عشريّ واحد، وإلّا «≈»
+
+/* ── النموذج: خطٌّ من م يقطع الدائرة ─────────────────────────── */
+function line(d, a, first){
+  var kind = 'sec', pm = 90;
+  if (d > RAD){
+    pm = Math.asin(RAD / d) * 180 / PI;
+    if (first){ if (Math.abs(a) > pm - 2) a = (a < 0 ? -1 : 1) * (pm - 2); }
+    else if (Math.abs(a) >= pm - .6){ a = (a < 0 ? -1 : 1) * pm; kind = 'tan'; }
+  }
+  var f = a * PI / 180, u = [Math.cos(f), Math.sin(f)];
+  var c = d * u[0], disc = RAD * RAD - d * d * u[1] * u[1], s = kind === 'tan' ? 0 : Math.sqrt(Math.max(0, disc));
+  var t1 = c + s, t2 = c - s;                    // t1 الأبعد في اتّجاه الدوران (أ، جـ)، t2 الآخر (ب، د)
+  return { a: a, u: u, kind: kind, t1: t1, t2: t2, L1: Math.abs(t1), L2: Math.abs(t2) };
+}
+function model(S){
+  var d = S.d, A = line(d, S.a1, true), B = line(d, S.a2, false);
+  var place = d < RAD ? 'in' : (d > RAD ? 'out' : 'on');
+  return { d: d, place: place, A: A, B: B, MA: A.L1, MB: A.L2, MC: B.L1, MD: B.L2,
+    p1: A.L1 * A.L2, p2: B.L1 * B.L2, pw: Math.abs(d * d - RAD * RAD), DC: Math.abs(B.t1 - B.t2), mixed: A.L1 * B.L1 };
+}
+
+/* المهمّة ١ تُقبل حين يتغيّر ⟦م جـ⟧ فعلاً عن موضعه الأوّل (ميل ٧٠°): عند −٧٠° يعود الطولان كما كانا (انعكاس) */
+var M1_MC0 = model({ d: 3, a1: 20, a2: 70 }).MC, M1_DMC = .5;
+function hideTan(key, kind){ return key === 'm2' && kind === 'tan'; }
+/* ميل الخطّ الأوّل الذي يقف عنده فعلاً حين تكون م خارج الدائرة (قبل التماس بدرجتين) */
+function a1Stop(d){ return d > RAD ? Math.asin(RAD / d) * 180 / PI - 2 : 90; }
+
+/* ── المشهد: ورقة رسمٍ هندسيّ ───────────────────────────────── */
+var svg, G = {}, OX = 380, shown = null, lastRun = null, anim = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="pp-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF9F3"/><stop offset="1" stop-color="#EFEADC"/></linearGradient>' +
+  '<pattern id="pp-mm" width="4.4" height="4.4" patternUnits="userSpaceOnUse"><path d="M4.4,0 V4.4 H0" fill="none" stroke="#D9E6E4" stroke-width=".5"/></pattern>' +
+  '<pattern id="pp-cm" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22,0 V22 H0" fill="none" stroke="#B9D2CF" stroke-width=".9"/></pattern>' +
+  '<radialGradient id="pp-disc" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".75" stop-color="#EAF2F4" stop-opacity=".9"/><stop offset="1" stop-color="#D6E4EA" stop-opacity=".9"/></radialGradient>' +
+  '<radialGradient id="pp-pt" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#E9C77D"/><stop offset="1" stop-color="#B07A1E"/></radialGradient>' +
+  '<filter id="pp-shd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2.2" flood-color="#33403F" flood-opacity=".22"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'دائرةٌ على ورقة رسمٍ هندسيّ، ونقطة م يمرّ بها خطّان يقطعان الدائرة' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#pp-paper)' }, svg);
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#pp-mm)' }, svg);
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#pp-cm)' }, svg);
+  ['disc', 'lines', 'marks', 'pts', 'labels', 'badge'].forEach(function(k){ G[k] = el('g', {}, svg); });
+}
+function X(x){ return OX + KPX * x; }
+function Y(y){ return OY - KPX * y; }
+function txt(parent, x, y, s, attrs){
+  var t = el('text', Object.assign({ x: x, y: y, 'font-size': 14, 'text-anchor': 'middle', stroke: '#FBF9F3', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, attrs || {}), parent);
+  BayanSim.svgMath(t, s); return t;
+}
+/* وسم نقطةٍ في أبعد الاتّجاهات عن الخطوط المارّة بها */
+function freeDir(dirs){
+  var best = 0, bestGap = -1;
+  for (var i = 0; i < 16; i++){
+    var g = i * PI / 8, gap = PI;
+    dirs.forEach(function(v){ var b = Math.atan2(v[1], v[0]), dd = Math.abs(((g - b) % (2 * PI) + 3 * PI) % (2 * PI) - PI); gap = Math.min(gap, dd); });
+    if (gap > bestGap + 1e-6){ bestGap = gap; best = g; }
+  }
+  return [Math.cos(best), Math.sin(best)];
+}
+
+function draw(a){
+  var S = a.S, ph = a.phase(), M = model(S);
+  var live = ph.lab || (anim !== null);
+  var res = live || (lastRun && lastRun.key === ph.key && lastRun.d === S.d && lastRun.a1 === S.a1 && lastRun.a2 === S.a2);
+  if (anim) M = anim;
+  /* المماس موضوع المهمّة ٣: إن صار الخطّ الثاني مماساً في المهمّة ٢ لا تُكشف أطواله ولا ⟦(م هـ)^2⟧، فلا تسبق المهمّةُ التي تليها */
+  if (hideTan(ph.key, M.B.kind)) res = false;
+  shown = res ? M : null;
+  var d = M.d, xmin = -d - .9, xmax = RAD + .9;
+  OX = VBW / 2 - KPX * (xmin + xmax) / 2;
+  var P = [-d, 0];
+  /* الدائرة */
+  G.disc.textContent = '';
+  el('circle', { cx: X(0), cy: Y(0), r: KPX * RAD, fill: 'url(#pp-disc)', stroke: '#2C3E50', 'stroke-width': 2.2, filter: 'url(#pp-shd)' }, G.disc);
+  el('circle', { cx: X(0), cy: Y(0), r: 2.4, fill: '#2C3E50' }, G.disc);
+  /* الخطّان */
+  G.lines.textContent = ''; G.marks.textContent = ''; G.pts.textContent = ''; G.labels.textContent = '';
+  var dirs = [], placed = [], segL = [];
+  [[M.A, C1, ['أ', 'ب'], true], [M.B, C2, M.B.kind === 'tan' ? ['هـ', 'هـ'] : ['جـ', 'د'], false]].forEach(function(L){
+    var ln = L[0], col = L[1], nm = L[2], first = L[3], u = ln.u;
+    var p1 = [P[0] + ln.t1 * u[0], P[1] + ln.t1 * u[1]], p2 = [P[0] + ln.t2 * u[0], P[1] + ln.t2 * u[1]];
+    var lo = Math.min(ln.t2, 0) - .5, hi = ln.t1 + .9;
+    el('line', { x1: X(P[0] + lo * u[0]), y1: Y(P[1] + lo * u[1]), x2: X(P[0] + hi * u[0]), y2: Y(P[1] + hi * u[1]), stroke: col, 'stroke-width': 1, opacity: .35 }, G.lines);
+    el('line', { x1: X(P[0]), y1: Y(P[1]), x2: X(p1[0]), y2: Y(p1[1]), stroke: col, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, G.lines);
+    el('line', { x1: X(P[0]), y1: Y(P[1]), x2: X(p2[0]), y2: Y(p2[1]), stroke: col, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, G.lines);
+    dirs.push(u); if (M.place === 'in') dirs.push([-u[0], -u[1]]);
+    /* نقاط التقاطع ووسومها خارج الدائرة */
+    var pts = ln.kind === 'tan' ? [[p1, nm[0]]] : [[p1, nm[0]], [p2, nm[1]]];
+    pts.forEach(function(q){
+      var pp = q[0], r0 = Math.hypot(pp[0], pp[1]) || 1, ox = pp[0] / r0, oy = pp[1] / r0;
+      if (M.place === 'on' && Math.hypot(pp[0] - P[0], pp[1] - P[1]) < .05) return;
+      el('circle', { cx: X(pp[0]), cy: Y(pp[1]), r: 3.6, fill: col, stroke: '#fff', 'stroke-width': 1.4 }, G.pts);
+      /* وسمٌ قريبٌ من وسمٍ سبقه (وتران يكادان ينطبقان) يُزاح على امتداد الدائرة بعيداً عنه */
+      var lx = pp[0] + ox * .72, ly = pp[1] + oy * .72, tx = -oy, ty = ox;
+      placed.forEach(function(o){
+        var dx = lx - o[0], dy = ly - o[1], dd = Math.hypot(dx, dy), need = 1;
+        if (dd >= need) return;
+        var sgn = (dx * tx + dy * ty) < 0 ? -1 : 1;
+        lx += tx * sgn * (need - dd + .1); ly += ty * sgn * (need - dd + .1);
+      });
+      placed.push([lx, ly]);
+      txt(G.labels, X(lx), Y(ly) + 5, '⟦' + q[1] + '⟧', { 'font-size': 16, 'font-weight': 700, fill: col });
+    });
+    /* أطوال الأجزاء: الخطّ الأوّل معطًى دائماً، والثاني بعد التشغيل */
+    if (!first && !res) return;
+    var oth = first ? M.B.u : M.A.u;
+    var segs = [];
+    if (M.place === 'out'){
+      if (ln.kind === 'tan') segs.push([0, ln.t1]);
+      else { segs.push([0, ln.t2]); segs.push([ln.t2, ln.t1]); }
+    } else { if (ln.L1 > .05) segs.push([0, ln.t1]); if (ln.L2 > .05) segs.push([ln.t2, 0]); }
+    segs.forEach(function(sg){
+      var m = (sg[0] + sg[1]) / 2, len = Math.abs(sg[1] - sg[0]);
+      if (len < .3) return;
+      /* الطول على الجهة البعيدة عن جزء الخطّ الآخر الواقع في جهته نفسها من م (أمامها أو خلفها) */
+      var sd = m >= 0 ? 1 : -1, o = (oth[0] * u[0] + oth[1] * u[1]) * sd >= 0 ? oth : [-oth[0], -oth[1]];
+      var nrm = [-u[1], u[0]]; if (nrm[0] * o[0] + nrm[1] * o[1] > 0) nrm = [-nrm[0], -nrm[1]];
+      /* خطّان منطبقان (الميلان متساويان): أطوال الأوّل فوق الخطّ وأطوال الثاني تحته، فلا يُرسم وسمٌ فوق وسم */
+      if (Math.abs(u[0] * oth[1] - u[1] * oth[0]) < 1e-4){ nrm = [-u[1], u[0]]; if (nrm[1] < 0) nrm = [-nrm[0], -nrm[1]]; if (!first) nrm = [-nrm[0], -nrm[1]]; }
+      /* جزءٌ قصير بجوار وسم نقطة (م قريبة من الدائرة): يبتعد طوله عن الخطّ حتى لا يمسّ وسم النقطة */
+      var off = .62, cx, cy;
+      for (var tr = 0; tr < 4; tr++){
+        cx = P[0] + m * u[0] + nrm[0] * off; cy = P[1] + m * u[1] + nrm[1] * off;
+        if (!placed.some(function(q){ return Math.hypot(cx - q[0], cy - q[1]) < .95; })) break;
+        off += .35;
+      }
+      segL.push([cx, cy]);
+      var dl = Math.hypot(cx - P[0], cy - P[1]); if (dl < 2.2) dirs.push([(cx - P[0]) / dl, (cy - P[1]) / dl]);   /* وسم م يبتعد عن الأطوال القريبة منها */
+      txt(G.labels, X(cx), Y(cy) + 4.5, '⟦' + l1(len) + '⟧', { 'font-size': 13, fill: col, 'font-weight': 700 });
+    });
+  });
+  /* المماس عموديّ على نصف القطر عند هـ */
+  if (res && M.B.kind === 'tan'){
+    var H = [P[0] + M.B.t1 * M.B.u[0], P[1] + M.B.t1 * M.B.u[1]], r0 = RAD;
+    el('line', { x1: X(0), y1: Y(0), x2: X(H[0]), y2: Y(H[1]), stroke: C2, 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, G.marks);
+    var ia = [-H[0] / r0, -H[1] / r0], ib = [-M.B.u[0], -M.B.u[1]], k = .45;
+    el('path', { d: 'M' + X(H[0] + ia[0] * k) + ',' + Y(H[1] + ia[1] * k) + ' L' + X(H[0] + (ia[0] + ib[0]) * k) + ',' + Y(H[1] + (ia[1] + ib[1]) * k) + ' L' + X(H[0] + ib[0] * k) + ',' + Y(H[1] + ib[1] * k), fill: 'none', stroke: C2, 'stroke-width': 1.2 }, G.marks);
+  }
+  /* نصف القطر ووسمه: أبعد الاتّجاهات عن الخطّين ووسوم الأطوال والنقاط (الأسفل أوّلاً كما كان) */
+  var best = null, bs = -1, okR = false;
+  [-90, -60, -120, 90, 60, 120, -30, 30].forEach(function(deg){
+    if (okR) return;
+    var al = deg * PI / 180, rx = Math.cos(al), ry = Math.sin(al), nx = -ry, ny = rx, dmin = Infinity;
+    if (nx < 0){ nx = -nx; ny = -ny; }   /* الوسم على جهة نصف القطر البعيدة عن م */
+    var q = [rx * 2.6 + nx * 1.25, ry * 2.6 + ny * 1.25];
+    [M.A.u, M.B.u].forEach(function(u){ dmin = Math.min(dmin, Math.abs((q[0] - P[0]) * u[1] - (q[1] - P[1]) * u[0]) * 1.4); });
+    segL.concat(placed).forEach(function(o){ dmin = Math.min(dmin, Math.hypot(q[0] - o[0], q[1] - o[1])); });
+    if (dmin > bs + .05){ bs = dmin; best = { rx: rx, ry: ry, q: q }; }
+    if (dmin >= 1.6) okR = true;   /* أوّل موضعٍ بعيدٍ بما يكفي، فلا يقفز الوسم بلا حاجة */
+  });
+  el('line', { x1: X(0), y1: Y(0), x2: X(best.rx * RAD), y2: Y(best.ry * RAD), stroke: '#7A8A96', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, G.disc);
+  txt(G.disc, X(best.q[0]), Y(best.q[1]) + 4, 'نق = ⟦5⟧ سم', { 'font-size': 12, fill: '#5F6B73' });
+  /* النقطة م */
+  el('circle', { cx: X(P[0]), cy: Y(P[1]), r: 5.5, fill: 'url(#pp-pt)', stroke: '#fff', 'stroke-width': 1.6, filter: 'url(#pp-shd)' }, G.pts);
+  var fd = freeDir(dirs);
+  txt(G.labels, X(P[0] + fd[0] * .85), Y(P[1] + fd[1] * .85) + 5.5, '⟦م⟧', { 'font-size': 17, 'font-weight': 800, fill: '#8A5E12' });
+  drawBadge(M, res);
+  a.hud.innerHTML = '<span>' + (M.place === 'in' ? 'م داخل الدائرة · وتران' : M.place === 'on' ? 'م على الدائرة' : (M.B.kind === 'tan' ? 'م خارجها · مماسٌّ وقاطع' : 'م خارجها · قاطعان')) + '</span>';
+}
+/* بطاقة الحاصلين في زاوية المشهد العليا: بعد التشغيل وحده */
+function drawBadge(M, res){
+  var g = G.badge; g.textContent = '';
+  if (!res) return;
+  var rows = [[C1, '⟦م أ × م ب = ' + l1(M.p1) + '⟧'], [C2, M.B.kind === 'tan' ? '⟦(م هـ)^2 = ' + l1(M.p2) + '⟧' : '⟦م جـ × م د = ' + l1(M.p2) + '⟧']];
+  var bg = el('rect', { x: 0, y: 8, width: 10, height: 10, rx: 9, fill: '#fff', opacity: .92, stroke: '#D8D2C4' }, g);
+  var w = 0, ts = [];
+  rows.forEach(function(r, i){
+    var t = el('text', { x: 100, y: 31 + i * 24, 'font-size': 15, 'font-weight': 700, fill: r[0], 'text-anchor': 'middle' }, g);
+    BayanSim.svgMath(t, r[1]); ts.push(t);
+  });
+  if (BayanSim.fitText) BayanSim.fitText();
+  ts.forEach(function(t){ try { w = Math.max(w, t.getComputedTextLength()); } catch (e) { w = Math.max(w, 150); } });
+  var fs = parseFloat(ts[0].getAttribute('font-size')) || 15;
+  ts[1].setAttribute('y', 31 + fs * 1.6);
+  ts.forEach(function(t){ t.setAttribute('x', 18 + w / 2); });
+  bg.setAttribute('x', 8); bg.setAttribute('width', w + 20); bg.setAttribute('height', fs * 2.9 + 4);
+}
+
+/* ── بطاقة القياسات: الحاصل مساحة مستطيل ─────────────────────── */
+/* القالب لا يكبّر نصّ رسوم بطاقة القياسات: على الحاسوب يظهر رسم المستطيلين بمقياس ٠٫٧٤ تقريباً فيصغر نصّه عن ٩ بكسل.
+   fitCard منقولةٌ كما هي من momentum-collisions: تكبّر كلّ نصٍّ حتى ٩ بكسل على الشاشة، وتُستدعى بعد كلّ رسمٍ ومن ResizeObserver في mount */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawData(a){
+  var M = shown || model(a.S), res = !!shown, S = a.S;
+  /* شُغّل الخطّ الثاني مماساً في المهمّة ٢: لا تُكشف قراءاته، ويقول السطر لماذا */
+  var tanHid = !res && hideTan(a.phase().key, M.B.kind) && !!lastRun && lastRun.key === 'm2' && lastRun.d === S.d && lastRun.a1 === S.a1 && lastRun.a2 === S.a2;
+  var later = tanHid ? 'موضوع المهمّة التالية' : 'يظهر بعد الانطلاق';
+  setRead('r-1', n1(M.MA) + ' ، ' + n1(M.MB), 'الخطّ الأوّل أ ب');
+  /* عنوانا الحاصلين ⟦م أ × م ب⟧ و⟦م جـ × م د⟧ هما خيار المهمّتين ١ و٢ الصحيح: لا يظهران على شاشة توقّعهما */
+  var ph = a.phase(), pre = !ph.lab && !ph.quiz && !ph.pred && (ph.key === 'm1' || ph.key === 'm2');
+  ['r-3', 'r-4'].forEach(function(id){ document.getElementById(id).style.display = pre ? 'none' : ''; });
+  if (res){
+    setRead('r-2', M.B.kind === 'tan' ? n1(M.MC) : n1(M.MC) + ' ، ' + n1(M.MD), M.B.kind === 'tan' ? BayanSim.math('مماسٌّ: ⟦م هـ⟧') : 'الخطّ الثاني جـ د');
+    setRead('r-3', n1(M.p1), 'الخطّ الأوّل');
+    setRead('r-4', n1(M.p2), M.place === 'out' && M.B.kind !== 'tan' ? BayanSim.math('⟦م د × د جـ ' + approx(M.MD * M.DC) + ' ' + l1(M.MD * M.DC) + '⟧') : (M.B.kind === 'tan' ? BayanSim.math('وهو ⟦(م هـ)^2⟧') : 'الخطّ الثاني'));
+  } else {
+    setRead('r-2', '—', later, true); setRead('r-3', '—', tanHid ? 'نعيده قاطعاً وننطلق' : later, true); setRead('r-4', '—', later, true);
+  }
+  var c = document.getElementById('pp-area'); c.textContent = '';
+  var W0 = 260, H0 = 176, bx = 236, by = 160;
+  if (!res){
+    var t0 = el('text', { x: W0 / 2, y: H0 / 2, 'font-size': 12, fill: '#8A8378', 'text-anchor': 'middle' }, c); t0.textContent = tanHid ? 'المماس موضوع المهمّة التالية' : 'يظهر بعد الانطلاق';
+    fitCard(c); return;
+  }
+  var w1 = M.MA, h1 = M.MB, w2 = M.MC, h2 = M.MD;
+  var sc = Math.min(210 / Math.max(w1, w2, .1), 130 / Math.max(h1, h2, .1));
+  for (var gx = bx; gx > 16; gx -= sc) el('line', { x1: gx, y1: by, x2: gx, y2: by - 132, stroke: '#EEECE8', 'stroke-width': .8 }, c);
+  for (var gy = by; gy > 26; gy -= sc) el('line', { x1: bx, y1: gy, x2: bx - 212, y2: gy, stroke: '#EEECE8', 'stroke-width': .8 }, c);
+  el('rect', { x: bx - w1 * sc, y: by - h1 * sc, width: w1 * sc, height: h1 * sc, fill: C1, 'fill-opacity': .16, stroke: C1, 'stroke-width': 2 }, c);
+  el('rect', { x: bx - w2 * sc, y: by - h2 * sc, width: w2 * sc, height: h2 * sc, fill: C2, 'fill-opacity': .16, stroke: C2, 'stroke-width': 2, 'stroke-dasharray': '6 3' }, c);
+  BayanSim.svgMath(el('text', { x: bx, y: by + 13, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, c), 'الضلعان: جزآ كلّ خطّ، والمساحة الحاصل');
+  BayanSim.svgMath(el('text', { x: bx, y: 14, 'font-size': 11, 'font-weight': 700, fill: C1, 'text-anchor': 'start' }, c), '⟦م أ × م ب = ' + l1(M.p1) + '⟧');
+  BayanSim.svgMath(el('text', { x: bx - 120, y: 14, 'font-size': 11, 'font-weight': 700, fill: C2, 'text-anchor': 'start' }, c), M.B.kind === 'tan' ? '⟦(م هـ)^2 = ' + l1(M.p2) + '⟧' : '⟦م جـ × م د = ' + l1(M.p2) + '⟧');
+  fitCard(c);
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<defs><radialGradient id="pa-d" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#D6E4EA"/></radialGradient>' +
+  '<pattern id="pa-g" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15,0 V15 H0" fill="none" stroke="#C9DCD9" stroke-width=".8"/></pattern></defs>' +
+  '<rect width="460" height="150" fill="#F7F4EA"/><rect width="460" height="150" fill="url(#pa-g)"/>' +
+  '<circle cx="290" cy="75" r="58" fill="url(#pa-d)" stroke="#2C3E50" stroke-width="2.4"/>' +
+  '<line x1="90" y1="75" x2="350" y2="40" stroke="#0D345E" stroke-width="2.6"/>' +
+  '<line x1="90" y1="75" x2="290" y2="133" stroke="#1F7A77" stroke-width="2.6"/>' +
+  '<line x1="90" y1="75" x2="335" y2="112" stroke="#1F7A77" stroke-width="1.6" stroke-dasharray="5 4" opacity=".6"/>' +
+  '<circle cx="90" cy="75" r="7" fill="#B07A1E" stroke="#fff" stroke-width="2"/>' +
+  '<rect x="22" y="104" width="54" height="30" fill="#0D345E" fill-opacity=".16" stroke="#0D345E" stroke-width="1.6"/>' +
+  '<rect x="22" y="92" width="38" height="42" fill="#1F7A77" fill-opacity=".16" stroke="#1F7A77" stroke-width="1.6" stroke-dasharray="5 3"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><circle cx="14" cy="12" r="7"/><path d="M2 12 L21 8 M2 12 L20 17"/><circle cx="2.5" cy="12" r="1.3" fill="#B07A1E" stroke="none"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'قوّة النقطة', sub: 'خطّان من نقطةٍ واحدة', icon: ICON, art: ART, mathStyle: 'ar',
+  minTextPx: 9.1,   /* القالب يترك نصّاً بين ٨٫٩١ و٩ بكسل بلا تكبير (يتسامح بـ١٪)؛ فنطلب ٩٫١ ليبقى كلّ نصٍّ ٩ بكسل على الأقلّ */
+  voice: window.POP_VOICE, voiceBase: 'power-of-a-point-voice/', intro: 'intro',
+  stageLabel: 'الدائرة على ورقة الرسم', runLabel: 'الانطلاق', resetLabel: 'إعادة الخطّ',
+  sceneAspect: VBW / VBH,
+  state: { d: 3, a1: 20, a2: 70 },
+  knobs: [
+    { id: 'd', label: 'بُعد م عن المركز', color: CP, min: 1, max: 13, step: 1,
+      fmt: function(v){ return BayanSim.num(v) + ' سم'; }, say: function(v){ return v + ' سنتيمتر'; },
+      sub: function(v){ return v < RAD ? 'م داخل الدائرة' : (v > RAD ? 'م خارج الدائرة' : 'م على الدائرة نفسها'); } },
+    { id: 'a1', label: 'ميل الخطّ الأوّل أ\u00a0ب',   /* مسافةٌ لا تنكسر: لا ينفصل اسما طرفي الخطّ على سطرين في الجوال */ color: C1, min: -80, max: 80, step: 1,
+      fmt: function(v){ return BayanSim.num(v) + '°'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(v, S){ var st = S ? a1Stop(S.d) : 90; return Math.abs(v) > st ? 'يقف قبل التماس عند ' + BayanSim.num(Math.round(st)) + '° تقريباً' : 'يدور حول م'; } },
+    { id: 'a2', label: 'ميل الخطّ الثاني جـ\u00a0د', color: C2, min: -80, max: 80, step: 1,
+      fmt: function(v){ return BayanSim.num(v) + '°'; }, say: function(v){ return v + ' درجة'; },
+      sub: function(v, S){ return S && line(S.d, v, false).kind === 'tan' ? 'يقف عند التماس: يمسّ الدائرة في هـ' : 'يدور حول م'; } }
+  ],
+  logCols: [
+    { h: 'م', f: function(r){ return r.d < RAD ? 'داخلها' : (r.d > RAD ? 'خارجها' : 'عليها'); } },
+    { h: '⟦م أ × م ب⟧', f: function(r){ return n1(r.p1); } },
+    { h: '⟦م جـ × م د⟧', f: function(r){ return hideTan(r.key, r.kind2) ? 'مماس' : n1(r.p2) + (r.kind2 === 'tan' ? ' (مماس)' : ''); } },
+    { h: '⟦م جـ⟧', f: function(r){ return hideTan(r.key, r.kind2) ? '—' : n1(r.MC); } },
+    { h: '⟦م د⟧', f: function(r){ return hideTan(r.key, r.kind2) ? '—' : n1(r.MD); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '١ وتران متقاطعان', title: 'وتران يتقاطعان داخل الدائرة', setup: { d: 3, a1: 20, a2: 70 }, free: ['a2'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'mix', t: '⟦م أ × م جـ⟧: جزآن من الوترين' }, { k: 'ok', t: '⟦م جـ × م د⟧: جزآ الوتر الواحد' }, { k: 'change', t: 'لا شيء؛ الأطوال كلّها تتغيّر' } ],
+      why: { ok: 'm1_ok', mix: 'm1_mix', change: 'm1_change' },
+      check: function(A){ return A.filter(function(r){ return r.d === 3 && r.a1 === 20 && Math.abs(r.a2 - r.a1) >= 10 && Math.abs(r.MC - M1_MC0) >= M1_DMC; })[0] || null; },
+      miss: function(r){ if (!r || r.d !== 3) return null; var k = Math.abs(r.a2 - r.a1) < 10 ? 'm1_near' : 'm1_turn'; return { clip: k, html: api.T(k) }; },
+      result: function(r){ return BayanSim.math('دار الوتر فصار ⟦م جـ⟧ من ⟦' + l1(r.fromMC) + '⟧ إلى ⟦' + l1(r.MC) + '⟧، وبقي ⟦م جـ × م د = ' + l1(r.p2) + '⟧ مساوياً ⟦م أ × م ب⟧.'); } },
+    { key: 'm2', chip: '٢ قاطعان من الخارج', title: 'قاطعان من نقطةٍ خارج الدائرة', setup: { d: 9, a1: 10, a2: -15 }, free: ['a2'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'ok', t: '⟦م جـ × م د⟧: الخارجيّ في القاطع كلّه' }, { k: 'inner', t: '⟦م د × د جـ⟧: الخارجيّ في الداخليّ' }, { k: 'none', t: 'لا شيء؛ العلاقة للوترين داخلها فقط' } ],
+      why: { ok: 'm2_ok', inner: 'm2_inner', none: 'm2_none' },
+      check: function(A){ return A.filter(function(r){ return r.d === 9 && r.a1 === 10 && r.kind2 !== 'tan' && Math.abs(r.a2 + 15) >= 8 && Math.abs(r.a2 - r.a1) >= 8; })[0] || null; },
+      miss: function(r){ if (!r || r.d !== 9) return null; var k = r.kind2 === 'tan' ? 'm2_tan' : 'm2_more'; return { clip: k, html: api.T(k) }; },
+      result: function(r){ return BayanSim.math('⟦م جـ × م د = ' + l1(r.p2) + '⟧ كما ⟦م أ × م ب = ' + l1(r.p1) + '⟧، أمّا ⟦م د × د جـ⟧ فصار ⟦' + l1(r.inner) + '⟧.'); } },
+    { key: 'm3', chip: '٣ القاطع يصير مماساً', title: 'القاطع يصير مماساً', setup: { d: 13, a1: 0, a2: -10 }, free: ['a2'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 1,
+      opts: [ { k: 'inner', t: '⟦√(80) ≈ 8.9⟧ سم، من ⟦8 × 10⟧' }, { k: 'prod', t: '⟦144⟧ سم، الحاصل نفسه' }, { k: 'ok', t: '⟦12⟧ سم، لأنّ ⟦(م هـ)^2 = 8 × 18⟧' } ],
+      why: { ok: 'm3_ok', inner: 'm3_inner', prod: 'm3_prod' },
+      check: function(A){ return A.filter(function(r){ return r.d === 13 && r.a1 === 0 && r.kind2 === 'tan'; })[0] || null; },
+      miss: function(r){ if (!r || r.d !== 13 || r.kind2 === 'tan') return null; return { clip: 'm3_notan', html: api.T('m3_notan') }; },
+      result: function(r){ return BayanSim.math('مسّ القاطع الدائرة في هـ: ⟦(م هـ)^2 = ' + l1(r.p2) + '⟧، و⟦م هـ = ' + l1(r.MC) + '⟧ سم.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'من نقطة م خارج دائرة رُسم قاطعٌ يقطعها في ب ثمّ في أ، حيث ⟦م ب = 7⟧ سم و⟦ب أ = 21⟧ سم، ورُسم المماس ⟦م هـ⟧. ما طول ⟦م هـ⟧؟',
+    opts: [ { k: 'a', ok: false, t: '⟦√(147) ≈ 12.1⟧ سم', why: 'هذا ⟦7 × 21⟧: الخارجيّ في الداخليّ. والصحيح الخارجيّ في القاطع كلّه: ⟦7 × 28 = 196⟧، فيكون ⟦م هـ = 14⟧ سم.' },
+            { k: 'b', ok: true, t: '⟦14⟧ سم' },
+            { k: 'c', ok: false, t: '⟦196⟧ سم', why: '⟦196⟧ هو ⟦(م هـ)^2⟧ لا ⟦م هـ⟧. نأخذ الجذر فيكون ⟦م هـ = 14⟧ سم.' } ],
+    summary: [ 'وتران متقاطعان في م داخل الدائرة: ⟦م أ × م ب = م جـ × م د⟧، جزآ الوتر الواحد معاً مهما دار الوتر.',
+               'قاطعان من م خارجها: الجزء الخارجيّ في القاطع كلّه، ⟦م أ × م ب = م جـ × م د⟧.',
+               'مماسٌّ وقاطع: ⟦(م هـ)^2 = م أ × م ب⟧، فالمماس قاطعٌ انطبق جزآه. نحدّد موضع م أوّلاً ثم نختار العلاقة.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'م على الدائرة نفسها: كم يصير الحاصل؟', 'م في أقرب موضعٍ من المركز: كيف يتقاسم الوتر جزأيه؟', 'كلّما ابتعدت م عن الدائرة، ماذا يحدث لطول المماس؟' ],
+    note: function(a){
+      var M = model(a.S), d = a.S.d;
+      if (M.place === 'on') return { html: 'م على الدائرة، فأحد جزأي كلّ خطٍّ صفر، والحاصل صفر.' };
+      if (M.place === 'in') return { html: BayanSim.math('داخل الدائرة: الحاصل ⟦' + l1(M.pw) + '⟧ لكلّ وترٍ يمرّ بـ م، وهو ⟦25 − ' + (d * d) + '⟧: مربّع نصف القطر ناقص مربّع بُعد م عن المركز.') };
+      /* على الجوال يخفي القالب سطر المقبض، فيُذكر وقوف الخطّ الأوّل قبل التماس هنا أيضاً */
+      var st = a1Stop(d), stop = Math.abs(a.S.a1) > st ? ' والخطّ الأوّل يقف قبل التماس عند ⟦' + Math.round(st) + '°⟧ تقريباً فيبقى قاطعاً.' : '';
+      return { html: BayanSim.math('خارج الدائرة: الحاصل ⟦' + l1(M.pw) + '⟧ لكلّ قاطع، وهو ⟦' + (d * d) + ' − 25⟧، ومربّع المماس ⟦(م هـ)^2⟧ بالقيمة نفسها.' + stop) };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الحاصل مساحة مستطيل</h3><svg id="pp-area" viewBox="0 0 260 176" role="img" aria-label="مستطيلان: ضلعا الأوّل جزآ الخطّ الأوّل، وضلعا الثاني جزآ الخطّ الثاني، ومساحتاهما الحاصلان"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-1"><div class="k">' + BayanSim.math('⟦م أ⟧ ، ⟦م ب⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-2"><div class="k">' + BayanSim.math('⟦م جـ⟧ ، ⟦م د⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-3"><div class="k">' + BayanSim.math('⟦م أ × م ب⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-4"><div class="k">' + BayanSim.math('⟦م جـ × م د⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var pa = document.getElementById('pp-area'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(pa); }).observe(pa);
+    /* على الجوال يُخفى المشهد في سؤال الختام فيُرسم وهو مخفيّ (بطاقة الحاصلين بعرض صفر ونصّها خارج الرسم): يُعاد رسمه حين يظهر أو يتغيّر حجمه */
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!anim) draw(a); }).observe(a.scene);
+  },
+  reset: function(a){ lastRun = null; anim = null; draw(a); drawData(a); },
+  change: function(a){ if (!anim){ draw(a); drawData(a); } },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, ph = a.phase(), cfg = { d: S.d, a1: S.a1, a2: S.a2 };
+      var prev = (lastRun && lastRun.key === ph.key && lastRun.d === S.d && lastRun.a1 === S.a1) ? lastRun.a2 : null;
+      var m = null; (a.attempts() || []).some(function(r){ if (r.key === ph.key) { m = r; return true; } return false; });
+      var from = prev != null ? prev : (m && m.d === S.d && m.a1 === S.a1 ? m.a2 : null);
+      if (from == null){ var ms = { m1: 70, m2: -15, m3: -10 }; from = ms[ph.key] != null ? ms[ph.key] : S.a2; }
+      var M0 = model({ d: S.d, a1: S.a1, a2: from }), dur = BayanSim.reduced ? 300 : 1500, t0 = 0;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        anim = model({ d: cfg.d, a1: cfg.a1, a2: from + (cfg.a2 - from) * e });
+        draw(a); drawData(a);
+        if (k < 1){ requestAnimationFrame(step); return; }
+        var M = model(cfg);
+        var r = { key: ph.key, d: cfg.d, a1: cfg.a1, a2: cfg.a2, MA: M.MA, MB: M.MB, MC: M.MC, MD: M.MD, p1: M.p1, p2: M.p2,
+          kind2: M.B.kind, inner: M.MD * M.DC, fromMC: M0.MC };
+        lastRun = r; anim = null; draw(a); drawData(a);
+        a.live.textContent = hideTan(ph.key, M.B.kind) ? 'صار الخطّ الثاني مماساً للدائرة في هـ' : BayanSim.digits('م أ في م ب يساوي ' + l1(M.p1) + '، و م جـ في م د يساوي ' + l1(M.p2));
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

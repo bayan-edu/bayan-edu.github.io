@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الزوايا المنتسبة — انعكاساتٌ على دائرة الوحدة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للزوايا المنتسبة على دائرة الوحدة: نقطة أ تمثّل زاويةً حادّة θ، وتُعكس في محور السينات أو الصادات أو نقطة الأصل أو المستقيمين ص = س وص = −س، أو تُدار ربع دورة، فتظهر صورتها ب وإحداثياها، ومنها جا وجتا الزاوية المنتسبة وإشارتهما من ربعها. ثلاث مهمّات قصيرة (جا(−θ)، جا(٩٠° + θ)، جتا ٢١٠°) وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدروس الزوايا المنتسبة في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «الزوايا المنتسبة» · الرياضيات، الصف الأول الثانوي · الدروس 121 و122 و123 (2-4-أ، 2-4-ب، 2-4-جـ)
+  الأهداف: RA.NEGANG · RA.RELATED · RA.REDUCE (ويلمس RA.SIMPLIFY وRA.FINDREST في سؤال الختام).
+  الترميز كما يراه الطالب في اختبار بيان: mathStyle 'ar' — جا جتا ظا، س ص، أرقام ٠–٩، θ، والدرجات بـ °، ونق = ١.
+  النموذج: أ = (جتا θ، جا θ)، والصورة ب تُحسب بالتحويل نفسه (انعكاسٌ أو دوران)، وتطابق (جتا φ، جا φ) للزاوية الناتجة φ؛
+  والصيغة المعروضة تُبنى بالقاعدة (تتغيّر الدالة مع ٩٠° و٢٧٠°، والإشارة من ربع φ)، وتُحقَّق عدديّاً في _work (حُذف قبل التسليم).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#E9EEF2}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="related-angles-symmetry-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 540, VBH = 320;
+var CX = 162, CY = 160, RU = 110;                 // مركز دائرة الوحدة ونصف قطرها بوحدات الرسم
+var KX = 429;                                     // منتصف بطاقة القراءات في المشهد
+var C_A = '#1F5C99', C_B = '#2E9C99', C_M = '#B07A1E', C_INK = '#2C2C2A', C_MUTE = '#6B655C';
+var RUN = 2.4;                                    // ثوانٍ للحركة
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function rad(d){ return d * Math.PI / 180; }
+function n2(x){ var s = (Math.round(x * 100) / 100).toFixed(2); if (s === '-0.00') s = '0.00'; return s.replace('-', '−'); }
+function deg(d){ return (d < 0 ? '−' + (-d) : String(d)) + '°'; }
+/* «=» للقيمة الدقيقة و«≈» لما قُرّب إلى منزلتين */
+function eqs(x){ return Math.abs(Math.round(x * 100) / 100 - x) < 1e-9 ? ' = ' : ' ≈ '; }
+
+/* ── النموذج ───────────────────────────────────────────────
+   كلّ انتساب: k (من أيّ زاويةٍ يُقاس) وsg (+θ أو −θ)، والتحويل الذي يحمل أ = (س، ص) إلى صورتها ب. */
+var REL = [
+  { k: 0,   sg: -1, map: function(x, y){ return [x, -y]; },  kind: 'mx', name: 'انعكاس في محور السينات', say: 'سالب تيتا' },
+  { k: 90,  sg: -1, map: function(x, y){ return [y, x]; },   kind: 'd1', name: 'انعكاس في ⟦y = x⟧', say: 'تسعين ناقص تيتا' },
+  { k: 90,  sg: 1,  map: function(x, y){ return [-y, x]; },  kind: 'r+', name: 'دوران حول الأصل ⟦90°⟧', say: 'تسعين زائد تيتا' },
+  { k: 180, sg: -1, map: function(x, y){ return [-x, y]; },  kind: 'my', name: 'انعكاس في محور الصادات', say: 'مية وتمانين ناقص تيتا' },
+  { k: 180, sg: 1,  map: function(x, y){ return [-x, -y]; }, kind: 'o',  name: 'انعكاس في نقطة الأصل', say: 'مية وتمانين زائد تيتا' },
+  { k: 270, sg: -1, map: function(x, y){ return [-y, -x]; }, kind: 'd2', name: 'انعكاس في ⟦y = −x⟧', say: 'متين وسبعين ناقص تيتا' },
+  { k: 270, sg: 1,  map: function(x, y){ return [y, -x]; },  kind: 'r-', name: 'دوران حول الأصل ⟦270°⟧', say: 'متين وسبعين زائد تيتا' },
+  { k: 360, sg: -1, map: function(x, y){ return [x, -y]; },  kind: 'mx', name: 'انعكاس في محور السينات', say: 'تلتمية وستين ناقص تيتا' }
+];
+function relTex(i){ var R = REL[i]; return R.k === 0 ? '−θ' : R.k + '° ' + (R.sg < 0 ? '−' : '+') + ' θ'; }
+function phiOf(th, i){ var R = REL[i]; return R.k + R.sg * th; }
+function quad(phi){ var a = ((phi % 360) + 360) % 360; return Math.floor(a / 90) + 1; }   // θ حادّة فلا تقع الناتجة على محور
+var QN = ['', 'الأوّل', 'الثاني', 'الثالث', 'الرابع'];
+/* المحاولة: أ وصورتها والزاوية الناتجة، والصيغتان بالقاعدة */
+function solve(th, i){
+  var R = REL[i], ax = Math.cos(rad(th)), ay = Math.sin(rad(th)), b = R.map(ax, ay), phi = phiOf(th, i), q = quad(phi);
+  var swap = R.k === 90 || R.k === 270;
+  var sSin = (q === 1 || q === 2) ? '' : '−', sCos = (q === 1 || q === 4) ? '' : '−';
+  return { th: th, rel: i, phi: phi, q: q, ax: ax, ay: ay, bx: b[0], by: b[1],
+    fSin: '⟦sin(' + relTex(i) + ') = ' + sSin + (swap ? 'cos' : 'sin') + ' θ⟧',
+    fCos: '⟦cos(' + relTex(i) + ') = ' + sCos + (swap ? 'sin' : 'cos') + ' θ⟧' };
+}
+function pt(x, y){ return [CX + RU * x, CY - RU * y]; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = null, shown = null, moving = false;
+var DEFS = '<defs>' +
+  '<linearGradient id="raBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F5"/><stop offset="1" stop-color="#DCE3E9"/></linearGradient>' +
+  '<radialGradient id="raDisc" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF4F8"/></radialGradient>' +
+  '<radialGradient id="raA" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#6FA2D6"/><stop offset="1" stop-color="#1F5C99"/></radialGradient>' +
+  '<radialGradient id="raB" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#7FD3CF"/><stop offset="1" stop-color="#1F7F7C"/></radialGradient>' +
+  '<filter id="raShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.8" flood-color="#2C3E50" flood-opacity=".22"/></filter>' +
+  '<marker id="raAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7C766C"/></marker>' +
+  '<marker id="raArB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#2E9C99"/></marker>' +
+  '</defs>';
+function T(parent, x, y, fs, attrs){ var a = { x: x, y: y, 'font-size': fs, 'text-anchor': 'middle', fill: C_INK }; for (var k in attrs) a[k] = attrs[k]; return el('text', a, parent); }
+function halo(a){ a.stroke = '#fff'; a['stroke-width'] = 4; a['paint-order'] = 'stroke'; a['stroke-linejoin'] = 'round'; return a; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'دائرة الوحدة وعليها النقطة أ للزاوية الحادّة θ وصورتها ب، وبجانبها بطاقة الإحداثيات والصيغتين' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#raBg)' }, svg);
+  /* بطاقة الدائرة */
+  el('rect', { x: 8, y: 8, width: 308, height: 304, rx: 12, fill: '#fff', filter: 'url(#raShd)' }, svg);
+  var g = el('g', {}, svg);
+  for (var v = -1; v <= 1.001; v += .5){
+    var p = pt(v, 0), q = pt(0, v);
+    el('line', { x1: p[0], y1: CY - RU * 1.18, x2: p[0], y2: CY + RU * 1.18, stroke: '#E8EDF1', 'stroke-width': 1 }, g);
+    el('line', { x1: CX - RU * 1.18, y1: q[1], x2: CX + RU * 1.18, y2: q[1], stroke: '#E8EDF1', 'stroke-width': 1 }, g);
+  }
+  el('circle', { cx: CX, cy: CY, r: RU, fill: 'url(#raDisc)', stroke: '#9DB3C4', 'stroke-width': 2 }, g);
+  ['mirror', 'path', 'arcs', 'proj', 'rays', 'pts', 'labs'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* المحوران: الأفقيّ يتزايد إلى اليمين */
+  var ax = el('g', {}, G.mirror.parentNode); G.mirror.parentNode.insertBefore(ax, G.mirror);
+  el('line', { x1: CX - RU - 22, y1: CY, x2: CX + RU + 24, y2: CY, stroke: '#7C766C', 'stroke-width': 1.4, 'marker-end': 'url(#raAr)' }, ax);
+  el('line', { x1: CX, y1: CY + RU + 22, x2: CX, y2: CY - RU - 22, stroke: '#7C766C', 'stroke-width': 1.4, 'marker-end': 'url(#raAr)' }, ax);
+  BayanSim.svgMath(T(ax, CX + RU + 34, CY + 5, 14, { 'font-weight': 700, fill: C_MUTE }), '⟦x⟧');
+  /* اسم المحور الرأسيّ فوق رأس السهم لا بجانبه: وسم أ عند ⟦θ = 80°⟧ (ووسم ب قرب ⟦90°⟧) يقع بجانب رأس السهم فيلاصقه */
+  BayanSim.svgMath(T(ax, CX, CY - RU - 30, 14, { 'font-weight': 700, fill: C_MUTE }), '⟦y⟧');
+  BayanSim.svgMath(T(ax, 46, 300, 12.5, { fill: C_MUTE }), '⟦نق = 1⟧');
+  /* بطاقة الإحداثيات */
+  el('rect', { x: 326, y: 8, width: 206, height: 304, rx: 12, fill: '#fff', filter: 'url(#raShd)' }, svg);
+  el('line', { x1: 340, y1: 134, x2: 518, y2: 134, stroke: '#E4E0DA', 'stroke-width': 1 }, svg);
+  G.k1 = T(svg, KX, 30, 12.5, { fill: C_MUTE, 'font-weight': 700 }); G.k1.textContent = 'المعطى';
+  G.th = T(svg, KX, 56, 13.5, { 'font-weight': 700, fill: C_A });
+  G.rel = T(svg, KX, 82, 13.5, { 'font-weight': 700, fill: C_INK });
+  G.a = T(svg, KX, 110, 13.5, { fill: C_A, 'font-weight': 700 });
+  G.k2 = T(svg, KX, 156, 12.5, { fill: C_MUTE, 'font-weight': 700 }); G.k2.textContent = 'بعد التحويل';
+  G.b = T(svg, KX, 182, 13.5, { fill: '#1F7F7C', 'font-weight': 700 });
+  G.tr = T(svg, KX, 208, 12.5, { fill: C_M, 'font-weight': 700 });
+  G.fs = T(svg, KX, 244, 13.5, { 'font-weight': 700, fill: C_INK });
+  G.fc = T(svg, KX, 272, 13.5, { 'font-weight': 700, fill: C_INK });
+}
+/* خطّ المرآة أو مسار الدوران: يظهر عند الانطلاق، لا قبله */
+function drawMirror(r){
+  var m = G.mirror; m.textContent = '';
+  if (!r) return;
+  var kind = REL[r.rel].kind, L = 1.22, st = { stroke: C_M, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .55 };
+  function seg(x1, y1, x2, y2){ var p = pt(x1, y1), q = pt(x2, y2); var a = {}; for (var k in st) a[k] = st[k]; a.x1 = p[0]; a.y1 = p[1]; a.x2 = q[0]; a.y2 = q[1]; el('line', a, m); }
+  if (kind === 'mx') seg(-L, 0, L, 0);
+  else if (kind === 'my') seg(0, -L, 0, L);
+  else if (kind === 'd1') seg(-.86, -.86, .86, .86);
+  else if (kind === 'd2') seg(-.86, .86, .86, -.86);
+  else if (kind === 'o') el('circle', { cx: CX, cy: CY, r: 5, fill: '#fff', stroke: C_M, 'stroke-width': 2.4 }, m);
+  else el('circle', { cx: CX, cy: CY, r: 4, fill: C_M }, m);
+}
+function arcPath(r, a0, a1){
+  var p0 = [CX + r * Math.cos(rad(a0)), CY - r * Math.sin(rad(a0))], p1 = [CX + r * Math.cos(rad(a1)), CY - r * Math.sin(rad(a1))];
+  var big = Math.abs(a1 - a0) > 180 ? 1 : 0, sweep = a1 > a0 ? 0 : 1;
+  return 'M' + p0[0].toFixed(1) + ',' + p0[1].toFixed(1) + ' A' + r + ',' + r + ' 0 ' + big + ' ' + sweep + ' ' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1);
+}
+/* f: نسبة ما تمّ من الحركة (0 قبل الانطلاق، 1 بعده) */
+function drawPoints(r, f){
+  var th = A.S.th, ax = Math.cos(rad(th)), ay = Math.sin(rad(th));
+  var P = G.pts, Ry = G.rays, Ar = G.arcs, Pr = G.proj, Lb = G.labs, Pa = G.path;
+  P.textContent = ''; Ry.textContent = ''; Ar.textContent = ''; Pr.textContent = ''; Lb.textContent = ''; Pa.textContent = '';
+  /* الزاوية θ ونصف قطر أ */
+  el('path', { d: arcPath(30, 0, th), fill: 'none', stroke: C_A, 'stroke-width': 2 }, Ar);
+  var lt = pt(0, 0); BayanSim.svgMath(T(Lb, lt[0] + 44 * Math.cos(rad(th / 2)), lt[1] - 44 * Math.sin(rad(th / 2)) + 5, 13, halo({ fill: C_A, 'font-weight': 700 })), '⟦θ⟧');
+  var a = pt(ax, ay);
+  el('line', { x1: CX, y1: CY, x2: a[0], y2: a[1], stroke: C_A, 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: r ? .55 : 1 }, Ry);
+  /* إسقاطا أ على المحورين: إحداثياها جتا θ وجا θ */
+  el('path', { d: 'M' + a[0] + ',' + a[1] + 'V' + CY + 'M' + a[0] + ',' + a[1] + 'H' + CX, fill: 'none', stroke: C_A, 'stroke-width': 1.2, 'stroke-dasharray': '3 3', opacity: .55 }, Pr);
+  var bAng = null;
+  if (r){
+    var R = REL[r.rel], kind = R.kind, bx, by;
+    if (kind === 'r+' || kind === 'r-'){
+      /* الدوران بقدر الانتساب عكس عقارب الساعة: ٩٠° أو ٢٧٠°، كما يُقاس ⟦270° + θ⟧ */
+      var turn = kind === 'r+' ? 90 : 270, a1 = th + turn * f; bx = Math.cos(rad(a1)); by = Math.sin(rad(a1));
+      el('path', { d: arcPath(RU, th, th + turn), fill: 'none', stroke: C_M, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', opacity: .8 }, Pa);
+    } else {
+      bx = r.ax + (r.bx - r.ax) * f; by = r.ay + (r.by - r.ay) * f;
+      var e = pt(r.bx, r.by);
+      el('line', { x1: a[0], y1: a[1], x2: e[0], y2: e[1], stroke: C_M, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', opacity: .8 }, Pa);
+    }
+    /* الزاوية الناتجة تُرسم بقدر ما تمّ */
+    if (f > 0.02) el('path', { d: arcPath(60, 0, r.phi * f), fill: 'none', stroke: C_B, 'stroke-width': 2, 'marker-end': 'url(#raArB)' }, Ar);
+    var b = pt(bx, by);
+    el('line', { x1: CX, y1: CY, x2: b[0], y2: b[1], stroke: C_B, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, Ry);
+    if (f >= 1){
+      el('path', { d: 'M' + b[0] + ',' + b[1] + 'V' + CY + 'M' + b[0] + ',' + b[1] + 'H' + CX, fill: 'none', stroke: C_B, 'stroke-width': 1.4, 'stroke-dasharray': '3 3' }, Pr);
+      el('circle', { cx: b[0], cy: CY, r: 3, fill: C_B }, Pr); el('circle', { cx: CX, cy: b[1], r: 3, fill: C_B }, Pr);
+    }
+    el('circle', { cx: b[0], cy: b[1], r: 7, fill: 'url(#raB)', stroke: '#fff', 'stroke-width': 1.6 }, P);
+    bAng = Math.atan2(by, bx) * 180 / Math.PI;
+    var near = Math.abs(((bAng - th) % 360 + 540) % 360 - 180) < 16, rb = near ? RU + 38 : RU + 18;
+    T(Lb, CX + rb * Math.cos(rad(bAng)), CY - rb * Math.sin(rad(bAng)) + 5, 14.5, halo({ fill: '#1F7F7C', 'font-weight': 800 })).textContent = 'ب';
+  }
+  el('circle', { cx: a[0], cy: a[1], r: 7, fill: 'url(#raA)', stroke: '#fff', 'stroke-width': 1.6 }, P);
+  T(Lb, CX + (RU + 18) * Math.cos(rad(th)), CY - (RU + 18) * Math.sin(rad(th)) + 5, 14.5, halo({ fill: C_A, 'font-weight': 800 })).textContent = 'أ';
+}
+function drawCard(r){
+  var S = A.S, done = !!r;
+  BayanSim.svgMath(G.th, '⟦θ = ' + S.th + '°⟧');
+  BayanSim.svgMath(G.rel, '⟦' + relTex(S.rel) + ' = ' + deg(phiOf(S.th, S.rel)) + '⟧');
+  BayanSim.svgMath(G.a, 'أ ⟦(' + n2(Math.cos(rad(S.th))) + ', ' + n2(Math.sin(rad(S.th))) + ')⟧');
+  BayanSim.svgMath(G.b, done ? 'ب ⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧' : 'ب (؟، ؟)');
+  if (done){ BayanSim.svgMath(G.tr, REL[r.rel].name); BayanSim.svgMath(G.fs, r.fSin); BayanSim.svgMath(G.fc, r.fCos); }
+  else { G.tr.textContent = 'ننطلق لنرى الصورة'; G.fs.textContent = ''; G.fc.textContent = ''; }
+  cardFit();
+}
+/* سطرٌ أعرض من البطاقة بعد أن يكبّر القالب الخطّ على أصغر مشهد (مثل «انعكاس في محور السينات») يُضغط أفقيّاً قليلاً فيبقى داخلها */
+function cardFit(){
+  if (!G.tr) return;
+  if (BayanSim.fitText) BayanSim.fitText();
+  [G.th, G.rel, G.a, G.b, G.tr, G.fs, G.fc].forEach(function(t){
+    t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
+    var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+    if (w > 192){ t.setAttribute('textLength', 192); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+  });
+}
+
+/* ── القراءات ورسم الإشارات ─────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(r){
+  var S = A.S, phi = phiOf(S.th, S.rel);
+  setRead('r-ang', BayanSim.math('⟦' + deg(phi) + '⟧'), r ? 'في الربع ' + QN[r.q] : 'ربعها بعد الانطلاق');
+  setRead('r-b', r ? BayanSim.math('⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧') : '—', r ? BayanSim.math(REL[r.rel].name) : 'بعد الانطلاق', !r);
+  setRead('r-sin', r ? BayanSim.math('⟦' + n2(r.by) + '⟧') : '—', r ? 'الإحداثيّ الصاديّ لـ ب' : 'بعد الانطلاق', !r);
+  setRead('r-cos', r ? BayanSim.math('⟦' + n2(r.bx) + '⟧') : '—', r ? 'الإحداثيّ السينيّ لـ ب' : 'بعد الانطلاق', !r);
+}
+function drawQuad(r){
+  var g = document.getElementById('quad'); if (!g) return; g.textContent = '';
+  /* الموجب في كلّ ربع: قبل الانطلاق يعطي إشارة الجواب (−٣٠° في الربع الرابع وفيه جيب التمام وحده موجب)،
+     والخريطة كاملةً تجيب المهمّة ٣ (جيب التمام سالبٌ في الثالث). فبعد تشغيل المهمّتين ١ و٢ يُكتب ربع التشغيل وحده،
+     والخريطة كاملةً بعد تشغيل المهمّة ٣ وفي التجربة الحرّة */
+  var ph = A.phase(), open = ph.lab || (r && ph.key === 'm3');
+  var cx = 110, cy = 74, w = 92, hgt = 56;
+  var pos = { 1: [cx + w / 2, cy - hgt / 2], 2: [cx - w / 2, cy - hgt / 2], 3: [cx - w / 2, cy + hgt / 2], 4: [cx + w / 2, cy + hgt / 2] };
+  var lab = { 1: 'الكلّ', 2: '⟦sin⟧', 3: '⟦tan⟧', 4: '⟦cos⟧' };
+  [1, 2, 3, 4].forEach(function(q){
+    var on = r && r.q === q, p = pos[q];
+    el('rect', { x: p[0] - w / 2 + 3, y: p[1] - hgt / 2 + 3, width: w - 6, height: hgt - 6, rx: 8, fill: on ? '#DDF1F0' : '#F6F4F1', stroke: on ? C_B : 'none', 'stroke-width': 2 }, g);
+    el('text', { x: p[0], y: p[1] - 6, 'font-size': 11, 'text-anchor': 'middle', fill: C_MUTE }, g).textContent = 'الربع ' + QN[q];
+    BayanSim.svgMath(el('text', { x: p[0], y: p[1] + 14, 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle', fill: on ? '#1F7F7C' : open ? C_INK : '#A9A39A' }, g), open || on ? lab[q] : '؟');
+  });
+  el('line', { x1: cx - w - 4, y1: cy, x2: cx + w + 4, y2: cy, stroke: '#9A938A', 'stroke-width': 1.2 }, g);
+  el('line', { x1: cx, y1: cy - hgt - 4, x2: cx, y2: cy + hgt + 4, stroke: '#9A938A', 'stroke-width': 1.2 }, g);
+  fitCard(g);
+}
+/* القالب لا يكبّر نصّ رسوم بطاقة القياسات: على الجوال تصغر بطاقة الأرباع أثناء المهمّة فيظهر «الربع …» بنحو ٨٫٣ بكسل.
+   fitCard منقولةٌ كما هي من momentum-collisions: تكبّر كلّ نصٍّ حتى ٩ بكسل على الشاشة، وتُستدعى بعد كلّ رسمٍ ومن ResizeObserver في mount */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+/* على الجوال يقف شريط الحالة في صفّ الألسنة وعرضه نحو ٩٥ بكسل عند ٣٦٠: اسم التحويل وإحداثيّا ب (حتى ١٠٨ بكسل) يُقصّان،
+   فيُكتب فيه نوع الحركة أثناءها وربع ب بعدها، والإحداثيّان في بطاقة المشهد وفي لسان القياسات */
+function hud(a, r){
+  var nar = a.phase().narrow, kind = REL[a.S.rel].kind;
+  a.hud.innerHTML = moving ? '<span>' + (nar ? (kind === 'r+' || kind === 'r-' ? 'دوران' : 'انعكاس') : BayanSim.math(REL[a.S.rel].name)) + '</span>'
+    : r ? (nar ? '<span>الصورة</span><span>الربع ' + QN[r.q] + '</span>' : '<span>الصورة</span><span>' + BayanSim.math('ب ⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧') + '</span>') : '<span>جاهزٌ للانطلاق</span>';
+}
+/* تُعرض نتيجة آخر تشغيلٍ ما دامت المقابض كما كانت عنده */
+function current(a){ return shown && shown.th === a.S.th && shown.rel === a.S.rel ? shown : null; }
+function drawAll(a){ var r = current(a); drawMirror(r); drawPoints(r, r ? 1 : 0); drawCard(r); drawReads(r); drawQuad(r); hud(a, r); }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E9EEF2"/><rect x="130" y="8" width="200" height="134" rx="10" fill="#fff"/>' +
+  '<path d="M150,75 H310 M230,140 V12" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<circle cx="230" cy="75" r="56" fill="#F4F8FB" stroke="#9DB3C4" stroke-width="2"/>' +
+  '<path d="M180,75 H280" stroke="#B07A1E" stroke-width="3" opacity=".5"/>' +
+  '<line x1="230" y1="75" x2="278.5" y2="47" stroke="#1F5C99" stroke-width="2.6"/><line x1="230" y1="75" x2="278.5" y2="103" stroke="#2E9C99" stroke-width="2.6"/>' +
+  '<path d="M278.5,47 V103" stroke="#B07A1E" stroke-width="1.6" stroke-dasharray="4 3"/>' +
+  '<circle cx="278.5" cy="47" r="6" fill="#1F5C99"/><circle cx="278.5" cy="103" r="6" fill="#2E9C99"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M3 12h18M12 3v18"/><path d="M12 12l5.6-4M12 12l5.6 4"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'الزوايا المنتسبة', sub: 'انعكاساتٌ على دائرة الوحدة', icon: ICON, art: ART,
+  mathStyle: 'ar',
+  minTextPx: 9.1,   /* القالب يترك نصّاً بين ٨٫٩١ و٩ بكسل بلا تكبير (يتسامح بـ١٪)؛ فنطلب ٩٫١ ليبقى كلّ نصٍّ ٩ بكسل على الأقلّ */
+  voice: window.RA_VOICE, voiceBase: 'related-angles-symmetry-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'دائرة الوحدة والنقطة أ وصورتها ب', runLabel: 'الانطلاق', resetLabel: 'إعادة النقطة',
+  dataLabel: 'الإحداثيات والإشارات',
+  state: { th: 30, rel: 0 },
+  knobs: [
+    { id: 'th', label: 'الزاوية الحادّة ⟦θ⟧', color: C_A, min: 10, max: 80, step: 5,
+      fmt: function(v){ return '⟦' + v + '°⟧'; }, say: function(v){ return v + ' درجة'; } },
+    { id: 'rel', label: 'نوع الانتساب', color: C_M, min: 0, max: 7, step: 1,
+      fmt: function(v){ return '⟦' + relTex(v) + '⟧'; }, say: function(v){ return REL[v].say; },
+      sub: function(v, S){ return 'الزاوية الناتجة ⟦' + deg(phiOf(S.th, v)) + '⟧'; } }
+  ],
+  logCols: [
+    { h: '⟦θ⟧', f: function(r){ return '⟦' + r.th + '°⟧'; } },
+    { h: 'الناتجة', f: function(r){ return '⟦' + deg(r.phi) + '⟧'; } },
+    { h: 'الصورة ب', f: function(r){ return '⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧'; } },
+    { h: '⟦sin⟧', f: function(r){ return '⟦' + n2(r.by) + '⟧'; } },
+    { h: '⟦cos⟧', f: function(r){ return '⟦' + n2(r.bx) + '⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الزاوية السالبة', title: 'الجيب والزاوية السالبة', setup: { th: 30, rel: 0 }, free: ['th'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'even', t: '⟦sin(−θ) = sin θ⟧' }, { k: 'ok', t: '⟦sin(−θ) = −sin θ⟧' }, { k: 'chg', t: '⟦sin(−θ) = cos θ⟧' } ],
+      why: { even: 'm1_even', chg: 'm1_chg', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.rel === 0; })[0] || null; },
+      result: function(r){ return BayanSim.math('ب ⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧: انقلبت إشارة الصاديّ وحده، فـ ⟦sin(' + deg(r.phi) + ')' + eqs(r.by) + n2(r.by) + '⟧.'); } },
+    { key: 'm2', chip: '2 ربع دورة', title: 'ربع دورةٍ حول الأصل', setup: { th: 30, rel: 2 }, free: ['th'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', tail: 'm2_rule',
+      opts: [ { k: 'keep', t: '⟦sin θ⟧، فالجيب موجب في الربع الثاني' }, { k: 'neg', t: '⟦−cos θ⟧، فالدالة والإشارة تنقلبان' }, { k: 'ok', t: '⟦cos θ⟧' } ],
+      why: { keep: 'm2_keep', neg: 'm2_neg', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.rel === 2; })[0] || null; },
+      result: function(r){ return BayanSim.math('صاديّ ب ⟦' + n2(r.by) + '⟧ يساوي سينيّ أ ⟦' + n2(r.ax) + '⟧، فـ ⟦sin(90° + θ) = cos θ⟧.'); } },
+    { key: 'm3', chip: '3 الردّ إلى حادّة', title: 'جيب تمام ٢١٠ بزاويةٍ حادّة', setup: { th: 45, rel: 0 }, free: ['th', 'rel'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'q1', t: '⟦cos 30°⟧، فـ⟦30°⟧ في الربع الأوّل' }, { k: 'chg', t: '⟦−sin 30°⟧، فالدالة تتغيّر' }, { k: 'ok', t: '⟦−cos 30°⟧' } ],
+      why: { q1: 'm3_q1', chg: 'm3_chg', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.phi === 210; })[0] || null; },
+      miss: function(r){ if (!r || r.phi === 210) return null; return { clip: 'm3_miss', html: api.T('m3_miss') }; },
+      result: function(r){ return BayanSim.math('ب في الربع الثالث ⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧، فـ ⟦cos 210° = −cos 30°' + eqs(r.bx) + n2(r.bx) + '⟧.' +
+        /* ٢١٠° تأتي أيضاً من ⟦270° − 60°⟧، و«لماذا؟» مبنيّةٌ على ⟦180° + 30°⟧ */
+        (r.rel === 5 ? ' وبالانتساب الذي اخترناه: ⟦cos(270° − 60°) = −sin 60° = −cos 30°⟧.' : '')); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: '⟦θ⟧ زاويةٌ حادّة و⟦cos θ = 0.6⟧. ما قيمة ⟦sin(270° + θ)⟧؟',
+    opts: [ { k: 'b', ok: false, t: '⟦0.6⟧', why: 'الإشارة من ربع ⟦270° + θ⟧ وهو الرابع، والجيب فيه سالب، لا من ربع ⟦θ⟧.' },
+            { k: 'c', ok: false, t: '⟦−0.8⟧', why: 'أُبقي اسم الدالة مع ⟦270°⟧ فكُتب ⟦−sin θ⟧. والاسم يتغيّر: ⟦sin(270° + θ) = −cos θ⟧.' },
+            { k: 'a', ok: true, t: '⟦−0.6⟧' },
+            { k: 'd', ok: false, t: '⟦0.8⟧', why: 'أُبقي الاسم وأُخذت الإشارة من ربع ⟦θ⟧ معاً. والصواب ⟦−cos θ = −0.6⟧.' } ],
+    summary: [ 'الزاوية المنتسبة تمثّلها صورة أ على دائرة الوحدة: جيبها الإحداثيّ الصاديّ للصورة، وجيب تمامها الإحداثيّ السينيّ.',
+               'مع ⟦90°⟧ و⟦270°⟧ يتبادل الإحداثيّان فتتحوّل الدالة إلى تمامها، ومع ⟦180°⟧ و⟦360°⟧ يبقى اسمها.',
+               'الإشارة من ربع الزاوية الناتجة لا من ربع ⟦θ⟧، و⟦sin(−θ) = −sin θ⟧ و⟦cos(−θ) = cos θ⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ '⟦−θ⟧ ثم ⟦360° − θ⟧ بالزاوية نفسها: هل تختلف الصورة؟', 'عند ⟦θ = 45°⟧ والانتساب ⟦90° − θ⟧: أين تقع ب، ولماذا؟', 'أيّ الانتسابات يبادل الإحداثيَّين، وأيّها يقلب الإشارة فقط؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && (L.rel === 0 || L.rel === 7) && At.some(function(r){ return r !== L && r.th === L.th && r.rel === 7 - L.rel; })) return { clip: 'lab_same' };
+      if (L) return { html: BayanSim.math(L.fSin + '، و' + L.fCos + '.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الموجب في كلّ ربع</h3><svg id="quad" viewBox="0 0 220 148" role="img" aria-label="الأرباع الأربعة، ويضيء ربع الزاوية الناتجة بعد الانطلاق وتُكتب الدالة الموجبة فيه"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-ang"><div class="k">الزاوية الناتجة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-b"><div class="k">الصورة ب</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-sin"><div class="k">جيبها ' + BayanSim.math('⟦sin⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-cos"><div class="k">جيب تمامها ' + BayanSim.math('⟦cos⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var qd = document.getElementById('quad'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(qd); }).observe(qd);
+    drawAll(a);
+  },
+  reset: function(a){ if (moving) return; shown = null; drawAll(a); },
+  change: function(a){ if (moving) return; drawAll(a); },
+  resize: function(){ cardFit(); if (A && !moving) hud(A, current(A)); },
+  run: function(a){
+    return new Promise(function(done){
+      var r = solve(a.S.th, a.S.rel), t0 = 0, dur = BayanSim.reduced ? .5 : RUN * (REL[r.rel].kind === 'r-' ? 1.5 : 1);   /* ثلاثة أرباع دورة تأخذ وقتاً أطول */
+      shown = null; moving = true; drawMirror(r); drawCard(null); drawReads(null); drawQuad(null); hud(a, null);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        drawPoints(r, e);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; shown = r; drawAll(a);
+        a.live.textContent = 'الصورة ب عند ' + BayanSim.plain('⟦(' + n2(r.bx) + ', ' + n2(r.by) + ')⟧') + '، والزاوية الناتجة في الربع ' + QN[r.q] + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
