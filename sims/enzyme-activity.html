@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أثر الحرارة والرقم الهيدروجيني في الإنزيم</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لفاعلية الإنزيم: محلولٌ فيه جزيئات إنزيمٍ ومادّةٍ متفاعلة، يغيّر الطالب درجة الحرارة والرقم الهيدروجيني pH ونوع الإنزيم (إنزيم في جسم الإنسان، إنزيم هاضم في المعدة، إنزيم بكتيريا العيون الحارّة)، فيقيس الفاعلية النسبية نقطةً نقطة على منحنى، ويرى شكل الموقع النشط يتغيّر فلا يناسب المادّة. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرس العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «أثر الحرارة والرقم الهيدروجيني في الإنزيم» · العلوم المتكاملة، الأول الثانوي · lesson 151 · الهدف B.ENZYME
+  الترميز: أرقامٌ غربية، والحرارة «⟦37 °C⟧» بوحدةٍ لاتينية داخل ⟦…⟧ (قرار 23 ديسمبر)، و% نصّاً، وpH بحروفٍ لاتينية.
+  النموذج: الفاعلية = fT × fpH. fT: تحت المثلى انحدارٌ هادئ (عرض wl)، وفوقها هبوطٌ حادّ (wh) لتغيّر الشكل؛ fpH: جرسٌ متماثل حول القيمة المثلى.
+  شكل الموقع النشط لا يتغيّر تحت الدرجة المثلى (الإنزيم سليم، والتصادمات الفعّالة أقلّ)، ويتغيّر فوقها وبالبعد عن pH الأمثل في الاتجاهين.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE4EA}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="enzyme-activity-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 560, VBH = 280;
+var GX0 = 46, GX1 = 288, GY0 = 44, GY1 = 222;
+var PX0 = 316, PX1 = 548, PY0 = 56, PY1 = 236;
+var NSUB = 12, RUN = 4.2;
+var ENZ = '#4F7397', SUBC = '#D08A1E', PROD = '#2E9C99', DOT = '#0D345E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+var ENZYMES = [
+  { name: 'إنزيم في جسم الإنسان', short: 'إنزيم الإنسان', Topt: 37, wl: 22, wh: 13, pHopt: 7, wp: 2.8 },
+  { name: 'إنزيم هاضم في المعدة', short: 'إنزيم المعدة', Topt: 37, wl: 22, wh: 13, pHopt: 2, wp: 1.5 },
+  { name: 'إنزيم بكتيريا العيون الحارّة', short: 'إنزيم بكتيريا حارّة', Topt: 70, wl: 30, wh: 12, pHopt: 7, wp: 2.8 }
+];
+function fT(e, T){ var E = ENZYMES[e], w = T <= E.Topt ? E.wl : E.wh; return Math.exp(-Math.pow((T - E.Topt) / w, 2)); }
+function fpH(e, p){ var E = ENZYMES[e]; return Math.exp(-Math.pow((p - E.pHopt) / E.wp, 2)); }
+function act(e, T, p){ return fT(e, T) * fpH(e, p); }
+/* تغيّر شكل الموقع النشط: من الحرارة فوق المثلى وحدها، ومن البعد عن pH الأمثل في الاتجاهين */
+function distort(e, T, p){ var E = ENZYMES[e], dT = T > E.Topt ? 1 - fT(e, T) : 0, dP = 1 - fpH(e, p); return 1 - (1 - dT) * (1 - dP); }
+function shapeName(D){ return D < .25 ? 'مناسب' : (D < .7 ? 'تغيّر قليلاً' : 'تغيّر شكله'); }
+function T2s(T){ return '⟦' + T + ' °C⟧'; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = null, shown = null, moving = false, mode = 'T', lastKn = null;
+var ENP = [[372, 116], [492, 136], [420, 200]], RE = 25;
+var subs = [];
+var DEFS = '<defs>' +
+  '<linearGradient id="eaWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CED6DD"/></linearGradient>' +
+  '<linearGradient id="eaSol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FA"/><stop offset="1" stop-color="#C9E2EE"/></linearGradient>' +
+  '<radialGradient id="eaEnz" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#9DB9D6"/><stop offset="1" stop-color="#3F6286"/></radialGradient>' +
+  '<radialGradient id="eaSub" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#F4C77A"/><stop offset="1" stop-color="#B8731A"/></radialGradient>' +
+  '<radialGradient id="eaPro" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8FD6D3"/><stop offset="1" stop-color="#23807D"/></radialGradient>' +
+  '<filter id="eaShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+/* جسم الإنزيم: كتلةٌ بروتينية فيها شقّ (الموقع النشط) أعلاها؛ D يغيّر الشقّ والحافة */
+function enzPath(cx, cy, R, D, seed){
+  var pts = [], n = 40, a0 = -Math.PI / 2, half = .42;
+  for (var i = 0; i <= n; i++){
+    var a = a0 + half + (2 * Math.PI - 2 * half) * i / n;
+    var r = R * (1 + .06 * Math.sin(3 * a + seed) + .16 * D * Math.sin(5 * a + seed * 2));
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  /* الشقّ: مثلّثٌ يناسب المادّة، يلتوي ويضيق مع D */
+  var depth = R * (.62 - .4 * D), wL = R * .42 * (1 - .55 * D), sk = R * .38 * D;
+  var bx = cx + sk, by = cy - R + depth;
+  var p0 = pts[pts.length - 1], p1 = pts[0];
+  var d = 'M' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1);
+  for (var j = 1; j < pts.length; j++) d += ' L' + pts[j][0].toFixed(1) + ',' + pts[j][1].toFixed(1);
+  d += ' L' + (cx - wL).toFixed(1) + ',' + (cy - R * .9).toFixed(1) + ' L' + bx.toFixed(1) + ',' + by.toFixed(1) + ' L' + (cx + wL * (1 - .5 * D)).toFixed(1) + ',' + (cy - R * .9 + R * .2 * D).toFixed(1) + ' Z';
+  return d;
+}
+function subPath(x, y, s){ return 'M' + (x - 9 * s) + ',' + (y - 6 * s) + ' L' + (x + 9 * s) + ',' + (y - 6 * s) + ' L' + x + ',' + (y + 9 * s) + ' Z'; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار منحنى الفاعلية النسبية يُبنى نقطةً نقطة، وإلى اليمين محلولٌ فيه ثلاث جزيئات إنزيمٍ ومادّةٌ متفاعلة' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#eaWall)' }, svg);
+  el('rect', { x: 6, y: 6, width: 298, height: 268, rx: 10, fill: '#fff', filter: 'url(#eaShd)' }, svg);
+  /* أرقام المحورين وعنواناهما في مجموعةٍ بعد النقاط: نقطةٌ عند الأصل (0 %، 0 °C أو pH 0) لا تغطّي الصفرين */
+  ['grid', 'axes', 'model', 'curve', 'ticks', 'tags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* حوض المحلول */
+  el('rect', { x: 310, y: 6, width: 244, height: 268, rx: 10, fill: '#F7F9FB', filter: 'url(#eaShd)' }, svg);
+  el('rect', { x: PX0, y: PY0, width: PX1 - PX0, height: PY1 - PY0, rx: 8, fill: 'url(#eaSol)', stroke: '#9DB7C6', 'stroke-width': 1.2 }, svg);
+  G.cap = el('text', { x: 432, y: 26, 'font-size': 13, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.stat = el('text', { x: 432, y: 47, 'font-size': 12, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle' }, svg);
+  G.enz = el('g', {}, svg); G.mol = el('g', {}, svg);
+  /* مفتاح الرسم */
+  var lg = el('g', {}, svg);
+  el('circle', { cx: 538, cy: 256, r: 6, fill: 'url(#eaEnz)' }, lg);
+  el('text', { x: 528, y: 260, 'font-size': 11.5, fill: '#2C2C2A', 'text-anchor': 'start' }, lg).textContent = 'إنزيم';
+  el('path', { d: subPath(466, 255, .6), fill: 'url(#eaSub)' }, lg);
+  el('text', { x: 457, y: 260, 'font-size': 11.5, fill: '#2C2C2A', 'text-anchor': 'start' }, lg).textContent = 'مادّة';
+  el('circle', { cx: 392, cy: 256, r: 4.5, fill: 'url(#eaPro)' }, lg);
+  el('text', { x: 383, y: 260, 'font-size': 11.5, fill: '#2C2C2A', 'text-anchor': 'start' }, lg).textContent = 'ناتج';
+  G.enzP = ENP.map(function(){ return el('path', { fill: 'url(#eaEnz)', stroke: '#2F4D6B', 'stroke-width': 1 }, G.enz); });
+  for (var i = 0; i < NSUB; i++){
+    var s = { x: PX0 + 14 + Math.random() * (PX1 - PX0 - 28), y: PY0 + 14 + Math.random() * (PY1 - PY0 - 28), a: Math.random() * 6.28, st: 0, t0: 0, k: i % 3 };
+    s.home = [s.x, s.y];
+    s.node = el('path', { fill: 'url(#eaSub)', stroke: '#8A5410', 'stroke-width': .8 }, G.mol);
+    s.p1 = el('circle', { r: 4.5, fill: 'url(#eaPro)', opacity: 0 }, G.mol);
+    s.p2 = el('circle', { r: 4.5, fill: 'url(#eaPro)', opacity: 0 }, G.mol);
+    subs.push(s);
+  }
+  /* لا تبدأ مادّةٌ فوق جسم إنزيم */
+  subs.forEach(function(s){ ENP.forEach(function(p){ var dx = s.x - p[0], dy = s.y - p[1], d = Math.hypot(dx, dy); if (d < RE + 14){ s.x = p[0] + dx / (d || 1) * (RE + 16); s.y = p[1] + dy / (d || 1) * (RE + 16); } }); clampS(s); s.home = [s.x, s.y]; });
+}
+function clampS(s){ s.x = Math.max(PX0 + 10, Math.min(PX1 - 10, s.x)); s.y = Math.max(PY0 + 10, Math.min(PY1 - 10, s.y)); }
+var curD = 0;
+function drawEnz(D){
+  curD = D;
+  G.enzP.forEach(function(p, i){ p.setAttribute('d', enzPath(ENP[i][0], ENP[i][1], RE, D, i * 1.7 + .5)); });
+}
+function siteOf(k){ var p = ENP[k]; return [p[0] + RE * .38 * curD, p[1] - RE + RE * (.62 - .4 * curD) - 7]; }
+function drawMols(){
+  subs.forEach(function(s){
+    if (s.st < 2){ s.node.setAttribute('d', subPath(s.x, s.y, 1)); s.node.setAttribute('opacity', 1); s.p1.setAttribute('opacity', 0); s.p2.setAttribute('opacity', 0); }
+    else { s.node.setAttribute('opacity', 0); s.p1.setAttribute('opacity', 1); s.p2.setAttribute('opacity', 1);
+      s.p1.setAttribute('cx', s.x - 5); s.p1.setAttribute('cy', s.y); s.p2.setAttribute('cx', s.x + 5 + 3 * Math.sin(s.a)); s.p2.setAttribute('cy', s.y + 3 * Math.cos(s.a)); }
+  });
+}
+/* حركةٌ عشوائية بسرعةٍ تتناسب مع الجذر التربيعيّ لدرجة الحرارة المطلقة */
+function drift(dt, T){
+  var v = 16 * Math.sqrt((T + 273) / 310);
+  subs.forEach(function(s){
+    if (s.st === 1) return;
+    s.a += (Math.random() - .5) * 2.4 * dt * 3;
+    s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt;
+    if (s.x < PX0 + 10 || s.x > PX1 - 10) s.a = Math.PI - s.a;
+    if (s.y < PY0 + 10 || s.y > PY1 - 10) s.a = -s.a;
+    clampS(s);
+    if (s.st === 0) ENP.forEach(function(p){ var dx = s.x - p[0], dy = s.y - p[1], d = Math.hypot(dx, dy); if (d < RE + 10){ s.x = p[0] + dx / d * (RE + 10); s.y = p[1] + dy / d * (RE + 10); s.a = Math.atan2(dy, dx); } });
+  });
+}
+function resetMols(){ subs.forEach(function(s){ s.st = 0; s.x = s.home[0]; s.y = s.home[1]; }); }
+
+/* ── الرسم البيانيّ ─────────────────────────────────────── */
+function xr(){ return mode === 'T' ? { lo: 0, hi: 100, step: 20 } : { lo: 0, hi: 14, step: 2 }; }
+function gx(v){ var r = xr(); return GX0 + (GX1 - GX0) * (v - r.lo) / (r.hi - r.lo); }
+function gy(a){ return GY1 - (GY1 - GY0) * a; }
+function drawAxes(){
+  var g = G.grid, ax = G.axes, tk = G.ticks; g.textContent = ''; ax.textContent = ''; tk.textContent = '';
+  for (var a = 0; a <= 1.0001; a += .25){
+    var y = gy(a);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, g);
+    if (a > 0 && a < 1 && Math.abs(a - .5) > .01) continue;
+    el('text', { x: GX0 - 6, y: y + 4, 'font-size': 11, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, tk).textContent = String(Math.round(a * 100));
+  }
+  var r = xr();
+  for (var v = r.lo; v <= r.hi + 1e-9; v += r.step){
+    var x = gx(v);
+    el('line', { x1: x, y1: GY0, x2: x, y2: GY1, stroke: '#F3F1EE', 'stroke-width': 1 }, g);
+    if (mode === 'pH' && v % 4 !== 0 && v !== 14) continue;
+    el('text', { x: x, y: GY1 + 16, 'font-size': 11, fill: '#8A8378', 'text-anchor': 'middle', direction: 'ltr' }, tk).textContent = String(v);
+  }
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 6, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('text', { x: 150, y: 26, 'font-size': 12.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, tk).textContent = 'الفاعلية النسبية %';
+  var xt = el('text', { x: (GX0 + GX1) / 2, y: GY1 + 40, 'font-size': 12.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, tk);
+  if (mode === 'T') xt.textContent = 'درجة الحرارة \u2066(°C)\u2069'; else BayanSim.svgMath(xt, 'الرقم الهيدروجيني ⟦pH⟧');
+}
+/* النقاط: قراءات التشغيلات للإنزيم نفسه والمتغيّر الآخر ثابتٌ عند قيمته الحالية */
+function pointsFor(a){
+  var S = a.S, seen = {}, out = [];
+  a.attempts().forEach(function(r){
+    if (r.e !== S.e) return;
+    if (mode === 'T' && r.pH !== S.pH) return;
+    if (mode === 'pH' && r.T !== S.T) return;
+    var x = mode === 'T' ? r.T : r.pH;
+    if (seen[x]) return; seen[x] = 1; out.push({ x: x, A: r.A, r: r });
+  });
+  return out.sort(function(p, q){ return p.x - q.x; });
+}
+function drawCurve(a){
+  var m = G.model, c = G.curve, tg = G.tags; m.textContent = ''; c.textContent = ''; tg.textContent = '';
+  var S = a.S, lab = a.phase().lab, i, v;
+  if (lab){
+    var pts = [], r = xr();
+    for (i = 0; i <= 140; i++){ v = r.lo + (r.hi - r.lo) * i / 140; pts.push(gx(v).toFixed(1) + ',' + gy(mode === 'T' ? act(S.e, v, S.pH) : act(S.e, S.T, v)).toFixed(1)); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#B9B4AD', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, m);
+  }
+  var P = pointsFor(a);
+  if (P.length > 1) el('polyline', { points: P.map(function(p){ return gx(p.x).toFixed(1) + ',' + gy(p.A).toFixed(1); }).join(' '), fill: 'none', stroke: '#7FA3C4', 'stroke-width': 2 }, c);
+  P.forEach(function(p){ el('circle', { cx: gx(p.x), cy: gy(p.A), r: p.r === shown ? 5.5 : 4.2, fill: p.r === shown ? DOT : '#fff', stroke: DOT, 'stroke-width': 2 }, c); });
+  if (shown){
+    var px = mode === 'T' ? shown.T : shown.pH, ok = shown.e === S.e && (mode === 'T' ? shown.pH === S.pH : shown.T === S.T);
+    if (ok){
+      var X = Math.max(GX0 + 22, Math.min(GX1 - 22, gx(px))), Y = shown.A > .8 ? gy(shown.A) + 22 : gy(shown.A) - 10;
+      el('text', { x: X, y: Y, 'font-size': 12, 'font-weight': 700, fill: DOT, 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, tg).textContent = shown.pct + '%';
+    }
+  }
+}
+
+/* ── القراءات والوسوم ───────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+/* حالة العرض: آخر تشغيلٍ بالمقابض الحالية، أو الحالة الحيّة في التجربة الحرّة، أو لا شيء قبل التشغيل */
+function view(a){
+  if (shown) return shown;
+  if (a.phase().lab){ var S = a.S, Av = act(S.e, S.T, S.pH); return { e: S.e, T: S.T, pH: S.pH, A: Av, pct: Math.round(Av * 100), D: distort(S.e, S.T, S.pH), n: null, live: true }; }
+  return null;
+}
+function drawReads(a, nDone){
+  var r = view(a);
+  setRead('r-a', r ? r.pct + '%' : '—', r ? 'من أعلى فاعليةٍ له' : 'تظهر بعد التشغيل', !r);
+  var n = nDone != null ? nDone : (r && r.n != null ? r.n : null);
+  setRead('r-p', n != null ? n + ' / ' + NSUB : '—', 'من المادّة المتفاعلة', n == null);
+  /* عدد جزيئات الإنزيم بعد التفاعل دليلٌ على خطأ «الكمّية تنقص»، فيظهر مع التشغيل لا قبله */
+  setRead('r-e', r || nDone != null ? '3' : '—', r || nDone != null ? 'في المحلول' : 'يظهر بعد التشغيل', !(r || nDone != null));
+  setRead('r-s', r ? shapeName(r.D) : '—', r ? (r.D < .25 ? 'يناسب المادّة' : 'لا يناسب المادّة') : 'يظهر بعد التشغيل', !r);
+  drawSite(r);
+}
+function drawSite(r){
+  var box = document.getElementById('siteG'); if (!box) return; box.textContent = '';  /* داخل g لا svg، فلا يُمحى تدرّج eaEnz2 */
+  var D = r ? r.D : 0, fit = r && D < .25;
+  el('path', { d: enzPath(100, 135, 66, D, .5), fill: 'url(#eaEnz2)', stroke: '#2F4D6B', 'stroke-width': 1.5 }, box);
+  var sy = fit ? 135 - 66 + 66 * .62 - 22 : 34;
+  var tri = 'M' + (100 - 26) + ',' + (sy - 17) + ' L' + (100 + 26) + ',' + (sy - 17) + ' L100,' + (sy + 26) + ' Z';
+  el('path', { d: tri, fill: '#E3A84A', stroke: '#8A5410', 'stroke-width': 1.2 }, box);
+  if (r && !fit) el('path', { d: 'M150,40 l14,14 M164,40 l-14,14', stroke: '#B23A3A', 'stroke-width': 3, 'stroke-linecap': 'round' }, box);
+}
+function drawLabels(a){
+  var S = a.S, r = view(a);
+  G.cap.textContent = ENZYMES[S.e].short;
+  G.stat.textContent = r ? (r.D < .25 ? 'الموقع النشط يناسب المادّة' : 'تغيّر شكل الموقع النشط') : '';
+  G.stat.setAttribute('fill', r && r.D >= .25 ? '#A3392F' : '#2F6B3E');
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var f1 = parseFloat(G.cap.getAttribute('font-size')) || 13, f2 = parseFloat(G.stat.getAttribute('font-size')) || 12;
+    var y1 = 8 + 1.05 * f1, y2 = Math.min(PY0 - 4, y1 + .3 * f1 + f2 + 1);
+    G.cap.setAttribute('y', y1.toFixed(1)); G.stat.setAttribute('y', y2.toFixed(1));
+  }
+}
+function hud(a){
+  var S = a.S;
+  /* قطعتان، والمتغيّر الذي يرسمه المنحنى أخيراً: إن ضاق صفّ الألسنة على الجوال أخفى القالب الأولى وأبقاه */
+  var sT = '<span>' + BayanSim.math(T2s(S.T)) + '</span>', sP = '<span>' + BayanSim.math('⟦pH = ' + S.pH + '⟧') + '</span>';
+  a.hud.innerHTML = moving ? '<span>التفاعل جارٍ</span>' : (mode === 'pH' ? sT + sP : sP + sT);
+}
+function sync(a){
+  var S = a.S;
+  if (lastKn){ if (S.T !== lastKn.T) mode = 'T'; else if (S.pH !== lastKn.pH) mode = 'pH'; }
+  var ph = a.phase(); if (!ph.lab) mode = ph.key === 'm2' ? 'pH' : 'T';
+  if (shown && (shown.e !== S.e || shown.T !== S.T || shown.pH !== S.pH)){ shown = null; resetMols(); }
+  lastKn = { T: S.T, pH: S.pH, e: S.e };
+}
+function drawAll(a){ var r = view(a); drawEnz(r ? r.D : 0); drawAxes(); drawCurve(a); drawReads(a); drawLabels(a); drawMols(); hud(a); }
+/* هل في نقاط المنحنى الحاليّ (الإنزيم نفسه والمتغيّر الآخر ثابت) نقطةٌ أعلى من نقطةٍ قبلها ونقطةٍ بعدها؟
+   فذلك صعودٌ ثم هبوط: نقطةٌ قبل القمّة وأخرى بعدها، والهبوط في الجهتين */
+function peakBracketed(a){
+  var P = pointsFor(a), i, j, k;
+  for (j = 1; j < P.length - 1; j++){
+    var lo = false, hi = false;
+    for (i = 0; i < j; i++) if (P[i].r.pct < P[j].r.pct) lo = true;
+    for (k = j + 1; k < P.length; k++) if (P[k].r.pct < P[j].r.pct) hi = true;
+    if (lo && hi) return true;
+  }
+  return false;
+}
+function findRun(At, e, T, pH){ for (var i = 0; i < At.length; i++){ var r = At[i]; if (r.e === e && r.T === T && r.pH === pH) return r; } return null; }
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/>' +
+  '<rect x="18" y="12" width="210" height="126" rx="8" fill="#fff"/><path d="M38,118 H214 M38,118 V26" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M44,108 L80,84 L118,34 L150,70 L176,112" fill="none" stroke="#7FA3C4" stroke-width="2.5"/>' +
+  '<g fill="#fff" stroke="#0D345E" stroke-width="2"><circle cx="44" cy="108" r="4"/><circle cx="80" cy="84" r="4"/><circle cx="118" cy="34" r="5" fill="#0D345E"/><circle cx="150" cy="70" r="4"/><circle cx="176" cy="112" r="4"/></g>' +
+  '<rect x="250" y="12" width="192" height="126" rx="8" fill="#DCEEF5" stroke="#9DB7C6"/>' +
+  '<path d="M300,60 L318,60 L330,82 L342,60 L360,60 A36,36 0 1 1 300,60 Z" fill="#4F7397"/>' +
+  '<path d="M318,36 L342,36 L330,58 Z" fill="#D08A1E"/>' +
+  '<path d="M386,100 L404,100 L395,114 Z" fill="#D08A1E"/><circle cx="410" cy="40" r="5" fill="#2E9C99"/><circle cx="420" cy="44" r="5" fill="#2E9C99"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 18c3-1 4-12 8-12s5 11 8 12"/></svg>';
+
+var api = BayanSim.start({
+  /* العنوان الكامل «أثر الحرارة والرقم الهيدروجيني في الإنزيم» يحتاج ثلاثة أسطر على جوال 360 والقالب يقصّه عند سطرين فتضيع «الإنزيم» */
+  title: 'الإنزيم والحرارة والرقم الهيدروجيني', sub: 'منحنى الفاعلية وشكل الموقع النشط', icon: ICON, art: ART,
+  voice: window.EA_VOICE, voiceBase: 'enzyme-activity-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'منحنى الفاعلية ومحلول الإنزيم', runLabel: 'بدء التفاعل', resetLabel: 'إعادة المحلول',
+  dataLabel: 'القياسات',   /* «الموقع النشط والقياسات» كان يلتفّ في صفّ الألسنة على جوال 360 فيقصّ شريط الحالة */
+  state: { T: 37, pH: 7, e: 0 },
+  knobs: [
+    { id: 'T', label: 'درجة الحرارة', color: '#B5482E', min: 0, max: 100, step: 1, fmt: function(v){ return '⟦' + v + ' °C⟧'; }, say: function(v){ return v + ' درجة'; } },
+    { id: 'pH', label: 'الرقم الهيدروجيني ⟦pH⟧', color: '#5B6FA8', min: 0, max: 14, step: .5, fmt: function(v){ return String(v); }, say: function(v){ return 'رقم هيدروجيني ' + v; } },
+    { id: 'e', label: 'الإنزيم', color: '#7A8794', min: 0, max: 2, step: 1, fmt: function(v){ return ENZYMES[v].short; }, say: function(v){ return ENZYMES[v].name; },
+      sub: function(v){ return ['من خلايا جسم الإنسان', 'من العصارة الهاضمة في المعدة', 'من بكتيريا تعيش في عيونٍ مائيةٍ حارّة'][v]; } }
+  ],
+  logCols: [
+    { h: 'الإنزيم', f: function(r){ return ENZYMES[r.e].short; } },
+    { h: 'الحرارة', f: function(r){ return T2s(r.T); } },
+    { h: '⟦pH⟧', f: function(r){ return String(r.pH); } },
+    { h: 'الفاعلية', f: function(r){ return r.pct + '%'; } },
+    { h: 'الموقع النشط', f: function(r){ return shapeName(r.D); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 فوق الدرجة المثلى', title: 'ماذا يحدث فوق 37 درجة؟', setup: { T: 37, pH: 7, e: 0 }, free: ['T'],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'up', t: 'تزيد، فالحرارة تسرّع التفاعل دائماً' }, { k: 'less', t: 'تهبط، لأنّ كمّية الإنزيم تنقص' }, { k: 'ok', t: 'تهبط، لأنّ شكل موقعه النشط يتغيّر' } ],
+      why: { up: 'm1_up', less: 'm1_less', ok: 'm1_ok' },
+      check: function(At){ var hi = findRun(At, 0, 60, 7), lo = findRun(At, 0, 37, 7); return hi && lo ? hi : null; },
+      miss: function(r){ if (!r) return null; return { clip: 'm1_more', html: api.T('m1_more') }; },
+      result: function(r){ var lo = findRun(api.attempts(), 0, 37, 7); return BayanSim.math('عند ⟦60 °C⟧ هبطت الفاعلية إلى ' + r.pct + '% بعد ' + (lo ? lo.pct : 100) + '% عند ⟦37 °C⟧، وعدد جزيئات الإنزيم بقي 3.'); } },
+    { key: 'm2', chip: '2 إنزيم المعدة', title: 'أين يعمل إنزيم المعدة أفضل؟', setup: { T: 37, pH: 7, e: 1 }, free: ['pH'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'seven', t: 'عند ⟦pH = 7⟧ كإنزيمات الجسم الأخرى' }, { k: 'same', t: 'متساوية، فالحرارة ثابتة' }, { k: 'ok', t: 'عند ⟦pH = 2⟧، فلكلّ إنزيمٍ قيمته المثلى' } ],
+      why: { seven: 'm2_seven', same: 'm2_same', ok: 'm2_ok' },
+      check: function(At){ var lo = findRun(At, 1, 37, 2), hi = findRun(At, 1, 37, 7); return lo && hi ? lo : null; },
+      miss: function(r){ if (!r) return null; return { clip: 'm2_more', html: api.T('m2_more') }; },
+      result: function(r){ var hi = findRun(api.attempts(), 1, 37, 7); return BayanSim.math('عند ⟦pH = 2⟧ بلغت الفاعلية ' + r.pct + '%، وعند ⟦pH = 7⟧ هبطت إلى ' + (hi ? hi.pct : 0) + '%.'); } },
+    { key: 'm3', chip: '3 إنزيم العيون الحارّة', title: 'إنزيم بكتيريا العيون الحارّة', setup: { T: 37, pH: 7, e: 2 }, free: ['T'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'down', t: 'تهبط، فكلّ إنزيمٍ يتلف فوق ⟦37 °C⟧' }, { k: 'few', t: 'تبقى منخفضة، فكمّية الإنزيم قليلة' }, { k: 'ok', t: 'ترتفع، فدرجته المثلى أعلى' } ],
+      why: { down: 'm3_down', few: 'm3_few', ok: 'm3_ok' },
+      /* تشغيلان كالمهمّتين 1 و2: نقطة 37 °C التي يقارن بها السؤال، ثم 70 °C */
+      check: function(At){ var hi = findRun(At, 2, 70, 7), lo = findRun(At, 2, 37, 7); return hi && lo ? hi : null; },
+      miss: function(r){ if (!r) return null; return { clip: 'm3_more', html: api.T('m3_more') }; },
+      result: function(r){ var lo = findRun(api.attempts(), 2, 37, 7); return BayanSim.math('عند ⟦70 °C⟧ بلغت الفاعلية ' + r.pct + '%، وعند ⟦37 °C⟧ كانت ' + (lo ? lo.pct : 0) + '% فقط، وعدد جزيئات الإنزيم 3 في التشغيلين.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'إنزيمٌ من الأمعاء عند ⟦37 °C⟧، فاعليته عند ⟦pH = 4⟧ ← 13% · 6 ← 60% · 8 ← 100% · 10 ← 60% · 12 ← 13%. ما أدقّ استنتاج؟',
+    opts: [ { k: 'a', ok: true, t: 'المثلى قرب ⟦pH = 8⟧، والهبوط بعدها لتغيّر شكل الموقع النشط' },
+            { k: 'b', ok: false, t: 'المثلى قرب ⟦pH = 8⟧، والهبوط بعدها لنقص كمّية الإنزيم', why: 'كمّية الإنزيم واحدةٌ في القراءات كلّها؛ الذي تغيّر شكل موقعه النشط فلم يعد يناسب المادّة.' },
+            { k: 'c', ok: false, t: 'المثلى ⟦pH = 7⟧ كسائر الإنزيمات، والهبوط لتغيّر الشكل', why: 'القمّة عند 8 (100%) لا عند 6 أو 7. ولكلّ إنزيمٍ قيمته: إنزيم المعدة قمّته قرب ⟦pH = 2⟧.' },
+            { k: 'd', ok: false, t: 'الفاعلية تهبط في اتجاهٍ واحد فقط، بعد ⟦pH = 8⟧', why: 'تهبط في الاتجاهين: 60% عند 6 و13% عند 4، كما تهبط إلى 60% عند 10 و13% عند 12.' } ],
+    summary: [ 'لكلّ إنزيمٍ درجة حرارةٍ ورقمٌ هيدروجينيٌّ أمثل تبلغ عندهما فاعليته قمّتها، ويهبط المنحنى على جانبي القمّة.',
+               'فوق الدرجة المثلى وبالبعد عن ⟦pH⟧ الأمثل يتغيّر شكل الموقع النشط فلا يناسب المادّة؛ وعدد جزيئات الإنزيم لا يتغيّر.',
+               'القيمة المثلى خاصّةٌ بكلّ إنزيم: إنزيم المعدة قرب ⟦pH = 2⟧، وإنزيم بكتيريا العيون الحارّة قرب ⟦70 °C⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نقرأ ثلاث نقاط لإنزيم الإنسان: ⟦10 °C⟧ و⟦37 °C⟧ و⟦60 °C⟧.', 'نقارن إنزيم الإنسان وإنزيم المعدة عند ⟦pH = 2⟧.', 'عند ⟦10 °C⟧: هل تغيّر شكل الموقع النشط؟ ولماذا قلّت الفاعلية؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && peakBracketed(a)) return { clip: 'lab_3pts' };
+      if (L) return { html: 'آخر تشغيل: ' + ENZYMES[L.e].short + '، الفاعلية ' + L.pct + '%.' };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>الموقع النشط مكبّراً</h3><svg id="site" viewBox="0 0 200 220" role="img" aria-label="جزيء إنزيمٍ مكبّر وموقعه النشط والمادّة المتفاعلة فوقه">' +
+      '<defs><radialGradient id="eaEnz2" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#9DB9D6"/><stop offset="1" stop-color="#3F6286"/></radialGradient></defs><g id="siteG"></g></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-a"><div class="k">الفاعلية النسبية</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-p"><div class="k">النواتج</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-e"><div class="k">جزيئات الإنزيم</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-s"><div class="k">الموقع النشط</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var site = document.getElementById('site'), defs = site.querySelector('defs');
+    G.siteDefs = defs;
+    sync(a); drawAll(a);
+    var lt = 0;
+    (function idle(ts){
+      var dt = lt ? Math.min(.05, (ts - lt) / 1000) : 0; lt = ts;
+      if (!moving && !BayanSim.reduced){ drift(dt, A.S.T); drawMols(); }
+      requestAnimationFrame(idle);
+    })(0);
+  },
+  /* يكبّر القالب خطّ لافتة الحوض حين يصغر المشهد بين المراحل، فيُعاد ترتيب سطريها من حجمهما الجديد */
+  resize: function(a){ if (!moving) drawLabels(a); },
+  reset: function(a){ if (moving) return; shown = null; resetMols(); sync(a); drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      shown = null; resetMols(); sync(a);
+      var S = a.S, Av = act(S.e, S.T, S.pH), D = distort(S.e, S.T, S.pH), n = Math.round(Av * NSUB);
+      var r = { e: S.e, T: S.T, pH: S.pH, A: Av, pct: Math.round(Av * 100), D: D, n: n };
+      var dur = BayanSim.reduced ? 1.2 : RUN, t0 = 0, lt = 0, made = 0;
+      /* الشكل يظهر مع بدء التفاعل، والمادّة تدخل الموقع النشط بقدر الفاعلية */
+      drawEnz(D);
+      var order = subs.map(function(s, i){ return i; }).sort(function(){ return Math.random() - .5; }).slice(0, n);
+      var times = order.map(function(i, j){ return (j + .5) / Math.max(1, n) * dur * .8; });
+      moving = true; hud(a);
+      function step(ts){
+        if (!t0){ t0 = ts; lt = ts; }
+        var t = (ts - t0) / 1000, dt = Math.min(.05, (ts - lt) / 1000); lt = ts;
+        order.forEach(function(i, j){
+          var s = subs[i];
+          if (s.st === 0 && t >= times[j]){ s.st = 1; s.t0 = t; s.k = j % 3; s.fx = s.x; s.fy = s.y; }
+          if (s.st === 1){
+            var site = siteOf(s.k), f = Math.min(1, (t - s.t0) / .45);
+            s.x = s.fx + (site[0] - s.fx) * f; s.y = s.fy + (site[1] - s.fy) * f;
+            if (t - s.t0 > .7){ s.st = 2; s.y -= 16; made++; }
+          }
+        });
+        drift(dt, S.T); drawMols(); drawReads(a, made);
+        if (t < dur){ requestAnimationFrame(step); return; }
+        subs.forEach(function(s){ if (s.st === 1){ s.st = 2; made++; } });
+        moving = false; shown = r; drawAll(a);
+        a.live.textContent = 'انتهى التفاعل: الفاعلية النسبية ' + r.pct + ' بالمئة، والموقع النشط ' + shapeName(D) + '.';
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقطة التقسيم — داخل القطعة أم على امتدادها؟</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لتقسيم قطعة مستقيمة من الداخل ومن الخارج في المستوى الإحداثي. يغيّر الطالب حدّي النسبة ونوع التقسيم، ويتوقّع قبل الانطلاق، ثم يرى النقطة تتحرّك على المستقيم إلى موضعها وإحداثييها بالقانون وجهة وقوعها. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس تقسيم القطعة المستقيمة في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «نقطة التقسيم» · رياضيات الصف الأول الثانوي · الدرسان 4-1-أ (3881) و4-1-ب (3882)
+  الأهداف: PT.DIVIN · PT.DIVEXT · PT.DIVRATIO (وPT.AXISRATIO في نتيجة المهمّة ١ والتجربة الحرّة).
+  الترميز المصريّ (mathStyle 'ar') كما في اختبار الدرس: النقاط أ، ب، جـ، وحدّا النسبة ل٢ : ل١ حيث أجـ : جـب = ل٢ : ل١.
+  الداخل: جـ = (ل١ أ + ل٢ ب) ÷ (ل١ + ل٢)، والخارج: جـ = (−ل١ أ + ل٢ ب) ÷ (ل٢ − ل١)، ولا نقطة عند ل٢ = ل١ في الخارج.
+  المحور الأفقيّ يتزايد إلى اليمين كما في الكتاب.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#FBF8F1}
+#law{font-size:13px;line-height:1.9;color:#2C2C2A}
+#law .muted{color:#8A8378;font-size:12px}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="segment-division-point-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var PA = [-2, -1], PB = [4, 2], GOAL = [10, 5];
+var XMIN = -10, XMAX = 12, YMIN = -6, YMAX = 7, UNIT = 24, OX = 16, OY = 14;
+var VBW = OX * 2 + (XMAX - XMIN) * UNIT, VBH = OY * 2 + (YMAX - YMIN) * UNIT;   /* 560 × 340 */
+var NS = 'http://www.w3.org/2000/svg';
+var C_AC = '#2E9C99', C_CB = '#B07A1E', C_PT = '#0D345E', C_INK = '#2C2C2A';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function X(x){ return OX + (x - XMIN) * UNIT; }
+function Y(y){ return OY + (YMAX - y) * UNIT; }
+/* عددٌ للصيغ بأرقامٍ غربيّة (القالب يجعلها مشرقيّة داخل ⟦…⟧): صحيحٌ أو منزلتان على الأكثر */
+function fx(v){ var r = Math.round(v * 100) / 100; if (Math.abs(r) < 1e-9) r = 0; var s = String(r); return s.replace('-', '−'); }
+function pt(p){ return '(' + fx(p[0]) + ', ' + fx(p[1]) + ')'; }
+
+/* ── النموذج: نقطة التقسيم بالقانون ───────────────────────── */
+function divide(l2, l1, ext){
+  if (ext && l2 === l1) return { none: true, l2: l2, l1: l1, ext: ext };
+  var den = ext ? l2 - l1 : l1 + l2, w1 = ext ? -l1 : l1;
+  var x = (w1 * PA[0] + l2 * PB[0]) / den, y = (w1 * PA[1] + l2 * PB[1]) / den;
+  var k = l2 / den;                                   /* جـ = أ + ك (ب − أ) */
+  var side = k < 0 ? 'beforeA' : (k > 1 ? 'afterB' : 'in');
+  var ab = Math.hypot(PB[0] - PA[0], PB[1] - PA[1]);
+  return { none: false, l2: l2, l1: l1, ext: ext, x: x, y: y, k: k, side: side, den: den, w1: w1,
+           ac: Math.abs(k) * ab, cb: Math.abs(1 - k) * ab };
+}
+function sideText(r){ return r.side === 'in' ? 'بين ⟦A⟧ و⟦B⟧' : (r.side === 'afterB' ? 'بعد ⟦B⟧ على الامتداد' : 'قبل ⟦A⟧ على الامتداد'); }
+function lawText(r, withNums){
+  if (!withNums) return r.ext ? '⟦C = {−l_1 A + l_2 B}/{l_2 − l_1}⟧' : '⟦C = {l_1 A + l_2 B}/{l_1 + l_2}⟧';
+  var a = (r.ext ? '−' : '') + r.l1 + pt(PA) + ' + ' + r.l2 + pt(PB);
+  var d = r.ext ? r.l2 + ' − ' + r.l1 : r.l1 + ' + ' + r.l2;
+  return '⟦C = {' + a + '}/{' + d + '}⟧';
+}
+
+/* ── المشهد: ورقة رسمٍ بيانيّ ──────────────────────────────── */
+var svg, G = {}, ANIM = null, shown = null;
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مستوى إحداثيّ عليه القطعة أب وامتدادها، والنقطة جـ تتحرّك على المستقيم إلى موضع التقسيم' }, box);
+  svg.innerHTML = '<defs><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0.8" dy="1.4" stdDeviation="1.1" flood-color="#3B2F1E" flood-opacity=".3"/></filter>' +
+    '<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#F6F0E2"/></linearGradient>' +
+    '<radialGradient id="pin" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#5E7FA3"/><stop offset="1" stop-color="#0D345E"/></radialGradient>' +
+    '<marker id="ax" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#6E6658"/></marker>' +
+    '<marker id="far" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + C_PT + '"/></marker></defs>';
+  el('rect', { x: 4, y: 4, width: VBW - 8, height: VBH - 8, rx: 6, fill: 'url(#paper)', stroke: '#E2D8C3', filter: 'url(#sh)' }, svg);
+  var gr = el('g', {}, svg), x, y;
+  for (x = XMIN; x <= XMAX; x++) el('line', { x1: X(x), y1: Y(YMAX), x2: X(x), y2: Y(YMIN), stroke: x % 2 ? '#EFE6D3' : '#E4D8C0', 'stroke-width': x % 2 ? .6 : .9 }, gr);
+  for (y = YMIN; y <= YMAX; y++) el('line', { x1: X(XMIN), y1: Y(y), x2: X(XMAX), y2: Y(y), stroke: y % 2 ? '#EFE6D3' : '#E4D8C0', 'stroke-width': y % 2 ? .6 : .9 }, gr);
+  el('line', { x1: X(XMIN), y1: Y(0), x2: X(XMAX) - 2, y2: Y(0), stroke: '#6E6658', 'stroke-width': 1.3, 'marker-end': 'url(#ax)' }, gr);
+  el('line', { x1: X(0), y1: Y(YMIN), x2: X(0), y2: Y(YMAX) + 2, stroke: '#6E6658', 'stroke-width': 1.3, 'marker-end': 'url(#ax)' }, gr);
+  var tk = G.ticks = el('g', { 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle', stroke: '#FFFDF7', 'stroke-width': 3, 'paint-order': 'stroke' }, svg);
+  for (x = XMIN + 2; x <= XMAX - 2; x += 4){ if (!x) continue; el('line', { x1: X(x), y1: Y(0) - 3, x2: X(x), y2: Y(0) + 3, stroke: '#6E6658' }, gr); el('text', { x: X(x), y: Y(0) + 14 }, tk).textContent = BayanSim.num(x); }
+  for (y = YMIN + 2; y <= YMAX - 1; y += 2){ if (!y) continue; el('line', { x1: X(0) - 3, y1: Y(y), x2: X(0) + 3, y2: Y(y), stroke: '#6E6658' }, gr); el('text', { x: X(0) - 12, y: Y(y) + 3.5 }, tk).textContent = BayanSim.num(y); }
+  G.axn = [el('text', { x: X(XMAX) - 8, y: Y(0) - 8, 'font-size': 13, 'font-weight': 700, fill: '#6E6658', 'text-anchor': 'middle' }, svg), el('text', { x: X(0) + 12, y: Y(YMAX) + 10, 'font-size': 13, 'font-weight': 700, fill: '#6E6658', 'text-anchor': 'middle' }, svg)];
+  BayanSim.svgMath(G.axn[0], '⟦x⟧'); BayanSim.svgMath(G.axn[1], '⟦y⟧');
+  ['line', 'goal', 'bars', 'pts', 'cpt', 'labels'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  /* المستقيم أب ممتدّاً إلى حدود الورقة، والقطعة نفسها أغمق */
+  var e1 = clipRay(PA, [PA[0] - PB[0], PA[1] - PB[1]]), e2 = clipRay(PB, [PB[0] - PA[0], PB[1] - PA[1]]);
+  el('line', { x1: X(e1[0]), y1: Y(e1[1]), x2: X(e2[0]), y2: Y(e2[1]), stroke: '#9C9384', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' }, G.line);
+  el('line', { x1: X(PA[0]), y1: Y(PA[1]), x2: X(PB[0]), y2: Y(PB[1]), stroke: C_INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, G.line);
+  [[PA, 'A'], [PB, 'B']].forEach(function(p){
+    el('circle', { cx: X(p[0][0]), cy: Y(p[0][1]), r: 5, fill: C_INK, stroke: '#fff', 'stroke-width': 1.6, filter: 'url(#sh)' }, G.pts);
+    var t = el('text', { x: 0, y: 0, 'font-size': 12, 'font-weight': 700, fill: C_INK, 'text-anchor': 'middle', stroke: '#FFFDF7', 'stroke-width': 3.5, 'paint-order': 'stroke' }, G.labels);
+    BayanSim.svgMath(t, '⟦' + p[1] + pt(p[0]) + '⟧');
+    /* أ: يسار النقطة وتحتها، بعيداً عن محور السينات؛ ب: يمينها وفوقها (ثم مواضع أخرى إن ازدحم المكان) */
+    if (p[1] === 'A') setLabel('A', t, X(p[0][0]), Y(p[0][1]), [[-1, 1, 9, 4], [1, 1, 4, 10], [0, 1, 0, 10], [-1, -1, 8, 3], [-1, 0, 11, 0], [0, -1, 0, 11], [-1, 1, 9, 14], [1, 1, 4, 18]]);
+    else setLabel('B', t, X(p[0][0]), Y(p[0][1]), [[1, -1, 9, 5], [1, 1, 9, 3], [-1, -1, 6, 10], [0, -1, 0, 12], [1, 0, 11, 0], [0, 1, 0, 12], [1, -1, 9, 14], [-1, 1, 6, 10]]);
+  });
+}
+/* ── الوسوم: يكبّر القالب خطّ المشهد حين يصغر الرسم (يكاد يتضاعف على الجوال)، فتُوضع الوسوم بعد التكبير بحجمها الفعليّ:
+   كلّ وسمٍ له نقطةٌ ومواضع مرتّبة حولها [أفقيّ، رأسيّ، بعدٌ أفقيّ، بعدٌ رأسيّ] (−1 يسار/فوق، 1 يمين/تحت، 0 وسط مع إزاحة)،
+   ويأخذ أقلّها كلفة: لا يقع على وسمٍ آخر ولا على نقطة، ويتجنّب أرقام التدريج والشريطين ما أمكن، ولا يخرج من الورقة؛
+   ورقم التدريج الذي يبقى تحت وسمٍ يُخفى ── */
+var LB = {};
+function setLabel(key, t, x, y, c){ if (t) LB[key] = { t: t, x: x, y: y, c: c }; else delete LB[key]; layLabels(); }
+function bbx(t){ try { var b = t.getBBox(); return b.width ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; } catch (e){ return null; } }
+function hit(a, b, m){ m = m || 0; return a.x - m < b.x + b.w && b.x < a.x + a.w + m && a.y - m < b.y + b.h && b.y < a.y + a.h + m; }
+function layLabels(){
+  if (!svg || !G.ticks) return;
+  if (BayanSim.fitText) BayanSim.fitText();
+  var ticks = [].slice.call(G.ticks.childNodes); ticks.forEach(function(t){ t.style.display = ''; });
+  var tb = ticks.map(bbx), hard = G.axn.map(bbx).filter(Boolean), soft = [];
+  /* رقم التدريج الأعلى يقترب من اسم المحور حين يكبر الخطّ: يُخفى الرقم */
+  tb.forEach(function(o, j){ if (o && hard.some(function(h){ return hit(o, h, 1); })){ ticks[j].style.display = 'none'; tb[j] = null; } });
+  function dot(x, y, r){ hard.push({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }); }
+  dot(X(PA[0]), Y(PA[1]), 7); dot(X(PB[0]), Y(PB[1]), 7);
+  [].forEach.call(G.cpt.querySelectorAll('circle'), function(c){ dot(+c.getAttribute('cx'), +c.getAttribute('cy'), 8.5); });
+  [].forEach.call(G.goal.querySelectorAll('circle'), function(c){ dot(+c.getAttribute('cx'), +c.getAttribute('cy'), +c.getAttribute('r') + 1.5); });
+  [].forEach.call(G.bars.querySelectorAll('line'), function(l){
+    var x1 = +l.getAttribute('x1'), y1 = +l.getAttribute('y1'), x2 = +l.getAttribute('x2'), y2 = +l.getAttribute('y2'), n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / 6)), i;
+    for (i = 0; i <= n; i++) soft.push({ x: x1 + (x2 - x1) * i / n - 2.5, y: y1 + (y2 - y1) * i / n - 2.5, w: 5, h: 5 });
+  });
+  ['A', 'B', 'goal', 'C'].forEach(function(key){
+    var L = LB[key]; if (!L || !L.t.parentNode) return;
+    var t = L.t; t.setAttribute('x', 0); t.setAttribute('y', 0);
+    var b0 = bbx(t); if (!b0) return;
+    var w = b0.w, h = b0.h, best = null;
+    L.c.forEach(function(c, i){
+      var bx = c[0] < 0 ? L.x - c[2] - w : (c[0] > 0 ? L.x + c[2] : L.x + c[2] - w / 2);
+      var by = c[1] < 0 ? L.y - c[3] - h : (c[1] > 0 ? L.y + c[3] : L.y + c[3] - h / 2);
+      var B = { x: Math.max(9, Math.min(VBW - 9 - w, bx)), y: Math.max(7, Math.min(VBH - 7 - h, by)), w: w, h: h }, cost = i * .01;
+      hard.forEach(function(o){ if (hit(B, o, 2)) cost += 100; });
+      tb.forEach(function(o){ if (o && hit(B, o, 2)) cost += 3; });
+      soft.forEach(function(o){ if (hit(B, o)) cost += .5; });
+      if (!best || cost < best.cost) best = { B: B, cost: cost };
+    });
+    var B = best.B;
+    t.setAttribute('x', (B.x - b0.x).toFixed(1)); t.setAttribute('y', (B.y - b0.y).toFixed(1));
+    hard.push(B);
+    tb.forEach(function(o, j){ if (o && hit(B, o, 2)) ticks[j].style.display = 'none'; });
+  });
+}
+/* أبعد نقطةٍ على الشعاع داخل الورقة */
+function clipRay(p, d){
+  var t = Infinity;
+  if (d[0] > 0) t = Math.min(t, (XMAX - p[0]) / d[0]); if (d[0] < 0) t = Math.min(t, (XMIN - p[0]) / d[0]);
+  if (d[1] > 0) t = Math.min(t, (YMAX - p[1]) / d[1]); if (d[1] < 0) t = Math.min(t, (YMIN - p[1]) / d[1]);
+  return [p[0] + d[0] * t, p[1] + d[1] * t];
+}
+function inView(x, y){ return x >= XMIN && x <= XMAX && y >= YMIN && y <= YMAX; }
+var KMIN = (function(){ var e = clipRay(PA, [PA[0] - PB[0], PA[1] - PB[1]]); return (e[0] - PA[0]) / (PB[0] - PA[0]); })();
+var KMAX = (function(){ var e = clipRay(PB, [PB[0] - PA[0], PB[1] - PA[1]]); return (e[0] - PA[0]) / (PB[0] - PA[0]); })();
+function at(k){ return [PA[0] + k * (PB[0] - PA[0]), PA[1] + k * (PB[1] - PA[1])]; }
+
+function drawGoal(a){
+  G.goal.textContent = '';
+  var ph = a.phase();
+  if (ph.key !== 'm3'){ if (LB.goal) setLabel('goal', null); return; }
+  el('circle', { cx: X(GOAL[0]), cy: Y(GOAL[1]), r: 10, fill: 'none', stroke: '#B07A1E', 'stroke-width': 1.8, 'stroke-dasharray': '3 3' }, G.goal);
+  el('circle', { cx: X(GOAL[0]), cy: Y(GOAL[1]), r: 2.5, fill: '#B07A1E' }, G.goal);
+  var t = el('text', { x: X(GOAL[0]) - 6, y: Y(GOAL[1]) - 16, 'font-size': 12, 'font-weight': 700, fill: '#8A5E12', 'text-anchor': 'middle', stroke: '#FFFDF7', 'stroke-width': 3.5, 'paint-order': 'stroke' }, G.goal);
+  BayanSim.svgMath(t, 'الهدف ⟦(10, 5)⟧');
+  setLabel('goal', t, X(GOAL[0]), Y(GOAL[1]), [[0, -1, -6, 14], [-1, -1, 9, 10], [-1, 0, 15, 0], [0, 1, 0, 15], [-1, 1, 9, 10]]);
+}
+/* النقطة جـ عند المعامل k على المستقيم، والجزءان أجـ وجـب على جانبي المستقيم */
+function drawC(k, r){
+  G.bars.textContent = ''; G.cpt.textContent = '';
+  if (k == null){ if (LB.C) setLabel('C', null); return; }
+  var kk = Math.max(KMIN, Math.min(KMAX, k)), p = at(kk), off = (k < KMIN || k > KMAX);
+  var dx = X(PB[0]) - X(PA[0]), dy = Y(PB[1]) - Y(PA[1]), L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;   /* عموديّ إلى أعلى يسار */
+  function bar(k1, k2, s, col){
+    var q1 = at(Math.max(KMIN, Math.min(KMAX, k1))), q2 = at(Math.max(KMIN, Math.min(KMAX, k2)));
+    el('line', { x1: X(q1[0]) + nx * 7 * s, y1: Y(q1[1]) + ny * 7 * s, x2: X(q2[0]) + nx * 7 * s, y2: Y(q2[1]) + ny * 7 * s, stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .85 }, G.bars);
+  }
+  if (r){ bar(0, kk, 1, C_AC); bar(kk, 1, -1, C_CB); }
+  var cx = X(p[0]), cy = Y(p[1]);
+  if (off){
+    var bx = cx - (k > 1 ? 1 : -1) * dx / L * 22, by = cy - (k > 1 ? 1 : -1) * dy / L * 22;
+    el('line', { x1: bx, y1: by, x2: cx, y2: cy, stroke: C_PT, 'stroke-width': 2.4, 'marker-end': 'url(#far)' }, G.cpt);
+  } else {
+    el('circle', { cx: cx, cy: cy, r: 6.5, fill: 'url(#pin)', stroke: '#fff', 'stroke-width': 1.8, filter: 'url(#sh)' }, G.cpt);
+  }
+  var txt = r ? (off ? '⟦C' + pt([r.x, r.y]) + '⟧ خارج الورقة' : '⟦C' + pt([r.x, r.y]) + '⟧') : '⟦C⟧';
+  var t = el('text', { x: 0, y: 0, 'font-size': 12, 'font-weight': 700, fill: C_PT, 'text-anchor': 'middle', stroke: '#FFFDF7', 'stroke-width': 3.5, 'paint-order': 'stroke' }, G.cpt);
+  BayanSim.svgMath(t, txt);
+  /* الشريطان يمتدّان من جـ نحو الطرفين، فالوسم في الجهة الخالية: يمين جـ وتحتها، أو يسارها وفوقها قبل أ */
+  var C1 = [1, 1, 7, 4], C2 = [-1, -1, 7, 4];
+  setLabel('C', t, cx, cy, (k < 0 ? [C2, C1] : [C1, C2]).concat([[1, -1, 7, 8], [-1, 1, 7, 8], [0, 1, 0, 13], [0, -1, 0, 13], [-1, 1, 12, 12], [1, 1, 12, 12], [0, 1, 0, 18], [0, -1, 0, 18], [1, 1, 7, 16], [-1, -1, 7, 16]]));
+}
+
+/* ── القراءات والقانون ─────────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var S = a.S, L = a.last(), law = document.getElementById('law');
+  setRead('r-r', BayanSim.math('⟦' + S.l2 + ' : ' + S.l1 + '⟧'), S.ext ? 'من الخارج' : 'من الداخل');
+  if (L && !L.none){
+    setRead('r-c', BayanSim.math('⟦' + pt([L.x, L.y]) + '⟧'), BayanSim.math('المقام ⟦' + fx(L.den) + '⟧'));
+    setRead('r-s', BayanSim.math(sideText(L).replace(' على الامتداد', '')), L.side === 'in' ? 'داخل القطعة' : 'خارج القطعة');
+    /* الطولان مقرّبان لمنزلتين (فيهما ⟦√5⟧)، فقسمتهما تقارب حدّي النسبة ولا تساويهما تماماً: «≈» لا «تساوي» */
+    setRead('r-d', BayanSim.math('⟦' + L.ac.toFixed(2) + ' : ' + L.cb.toFixed(2) + '⟧'), BayanSim.math('النسبة ⟦≈ ' + L.l2 + ' : ' + L.l1 + '⟧'));
+    law.innerHTML = BayanSim.math(lawText(L, false)) + '<br>' + BayanSim.math(lawText(L, true)) + '<br>' + BayanSim.math('⟦C = ' + pt([L.x, L.y]) + '⟧');
+  } else if (L && L.none){
+    setRead('r-c', '—', 'لا توجد نقطة'); setRead('r-s', '—', 'المقام صفر'); setRead('r-d', '—', '&nbsp;');
+    law.innerHTML = BayanSim.math(lawText(L, false)) + '<br><span class="muted">' + BayanSim.math('⟦l_2 − l_1 = 0⟧') + '، فلا نقطة.</span>';
+  } else {
+    setRead('r-c', '—', 'تظهر بعد الانطلاق', true); setRead('r-s', '—', 'تظهر بعد الانطلاق', true); setRead('r-d', '—', 'تظهر بعد الانطلاق', true);
+    law.innerHTML = BayanSim.math(lawText({ ext: S.ext }, false)) + '<br><span class="muted">' + BayanSim.math('حيث ⟦AC : CB = l_2 : l_1⟧') + '</span>';
+  }
+  a.hud.innerHTML = '<span>' + BayanSim.math('⟦AC : CB = ' + S.l2 + ' : ' + S.l1 + '⟧') + '</span>';
+}
+
+/* ── بطاقة البداية والأيقونة ──────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#FBF8F1"/>' +
+  '<g stroke="#E9DFCB" stroke-width="1">' + (function(){ var s = ''; for (var i = 10; i < 460; i += 20) s += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="150"/>'; for (var j = 10; j < 150; j += 20) s += '<line x1="0" y1="' + j + '" x2="460" y2="' + j + '"/>'; return s; })() + '</g>' +
+  '<line x1="40" y1="130" x2="430" y2="20" stroke="#9C9384" stroke-width="1.6" stroke-dasharray="5 5"/>' +
+  '<line x1="130" y1="104.6" x2="250" y2="70.8" stroke="#2C2C2A" stroke-width="3.5" stroke-linecap="round"/>' +
+  '<line x1="130" y1="98" x2="170" y2="86.7" stroke="#2E9C99" stroke-width="4" stroke-linecap="round"/><line x1="170" y1="100" x2="250" y2="77.4" stroke="#B07A1E" stroke-width="4" stroke-linecap="round"/>' +
+  '<circle cx="130" cy="104.6" r="6" fill="#2C2C2A"/><circle cx="250" cy="70.8" r="6" fill="#2C2C2A"/><circle cx="170" cy="93.3" r="7" fill="#0D345E" stroke="#fff" stroke-width="2"/>' +
+  '<circle cx="370" cy="37" r="7" fill="#0D345E" stroke="#fff" stroke-width="2" opacity=".55"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><path d="M3 18L21 6"/><circle cx="7.5" cy="15" r="1.8" fill="#0D345E"/><circle cx="16.5" cy="9" r="1.8" fill="#0D345E"/><circle cx="11" cy="12.7" r="1.5"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'نقطة التقسيم', sub: 'داخل القطعة أم على امتدادها؟', icon: ICON, art: ART, mathStyle: 'ar',
+  minTextPx: 9.1,   /* القالب يترك نصّاً بين ٨٫٩١ و٩ بكسل بلا تكبير (يتسامح بـ١٪)؛ فنطلب ٩٫١ ليبقى كلّ نصٍّ ٩ بكسل على الأقلّ */
+  voice: window.SDP_VOICE, voiceBase: 'segment-division-point-voice/', intro: 'intro',
+  stageLabel: 'المستوى الإحداثيّ', runLabel: 'الانطلاق', resetLabel: 'إعادة النقطة',
+  sceneAspect: VBW / VBH,
+  state: { l2: 1, l1: 2, ext: 0 },
+  knobs: [
+    { id: 'l2', label: 'حدّ النسبة الأوّل ⟦l_2⟧', color: C_AC, min: 1, max: 6, step: 1, fmt: function(v){ return BayanSim.num(v); }, say: function(v){ return String(v); }, sub: function(){ return BayanSim.math('يقابل الجزء ⟦AC⟧'); } },
+    { id: 'l1', label: 'حدّ النسبة الثاني ⟦l_1⟧', color: C_CB, min: 1, max: 6, step: 1, fmt: function(v){ return BayanSim.num(v); }, say: function(v){ return String(v); }, sub: function(){ return BayanSim.math('يقابل الجزء ⟦CB⟧'); } },
+    { id: 'ext', label: 'نوع التقسيم', color: '#0D345E', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'من الخارج' : 'من الداخل'; }, say: function(v){ return v ? 'من الخارج' : 'من الداخل'; } }
+  ],
+  logCols: [
+    { h: '⟦l_2 : l_1⟧', f: function(r){ return BayanSim.math('⟦' + r.l2 + ' : ' + r.l1 + '⟧'); } },
+    { h: 'النوع', f: function(r){ return r.ext ? 'خارج' : 'داخل'; } },
+    { h: '⟦C⟧', f: function(r){ return r.none ? 'لا نقطة' : BayanSim.math('⟦' + pt([r.x, r.y]) + '⟧'); } },
+    { h: 'الجهة', f: function(r){ return r.none ? '—' : (r.side === 'in' ? 'داخل القطعة' : (r.side === 'afterB' ? BayanSim.math('بعد ⟦B⟧') : BayanSim.math('قبل ⟦A⟧'))); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '١ من الداخل', title: 'نقطةٌ تقسم القطعة من الداخل', setup: { l2: 1, l1: 2, ext: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'adj', t: '⟦C(2, 1)⟧' }, { k: 'ok', t: '⟦C(0, 0)⟧' }, { k: 'mid', t: '⟦C(1, 0.5)⟧، منتصف القطعة' } ],
+      why: { adj: 'm1_adj', mid: 'm1_mid', ok: 'm1_ok' },
+      check: function(A){ return A.filter(function(r){ return r.l2 === 1 && r.l1 === 2 && !r.ext; })[0] || null; },
+      result: function(r){ return BayanSim.math('وقعت ⟦C' + pt([r.x, r.y]) + '⟧ داخل القطعة، و⟦AC⟧ نصف ⟦CB⟧. وهي نقطة الأصل، حيث يقطع المستقيمُ المحورين.'); } },
+    { key: 'm2', chip: '٢ من الخارج', title: 'النسبة نفسها من الخارج', setup: { l2: 1, l1: 2, ext: 1 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'after', t: 'بعد ⟦B⟧، فالخارجية بعد ⟦B⟧ دائماً' }, { k: 'in', t: 'بين ⟦A⟧ و⟦B⟧، كالتقسيم الداخليّ' }, { k: 'ok', t: 'قبل ⟦A⟧، على امتداد القطعة' } ],
+      why: { after: 'm2_after', 'in': 'm2_in', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return r.l2 === 1 && r.l1 === 2 && r.ext; })[0] || null; },
+      result: function(r){ return BayanSim.math('وقعت ⟦C' + pt([r.x, r.y]) + '⟧ قبل ⟦A⟧ خارج القطعة، و⟦AC⟧ نصف ⟦CB⟧.'); } },
+    { key: 'm3', chip: '٣ إلى الهدف', title: 'نسبةٌ تبلغ الهدف بعد ب', setup: { l2: 1, l1: 1, ext: 0 }, free: ['l2', 'l1', 'ext'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'in', t: 'من الداخل بنسبة ⟦2 : 1⟧' }, { k: 'ok', t: 'من الخارج بنسبة ⟦2 : 1⟧' }, { k: 'flip', t: 'من الخارج بنسبة ⟦1 : 2⟧' } ],
+      why: { 'in': 'm3_in', flip: 'm3_flip', ok: [] }, tail: 'm3_why',
+      check: function(A){ return A.filter(function(r){ return r.ext && r.l2 === 2 * r.l1; })[0] || null; },
+      miss: function(r){
+        if (!r) return null;
+        var k = r.none ? 'm3_none' : (!r.ext ? 'm3_inside' : (r.side === 'beforeA' ? 'm3_before' : (r.k > 2 ? 'm3_far' : 'm3_near')));
+        return { clip: k, html: api.T(k) };
+      },
+      result: function(r){ return BayanSim.math('بلغت ⟦C⟧ الهدف ⟦' + pt([r.x, r.y]) + '⟧ بالنسبة ⟦' + r.l2 + ' : ' + r.l1 + '⟧ من الخارج.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'إذا كانت ⟦A(1, −1)⟧ و⟦B(3, 3)⟧، فما إحداثيا النقطة ⟦C⟧ التي تقسم ⟦\\overrightarrow{AB}⟧ من الخارج بنسبة ⟦3 : 1⟧؟',
+    opts: [ { k: 'a', ok: true, t: '⟦C(4, 5)⟧' },
+            { k: 'b', ok: false, t: '⟦C(2.5, 2)⟧', why: 'هذا قانون التقسيم من الداخل، فوقعت النقطة بين الطرفين. والخارجيّ: ⟦{−1(1, −1) + 3(3, 3)}/{3 − 1} = (4, 5)⟧.' },
+            { k: 'c', ok: false, t: '⟦C(0, −3)⟧', why: 'هذه نقطة النسبة ⟦1 : 3⟧ بعد قلب الحدّين، فوقعت قبل ⟦A⟧. والحدّ الأكبر يقابل ⟦AC⟧، فتقع ⟦C⟧ بعد ⟦B⟧.' },
+            { k: 'd', ok: false, t: '⟦C(5, 4)⟧', why: 'جُمع الحدّان في البسط بلا إشارةٍ سالبة ثم قُسم على الفرق. والصواب ضرب ⟦A⟧ في ⟦−1⟧.' } ],
+    summary: [ 'من الداخل: ⟦C = {l_1 A + l_2 B}/{l_1 + l_2}⟧ بالضرب التبادليّ، فالحدّ ⟦l_2⟧ المقابل لـ⟦AC⟧ يُضرب في ⟦B⟧.',
+               'من الخارج: ⟦C = {−l_1 A + l_2 B}/{l_2 − l_1}⟧، فتقع ⟦C⟧ بعد ⟦B⟧ إن كان ⟦l_2 > l_1⟧، وقبل ⟦A⟧ إن كان ⟦l_2 < l_1⟧.',
+               'النسبة الموجبة تقسيمٌ من الداخل، والسالبة من الخارج، ولا نقطة خارجية عند تساوي الحدّين.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نسبةٌ خارجية حدّاها متقاربان: إلى أين تذهب النقطة؟', 'متى تقع النقطة الخارجية قبل أ، ومتى بعد ب؟', 'بأيّ نسبةٍ يقطع محورُ الصادات القطعةَ أب؟' ],
+    note: function(a){
+      var S = a.S, L = a.last();
+      if (S.ext && S.l2 === S.l1) return { clip: 'lab_none' };
+      if (L && !L.none) return { html: BayanSim.math('⟦C' + pt([L.x, L.y]) + '⟧ ' + sideText(L) + '، و⟦AC : CB = ' + L.l2 + ' : ' + L.l1 + '⟧.') };
+      return { html: S.ext ? (S.l2 > S.l1 ? 'الحدّ الأوّل أكبر: ننطلق ونرى الجهة.' : 'الحدّ الأوّل أصغر: ننطلق ونرى الجهة.') : 'التقسيم من الداخل: ننطلق ونرى الموضع.' };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    /* حجم الرسم يغيّر تكبير الخطّ، فيُعاد وضع الوسوم */
+    if (window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(layLabels); }).observe(a.scene);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ requestAnimationFrame(layLabels); });
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>القانون خطوةً خطوة</h3><div id="law"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-r"><div class="k">النسبة ' + BayanSim.math('⟦l_2 : l_1⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-c"><div class="k">إحداثيا ' + BayanSim.math('⟦C⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-s"><div class="k">جهة الوقوع</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-d"><div class="k">' + BayanSim.math('⟦AC : CB⟧') + ' طولاً</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+  },
+  reset: function(a){ if (ANIM) { cancelAnimationFrame(ANIM); ANIM = null; } shown = null; drawC(null); drawGoal(a); },
+  change: function(a){
+    var L = a.last();
+    if (!L){ shown = null; drawC(null); }
+    else if (shown !== L){ shown = L; drawC(L.none ? null : L.k, L.none ? null : L); }
+    drawGoal(a); drawReads(a);
+  },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, r = divide(S.l2, S.l1, S.ext);
+      if (ANIM) cancelAnimationFrame(ANIM);
+      shown = null; drawC(null);
+      if (r.none){ a.live.textContent = 'حدّا النسبة متساويان في التقسيم الخارجي، فلا توجد نقطة.'; setTimeout(function(){ done(r); }, 300); return; }
+      var dur = BayanSim.reduced ? 250 : 1400, t0 = 0;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var u = Math.min(1, (ts - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        drawC(r.k * e, null);
+        if (u < 1){ ANIM = requestAnimationFrame(step); return; }
+        ANIM = null; shown = r; drawC(r.k, r);
+        a.live.textContent = BayanSim.plain('وقعت النقطة ⟦C' + pt([r.x, r.y]) + '⟧ ' + sideText(r));
+        done(r);
+      }
+      ANIM = requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

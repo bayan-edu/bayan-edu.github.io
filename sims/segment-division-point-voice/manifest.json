@@ -1,0 +1,142 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "afcf93d4f38fa81a",
+   "ms": 15264,
+   "bytes": 91776
+  },
+  "m1_ask": {
+   "hash": "7fcecefaf62411ea",
+   "ms": 15624,
+   "bytes": 93936
+  },
+  "m1_go": {
+   "hash": "b3572fca590e7372",
+   "ms": 7848,
+   "bytes": 47325
+  },
+  "m1_adj": {
+   "hash": "e54ee7be75fed912",
+   "ms": 21192,
+   "bytes": 127344
+  },
+  "m1_mid": {
+   "hash": "6a6af9156534f078",
+   "ms": 16296,
+   "bytes": 97968
+  },
+  "m1_ok": {
+   "hash": "2d4b7d756f7c7f1f",
+   "ms": 19176,
+   "bytes": 115248
+  },
+  "m2_ask": {
+   "hash": "2565caf6022a3d1c",
+   "ms": 8448,
+   "bytes": 50880
+  },
+  "m2_go": {
+   "hash": "7407c07efb7a58ed",
+   "ms": 6192,
+   "bytes": 37344
+  },
+  "m2_after": {
+   "hash": "3d284b2016f3be7c",
+   "ms": 18288,
+   "bytes": 109920
+  },
+  "m2_in": {
+   "hash": "0556495bfe5db893",
+   "ms": 18408,
+   "bytes": 110640
+  },
+  "m2_ok": {
+   "hash": "198718b0d4624058",
+   "ms": 19560,
+   "bytes": 117552
+  },
+  "m3_ask": {
+   "hash": "5aa367c369232b27",
+   "ms": 13200,
+   "bytes": 79392
+  },
+  "m3_go": {
+   "hash": "1983a59d36db65b9",
+   "ms": 8784,
+   "bytes": 52896
+  },
+  "m3_in": {
+   "hash": "e8d7bd2b6a0f9787",
+   "ms": 12192,
+   "bytes": 73344
+  },
+  "m3_flip": {
+   "hash": "0cfe229f0edda66a",
+   "ms": 11592,
+   "bytes": 69744
+  },
+  "m3_why": {
+   "hash": "f9c2f11f9cbfeeb2",
+   "ms": 15984,
+   "bytes": 96096
+  },
+  "m3_hint": {
+   "hash": "fa098edbea99f2b4",
+   "ms": 8448,
+   "bytes": 50880
+  },
+  "m3_none": {
+   "hash": "52e385a2e6fbc3e8",
+   "ms": 6936,
+   "bytes": 41808
+  },
+  "m3_inside": {
+   "hash": "0153630349920d57",
+   "ms": 5424,
+   "bytes": 32736
+  },
+  "m3_before": {
+   "hash": "2dd2894b16eb230b",
+   "ms": 5784,
+   "bytes": 34896
+  },
+  "m3_far": {
+   "hash": "843a76eff3d73c80",
+   "ms": 5568,
+   "bytes": 33600
+  },
+  "m3_near": {
+   "hash": "0cec72ff8b33edb1",
+   "ms": 6192,
+   "bytes": 37344
+  },
+  "q_ask": {
+   "hash": "0d9dd2d745b00ff4",
+   "ms": 3936,
+   "bytes": 23808
+  },
+  "q_right": {
+   "hash": "af528402997eddf2",
+   "ms": 8016,
+   "bytes": 48288
+  },
+  "q_wrong": {
+   "hash": "6ebb6e6988c3a820",
+   "ms": 9384,
+   "bytes": 56496
+  },
+  "lab": {
+   "hash": "b58ad8d008a465ab",
+   "ms": 8664,
+   "bytes": 52176
+  },
+  "lab_none": {
+   "hash": "52e385a2e6fbc3e8",
+   "ms": 5664,
+   "bytes": 34176
+  }
+ }
+}

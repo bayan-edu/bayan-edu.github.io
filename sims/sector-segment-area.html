@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القطاع والقطعة الدائرية</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمساحة القطاع الدائري والقطعة الدائرية. يحرّك الطالب الزاوية المركزية ونصف القطر ومفتاح القطعة الصغرى والكبرى، ويتوقّع قبل الانطلاق، ثم يرى القطاع ينفتح والمثلّث يُطرح منه والحساب خطوةً خطوة. ثلاث مهمّات وسؤال ختام وتجربة حرّة، لدرسي القطاع الدائري والقطعة الدائرية في رياضيات الصف الأول الثانوي.">
+<!--
+  محاكاة «القطاع والقطعة الدائرية» · رياضيات الصف الأول الثانوي · الدرسان 5-5 و5-6 (lessons 3892, 3893)
+  الأهداف: SC.SECTOR · SC.SEGMENT (وSC.SECTORINV وSC.SEGANGLE في التجربة الحرّة وقراءة الوتر والارتفاع).
+  الترميز المصريّ (mathStyle: 'ar'): نق، θ، جا، سم، والأرقام ٠–٩. المركز م.
+  النموذج: القطاع ½ نق² θ (θ بالراديان)، والمثلّث ½ نق² |جا θ|، والقطعة الصغرى ½ نق² (α − جا α) حيث α الزاوية الصغرى
+  (θ أو 360° − θ)، والكبرى = π نق² − الصغرى.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#F4F1EA}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="sector-segment-area-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var VBW = 560, VBH = 300, CX = 405, CY = 150, PXCM = 7;   /* بكسل لكلّ سم: مقياسٌ واحد فتصدق النسب */
+var NS = 'http://www.w3.org/2000/svg';
+var COL = { sec: '#2E6FB0', tri: '#B07A1E', seg: '#2E9C99', ink: '#2C2C2A', mute: '#6F6A62' };
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function rad(d){ return d * Math.PI / 180; }
+function n1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function n3(x){ return (Math.round(x * 1000) / 1000).toFixed(3); }
+/* «=» حين يكون العدد المكتوب هو القيمة نفسها، و«≈» حين قُرّب */
+function eqs(x, d){ var k = Math.pow(10, d); return Math.abs(x - Math.round(x * k) / k) < 1e-9 ? '=' : '≈'; }
+/* النموذج: هو نفسه في verify.js */
+function model(r, thDeg, seg){
+  var th = rad(thDeg), al = thDeg <= 180 ? th : 2 * Math.PI - th;
+  var sector = .5 * r * r * th, tri = .5 * r * r * Math.abs(Math.sin(th)), minor = .5 * r * r * (al - Math.sin(al)), circle = Math.PI * r * r;
+  return { rad: th, al: al, alDeg: thDeg <= 180 ? thDeg : 360 - thDeg, sector: sector, tri: tri, minor: minor, major: circle - minor,
+           seg: seg ? circle - minor : minor, circle: circle, chord: 2 * r * Math.sin(al / 2), h: r - r * Math.cos(al / 2) };
+}
+function same(a, b){ return a && b && a.r === b.r && a.th === b.th && a.seg === b.seg; }
+function segName(s){ return s ? 'الكبرى' : 'الصغرى'; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, done = null, anim = { p: 1, tri: 1, seg: 1 }, running = false;
+/* lv = 1 في المهمّة ١: القطاع وحده (المثلّث والقطعة موضوع المهمّة ٢)، و2 فيما بعدها وفي التجربة الحرّة */
+var lv = 2;
+function levelOf(a){ return a.phase().key === 'm1' ? 1 : 2; }
+var DEFS = '<defs>' +
+  '<radialGradient id="paper" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECE7DC"/></radialGradient>' +
+  '<linearGradient id="secG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CC3EA"/><stop offset="1" stop-color="#CFE2F5"/></linearGradient>' +
+  '<linearGradient id="segG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FC1BD"/><stop offset="1" stop-color="#A9DEDB"/></linearGradient>' +
+  '<linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F6F3EC"/></linearGradient>' +
+  '<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F6E7C8"/><line x1="0" y1="0" x2="0" y2="7" stroke="#B07A1E" stroke-width="2"/></pattern>' +
+  '<filter id="shd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2.2" flood-color="#3A3326" flood-opacity=".22"/></filter>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'دائرةٌ مركزها م، فيها قطاعٌ بزاويةٍ مركزية θ، والمثلّث بين نصفي القطر والوتر، والقطعة بين الوتر والقوس' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 8, y: 8, width: 262, height: VBH - 16, rx: 14, fill: 'url(#card)', stroke: '#E0D9CB', filter: 'url(#shd)' }, svg);
+  ['disc', 'shape', 'lines', 'labels', 'panel'].forEach(function(k){ G[k] = el('g', {}, svg); });
+}
+function P(r, a){ return [CX + r * Math.cos(a), CY - r * Math.sin(a)]; }
+function f(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+function txt(parent, x, y, size, color, s, anchor, weight){
+  var t = el('text', { x: x, y: y, 'font-size': size, fill: color, 'text-anchor': anchor || 'middle', 'font-weight': weight || 400, stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, parent);
+  BayanSim.svgMath(t, s); return t;
+}
+/* يرسم المشهد لحالةٍ c = {r, th, seg}؛ show: ما يظهر من النتيجة (0 قبل التشغيل، 1 بعده) */
+function draw(c, show){
+  var R = c.r * PXCM, th = rad(c.th) * anim.p, a1 = Math.PI / 2 - th / 2, a2 = Math.PI / 2 + th / 2;
+  var pr = P(R, a1), pl = P(R, a2), big = th > Math.PI ? 1 : 0, M = model(c.r, c.th, c.seg);
+  G.disc.textContent = ''; G.shape.textContent = ''; G.lines.textContent = ''; G.labels.textContent = '';
+  el('circle', { cx: CX, cy: CY, r: R, fill: 'url(#paper)', stroke: '#5F574B', 'stroke-width': 2, filter: 'url(#shd)' }, G.disc);
+  /* القطاع */
+  if (th > 0.001) el('path', { d: 'M' + CX + ',' + CY + ' L' + f(pr) + ' A' + R + ',' + R + ' 0 ' + big + ' 0 ' + f(pl) + ' Z', fill: 'url(#secG)', opacity: show ? .9 : .55, stroke: COL.sec, 'stroke-width': 1.6 }, G.shape);
+  var fullTh = rad(c.th), q1 = P(R, Math.PI / 2 - fullTh / 2), q2 = P(R, Math.PI / 2 + fullTh / 2), minorUp = c.th <= 180;
+  /* القطعة: الصغرى بين الوتر والقوس الأصغر، والكبرى ما بقي من الدائرة */
+  if (show && anim.seg > 0){
+    var sweep = minorUp ? 0 : 1, d;
+    if (!c.seg) d = 'M' + f(q1) + ' A' + R + ',' + R + ' 0 0 ' + sweep + ' ' + f(q2) + ' Z';
+    else d = 'M' + f(q1) + ' A' + R + ',' + R + ' 0 1 ' + (1 - sweep) + ' ' + f(q2) + ' Z';
+    el('path', { d: d, fill: 'url(#segG)', opacity: (.85 * anim.seg).toFixed(2), stroke: COL.seg, 'stroke-width': 2.4 }, G.shape);
+  }
+  /* المثلّث */
+  if (show && anim.tri > 0) el('path', { d: 'M' + CX + ',' + CY + ' L' + f(q1) + ' L' + f(q2) + ' Z', fill: 'url(#hatch)', opacity: (anim.tri * (c.seg ? .55 : .9)).toFixed(2), stroke: COL.tri, 'stroke-width': 2 }, G.shape);
+  /* الوتر والارتفاع (معطياتٌ هندسية بلا أرقام) */
+  if (anim.p >= 1 && lv > 1){
+    el('line', { x1: q1[0], y1: q1[1], x2: q2[0], y2: q2[1], stroke: COL.ink, 'stroke-width': 1.6, 'stroke-dasharray': show ? '' : '5 4' }, G.lines);
+    var mid = [(q1[0] + q2[0]) / 2, (q1[1] + q2[1]) / 2], top = P(R, minorUp ? Math.PI / 2 : -Math.PI / 2);
+    if (show) el('line', { x1: mid[0], y1: mid[1], x2: top[0], y2: top[1], stroke: COL.ink, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }, G.lines);
+  }
+  /* نصف القطر إلى أسفل، وقوس الزاوية */
+  var bot = P(R, -Math.PI / 2);
+  el('line', { x1: CX, y1: CY, x2: bot[0], y2: bot[1], stroke: '#8A8378', 'stroke-width': 1.3, 'stroke-dasharray': '4 4' }, G.lines);
+  var ar = Math.min(24, R * .45), b1 = P(ar, a1), b2 = P(ar, a2);
+  if (th > 0.001) el('path', { d: 'M' + f(b1) + ' A' + ar + ',' + ar + ' 0 ' + big + ' 0 ' + f(b2), fill: 'none', stroke: COL.ink, 'stroke-width': 1.3 }, G.lines);
+  el('circle', { cx: CX, cy: CY, r: 3, fill: COL.ink }, G.lines);
+  txt(G.labels, CX - 14, CY + 17, 15, COL.ink, '⟦م⟧', 'middle', 700);
+  txt(G.labels, CX + 10, CY + R / 2 + 5, 15, COL.ink, '⟦نق = ' + c.r + ' سم⟧', 'end');
+  var ly = CY - ar - 10;
+  txt(G.labels, CX, ly, 15, COL.sec, '⟦θ = ' + Math.round(c.th * anim.p) + '°⟧', 'middle', 700);
+  drawPanel(c, M, show);
+}
+/* لوحة الحساب: المعطيات قبل الانطلاق، والحساب كلّه بعده */
+function drawPanel(c, M, show){
+  var g = G.panel; g.textContent = '';
+  var X = 139, r2 = c.r * c.r, ls = [];
+  /* L: سطرٌ في اللوحة، وgap الفراغ قبله إن احتاج أن يُدفع (١ داخل الزوج: العنوان وحسابه، و٥ بين زوجين) */
+  function L(y, size, color, s, weight, gap){ ls.push({ t: txt(g, X, y, size, color, s, 'middle', weight), gap: gap }); }
+  L(34, 15, COL.ink, '⟦نق = ' + c.r + ' سم⟧ ، ⟦θ = ' + c.th + '°⟧', 700, 0);
+  if (!show){ txt(g, X, 150, 14, COL.mute, 'الحساب يظهر بعد الانطلاق', 'middle'); return; }
+  /* القيم المقرّبة بعد «≈»: الراديان والقطاع والقطعة دائماً، والمثلّث إلّا إن كان جيبه ومساحته بلا تقريب */
+  L(62, 14, COL.ink, '⟦θ ≈ ' + n3(M.rad) + '⟧ راديان', 400, 3);
+  if (anim.p >= 1){
+    L(94, 13, COL.sec, 'القطاع ⟦= ½ نق^2 θ⟧', 700, 5);
+    L(115, 13, COL.ink, '⟦½ × ' + r2 + ' × ' + n3(M.rad) + ' ≈ ' + n1(M.sector) + '⟧', 400, 1);
+  }
+  if (lv > 1 && anim.tri >= 1){
+    var sn = Math.abs(Math.sin(M.rad)), te = eqs(sn, 3) === '=' && eqs(M.tri, 1) === '=' ? '=' : '≈';
+    L(146, 13, COL.tri, 'المثلّث ⟦= ½ نق^2 جا θ⟧', 700, 5);
+    L(167, 13, COL.ink, '⟦½ × ' + r2 + ' × ' + n3(sn) + ' ' + te + ' ' + n1(M.tri) + '⟧', 400, 1);
+  }
+  if (lv > 1 && anim.seg >= 1){
+    var aR = n3(M.al), aD = M.alDeg;
+    L(198, 13, COL.seg, c.th <= 180 ? 'الصغرى = القطاع − المثلّث' : 'الصغرى بزاوية ⟦' + aD + '°⟧', 700, 5);
+    L(219, 13, COL.ink, c.th <= 180 ? '⟦' + n1(M.sector) + ' − ' + n1(M.tri) + ' ≈ ' + n1(M.minor) + '⟧' : '⟦½ × ' + r2 + ' × (' + aR + ' − جا ' + aD + '°) ≈ ' + n1(M.minor) + '⟧', 400, 1);
+    if (c.seg){
+      L(250, 13, COL.seg, 'الكبرى = الدائرة − الصغرى', 700, 5);
+      L(271, 13, COL.ink, '⟦' + n1(M.circle) + ' − ' + n1(M.minor) + ' ≈ ' + n1(M.major) + ' سم²⟧', 400, 1);
+    }
+  }
+  stack(ls);
+}
+/* على الجوال يكبّر القالب خطّ اللوحة (٩ بكسل على الأقلّ)، فتُرصّ الأسطر بعد التكبير من أحجامها الفعلية:
+   يُدفع السطر إلى أسفل حين يلامس ما فوقه فقط، فتبقى المواضع الأصلية على الحاسوب.
+   وإن تجاوزت الأسطر المكبّرة أسفل البطاقة (عشرة أسطر في القطعة الكبرى على جوالٍ عرضه ٣٩٠) تُرصّ من أعلى البطاقة،
+   ويُقسم ما بقي من الارتفاع على الفراغات: داخل الزوج ٠٫٦ بكسل على الشاشة على الأقلّ، والباقي بين الأزواج */
+function stack(ls){
+  if (BayanSim.fitText) BayanSim.fitText();
+  var m = svg.getScreenCTM(), sc = m ? Math.hypot(m.a, m.b) : 0, gw = Math.max(1, sc ? .6 / sc : 1), it = [], pos = [], i;
+  ls.forEach(function(o){
+    var b; try { b = o.t.getBBox(); } catch (e) { return; }
+    if (!b.height) return;
+    it.push({ t: o.t, top: b.y, h: b.height, gap: o.gap === 1 ? gw : o.gap });
+  });
+  if (!it.length) return;
+  for (i = 0; i < it.length; i++) pos[i] = i ? Math.max(it[i].top, pos[i - 1] + it[i - 1].h + it[i].gap) : it[i].top;
+  var TOP = 12, LIM = VBH - 12;
+  if (pos[it.length - 1] + it[it.length - 1].h > LIM){
+    var sumH = 0, D = 0, nw = 0, nb = 0, g1 = null, g2 = null, start;
+    it.forEach(function(o, j){ sumH += o.h; if (j){ D += o.gap; if (o.gap <= gw) nw++; else nb++; } });
+    var slack = LIM - TOP - sumH;
+    if (slack >= D) start = Math.max(TOP, Math.min(it[0].top, LIM - sumH - D));
+    else { start = TOP; slack = Math.max(0, slack); g1 = Math.min(gw, slack / (it.length - 1)); g2 = nb ? (slack - nw * g1) / nb : 0; }
+    for (i = 0; i < it.length; i++) pos[i] = i ? pos[i - 1] + it[i - 1].h + (g1 === null ? it[i].gap : (it[i].gap <= gw ? g1 : g2)) : start;
+  }
+  it.forEach(function(o, j){ var dy = pos[j] - o.top; if (Math.abs(dy) > .01) o.t.setAttribute('y', (+o.t.getAttribute('y') + dy).toFixed(1)); });
+}
+
+/* ── بطاقة القياسات: منحنى المساحة مع الزاوية ─────────────── */
+/* القالب لا يكبّر نصّ رسوم بطاقة القياسات: على الحاسوب يظهر رسم المنحنى بمقياس ٠٫٧٤ تقريباً فيصغر نصّه عن ٩ بكسل.
+   fitCard منقولةٌ كما هي من momentum-collisions: تكبّر كلّ نصٍّ حتى ٩ بكسل على الشاشة، وتُستدعى بعد كلّ رسمٍ ومن ResizeObserver في mount */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function drawGraph(c, show){
+  var g = document.getElementById('ssg'); if (!g) return; g.textContent = '';
+  var x0 = 30, x1 = 250, y0 = 130, y1 = 14, maxA = Math.PI * c.r * c.r;
+  function X(d){ return x0 + (x1 - x0) * d / 360; }
+  function Y(a){ return y0 - (y0 - y1) * a / maxA; }
+  el('line', { x1: x0, y1: y0, x2: x1, y2: y0, stroke: '#BCB7B1' }, g);
+  el('line', { x1: x0, y1: y0, x2: x0, y2: y1, stroke: '#BCB7B1' }, g);
+  [0, 90, 180, 270, 360].forEach(function(d){
+    el('line', { x1: X(d), y1: y0, x2: X(d), y2: y0 + 4, stroke: '#BCB7B1' }, g);
+    el('text', { x: X(d), y: y0 + 15, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'middle' }, g).textContent = BayanSim.num(d) + '°';
+  });
+  el('text', { x: x0 + 4, y: y1 + 2, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'end' }, g).textContent = BayanSim.digits('المساحة (سم²)');
+  if (!show){ el('text', { x: (x0 + x1) / 2, y: 75, 'font-size': 11, fill: '#8A8378', 'text-anchor': 'middle' }, g).textContent = 'يظهر بعد الانطلاق'; fitCard(g.ownerSVGElement); return; }
+  var ps = [], pt = [];
+  for (var d = 0; d <= 360; d += 5){ var m = model(c.r, d, 0); ps.push(X(d).toFixed(1) + ',' + Y(m.sector).toFixed(1)); pt.push(X(d).toFixed(1) + ',' + Y(m.tri).toFixed(1)); }
+  el('polyline', { points: ps.join(' '), fill: 'none', stroke: COL.sec, 'stroke-width': 2.2 }, g);
+  if (lv > 1) el('polyline', { points: pt.join(' '), fill: 'none', stroke: COL.tri, 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }, g);
+  var M = model(c.r, c.th, 0);
+  /* الفرق بين المنحنيين مساحة القطعة الصغرى حتى ١٨٠° فقط؛ فوقها المثلّث خارج القطاع والفرق لا يمثّل قطعة */
+  if (lv > 1 && c.th <= 180) el('line', { x1: X(c.th), y1: Y(M.sector), x2: X(c.th), y2: Y(M.tri), stroke: COL.seg, 'stroke-width': 3 }, g);
+  el('circle', { cx: X(c.th), cy: Y(M.sector), r: 4, fill: COL.sec, stroke: '#fff', 'stroke-width': 1.5 }, g);
+  el('text', { x: X(320), y: Y(model(c.r, 320, 0).sector) + 16, 'font-size': 10.5, fill: COL.sec, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, g).textContent = 'القطاع';
+  if (lv > 1) el('text', { x: X(90), y: Y(.5 * c.r * c.r) + 14, 'font-size': 10.5, fill: COL.tri, 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, g).textContent = 'المثلّث';
+  fitCard(g.ownerSVGElement);
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function cur(a){ return { r: a.S.r, th: a.S.th, seg: a.S.seg }; }
+function visible(a){ var ph = a.phase(); return !!(ph.lab || (done && same(done, cur(a)) && done.key === ph.key)); }
+function drawReads(a){
+  var c = cur(a), show = visible(a);
+  drawGraph(c, show);
+  if (!show){ ['r-a', 'r-s', 'r-t', 'r-c'].forEach(function(id){ setRead(id, '—', 'تظهر بعد الانطلاق', true); }); return; }
+  var M = model(c.r, c.th, c.seg);
+  setRead('r-s', BayanSim.math('⟦' + n1(M.sector) + ' سم²⟧'), BayanSim.digits(n1(c.th / 3.6) + '٪ من الدائرة'));
+  if (lv === 1){ ['r-t', 'r-a', 'r-c'].forEach(function(id){ setRead(id, '—', 'في المهمّة الثانية', true); }); return; }
+  setRead('r-t', BayanSim.math('⟦' + n1(M.tri) + ' سم²⟧'), c.th <= 180 ? 'داخل القطاع' : 'خارج القطاع');
+  setRead('r-a', BayanSim.math('⟦' + n1(M.seg) + ' سم²⟧'), 'القطعة ' + segName(c.seg));
+  setRead('r-c', BayanSim.math('⟦' + n1(M.chord) + ' سم⟧'), BayanSim.math('ارتفاع الصغرى ⟦' + n1(M.h) + '⟧'));
+}
+function render(a){
+  if (running) return;
+  var show = visible(a);
+  lv = levelOf(a);
+  if (show) anim = { p: 1, tri: lv > 1 ? 1 : 0, seg: lv > 1 ? 1 : 0 }; else { anim = { p: 1, tri: 0, seg: 0 }; a.hud.innerHTML = ''; }
+  draw(cur(a), show); drawReads(a);
+}
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#F4F1EA"/>' +
+  '<circle cx="230" cy="80" r="62" fill="#fff" stroke="#5F574B" stroke-width="2"/>' +
+  '<path d="M230,80 L283.7,49 A62,62 0 0 0 176.3,49 Z" fill="#9CC3EA" stroke="#2E6FB0" stroke-width="1.6"/>' +
+  '<path d="M283.7,49 A62,62 0 0 0 176.3,49 Z" fill="#5FC1BD" stroke="#2E9C99" stroke-width="2"/>' +
+  '<path d="M230,80 L283.7,49 L176.3,49 Z" fill="#F6E7C8" stroke="#B07A1E" stroke-width="2"/><circle cx="230" cy="80" r="3" fill="#2C2C2A"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12 L19 6.5 A9 9 0 0 0 5 6.5 Z"/></svg>';
+
+var api = BayanSim.start({
+  title: 'القطاع والقطعة الدائرية', sub: 'مساحة القطاع والقطعة', icon: ICON, art: ART, mathStyle: 'ar',
+  voice: window.SSA_VOICE, voiceBase: 'sector-segment-area-voice/', intro: 'intro',
+  stageLabel: 'الدائرة والقطاع', runLabel: 'الانطلاق', resetLabel: 'إعادة الرسم',
+  sceneAspect: VBW / VBH,
+  state: { r: 10, th: 60, seg: 0 },
+  knobs: [
+    { id: 'th', label: 'الزاوية المركزية ⟦θ⟧', color: '#2E6FB0', min: 10, max: 350, step: 5, fmt: function(v){ return '⟦' + v + '°⟧'; }, say: function(v){ return v + ' درجة'; } },
+    { id: 'r', label: 'نصف القطر ⟦نق⟧', color: '#5F574B', min: 4, max: 16, step: 1, fmt: function(v){ return '⟦' + v + ' سم⟧'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'seg', label: 'القطعة المظلّلة', color: '#2E9C99', min: 0, max: 1, step: 1, fmt: function(v){ return v ? 'كبرى' : 'صغرى'; }, say: function(v){ return v ? 'كبرى' : 'صغرى'; } }
+  ],
+  logCols: [
+    { h: '⟦نق⟧', f: function(r){ return '⟦' + r.r + ' سم⟧'; } },
+    { h: '⟦θ⟧', f: function(r){ return '⟦' + r.th + '°⟧'; } },
+    { h: 'القطاع', f: function(r){ return '⟦' + n1(r.sector) + '⟧'; } },
+    { h: 'القطعة', f: function(r){ return r.lv === 1 ? '—' : segName(r.seg); } },
+    { h: 'مساحتها', f: function(r){ return r.lv === 1 ? '—' : '⟦' + n1(r.area) + ' سم²⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 مساحة القطاع', title: 'مساحة القطاع', setup: { r: 10, th: 60, seg: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'deg', t: '⟦3000 سم²⟧' }, { k: 'ok', t: '⟦52.4 سم²⟧' }, { k: 'half', t: '⟦104.7 سم²⟧' } ],
+      why: { deg: 'm1_deg', half: 'm1_half', ok: 'm1_ok' },
+      check: function(A){ return A.filter(function(r){ return r.r === 10 && r.th === 60; })[0]; },
+      result: function(r){ return BayanSim.math('⟦θ ≈ ' + n3(r.rad) + '⟧ راديان، فمساحة القطاع ⟦½ × ' + r.r * r.r + ' × ' + n3(r.rad) + ' ≈ ' + n1(r.sector) + ' سم²⟧.'); } },
+    { key: 'm2', chip: '2 القطعة الصغرى', title: 'القطعة الصغرى', setup: { r: 8, th: 150, seg: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'sec', t: '⟦83.8 سم²⟧' }, { k: 'ok', t: '⟦67.8 سم²⟧' }, { k: 'rad', t: '⟦106.7 سم²⟧' } ],
+      why: { sec: 'm2_sec', rad: 'm2_rad', ok: 'm2_ok' },
+      check: function(A){ return A.filter(function(r){ return r.r === 8 && r.th === 150 && r.seg === 0; })[0]; },
+      result: function(r){ return BayanSim.math('القطعة الصغرى = القطاع − المثلّث: ⟦' + n1(r.sector) + ' − ' + n1(r.tri) + ' ≈ ' + n1(r.area) + ' سم²⟧.'); } },
+    { key: 'm3', chip: '3 القطعة الكبرى', title: 'القطعة الكبرى', setup: { r: 8, th: 150, seg: 0 }, free: ['seg'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'big', t: '⟦101.3 سم²⟧' }, { k: 'sec', t: '⟦117.3 سم²⟧' }, { k: 'ok', t: '⟦133.3 سم²⟧' } ],
+      why: { big: 'm3_bigsec', sec: 'm3_sec', ok: 'm3_ok' },
+      check: function(A){ return A.filter(function(r){ return r.r === 8 && r.th === 150 && r.seg === 1; })[0]; },
+      miss: function(r){ if (!r || r.seg !== 0) return null; return { clip: 'm3_switch', html: api.T('m3_switch') }; },
+      result: function(r){ return BayanSim.math('القطعة الكبرى = الدائرة − الصغرى: ⟦' + n1(r.circle) + ' − ' + n1(r.minor) + ' ≈ ' + n1(r.area) + ' سم²⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'قطعةٌ دائرية صغرى نصف قطر دائرتها ⟦12 سم⟧ وزاويتها المركزية ⟦120°⟧. ما مساحتها لأقرب عُشر؟',
+    opts: [ { k: 'a', ok: false, t: '⟦150.8 سم²⟧', why: 'هذه مساحة القطاع وحده. نطرح منه المثلّث ⟦62.4 سم²⟧ فتبقى ⟦88.4 سم²⟧.' },
+            { k: 'b', ok: true, t: '⟦88.4 سم²⟧' },
+            { k: 'c', ok: false, t: '⟦109.0 سم²⟧', why: 'حُسب ⟦جا 120⟧ والآلة على الراديان. ⟦جا 120° ≈ 0.866⟧ بالدرجات، و⟦θ ≈ 2.094⟧ وحدها بالراديان.' },
+            { k: 'd', ok: false, t: '⟦239.2 سم²⟧', why: 'هذا القطاع الكبير ناقص المثلّث، وليس القطعة الصغرى ولا الكبرى. الصغرى ⟦½ × 144 × (2.094 − 0.866)⟧.' } ],
+    summary: [ 'مساحة القطاع ⟦½ نق^2 θ⟧ و⟦θ⟧ بالراديان، فتنمو بانتظام مع الزاوية حتى ⟦π نق^2⟧ عند الدورة الكاملة.',
+               'القطعة الصغرى = القطاع − المثلّث: ⟦½ نق^2 (θ − جا θ)⟧، و⟦جا θ⟧ تُحسب بالدرجات أو بالراديان على أن تطابق الآلة.',
+               'القطعة الكبرى = الدائرة − الصغرى، وهي القطاع الكبير مع المثلّث لا ناقصه.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'أيّ زاوية تجعل القطاع نصف الدائرة؟ وربعها؟', 'نضاعف نصف القطر: كم مرّة تكبر مساحة القطعة؟', 'زاويةٌ فوق ⟦180°⟧: أين يقع المثلّث من القطعة؟' ],
+    note: function(a){
+      var S = a.S;
+      if (S.th > 180) return { clip: 'lab_big' };
+      return { html: BayanSim.math('القطاع ⟦' + n1(model(S.r, S.th, 0).sector) + ' سم²⟧ هو ' + n1(S.th / 3.6) + '٪ من الدائرة، بنسبة زاويته إلى ⟦360°⟧.') };
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>المساحة مع الزاوية</h3><svg viewBox="0 0 260 150" role="img" aria-label="مساحة القطاع خطٌّ مستقيم يزداد مع الزاوية، ومساحة المثلّث منحنى، والفرق بينهما حتى ١٨٠° مساحة القطعة الصغرى"><g id="ssg"></g></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-s"><div class="k">مساحة القطاع</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">مساحة المثلّث</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">مساحة القطعة</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-c"><div class="k">طول الوتر</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var gs = document.getElementById('ssg').ownerSVGElement; if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(gs); }).observe(gs);
+    render(a);
+  },
+  resize: function(a){ render(a); },   /* المشهد ثابت النسبة؛ يُعاد الرسم فقط لتُرصّ أسطر اللوحة بعد تغيّر تكبير الخطّ */
+  reset: function(a){ done = null; running = false; render(a); },
+  change: function(a){ render(a); },
+  run: function(a){
+    return new Promise(function(resolve){
+      var c = cur(a), M = model(c.r, c.th, c.seg), t0 = 0, sp = BayanSim.reduced ? 4 : 1;
+      var T1 = 1.6, T2 = 2.3, T3 = 3.0;   /* انفتاح القطاع، ثم المثلّث، ثم القطعة (ثوانٍ) */
+      lv = levelOf(a); if (lv === 1) T2 = T3 = T1;   /* المهمّة ١: القطاع وحده */
+      running = true; done = null;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var t = (ts - t0) / 1000 * sp;
+        anim = lv === 1 ? { p: Math.min(1, t / T1), tri: 0, seg: 0 }
+                        : { p: Math.min(1, t / T1), tri: Math.max(0, Math.min(1, (t - T1) / (T2 - T1))), seg: Math.max(0, Math.min(1, (t - T2) / (T3 - T2))) };
+        draw(c, true);
+        var mp = model(c.r, c.th * anim.p, 0);
+        a.hud.innerHTML = '<span>' + BayanSim.math('⟦θ = ' + Math.round(c.th * anim.p) + '°⟧') + '</span><span>' + BayanSim.math('القطاع ⟦' + n1(mp.sector) + ' سم²⟧') + '</span>';
+        if (t < T3){ requestAnimationFrame(step); return; }
+        running = false; done = c; c.key = a.phase().key;
+        var r = { r: c.r, th: c.th, seg: c.seg, lv: lv, rad: M.rad, sector: M.sector, tri: M.tri, minor: M.minor, circle: M.circle, area: M.seg };
+        a.live.textContent = BayanSim.digits(lv === 1 ? 'مساحة القطاع ' + n1(M.sector) + ' سنتيمتر مربّع' : 'مساحة القطعة ' + segName(c.seg) + ' ' + n1(M.seg) + ' سنتيمتر مربّع');
+        render(a);
+        resolve(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

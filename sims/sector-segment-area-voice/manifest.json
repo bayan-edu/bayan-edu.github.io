@@ -1,0 +1,117 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "44af440889269ad2",
+   "ms": 11808,
+   "bytes": 71040
+  },
+  "m1_ask": {
+   "hash": "f33c7d5f2d9f5674",
+   "ms": 10728,
+   "bytes": 64560
+  },
+  "m1_go": {
+   "hash": "3867989d334dab01",
+   "ms": 9000,
+   "bytes": 54045
+  },
+  "m1_deg": {
+   "hash": "fac0edb8a45ad9b9",
+   "ms": 24048,
+   "bytes": 144480
+  },
+  "m1_half": {
+   "hash": "f16d8e048930f909",
+   "ms": 21816,
+   "bytes": 131088
+  },
+  "m1_ok": {
+   "hash": "9593020984b3985f",
+   "ms": 19080,
+   "bytes": 114672
+  },
+  "m2_ask": {
+   "hash": "7c64ca2d04a58253",
+   "ms": 14328,
+   "bytes": 86160
+  },
+  "m2_go": {
+   "hash": "5156e711c73785f9",
+   "ms": 7920,
+   "bytes": 47565
+  },
+  "m2_sec": {
+   "hash": "3be175c4e42b8451",
+   "ms": 20328,
+   "bytes": 122160
+  },
+  "m2_rad": {
+   "hash": "d25e8c896f899706",
+   "ms": 17184,
+   "bytes": 103296
+  },
+  "m2_ok": {
+   "hash": "ee487f268c7b84ae",
+   "ms": 19392,
+   "bytes": 116544
+  },
+  "m3_ask": {
+   "hash": "a2cdb901768ac324",
+   "ms": 9168,
+   "bytes": 55200
+  },
+  "m3_go": {
+   "hash": "4384315d54486c88",
+   "ms": 5160,
+   "bytes": 31152
+  },
+  "m3_bigsec": {
+   "hash": "70573bb9eca14ce0",
+   "ms": 21480,
+   "bytes": 129072
+  },
+  "m3_sec": {
+   "hash": "9188c19e691caceb",
+   "ms": 23664,
+   "bytes": 142176
+  },
+  "m3_ok": {
+   "hash": "ddab7c0493d98120",
+   "ms": 20544,
+   "bytes": 123456
+  },
+  "m3_switch": {
+   "hash": "ba569c564f140c03",
+   "ms": 4920,
+   "bytes": 29712
+  },
+  "q_ask": {
+   "hash": "4f81e75ba9e264d3",
+   "ms": 2376,
+   "bytes": 14448
+  },
+  "q_right": {
+   "hash": "bd820d59aa40c7b2",
+   "ms": 12936,
+   "bytes": 77808
+  },
+  "q_wrong": {
+   "hash": "15a87e434384131b",
+   "ms": 6672,
+   "bytes": 40224
+  },
+  "lab": {
+   "hash": "29a1457031b65092",
+   "ms": 4032,
+   "bytes": 24384
+  },
+  "lab_big": {
+   "hash": "7e97ea7a21ab7599",
+   "ms": 8232,
+   "bytes": 49584
+  }
+ }
+}
