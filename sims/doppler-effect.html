@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تأثير دوبلر — صدور الموجات والتردد المسموع</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لتأثير دوبلر في الصوت: مصدرٌ يتحرّك بين مراقبَين ويُرى من أعلى، وصدور موجاته دوائر مراكزها مواضع الإصدار تتّسع بسرعة الصوت نفسها، فتتقارب أمامه وتتباعد خلفه. يغيّر الطالب تردد المصدر وسرعته وسرعة المراقب واتجاههما، ويقيس التردد المسموع عند كلّ مراقب والطول الموجي أمام المصدر وخلفه، مع رسمٍ يفصل الشدّة عن التردد، وصوتٍ مسموعٍ اختياريّ. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس تأثير دوبلر في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «تأثير دوبلر» · الفيزياء، الصف الثاني الثانوي · 2-8 تأثير دوبلر (lesson 462)
+  الأهداف: DOP.EXPLAIN · DOP.FRONTS · DOP.SOUND · DOP.TWOFREQ (سؤال الختام).
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، f_s وv_s وv_o وf′، والمراقبان R (يميناً) وL (يساراً)، v = 340 m/s.
+  النموذج: حركةٌ على خطٍّ واحد في هواءٍ ساكن. الصدر k يخرج عند te = k/f_s من موضع المصدر حينها، ويتّسع بسرعة v.
+  التردّد المعروض مقيسٌ: مقلوب متوسّط الزمن بين وصول صدرين متتاليين إلى المراقب (يساوي f′ = f_s(v + v_o)/(v − v_s)).
+  العرض مبطّأ SLOW مرّة، والمقياس PX وحدة لكلّ متر.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE6EC}
+.audbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;margin-inline-start:6px}
+.audbtn:disabled{opacity:.45;cursor:not-allowed}
+.audbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="doppler-effect-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var AY = 150;                     /* محور الحركة في المشهد */
+var PXM = 48;                     /* وحدة رسمٍ لكلّ متر */
+var VSND = 340;                   /* سرعة الصوت في الهواء (m/s) */
+var SLOW = VSND * PXM / 100;      /* تبطيء العرض: يتّسع الصدر 100 وحدة في الثانية */
+var DUR = 6;                      /* ثوانٍ حقيقية لكلّ تشغيل */
+var XL0 = 40, XR0 = 560;          /* موضعا المراقبَين في البداية */
+var WAVE = '#1E3A5F', COL_L = '#B45309', COL_R = '#0F766E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function fHz(x){ var r = Math.round(x * 10) / 10; return Math.abs(r - Math.round(r)) < .05 ? String(Math.round(r)) : r.toFixed(1); }
+function f3(x){ return (Math.round(x * 1000) / 1000).toFixed(3); }
+/* «=» حين تكون القيمة تامّةً بالدقّة المعروضة، و«≈» حين تُقرَّب (⟦500 × {340}/{310} ≈ 548.4 Hz⟧ لا تنتهي) */
+function qv(x, s){ return (Math.abs(Math.abs(x) - Math.abs(parseFloat(s))) < 1e-6 * Math.max(1, Math.abs(x)) ? '=' : '≈') + ' ' + s; }
+function m2px(x){ return VBW / 2 + x * PXM; }
+
+/* ── النموذج (بالأمتار والثواني الحقيقية) ─────────────────── */
+/* المصدر: يبدأ بحيث يكون منتصف رحلته في منتصف المشهد */
+function srcX0(vs){ return -vs * (DUR / SLOW) / 2; }
+function srcAt(c, t){ return c.xs0 + c.vs * t; }
+function rAt(c, t){ return c.xr0 - c.vo * t; }        /* v_o الموجبة نحو المصدر، أي إلى اليسار */
+function makeCase(S){
+  var c = { fs: S.fs, vs: S.vs, vo: S.vo, T: 1 / S.fs, xs0: srcX0(S.vs), xr0: (XR0 - VBW / 2) / PXM + Math.min(0, S.vo) * DUR / SLOW,   /* المراقب المبتعد يبدأ أقرب، فيبقى داخل المشهد */ xl: (XL0 - VBW / 2) / PXM };
+  c.tEnd = DUR / SLOW;
+  return c;
+}
+/* زمن وصول الصدر k إلى كلّ مراقب: R أمامه على اليمين، وL خلفه على اليسار */
+function arriveR(c, k){ var te = k * c.T, xe = c.xs0 + c.vs * te; return (c.xr0 - xe + VSND * te) / (VSND + c.vo); }
+function arriveL(c, k){ var te = k * c.T, xe = c.xs0 + c.vs * te; return te + (xe - c.xl) / VSND; }
+/* التردّد المقيس: (عدد الفواصل) ÷ (الزمن بين أوّل وصولٍ وآخره) حتى الزمن t */
+function measure(c, t, fn){
+  var list = [];
+  for (var k = 0; k * c.T <= t; k++){ var ta = fn(c, k); if (ta <= t) list.push({ k: k, t: ta }); }
+  var f = list.length >= 2 ? (list.length - 1) / (list[list.length - 1].t - list[0].t) : null;
+  return { n: list.length, f: f, list: list };
+}
+/* الطول الموجي على جهة R (حافّتا صدرين متتاليين يمين المصدر) وعلى جهة L */
+function lambdas(c, t){
+  var n = Math.floor(t / c.T + 1e-9), out = { R: null, L: null, kR: null, kL: null };
+  if (n < 5) return out;
+  function edge(k, side){ var te = k * c.T, xe = c.xs0 + c.vs * te; return xe + side * VSND * (t - te); }
+  out.kR = n - 2; out.R = edge(n - 3, 1) - edge(n - 2, 1);
+  out.kL = n - 3; out.L = edge(n - 3, -1) - edge(n - 4, -1);
+  out.edge = edge;
+  return out;
+}
+function exactR(S){ return S.fs * (VSND + S.vo) / (VSND - S.vs); }
+function exactL(S){ return S.fs * VSND / (VSND + S.vs); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = null, cur = null, shown = null, moving = false, tNow = 0, pulse = { L: -9, R: -9 }, seen = { L: 0, R: 0 }, ac = null;
+var DEFS = '<defs>' +
+  '<linearGradient id="dpAir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF4F8"/><stop offset="1" stop-color="#D6E2EA"/></linearGradient>' +
+  '<linearGradient id="dpRoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E666E"/><stop offset=".5" stop-color="#4B535B"/><stop offset="1" stop-color="#5E666E"/></linearGradient>' +
+  '<linearGradient id="dpGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D9C0"/><stop offset="1" stop-color="#B7CCAC"/></linearGradient>' +
+  '<linearGradient id="dpBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EEF1F4"/><stop offset="1" stop-color="#C9D0D7"/></linearGradient>' +
+  '<linearGradient id="dpGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2B3A4A"/><stop offset="1" stop-color="#5D7891"/></linearGradient>' +
+  '<radialGradient id="dpHead" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#F1D2B6"/><stop offset="1" stop-color="#B98B67"/></radialGradient>' +
+  '<radialGradient id="dpShL" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#E08A3C"/><stop offset="1" stop-color="' + COL_L + '"/></radialGradient>' +
+  '<radialGradient id="dpShR" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#2FA597"/><stop offset="1" stop-color="' + COL_R + '"/></radialGradient>' +
+  '<filter id="dpShd" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.8" flood-color="#1B2B38" flood-opacity=".35"/></filter>' +
+  '<marker id="dpArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>' +
+  '</defs>';
+function person(parent, fillId){
+  var g = el('g', { filter: 'url(#dpShd)' }, parent);
+  el('ellipse', { cx: 0, cy: 0, rx: 8, ry: 13, fill: 'url(#' + fillId + ')' }, g);
+  el('circle', { cx: 0, cy: 0, r: 6.6, fill: 'url(#dpHead)' }, g);
+  el('path', { d: 'M-4.6,-3.4 Q0,-7.4 4.6,-3.4 Q0,-5.2 -4.6,-3.4 z', fill: '#4A3426' }, g);
+  return g;
+}
+function ambulance(parent){
+  var g = el('g', {}, parent), b = el('g', { filter: 'url(#dpShd)' }, g);
+  el('rect', { x: -24, y: -12, width: 48, height: 24, rx: 5, fill: 'url(#dpBody)', stroke: '#9AA5AF', 'stroke-width': .8 }, b);
+  el('rect', { x: -24, y: -2.2, width: 48, height: 4.4, fill: '#D62F2F' }, b);
+  el('path', { d: 'M12,-10.5 L19,-9 Q21.5,0 19,9 L12,10.5 Q14,0 12,-10.5 z', fill: 'url(#dpGlass)' }, b);
+  el('rect', { x: 0, y: -8.5, width: 7, height: 17, rx: 2, fill: '#E9EDF1', stroke: '#B4BEC7', 'stroke-width': .6 }, b);
+  el('rect', { x: 1.3, y: -7, width: 4.4, height: 5.6, rx: 1, fill: '#E53935' }, b);
+  el('rect', { x: 1.3, y: 1.4, width: 4.4, height: 5.6, rx: 1, fill: '#2F6FD6' }, b);
+  el('path', { d: 'M-14,-5 h6 v-3 h3 v3 h6 v3 h-6 v3 h-3 v-3 h-6 z', transform: 'translate(-2,1.5) scale(.62)', fill: '#D62F2F' }, b);
+  return g;
+}
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'منظرٌ علويّ: مصدر صوتٍ على طريقٍ بين مراقبَين، L يساراً وR يميناً، وصدور موجاته دوائر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#dpAir)' }, svg);
+  el('rect', { x: 0, y: 112, width: VBW, height: 76, fill: 'url(#dpGrass)', opacity: .55 }, svg);
+  el('rect', { x: 0, y: AY - 17, width: VBW, height: 34, fill: 'url(#dpRoad)' }, svg);
+  el('rect', { x: 0, y: AY - 17, width: VBW, height: 1.5, fill: '#D8DDE2' }, svg);
+  el('rect', { x: 0, y: AY + 15.5, width: VBW, height: 1.5, fill: '#D8DDE2' }, svg);
+  el('line', { x1: 0, y1: AY, x2: VBW, y2: AY, stroke: '#F2D46B', 'stroke-width': 1.6, 'stroke-dasharray': '14 12', opacity: .85 }, svg);
+  el('rect', { x: 0, y: 262, width: VBW, height: 38, fill: '#FFFFFF', opacity: .6 }, svg);
+  ['fronts', 'pulses', 'lam', 'actors', 'arrows', 'tags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.L = el('g', {}, G.actors); person(G.L, 'dpShL');
+  G.R = el('g', {}, G.actors); person(G.R, 'dpShR');
+  G.src = ambulance(G.actors);
+  /* وسما المراقبَين تحت الطريق */
+  G.tagL = el('text', { x: XL0, y: AY + 38, 'font-size': 14, 'font-weight': 800, fill: COL_L, 'text-anchor': 'middle', direction: 'ltr' }, G.tags); G.tagL.textContent = 'L';
+  G.tagR = el('text', { x: XR0, y: AY + 38, 'font-size': 14, 'font-weight': 800, fill: COL_R, 'text-anchor': 'middle', direction: 'ltr' }, G.tags); G.tagR.textContent = 'R';
+  /* لافتتا التردّد المقيس فوق المراقبَين */
+  G.cardL = el('rect', { x: 6, y: 8, width: 10, height: 26, rx: 8, fill: '#fff', opacity: .94, stroke: COL_L, 'stroke-width': 1.2 }, G.tags);
+  G.txtL = el('text', { x: 15, y: 26, 'font-size': 13, 'font-weight': 700, fill: COL_L, 'text-anchor': 'start', direction: 'ltr' }, G.tags);
+  G.cardR = el('rect', { x: 584, y: 8, width: 10, height: 26, rx: 8, fill: '#fff', opacity: .94, stroke: COL_R, 'stroke-width': 1.2 }, G.tags);
+  G.txtR = el('text', { x: 585, y: 26, 'font-size': 13, 'font-weight': 700, fill: COL_R, 'text-anchor': 'end', direction: 'ltr' }, G.tags);
+  /* الشريط السفليّ: سرعة الصوت ومقياس الرسم */
+  BayanSim.svgMath(el('text', { x: 590, y: 286, 'font-size': 12.5, fill: '#33414E', 'text-anchor': 'start' }, svg), 'سرعة الصوت في الهواء ⟦340 m/s⟧');
+  el('line', { x1: 14, y1: 281, x2: 14 + PXM, y2: 281, stroke: '#33414E', 'stroke-width': 2 }, svg);
+  el('line', { x1: 14, y1: 276, x2: 14, y2: 286, stroke: '#33414E', 'stroke-width': 1.5 }, svg);
+  el('line', { x1: 14 + PXM, y1: 276, x2: 14 + PXM, y2: 286, stroke: '#33414E', 'stroke-width': 1.5 }, svg);
+  BayanSim.svgMath(el('text', { x: 20 + PXM, y: 286, 'font-size': 12.5, fill: '#33414E', 'text-anchor': 'start', direction: 'ltr' }, svg), '⟦1 m⟧');
+}
+function arrow(x1, x2, y, label, col){
+  if (Math.abs(x2 - x1) < 2) return;
+  el('line', { x1: x1, y1: y, x2: x2, y2: y, stroke: col, 'stroke-width': 2.4, 'marker-end': 'url(#dpArr)' }, G.arrows);
+  var lx = (x1 + x2) / 2;
+  BayanSim.svgMath(el('text', { x: lx, y: y - 8, 'font-size': 13, 'font-weight': 700, fill: '#1F2937', 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, G.arrows), label);
+}
+function setCard(rect, txt, s, right){
+  if (s == null){ rect.setAttribute('visibility', 'hidden'); txt.setAttribute('visibility', 'hidden'); txt.textContent = ''; return; }
+  rect.removeAttribute('visibility'); txt.removeAttribute('visibility');
+  svgM(txt, s);
+  if (BayanSim.fitText) BayanSim.fitText();
+  var fsz = parseFloat(txt.getAttribute('font-size')) || 13, w = 0;
+  try { w = txt.getComputedTextLength(); } catch (e) {}
+  w = Math.round((w || fsz * 8) + 18);
+  var h = Math.round(fsz * 1.65 + 6);
+  rect.setAttribute('width', w); rect.setAttribute('height', h);
+  rect.setAttribute('x', right ? VBW - 6 - w : 6);
+  txt.setAttribute('x', right ? VBW - 15 : 15); txt.setAttribute('y', (8 + h / 2 + fsz * .36).toFixed(1));
+}
+/* المهمّة 1 عن R وحده: تردّد L والطولان الموجيان جوابُ المهمّة 2، فلا يُرسم L ولا λ ولا يُقرأ قبلها */
+function rOnly(){ return !!(A && A.phase().key === 'm1'); }
+/* BayanSim.svgMath على نصٍّ كبّره القالب يقيس الرموز السفلية من الخطّ المكبَّر ثم يكبّرها ثانية؛ فيُعاد الخطّ إلى أصله أوّلاً */
+function svgM(t, s){ var f0 = t.getAttribute('data-fs0'); if (f0) t.setAttribute('font-size', f0); BayanSim.svgMath(t, s); }
+/* يرسم الحالة عند الزمن الحقيقيّ t (t = 0 قبل التشغيل: لا صدور) */
+function draw(t){
+  var c = cur, ro = rOnly();
+  G.L.style.display = G.tagL.style.display = ro ? 'none' : '';
+  G.fronts.textContent = ''; G.lam.textContent = ''; G.arrows.textContent = ''; G.pulses.textContent = '';
+  var xs = m2px(srcAt(c, t)), xr = m2px(rAt(c, t));
+  G.src.setAttribute('transform', 'translate(' + xs.toFixed(1) + ',' + AY + ')' + (c.vs < 0 ? ' scale(-1,1)' : ''));
+  G.L.setAttribute('transform', 'translate(' + XL0 + ',' + AY + ')');
+  G.R.setAttribute('transform', 'translate(' + xr.toFixed(1) + ',' + AY + ') rotate(180)');
+  G.tagR.setAttribute('x', xr.toFixed(1));
+  /* سهما السرعة: معطياتٌ لا نتائج */
+  if (c.vs) arrow(xs + Math.sign(c.vs) * 28, xs + Math.sign(c.vs) * (34 + Math.abs(c.vs) * 1.1), AY - 30, '⟦v_s⟧', '#1F2937');
+  if (c.vo){ var hl = (20 + Math.abs(c.vo)) / 2, d = -Math.sign(c.vo); arrow(xr - d * hl, xr + d * hl, AY - 30, '⟦v_o⟧', '#1F2937'); }
+  if (t <= 0){ setCard(G.cardL, G.txtL, null); setCard(G.cardR, G.txtR, null); return; }
+  /* الصدور: مركز كلّ صدرٍ موضع المصدر لحظة إصداره، ونصف قطره v × عمره */
+  var n = Math.floor(t / c.T + 1e-9);
+  for (var k = n; k >= 0; k--){
+    var te = k * c.T, xe = m2px(c.xs0 + c.vs * te), r = VSND * (t - te) * PXM;
+    if (r < .5) continue;
+    var age = (t - te) / c.tEnd;
+    el('circle', { cx: xe.toFixed(1), cy: AY, r: r.toFixed(1), fill: 'none', stroke: WAVE, 'stroke-width': 1.5, opacity: (0.85 - 0.6 * Math.min(1, age)).toFixed(2) }, G.fronts);
+    el('circle', { cx: xe.toFixed(1), cy: AY, r: 1.6, fill: WAVE, opacity: .45 }, G.fronts);
+  }
+  /* نبضة عند كلّ صدرٍ يصل إلى مراقب */
+  var mR = measure(c, t, arriveR), mL = measure(c, t, arriveL);
+  if (mR.n > seen.R){ seen.R = mR.n; pulse.R = t; }
+  if (mL.n > seen.L){ seen.L = mL.n; pulse.L = t; }
+  [['L', XL0, COL_L], ['R', xr, COL_R]].forEach(function(p){
+    if (ro && p[0] === 'L') return;
+    var a = (t - pulse[p[0]]) * SLOW;
+    if (moving && a >= 0 && a < .35) el('circle', { cx: p[1], cy: AY, r: (15 + a * 40).toFixed(1), fill: 'none', stroke: p[2], 'stroke-width': 2.4, opacity: (1 - a / .35).toFixed(2) }, G.pulses);
+  });
+  /* أقواس الطول الموجي (بعد أن تخرج خمسة صدور) */
+  var lm = lambdas(c, t);
+  if (lm.R != null && !ro){
+    var a1 = m2px(lm.edge(lm.kR, 1)), a2 = m2px(lm.edge(lm.kR - 1, 1)), b1 = m2px(lm.edge(lm.kL, -1)), b2 = m2px(lm.edge(lm.kL - 1, -1));
+    [[a1, a2, lm.R, COL_R], [b2, b1, lm.L, COL_L]].forEach(function(q){
+      var x1 = Math.min(q[0], q[1]), x2 = Math.max(q[0], q[1]);
+      if (x1 < 4 || x2 > VBW - 4) return;
+      el('path', { d: 'M' + x1.toFixed(1) + ',' + (AY + 26) + ' v8 H' + x2.toFixed(1) + ' v-8', fill: 'none', stroke: q[3], 'stroke-width': 2 }, G.lam);
+      var lx = Math.max(150, Math.min(VBW - 150, (x1 + x2) / 2));
+      BayanSim.svgMath(el('text', { x: lx.toFixed(1), y: AY + 62, 'font-size': 13, 'font-weight': 700, fill: q[3], 'text-anchor': 'middle', direction: 'ltr', stroke: '#fff', 'stroke-width': 3.2, 'paint-order': 'stroke' }, G.lam), '⟦λ ' + qv(q[2], f3(q[2])) + ' m⟧');
+    });
+  }
+  setCard(G.cardL, G.txtL, ro ? null : (mL.f ? '⟦f_L ' + qv(mL.f, fHz(mL.f)) + ' Hz⟧' : '⟦f_L⟧ …'), false);
+  setCard(G.cardR, G.txtR, mR.f ? '⟦f_R ' + qv(mR.f, fHz(mR.f)) + ' Hz⟧' : '⟦f_R⟧ …', true);
+}
+
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+/* ── بطاقة القياسات: التردّد والشدّة عند R لكلّ صدرٍ يصل ───── */
+function drawGraph(r){
+  var g = document.getElementById('dpg'); if (!g) return; g.textContent = '';
+  var X0 = 14, X1 = 250, Y0 = 18, Y1 = 132;
+  el('line', { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: '#9A938A', 'stroke-width': 1.2 }, g);
+  var leg = el('text', { x: 250, y: 160, 'font-size': 11, fill: '#0D345E', 'text-anchor': 'start' }, g); leg.textContent = '● التردّد';
+  var leg2 = el('text', { x: 150, y: 160, 'font-size': 11, fill: '#B26A1E', 'text-anchor': 'start' }, g); leg2.textContent = '▮ الشدّة النسبية';
+  if (!r){ var e = el('text', { x: 132, y: 80, 'font-size': 11.5, fill: '#8A8378', 'text-anchor': 'middle' }, g); e.textContent = 'تظهر بعد التشغيل'; return; }
+  var L = r.arrR, n = L.length; if (n < 2) return;
+  /* مدى التردّد يتّسع للمسموع كلّه (في التجربة الحرّة يبلغ نحو ⟦0.75 f_s⟧ و⟦1.36 f_s⟧)، فلا تخرج النقاط عن الرسم ولا تنزل على مفتاح الألوان */
+  var fmin = r.fs * .8, fmax = r.fs * 1.25, imax = 0;
+  L.forEach(function(p){ imax = Math.max(imax, p.I); if (p.f){ fmin = Math.min(fmin, p.f * .97); fmax = Math.max(fmax, p.f * 1.03); } });
+  function yF(f){ return Y1 - (Y1 - Y0) * (f - fmin) / (fmax - fmin); }
+  var dx = (X1 - X0 - 10) / (n - 1);
+  L.forEach(function(p, i){
+    var x = X0 + 5 + dx * i, h = 50 * p.I / imax;
+    el('rect', { x: (x - Math.min(5, dx * .35)).toFixed(1), y: (Y1 - h).toFixed(1), width: Math.min(10, dx * .7).toFixed(1), height: h.toFixed(1), fill: '#E8A15A', opacity: .75 }, g);
+  });
+  var yfs = yF(r.fs);
+  el('line', { x1: X0, y1: yfs, x2: X1, y2: yfs, stroke: '#8A8378', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, g);
+  BayanSim.svgMath(el('text', { x: X0 + 2, y: yfs - 4, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start', direction: 'ltr' }, g), '⟦f_s⟧');
+  var pts = [];
+  L.forEach(function(p, i){ if (i === 0) return; var x = X0 + 5 + dx * i - dx / 2; pts.push([x, yF(p.f)]); });
+  el('polyline', { points: pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '), fill: 'none', stroke: '#0D345E', 'stroke-width': 1.6 }, g);
+  pts.forEach(function(p){ el('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 2.6, fill: '#0D345E' }, g); });
+  /* وسم ⟦f_R⟧ فوق المنحنى أو تحته، ويبقى داخل الرسم فوق المحور */
+  var p0 = pts[0][1], up = p0 - 7, dn = p0 + 15;
+  var ly = p0 < yfs ? (up - 11 >= 2 ? up : dn) : (dn <= Y1 - 3 ? dn : up);
+  BayanSim.svgMath(el('text', { x: X1, y: ly.toFixed(1), 'font-size': 10.5, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'end', direction: 'ltr', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, g), '⟦f_R⟧');
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function side(vs, which){ if (!vs) return 'المصدر ساكن'; return (vs > 0) === (which === 'R') ? 'أمام المصدر' : 'خلف المصدر'; }
+function drawReads(){
+  var r = shown, ro = rOnly();
+  if (ro){
+    setRead('r-fr', r ? BayanSim.math('⟦' + fHz(r.fR) + ' Hz⟧') : '—', r ? side(r.vs, 'R') : 'بعد التشغيل', !r);
+    setRead('r-fl', '—', 'من المهمّة 2', true); setRead('r-lr', '—', 'من المهمّة 2', true); setRead('r-ll', '—', 'من المهمّة 2', true);
+  } else if (!r){
+    setRead('r-fr', '—', 'بعد التشغيل', true); setRead('r-fl', '—', 'بعد التشغيل', true);
+    setRead('r-lr', '—', '&nbsp;', true); setRead('r-ll', '—', '&nbsp;', true);
+  } else {
+    setRead('r-fr', BayanSim.math('⟦' + fHz(r.fR) + ' Hz⟧'), side(r.vs, 'R'));
+    setRead('r-fl', BayanSim.math('⟦' + fHz(r.fL) + ' Hz⟧'), side(r.vs, 'L'));
+    setRead('r-lr', BayanSim.math('⟦' + f3(r.lR) + ' m⟧'), side(r.vs, 'R'));
+    setRead('r-ll', BayanSim.math('⟦' + f3(r.lL) + ' m⟧'), side(r.vs, 'L'));
+  }
+  var b = document.getElementById('dpaud'); if (b){ b.disabled = !r || moving; b.textContent = ro ? 'سماع نغمة R' : 'سماع النغمتين'; }
+  drawGraph(r); fitCard(document.getElementById('dpg'));
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>الصورة مبطّأة</span>' : '<span>' + (shown ? 'انتهى التشغيل' : 'جاهز للانطلاق') + '</span>';
+}
+/* الصوت المسموع اختياريّ: نغمة R ثم نغمة L، بزرٍّ فقط */
+function playTones(){
+  if (!shown) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = ac || new AC(); if (ac.resume) ac.resume();
+    var t0 = ac.currentTime + .05;
+    (rOnly() ? [shown.fR] : [shown.fR, shown.fL]).forEach(function(f, i){
+      var o = ac.createOscillator(), gn = ac.createGain(), s = t0 + i * 1.0;
+      o.type = 'sine'; o.frequency.value = f;
+      gn.gain.setValueAtTime(0, s); gn.gain.linearRampToValueAtTime(.12, s + .05); gn.gain.setValueAtTime(.12, s + .65); gn.gain.linearRampToValueAtTime(0, s + .75);
+      o.connect(gn); gn.connect(ac.destination); o.start(s); o.stop(s + .8);
+    });
+  } catch (e) {}
+}
+function same(S, r){ return r && S.fs === r.fs && S.vs === r.vs && S.vo === r.vo; }
+function sync(a){
+  var S = a.S;
+  if (!same(S, shown)) shown = null;
+  cur = makeCase(S);
+  tNow = shown ? cur.tEnd : 0;
+  seen = { L: 0, R: 0 }; pulse = { L: -9, R: -9 };
+}
+function drawAll(a){ draw(tNow); drawReads(); if (a) hud(a); }
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E3ECF2"/><rect y="62" width="460" height="26" fill="#525A62"/><line x1="0" y1="75" x2="460" y2="75" stroke="#F2D46B" stroke-width="2" stroke-dasharray="14 10"/>' +
+  '<g fill="none" stroke="#1E3A5F" stroke-width="2">' +
+  '<circle cx="170" cy="75" r="120" opacity=".3"/><circle cx="196" cy="75" r="90" opacity=".45"/><circle cx="222" cy="75" r="60" opacity=".6"/><circle cx="248" cy="75" r="30" opacity=".8"/></g>' +
+  '<rect x="252" y="64" width="40" height="22" rx="5" fill="#fff" stroke="#9AA5AF"/><rect x="252" y="73" width="40" height="4" fill="#D62F2F"/><path d="M282,66 L289,67 Q291,75 289,83 L282,84 Q284,75 282,66z" fill="#3E5468"/>' +
+  '<circle cx="420" cy="75" r="9" fill="#0F766E"/><circle cx="40" cy="75" r="9" fill="#B45309"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><circle cx="15" cy="12" r="2"/></svg>';
+
+function dir(v, who){ if (!v) return 'ساكن'; if (who === 's') return v > 0 ? 'نحو R، أي يميناً' : 'نحو L، أي يساراً'; return v > 0 ? 'نحو المصدر' : 'مبتعداً عن المصدر'; }
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'تأثير دوبلر', sub: 'صدور الموجات والتردد المسموع', icon: ICON, art: ART,
+  voice: window.DOP_VOICE, voiceBase: 'doppler-effect-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'مصدر صوتٍ بين مراقبَين، من أعلى', runLabel: 'الانطلاق', resetLabel: 'إعادة المصدر',
+  state: { fs: 500, vs: 30, vo: 0 },
+  knobs: [
+    { id: 'fs', label: 'تردّد المصدر ⟦f_s⟧', color: '#0D345E', min: 400, max: 800, step: 4, fmt: function(v){ return '⟦' + v + ' Hz⟧'; }, say: function(v){ return v + ' هرتز'; } },
+    /* الاتّجاه في القيمة نفسها، فالقالب يخفي السطر الصغير على الجوال؛ والسطر الصغير يكتب القيمة بإشارتها */
+    { id: 'vs', label: 'سرعة المصدر ⟦v_s⟧', color: '#7A8794', min: -60, max: 60, step: 5, fmt: function(v){ return v ? '⟦' + Math.abs(v) + ' m/s⟧ نحو ' + (v > 0 ? 'R' : 'L') : 'ساكن'; }, say: function(v){ return v ? Math.abs(v) + ' متر في الثانية ' + dir(v, 's') : 'المصدر ساكن'; }, sub: function(v){ return v ? (v > 0 ? 'يميناً، مقترباً من R' : 'يساراً، مقترباً من L') : 'المصدر ساكن'; } },
+    { id: 'vo', label: 'سرعة المراقب R ⟦v_o⟧', color: COL_R, min: -40, max: 40, step: 2, fmt: function(v){ return v ? '⟦' + Math.abs(v) + ' m/s⟧ ' + (v > 0 ? 'مقترباً' : 'مبتعداً') : 'ساكن'; }, say: function(v){ return v ? Math.abs(v) + ' متر في الثانية ' + dir(v, 'o') : 'المراقب ساكن'; }, sub: function(v){ return v ? 'أي ⟦v_o = ' + (v < 0 ? '−' : '+') + Math.abs(v) + ' m/s⟧' : 'المراقب ساكن'; } }
+  ],
+  logCols: [
+    { h: '⟦f_s⟧', f: function(r){ return '⟦' + r.fs + ' Hz⟧'; } },
+    { h: '⟦v_s⟧', f: function(r){ return '⟦' + r.vs + ' m/s⟧'; } },
+    { h: '⟦v_o⟧', f: function(r){ return '⟦' + r.vo + ' m/s⟧'; } },
+    { h: '⟦f_R⟧', f: function(r){ return '⟦' + fHz(r.fR) + ' Hz⟧'; } },
+    { h: '⟦f_L⟧', f: function(r){ return r.rOnly ? '—' : '⟦' + fHz(r.fL) + ' Hz⟧'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 مصدر يقترب', title: 'نغمة مصدرٍ يقترب', setup: { fs: 500, vs: 30, vo: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'rise', t: 'ترتفع تدريجياً كلّما اقترب المصدر' }, { k: 'ok', t: 'ثابتة، وأعلى من ⟦500 Hz⟧' }, { k: 'same', t: 'ثابتة عند ⟦500 Hz⟧، فالصدور حوله متّحدة المركز' } ],
+      why: { rise: 'm1_rise', same: 'm1_same', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.fs === 500 && r.vs === 30 && r.vo === 0; })[0]; },
+      result: function(r){ return BayanSim.math('سمع R ⟦' + fHz(r.fR) + ' Hz⟧ ثابتةً من أوّل صدرٍ إلى آخره، وازدادت الشدّة وحدها.'); } },
+    /* «العكس» (544 عند R و612 عند L) كان ينقضه جواب المهمّة 1 نفسه: R أمام المصدر يسمع أعلى من f_s. فالخيار الثاني الآن
+       «خلفه لا يتغيّر» (الصدور خلف المصدر كأنّه ساكن)، وجواب المهمّة 1 لا يقول شيئاً عن L */
+    { key: 'm2', chip: '2 أمامه وخلفه', title: 'صفّارة الإسعاف من الجهتين', setup: { fs: 576, vs: 20, vo: 0 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'ok', t: '⟦612 Hz⟧ عند R و⟦544 Hz⟧ عند L' }, { k: 'back', t: '⟦612 Hz⟧ عند R و⟦576 Hz⟧ عند L' }, { k: 'fast', t: '⟦610 Hz⟧ عند R و⟦542 Hz⟧ عند L' } ],
+      why: { ok: 'm2_ok', back: 'm2_back', fast: 'm2_fast' },
+      check: function(At){ return At.filter(function(r){ return r.fs === 576 && r.vs === 20 && r.vo === 0; })[0]; },
+      result: function(r){ return BayanSim.math('الطول الموجي جهة R ⟦' + f3(r.lR) + ' m⟧ وجهة L ⟦' + f3(r.lL) + ' m⟧، فسمع R ⟦' + fHz(r.fR) + ' Hz⟧ وL ⟦' + fHz(r.fL) + ' Hz⟧.'); } },
+    { key: 'm3', chip: '3 المراقب يبتعد', title: 'المراقب يبتعد', setup: { fs: 700, vs: 0, vo: 0 }, free: ['vo'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'plus', t: '⟦770 Hz⟧، فسرعة R تُضاف إلى سرعة الصوت' }, { k: 'none', t: '⟦700 Hz⟧، فالمصدر ساكن والصدور كما هي' }, { k: 'ok', t: '⟦630 Hz⟧، والطول الموجي في الهواء كما هو' } ],
+      why: { plus: 'm3_plus', none: 'm3_none', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.fs === 700 && r.vs === 0 && r.vo === -34; })[0]; },
+      miss: function(r){
+        if (!r || r.fs !== 700 || r.vs !== 0) return null;
+        if (r.vo > 0) return { clip: 'm3_toward', html: api.T('m3_toward') + ' ' + BayanSim.math('المطلوب R مبتعداً بـ ⟦34 m/s⟧، أي ⟦v_o = −34 m/s⟧.') };
+        if (r.vo === 0) return { clip: 'm3_still', html: api.T('m3_still') };
+        return { clip: 'm3_hint', html: BayanSim.math('ابتعد R بـ ⟦' + Math.abs(r.vo) + ' m/s⟧، والمطلوب مبتعداً بـ ⟦34 m/s⟧، أي ⟦v_o = −34 m/s⟧.') };
+      },
+      result: function(r){ return BayanSim.math('سمع R ⟦' + fHz(r.fR) + ' Hz⟧، والطول الموجي في الهواء ⟦' + f3(r.lR) + ' m⟧ في الجهتين.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'يُسمع بوق شاحنة ⟦646 Hz⟧ وهي تقترب من مراقبٍ ساكن، و⟦510 Hz⟧ وهي تبتعد، و⟦v = 340 m/s⟧. ما سرعتها وتردّد البوق؟',
+    opts: [ { k: 'b', ok: false, t: '⟦40 m/s⟧ و⟦578 Hz⟧', why: 'تردّد البوق ليس متوسّط الترددين: ⟦570 × {340}/{300} = 646⟧، أمّا ⟦578⟧ فلا تعطي ⟦646⟧ ولا ⟦510⟧.' },
+            { k: 'a', ok: true, t: '⟦40 m/s⟧ و⟦570 Hz⟧' },
+            { k: 'c', ok: false, t: '⟦40 m/s⟧ و⟦646 Hz⟧', why: '⟦646 Hz⟧ هو المسموع في الاقتراب. تردّد البوق نفسه ⟦f_s = 646 × {340 − 40}/{340} = 570 Hz⟧.' },
+            { k: 'd', ok: false, t: '⟦90.67 m/s⟧ و⟦570 Hz⟧', why: 'قُسم فرق الترددين على ⟦510⟧. الصحيح القسمة على مجموعهما: ⟦u = 340 × {136}/{1156} = 40 m/s⟧.' } ],
+    summary: [ 'المصدر المتحرّك يُصدر كلّ صدرٍ من موضعٍ جديد، فتتقارب الصدور أمامه وتتباعد خلفه، وسرعة الصوت يحدّدها الهواء وحده.',
+               'بسرعةٍ ثابتة تبقى النغمة ثابتة: أعلى في الاقتراب وأخفض في الابتعاد، والذي يزداد بالاقتراب هو الشدّة.',
+               '⟦f′ = f_s {v + v_o}/{v − v_s}⟧: كلّ حركةٍ نحو الطرف الآخر موجبة ترفع التردّد، وكلّ ابتعادٍ سالبٌ يخفضه.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نجعل المصدر والمراقب يقتربان معاً: أيّهما يرفع التردّد أكثر بالسرعة نفسها؟', 'نعكس اتّجاه المصدر: أيّ المراقبَين يسمع الأعلى الآن؟', 'نوقف المصدر ونحرّك المراقب: هل يتغيّر الطول الموجي في الهواء؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.vs === 0) return { clip: 'lab_still' };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ⟦f_R ' + qv(L.fR, fHz(L.fR)) + ' Hz⟧ و⟦f_L ' + qv(L.fL, fHz(L.fL)) + ' Hz⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>عند R: التردّد والشدّة<button type="button" class="audbtn" id="dpaud" disabled>سماع النغمتين</button></h3><svg id="dpg" viewBox="0 0 264 170" role="img" aria-label="لكلّ صدرٍ يصل إلى المراقب R: التردّد المقيس نقطةً، والشدّة النسبية عموداً"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-fr"><div class="k">عند R ' + BayanSim.math('⟦f_R⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-fl"><div class="k">عند L ' + BayanSim.math('⟦f_L⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-lr"><div class="k">جهة R ' + BayanSim.math('⟦λ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-ll"><div class="k">جهة L ' + BayanSim.math('⟦λ⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var b = document.getElementById('dpaud'); if (b) b.addEventListener('click', playTones);
+    var dg = document.getElementById('dpg'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(dg); }).observe(dg);
+    sync(a); drawAll(a);
+  },
+  reset: function(a){ if (moving) return; shown = null; sync(a); drawAll(a); },
+  resize: function(a){ if (!moving) drawAll(a); },   /* القالب يكبّر الخطّ حين يصغر المشهد (قائمة الأفكار مثلاً): تُعاد لافتتا التردّد بحجمه الجديد */
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S; shown = null; sync(a);
+      var c = cur, t0 = 0, dur = BayanSim.reduced ? 1.2 : DUR;
+      moving = true; hud(a); drawReads();
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        tNow = c.tEnd * f; draw(tNow);
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false;
+        var mR = measure(c, c.tEnd, arriveR), mL = measure(c, c.tEnd, arriveL), lm = lambdas(c, c.tEnd);
+        /* لكلّ صدرٍ يصل إلى R: تردّد الفاصل قبله وشدّته النسبية ∝ 1/r² */
+        var arr = mR.list.map(function(p, i){
+          var te = p.k * c.T, rr = VSND * (p.t - te);
+          return { f: i ? 1 / (p.t - mR.list[i - 1].t) : null, I: 1 / (rr * rr) };
+        });
+        var r = { fs: S.fs, vs: S.vs, vo: S.vo, fR: mR.f, fL: mL.f, lR: lm.R, lL: lm.L, arrR: arr, rOnly: rOnly() };
+        shown = r; drawAll(a);
+        a.live.textContent = 'انتهى التشغيل: سمع المراقب R ' + fHz(r.fR) + ' هرتز' + (r.rOnly ? '.' : '، وسمع L ' + fHz(r.fL) + ' هرتز.');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

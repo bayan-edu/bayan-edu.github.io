@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحث الذاتي في الملف</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية للحث الذاتي: ملفٌّ وبطارية ومقاومة ومفتاح ومصباح نيون على لوحٍ مجسّم، ومنحنيا التيار والقوة الدافعة الذاتية مع الزمن، وعمود الطاقة المختزنة في الملف. يغيّر الطالب الحث والمقاومة وزمن قطع التيار، ويتوقّع قبل التشغيل. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرس الحث الذاتي في فيزياء الصف الثاني الثانوي.">
+<!--
+  محاكاة «الحث الذاتي في الملف» · الفيزياء، الصف الثاني الثانوي · 4-5 الحث الذاتي (lesson 484)
+  الأهداف: SIND.SWITCH · SIND.OPPOSE · SIND.EMF · SIND.TRANSFORM · SIND.ENERGY.
+  الترميز كما في اختبار الدرس: لاتينيّ وأرقامٌ غربية، ⟦ε⟧ و⟦|ε| = L|ΔI|/Δt⟧ و⟦U = ½LI^2⟧ وH وA وV وΩ وms.
+  الغلق: ⟦I = (V/R)(1 − e^{−Rt/L})⟧ و⟦ε = −V e^{−Rt/L}⟧ (سالبةٌ = عكس التيار). الفتح: التيار يهبط خطّياً من V/R إلى الصفر في Δt، و⟦ε = +L I_0/Δt⟧ (مع التيار).
+  مصباح النيون موصولٌ عبر الملفّ ويضيء عند 90 V، وتيّاره صغيرٌ جدّاً بجانب تيار الملفّ فيُهمل أثره في التيار.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="rl-self-induction-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 270;
+var GX0 = 54, GX1 = 326, P1T = 30, P1B = 112, P2T = 156, P2B = 230;   /* مساحتا الرسمين */
+var VBAT = 12, NEON = 90, T0 = 0.05, TCLOSE = 2.5, TOPEN = 0.3, IMAX = 4.5, UMAX = 8;
+var CUTS = [0, 0.2, 0.02, 0.002];                                     /* 0 = غلق؛ وغيره زمن القطع بالثواني */
+var RUN = 4.5;                                                         /* ثوانٍ حقيقيّة لكلّ تشغيل */
+var CI = '#0D345E', CE = '#B4532A', CU = '#B07A1E';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function f2(x){ return (Math.round(x * 100) / 100).toFixed(2); }
+function f1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+/* قيمة ε بوحدتها، والكبيرة بقوى العشرة كما في الكتاب */
+function fV(v){
+  v = Math.abs(v);
+  if (v >= 999.5) return (v / 1000).toFixed(1) + ' × 10^3 V';
+  if (v >= 99.5) return String(Math.round(v)) + ' V';
+  if (v >= 9.95) return String(Math.round(v)) + ' V';
+  if (v < 0.005) return '0 V';
+  return f1(v) + ' V';
+}
+/* «=» حين تكون القيمة تامّةً بالدقّة المعروضة، و«≈» حين تُقرَّب (⟦12 ÷ 7 ≈ 1.71 A⟧ لا تنتهي) */
+function qv(x, s){ var v = parseFloat(s) * (/× 10\^3/.test(s) ? 1000 : 1); return (Math.abs(Math.abs(x) - Math.abs(v)) < 1e-6 * Math.max(1, Math.abs(x)) ? '=' : '≈') + ' ' + s; }
+function cutTxt(sw){ return sw === 1 ? '0.20 s' : sw === 2 ? '20 ms' : '2.0 ms'; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+/* الحالة عند زمنٍ t لتشغيلٍ معيّن: التيار، وε بإشارتها (موجبة = مع التيار)، ومعدّل التغيّر */
+function at(c, t){
+  var I0 = VBAT / c.R;
+  if (c.sw === 0){
+    var e = Math.exp(-c.R * t / c.L);
+    return { I: I0 * (1 - e), eps: -VBAT * e, rate: (VBAT / c.L) * e, closed: true };
+  }
+  var dt = CUTS[c.sw];
+  if (t < T0) return { I: I0, eps: 0, rate: 0, closed: true };
+  if (t < T0 + dt) return { I: I0 * (1 - (t - T0) / dt), eps: c.L * I0 / dt, rate: -I0 / dt, closed: false, cutting: true };
+  return { I: 0, eps: 0, rate: 0, closed: false };
+}
+function peak(c){ var I0 = VBAT / c.R; return c.sw === 0 ? -VBAT : c.L * I0 / CUTS[c.sw]; }
+function tEnd(c){ return c.sw === 0 ? TCLOSE : TOPEN; }
+function U(c, I){ return 0.5 * c.L * I * I; }
+function niceE(v){ var s = [15, 30, 60, 100, 150, 300, 600, 1000, 1500, 3000]; for (var i = 0; i < s.length; i++) if (v <= s[i]) return s[i]; return 3000; }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, P = {}, A = null;
+var cur = null, tNow = 0, running = false, shown = null, flashK = 0, scaleE = 0;
+var DEFS = '<defs>' +
+  '<linearGradient id="rlWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="rlBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<filter id="rlShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '<marker id="rlAI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CI + '"/></marker>' +
+  '<marker id="rlAE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + CE + '"/></marker>' +
+  '</defs>';
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار منحنى التيار ومنحنى القوة الدافعة الذاتية مع الزمن، وإلى اليمين لوحٌ عليه بطارية ومفتاح ومقاومة وملفّ ومصباح نيون' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#rlWall)' }, svg);
+  el('rect', { x: 340, y: 186, width: 260, height: 84, fill: 'url(#rlBench)' }, svg);
+  el('rect', { x: 340, y: 186, width: 260, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: 6, y: 6, width: 330, height: 258, rx: 10, fill: '#fff', filter: 'url(#rlShd)' }, svg);
+  ['axes', 'ref', 'curve'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  /* لافتة حالة المفتاح، وسهما التيار وε فوق الملفّ */
+  G.card = el('rect', { x: 410, y: 6, width: 124, height: 22, rx: 8, fill: '#fff', opacity: .92 }, svg);
+  G.stateT = el('text', { x: 472, y: 21, 'font-size': 11.5, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.arI = el('line', { x1: 420, y1: 48, x2: 520, y2: 48, stroke: CI, 'stroke-width': 3, 'marker-end': 'url(#rlAI)' }, svg);
+  G.tI = el('text', { x: 410, y: 52, 'font-size': 12, 'font-weight': 700, fill: CI, 'text-anchor': 'end', direction: 'ltr' }, svg);
+  G.arE = el('line', { x1: 420, y1: 72, x2: 520, y2: 72, stroke: CE, 'stroke-width': 3, 'marker-end': 'url(#rlAE)' }, svg);
+  G.tE = el('text', { x: 410, y: 76, 'font-size': 12, 'font-weight': 700, fill: CE, 'text-anchor': 'end', direction: 'ltr' }, svg);
+  G.lab1 = el('text', { x: 470, y: 232, 'font-size': 10.5, fill: '#F4EDE4', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.lab2 = el('text', { x: 470, y: 256, 'font-size': 10.5, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+  build3D();
+}
+/* اللوح المجسّم: بطارية ومفتاح سكّينيّ ومقاومة وملفّ لولبيّ ومصباح نيون، وأسلاكٌ على اللوح */
+function build3D(){
+  var B3 = BayanSim.three, M = B3.M, cu = B3.mat('#C27A3A', 'metal', { rough: .3 }), wire = B3.mat('#2B2F33', 'matte'), red = B3.mat('#B23A2E', 'matte');
+  V = B3.view({ svg: svg, box: [346, 86, 250, 124], layer: G.v3, orbit: 24,
+                camera: { fov: 24, target: [0, .6, 0], pos: [0, 2.75, 7.5] } });
+  var Y = .16;
+  V.add(B3.box(5.2, Y, 2.2, B3.mat('#C9A27A', 'matte'), { r: .05 }));
+  /* البطارية قائمة */
+  V.add(B3.cyl(.3, 1.05, B3.mat('#2F4E7A', 'gloss')).at(-2.05, Y, .25));
+  V.add(B3.cyl(.3, .2, B3.mat('#C9A227', 'gloss')).at(-2.05, Y + 1.05, .25));
+  V.add(B3.cyl(.1, .1, M.steel).at(-2.05, Y + 1.25, .25));
+  /* المفتاح السكّينيّ: قاعدةٌ وعمودان وذراعٌ تدور حول طرفها */
+  V.add(B3.box(1.0, .08, .4, B3.mat('#3B3F45', 'gloss')).at(-1.0, Y, .7));
+  V.add(B3.box(.08, .26, .14, cu).at(-1.42, Y + .08, .7));
+  V.add(B3.box(.08, .2, .14, cu).at(-.6, Y + .08, .7));
+  P.pivot = B3.group().at(-1.42, Y + .3, .7);
+  P.pivot.add(B3.box(.86, .05, .1, M.steel).at(.43, -.025, 0));
+  P.pivot.add(B3.cyl(.05, .22, M.rubber).turn(0, 0, -Math.PI / 2).at(.84, .02, 0));
+  V.add(P.pivot);
+  P.spark = V.add(B3.sphere(.09, B3.mat('#FFF2B0', 'glow', { emissive: '#FFD54A', ei: 0 })).at(-.6, Y + .3, .7).show(false));
+  /* المقاومة: جسمٌ خزفيّ بحلقاتٍ ملوّنة */
+  V.add(B3.cyl(.13, .7, B3.mat('#D8C7A3', 'gloss')).turn(0, 0, Math.PI / 2).at(2.25, Y + .16, .65));
+  ['#7A4A22', '#1E1E1E', '#C0392B'].forEach(function(c, i){ V.add(B3.ring(.135, .02, B3.mat(c, 'matte')).turn(0, 0, Math.PI / 2).at(1.72 + i * .14, Y + .16, .65)); });
+  /* الملفّ: أنبوبٌ عازل تلتفّ عليه حلقاتٌ نحاسية، على مسندين */
+  var yc = Y + .62;
+  V.add(B3.box(.28, .2, .5, B3.mat('#6B7480', 'gloss')).at(-.55, Y, -.25));
+  V.add(B3.box(.28, .2, .5, B3.mat('#6B7480', 'gloss')).at(1.25, Y, -.25));
+  V.add(B3.cyl(.36, 2.2, B3.mat('#E4DCCB', 'gloss'), { seg: 40 }).turn(0, 0, Math.PI / 2).at(1.45, yc, -.25));
+  /* الرسم المسطّح يرسم الحلقة المرئيّة من حافّتها خطّاً عريضاً بزوايا حادّة، فتلتحم الحلقات كتلةً واحدة تبرز منها أشواك؛
+     فيه تُرسم كلّ لفّةٍ قرصاً رقيقاً، فتظهر اللفّات منفصلةً والأنبوب بينها */
+  var FLAT = !V.ok;
+  for (var i = 0; i < 13; i++){
+    var xr = -.42 + i * .13;
+    if (FLAT) V.add(B3.cyl(.43, .06, cu, { seg: 40 }).turn(0, 0, Math.PI / 2).at(xr + .03, yc, -.25));
+    else V.add(B3.ring(.43, .055, cu).turn(0, 0, Math.PI / 2).at(xr, yc, -.25));
+  }
+  /* مصباح النيون عبر الملفّ: خلف يمين الملفّ لا خلفه، فلا يحجبه الملفّ (كان عند x = 0.35 فلا يُرى ولا تُرى ومضته).
+     والزجاج في الرسم المسطّح معتمٌ ويُرسم فوق كلّ شيء، فيُرسم فيه المصباح قاعدةً وكرةً تتوهّج */
+  var LX = 1.95, LZ = -.75;
+  V.add(B3.cyl(.17, .22, M.darksteel).at(LX, Y, LZ));
+  P.glow = V.add(B3.sphere(FLAT ? .15 : .1, B3.mat('#9A8F86', 'glow', { emissive: '#000000', ei: 0 })).at(LX, Y + (FLAT ? .4 : .42), LZ));
+  if (!FLAT) V.add(B3.cyl(.14, .55, M.glass).at(LX, Y + .22, LZ));
+  /* الأسلاك على اللوح */
+  function wx(x0, x1, z, m){ V.add(B3.box(Math.abs(x1 - x0), .035, .045, m || wire).at((x0 + x1) / 2, Y, z)); }
+  function wz(z0, z1, x, m){ V.add(B3.box(.045, .035, Math.abs(z1 - z0), m || wire).at(x, Y, (z0 + z1) / 2)); }
+  wz(.25, .7, -1.8, red); wx(-1.8, -1.45, .7, red);
+  wx(-.6, 1.9, .7); wz(.7, .65, 1.9);
+  wx(2.25, 2.45, .65); wz(.65, -.25, 2.45); wx(2.45, 1.45, -.25);
+  wx(-.6, -2.3, -.25); wz(-.25, .25, -2.3);
+  wz(-.25, -.95, -.5); wx(-.5, LX - .1, -.95); wz(-.95, LZ - .05, LX - .1);   /* طرف الملفّ الأيسر إلى المصباح من خلفه */
+  wz(-.25, -.62, 1.2); wx(1.2, LX - .12, -.62);                                /* وطرفه الأيمن */
+}
+function setLever(open){ P.pivot.turn(0, 0, open ? .85 : 0); }
+function set3D(st){
+  setLever(!st.closed);
+  var k = Math.max(0, Math.min(1, flashK));
+  P.glow.glow('#FF6A2A', k).tint(k > 0 ? '#FFB07A' : '#9A8F86');
+  P.spark.show(k > .05).glow('#FFD54A', k);
+  V.frame();
+}
+
+/* ── الرسمان ───────────────────────────────────────────── */
+function tx(t, c){ return GX0 + (GX1 - GX0) * t / tEnd(c); }
+function yI(I){ return P1B - (P1B - P1T) * I / IMAX; }
+function yE(e){ var m = (P2T + P2B) / 2; return scaleE ? m - (P2B - P2T) / 2 * e / scaleE : m; }
+/* BayanSim.svgMath على نصٍّ كبّره القالب يقيس الرموز السفلية من الخطّ المكبَّر ثم يكبّرها ثانية؛ فيُعاد الخطّ إلى أصله أوّلاً */
+function svgM(t, s){ var f0 = t.getAttribute('data-fs0'); if (f0) t.setAttribute('font-size', f0); BayanSim.svgMath(t, s); }
+function halo(attrs){ attrs.stroke = '#fff'; attrs['stroke-width'] = 3; attrs['paint-order'] = 'stroke'; attrs['stroke-linejoin'] = 'round'; return attrs; }
+/* القالب يكبّر نصّ المشهد على الجوال (أصغره 9 px)، فتُحسب المسافات بين الوسوم بمعامل التكبير نفسه، ويُعاد الرسم حين يتغيّر حجم المشهد (resize) */
+var KF = 1;
+function fitK(){ try { var m = svg.getScreenCTM(), sc = m ? Math.hypot(m.a, m.b) : 0; return sc ? Math.max(1, 9 / (9.5 * sc)) : 1; } catch (e) { return 1; } }
+/* الارتفاعات بمعامل التكبير: على الحاسوب (KF = 1) كما هي، وحين يكبر الخطّ على الجوال تتّسع أشرطة النصّ (العنوانان فوق الرسمين وأرقام الزمن تحتهما)
+   ويقصر الرسمان بالنسبة نفسها، فلا يلامس رقمُ زمن الرسم الأعلى عنوانَ الرسم الأسفل، ولا يخرج عنوانٌ أو رقمٌ من البطاقة (y من 6 إلى 264) */
+var TK = 13;
+function layoutY(){
+  var F = function(fs){ return Math.max(fs, 9.5 * KF); }, f9 = F(9.5), f11 = F(11);
+  var yT1 = Math.max(20, 8 + 1.05 * f11);
+  TK = Math.max(13, 3.5 + f9);
+  var gap = Math.max(21, .3 * f9 + 2 + 1.05 * f11), bot = 262 - TK - .3 * f9;
+  P1T = yT1 + 10;
+  var sc = Math.min(1, (bot - P1T - (TK + gap + 10)) / 156);
+  P1B = P1T + 82 * sc; P2T = P1B + TK + gap + 10; P2B = P2T + 74 * sc;
+}
+function drawAxes(c, gx){
+  var ax = G.axes; ax.textContent = '';
+  KF = fitK(); GX0 = gx || Math.round(44 + 10 * KF);   /* يتّسع هامش التدريج الرأسيّ لـ «−3000» المكبَّر داخل البطاقة */
+  layoutY();
+  var last = [];
+  var te = tEnd(c), step = c.sw === 0 ? 0.5 : 0.1;
+  [[P1T, P1B], [P2T, P2B]].forEach(function(p, j){
+    for (var t = 0; t <= te + 1e-9; t += step){
+      var x = tx(t, c);
+      el('line', { x1: x, y1: p[0], x2: x, y2: p[1], stroke: '#F3F1EE', 'stroke-width': 1 }, ax);
+      /* الصفر يبدأ عند المحور ولا يتوسّطه، فلا يمسّ صفر التدريج الرأسيّ */
+      var tt = el('text', { x: t ? x : x + 1, y: p[1] + TK, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': t ? 'middle' : 'start', direction: 'ltr' }, ax); tt.textContent = f1(t);
+      if (t + step > te + 1e-9) last.push(tt);
+    }
+    el('line', { x1: GX0, y1: p[1], x2: GX1, y2: p[1], stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+    el('line', { x1: GX0, y1: p[0] - 4, x2: GX0, y2: p[1], stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  });
+  [0, 2, 4].forEach(function(I){
+    var y = yI(I);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, ax);
+    el('text', { x: GX0 - 6, y: y + 3.5, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = String(I);
+  });
+  var mid = (P2T + P2B) / 2;
+  el('line', { x1: GX0, y1: mid, x2: GX1, y2: mid, stroke: '#B9B4AD', 'stroke-width': 1 }, ax);
+  el('text', { x: GX0 - 6, y: mid + 3.5, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = '0';
+  if (scaleE){
+    el('text', { x: GX0 - 6, y: P2T + 6, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = String(scaleE);
+    /* فوق ⟦t⟧ (s) المكبَّر لا عليه */
+    el('text', { x: GX0 - 6, y: Math.min(P2B - 4, P2B + TK - 1.05 * Math.max(10.5, 9.5 * KF) - 1 - .3 * 9.5 * KF).toFixed(1), 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = '−' + scaleE;
+  }
+  el('text', { x: GX1 - 2, y: mid - 5 * KF, 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, ax).textContent = 'مع التيار';
+  el('text', { x: GX1 - 2, y: Math.min(mid + 14 * KF, P2B + TK - 1.35 * 9.5 * KF - 1).toFixed(1), 'font-size': 9.5, fill: '#8A8378', 'text-anchor': 'start', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, ax).textContent = 'عكس التيار';
+  BayanSim.svgMath(el('text', { x: GX0 - 4, y: P1T - 10, 'font-size': 11, 'font-weight': 700, fill: CI, 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦I⟧ (A)');
+  el('text', { x: GX1, y: P1T - 10, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = 'التيار في الملفّ';
+  BayanSim.svgMath(el('text', { x: GX0 - 4, y: P2T - 10, 'font-size': 11, 'font-weight': 700, fill: CE, 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦ε⟧ (V)');
+  el('text', { x: GX1, y: P2T - 10, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = 'القوة الدافعة الذاتية';
+  BayanSim.svgMath(el('text', { x: GX0 - 5, y: P2B + TK, 'font-size': 10.5, fill: '#5F574B', 'text-anchor': 'end', direction: 'ltr' }, ax), '⟦t⟧ (s)');
+  /* رقم الزمن الأخير في وسط خطّه، إلّا إن تجاوز المكبَّرُ حافّة البطاقة (x = 336) فيُزاح إلى داخلها */
+  if (KF > 1 && BayanSim.fitText){ BayanSim.fitText(); last.forEach(function(t){ try { var b = t.getBBox(), o = b.x + b.width - 334; if (o > 0) t.setAttribute('x', (parseFloat(t.getAttribute('x')) - o).toFixed(1)); } catch (e) {} });
+    /* وأرقام المحور الرأسيّ المكبَّرة (⟦−1000⟧ مثلاً) لا تخرج من حافّة البطاقة اليسرى (x = 6): يتّسع الهامش ويُعاد رسم المحورين مرّةً */
+    var mx = Infinity; [].forEach.call(ax.querySelectorAll('text[text-anchor="end"]'), function(t){ try { var b = t.getBBox(); if (b.width) mx = Math.min(mx, b.x); } catch (e) {} });
+    if (!gx && mx < 8) drawAxes(c, GX0 + Math.ceil(8 - mx));
+  }
+}
+function samples(c, t1){
+  var pts = [];
+  if (c.sw === 0){ for (var i = 0; i <= 160; i++){ var t = t1 * i / 160; pts.push(t); } return pts; }
+  var dt = CUTS[c.sw];
+  [0, T0 - 1e-9, T0, T0 + dt - 1e-9, T0 + dt, TOPEN].forEach(function(t){ if (t <= t1) pts.push(t); });
+  if (pts[pts.length - 1] < t1) pts.push(t1);
+  return pts;
+}
+function drawCurves(){
+  var g = G.curve; g.textContent = ''; var rf = G.ref; rf.textContent = '';
+  if (!cur || !(running || shown)) return;
+  var c = cur, ts = samples(c, tNow);
+  if (c.sw > 0 && scaleE && NEON <= scaleE){
+    var yn = yE(NEON);
+    el('line', { x1: GX0, y1: yn, x2: GX1, y2: yn, stroke: '#8E6BB8', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, rf);
+    /* فوق الخطّ، إلّا إن قرب من عنوان الرسم (المقياس 100 V) فتحته */
+    var above = yn - 4 - 10.5 * KF > P2T - 10 + 3 * KF;
+    BayanSim.svgMath(el('text', halo({ x: GX0 + 4, y: above ? yn - 4 : yn + 4 + 9.5 * KF, 'font-size': 9.5, fill: '#6B4A94', 'text-anchor': 'start', direction: 'ltr' }), rf), '⟦90 V⟧');
+  }
+  if (c.sw === 0){
+    var yf = yI(VBAT / c.R);
+    el('line', { x1: GX0, y1: yf, x2: GX1, y2: yf, stroke: CI, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .35 }, rf);
+  }
+  el('polyline', { points: ts.map(function(t){ return tx(t, c).toFixed(1) + ',' + yI(at(c, t).I).toFixed(1); }).join(' '), fill: 'none', stroke: CI, 'stroke-width': 2.8, 'stroke-linejoin': 'round' }, g);
+  el('polyline', { points: ts.map(function(t){ return tx(t, c).toFixed(1) + ',' + yE(at(c, t).eps).toFixed(1); }).join(' '), fill: 'none', stroke: CE, 'stroke-width': 2.8, 'stroke-linejoin': 'round' }, g);
+  var s = at(c, tNow);
+  el('circle', { cx: tx(tNow, c), cy: yI(s.I), r: 3.8, fill: '#fff', stroke: CI, 'stroke-width': 2.2 }, g);
+}
+/* السهمان فوق الملفّ: التيار نحو اليمين دائماً، وε مع التيار أو عكسه */
+function drawArrows(){
+  var c = cur, s = c ? at(c, tNow) : null;
+  var I = s ? s.I : 0, e = 0;
+  if (running && s) e = s.eps;
+  else if (shown) e = peak(c);
+  var showI = I > 0.005 || (shown && c.sw > 0);
+  G.arI.style.display = showI ? '' : 'none'; G.tI.style.display = showI ? '' : 'none';
+  svgM(G.tI, '⟦I⟧');
+  var showE = Math.abs(e) > 0.05;
+  G.arE.style.display = showE ? '' : 'none'; G.tE.style.display = showE ? '' : 'none';
+  if (showE){
+    var same = e > 0;
+    G.arE.setAttribute('x1', same ? 420 : 520); G.arE.setAttribute('x2', same ? 520 : 420);
+    G.arE.setAttribute('opacity', running ? 1 : .55);
+    svgM(G.tE, '⟦ε⟧');
+  }
+}
+function drawLabels(){
+  var c = cur, s = at(c, running || shown ? tNow : 0);
+  var txt = c.sw === 0 ? (running || shown ? 'المفتاح مغلق' : 'المفتاح مفتوح · التيار صفر') :
+            (running || shown ? (s.closed ? 'المفتاح مغلق' : 'المفتاح مفتوح') : 'المفتاح مغلق منذ زمن');
+  G.stateT.textContent = txt;
+  svgM(G.lab1, '⟦R = ' + f1(c.R) + ' Ω⟧   ⟦L = ' + f2(c.L) + ' H⟧');
+  svgM(G.lab2, 'البطارية ⟦12 V⟧ · النيون ⟦90 V⟧');
+  if (BayanSim.fitText) BayanSim.fitText();
+  /* سطرا اللوح بحجم خطّهما الفعليّ حول y = 244، فلا يتلامسان حين يكبر الخطّ */
+  var lf = parseFloat(G.lab1.getAttribute('font-size')) || 10.5, ld = Math.max(24, 1.3 * lf);
+  G.lab1.setAttribute('y', (244 - ld / 2).toFixed(1)); G.lab2.setAttribute('y', (244 + ld / 2).toFixed(1));
+  var w = 0; try { w = G.stateT.getComputedTextLength(); } catch (e) {}
+  var fs = parseFloat(G.stateT.getAttribute('font-size')) || 11.5;
+  w = Math.max(90, Math.round((w || 120) + 20));
+  G.card.setAttribute('x', 472 - w / 2); G.card.setAttribute('width', w);
+  G.card.setAttribute('height', (fs * 1.6).toFixed(1)); G.stateT.setAttribute('y', (6 + fs * 1.15).toFixed(1));
+}
+
+/* القالب يكبّر نصّ المشهد وحده (fitText)، والرسم الصغير في بطاقة القياس أضيق على الحاسوب (نحو 190 px لـ 260 وحدة):
+   بعد كلّ رسمٍ وكلّما تغيّر حجمه يُرفع خطّ ما يظهر أصغر من 9 px إليها، ويبقى ما هو أكبر. الحجم الأصليّ في data-fs0
+   (وإزاحة الجزء السفليّ في data-dy0) فلا يتراكم التكبير بين نداءٍ وآخر */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+/* ── الطاقة والقراءات ──────────────────────────────────── */
+/* عمود الطاقة جواب المهمّة 3 («من أين تأتي الومضة؟»)، فلا يظهر قبل أوّل تشغيلٍ فيها: في المهمّتين 1 و2 وفي توقّع المهمّة 3
+   تعرض البطاقة مخطّط الدائرة، ثم يظهر العمود مع أوّل تشغيلٍ في المهمّة 3، وفي الختام والتجربة الحرّة. */
+function energyOn(){
+  if (!A) return false;
+  var ph = A.phase();
+  if (ph.lab || ph.quiz) return true;
+  if (ph.key !== 'm3') return false;
+  return running || ph.solved || !!(shown && shown.ph === 'm3') || A.attempts().some(function(r){ return r.ph === 'm3'; });
+}
+function drawCircuit(box){
+  var c = cur, s = at(c, running || shown ? tNow : 0), lit = running ? flashK > .05 : !!(shown && shown.flash);
+  if (c.sw === 0 && !(running || shown)) s.closed = false;   /* قبل الغلق المفتاح مفتوح */
+  var W = { stroke: '#4A4F55', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  function ln(d, o){ var a = {}; for (var k in W) a[k] = W[k]; for (var j in (o || {})) a[j] = o[j]; a.d = d; return el('path', a, box); }
+  function lab(x, y, t, anc, col){ var a = { x: x, y: y, 'font-size': 13, 'font-weight': 700, fill: col || '#2C2C2A', 'text-anchor': anc || 'middle' }; if (anc) a.direction = 'ltr'; var e = el('text', a, box); BayanSim.svgMath(e, t); return e; }
+  /* البطارية على اليسار، والمفتاح والمقاومة أعلى، والملفّ يميناً، والمصباح موصولٌ عبر الملفّ */
+  ln('M40,30 V78 M40,86 V140 H170 V104 M170,56 V30 H148 M118,30 H110 M96,30 H40');
+  el('line', { x1: 27, y1: 78, x2: 53, y2: 78, stroke: '#2C2C2A', 'stroke-width': 2.2 }, box);
+  el('line', { x1: 33, y1: 86, x2: 47, y2: 86, stroke: '#2C2C2A', 'stroke-width': 4 }, box);
+  lab(58, 86, '⟦12 V⟧', 'start');
+  el('circle', { cx: 64, cy: 30, r: 2.6, fill: '#4A4F55' }, box); el('circle', { cx: 94, cy: 30, r: 2.6, fill: '#4A4F55' }, box);
+  ln(s.closed ? 'M64,30 L94,30' : 'M64,30 L89,14', { stroke: '#2C2C2A', 'stroke-width': 2.4 });
+  ln('M64,30 H40', {});
+  lab(79, 50, 'المفتاح');
+  ln('M118,30 l3.75,-6 l7.5,12 l7.5,-12 l7.5,12 l3.75,-6', { stroke: '#2C2C2A' });
+  lab(133, 50, '⟦R⟧');
+  ln('M170,56 c12,0 12,12 0,12 c12,0 12,12 0,12 c12,0 12,12 0,12 c12,0 12,12 0,12', { stroke: '#C27A3A', 'stroke-width': 2.4 });
+  lab(156, 85, '⟦L⟧', 'end');
+  ln('M170,44 H215 V71 M215,89 V118 H170');
+  el('circle', { cx: 215, cy: 80, r: 9, fill: lit ? '#FFB07A' : '#F3F1EE', stroke: lit ? '#E0782A' : '#7F98A8', 'stroke-width': 1.6 }, box);
+  el('line', { x1: 211, y1: 76, x2: 211, y2: 84, stroke: '#7F98A8', 'stroke-width': 1.4 }, box); el('line', { x1: 219, y1: 76, x2: 219, y2: 84, stroke: '#7F98A8', 'stroke-width': 1.4 }, box);
+  lab(229, 84, 'نيون', 'start', '#5F574B');
+  var cap = lab(130, 166, 'المصباح عبر الملفّ، ويضيء عند ⟦90 V⟧', null, '#5F574B'); cap.setAttribute('font-weight', 400); cap.setAttribute('font-size', 12.5);
+}
+function drawEnergy(){
+  var box = document.getElementById('ubar'); if (!box || !cur) return; box.textContent = '';
+  var on = energyOn(), hh = document.getElementById('ucard-h');
+  if (hh && hh.getAttribute('data-on') !== String(on)){
+    hh.setAttribute('data-on', String(on));
+    hh.innerHTML = on ? 'الطاقة المختزنة ' + BayanSim.math('⟦U = ½LI^2⟧') : 'الدائرة';
+    box.setAttribute('aria-label', on ? 'عمود الطاقة المختزنة في مجال الملفّ' : 'مخطّط الدائرة: بطارية ومفتاح ومقاومة وملفّ، ومصباح نيون موصولٌ عبر الملفّ');
+  }
+  if (!on){ drawCircuit(box); fitCard(box); return; }
+  var c = cur, s = at(c, running || shown ? tNow : 0), u = U(c, s.I), h = 136 * u / UMAX;
+  el('rect', { x: 60, y: 18, width: 46, height: 136, rx: 4, fill: '#F3F1EE' }, box);
+  if (u > 1e-4) el('rect', { x: 60, y: 154 - h, width: 46, height: h, rx: 4, fill: CU }, box);
+  [0, 4, 8].forEach(function(v){ var y = 154 - 136 * v / UMAX; el('text', { x: 54, y: y + 4, 'font-size': 10, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, box).textContent = v + ' J'; });
+  BayanSim.svgMath(el('text', { x: 186, y: 62, 'font-size': 16, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle', direction: 'ltr' }, box), '⟦U ' + qv(u, f2(u)) + ' J⟧');
+  var cap;
+  if (c.sw === 0) cap = running ? 'تُختزن والتيار يصعد' : (shown ? 'مختزنة في مجال الملفّ' : 'لا طاقة، والتيار صفر');
+  else cap = (shown || (running && !s.closed)) ? (shown && shown.flash ? 'صارت ضوءاً وحرارة' : 'صارت حرارة عند المفتاح') : 'قبل فتح المفتاح';
+  el('text', { x: 186, y: 90, 'font-size': 11, fill: '#5F574B', 'text-anchor': 'middle' }, box).textContent = cap;
+  fitCard(box);
+}
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(){
+  var c = cur, live = running || shown, s = at(c, live ? tNow : 0);
+  setRead('r-i', BayanSim.math('⟦' + f2(s.I) + ' A⟧'), c.sw === 0 ? BayanSim.math('النهائيّ ⟦{V}/{R}⟧') : (live && !s.closed ? 'بعد فتح المفتاح' : 'قبل الفتح ثابت'));
+  if (!live){ setRead('r-e', '—', 'بعد التشغيل', true); setRead('r-r', '—', '&nbsp;', true); setRead('r-n', '—', BayanSim.math('يضيء عند ⟦90 V⟧'), true); return; }
+  var e = running ? s.eps : peak(c);
+  setRead('r-e', BayanSim.math('⟦' + fV(e) + '⟧'), Math.abs(e) < .05 ? 'التيار لا يتغيّر' : (e > 0 ? 'مع التيار' : 'عكس التيار') + (running ? '' : (c.sw === 0 ? '، لحظة الغلق' : '، أثناء القطع')));
+  var rt = running ? s.rate : (c.sw === 0 ? VBAT / c.L : -(VBAT / c.R) / CUTS[c.sw]);
+  setRead('r-r', BayanSim.math('⟦' + (Math.abs(rt) >= 999.5 ? Math.round(Math.abs(rt)) : f1(Math.abs(rt))) + ' A/s⟧'), Math.abs(rt) < .005 ? 'ثابت' : (rt > 0 ? 'تزايد' : 'تناقص') + (running ? '' : (c.sw === 0 ? '، أكبره عند الغلق' : '، أثناء القطع')));
+  var lit = running ? flashK > .05 : !!(shown && shown.flash);
+  setRead('r-n', lit ? 'يومض' : 'مطفأ', BayanSim.math('يضيء عند ⟦90 V⟧'));
+}
+function hud(a){
+  var s = at(cur, tNow);
+  a.hud.innerHTML = running ? '<span>' + BayanSim.math('⟦t = ' + f2(tNow) + ' s⟧') + '</span><span>' + BayanSim.math('⟦I = ' + f2(s.I) + ' A⟧') + '</span>' : '<span>' + (shown ? 'انتهى التشغيل' : 'جاهز') + '</span>';
+}
+function drawAll(a){
+  var st = at(cur, running || shown ? tNow : 0);
+  if (cur.sw === 0 && !(running || shown)) st.closed = false;   /* قبل الغلق تكون ذراع المفتاح مرفوعة، كما تقول لافتته */
+  drawAxes(cur); drawCurves(); drawArrows(); drawLabels(); drawEnergy(); drawReads(); set3D(st); if (a) hud(a);
+}
+function cfgOf(S){ return { L: S.L, R: S.R, sw: S.sw }; }
+function same(a, b){ return a && b && a.L === b.L && a.R === b.R && a.sw === b.sw; }
+function sync(a){
+  var c = cfgOf(a.S);
+  if (!same(c, cur)){ cur = c; shown = null; tNow = 0; flashK = 0; scaleE = 0; }
+}
+
+/* ── رسم بطاقة البداية والأيقونة ─────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="18" y="14" width="200" height="108" rx="8" fill="#fff"/><path d="M36,100 H206 M36,100 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M38,98 C60,50 90,36 200,32" fill="none" stroke="#0D345E" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M38,40 C60,80 90,94 200,98" fill="none" stroke="#B4532A" stroke-width="3" stroke-linecap="round"/>' +
+  '<rect x="262" y="104" width="180" height="12" rx="3" fill="#C9A27A"/>' +
+  '<rect x="300" y="78" width="104" height="26" rx="6" fill="#E4DCCB"/>' +
+  '<g stroke="#C27A3A" stroke-width="4">' + [0,1,2,3,4,5,6,7,8].map(function(i){ return '<line x1="' + (310 + i * 10.5) + '" y1="74" x2="' + (310 + i * 10.5) + '" y2="108"/>'; }).join('') + '</g>' +
+  '<rect x="400" y="40" width="20" height="38" rx="8" fill="#EAF4F7" stroke="#7F98A8" stroke-width="1.5"/><circle cx="410" cy="56" r="7" fill="#FF8A3D"/>' +
+  '<rect x="270" y="58" width="22" height="46" rx="4" fill="#2F4E7A"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3"/><path d="M5 12c0-3 3-3 3 0s3 3 3 0 3-3 3 0 3 3 3 0"/><path d="M17 12h5"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+function isCfg(r, L, R, sw){ return Math.abs(r.L - L) < 1e-9 && r.R === R && r.sw === sw; }
+var api = BayanSim.start({
+  title: 'الحث الذاتي في الملف', sub: 'القوة الدافعة الذاتية عند الغلق والفتح', icon: ICON, art: ART,
+  voice: window.RL_VOICE, voiceBase: 'rl-self-induction-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'الدائرة ومنحنيا التيار والقوة الدافعة', runLabel: 'تبديل المفتاح', resetLabel: 'إعادة الدائرة',
+  dataLabel: 'الطاقة والقياسات',
+  state: { L: 0.5, R: 6, sw: 0 },
+  knobs: [
+    { id: 'L', label: 'الحث الذاتي ⟦L⟧', color: '#0D345E', min: 0.1, max: 1, step: 0.05, fmt: function(v){ return '⟦' + f2(v) + ' H⟧'; }, say: function(v){ return f2(v) + ' هنري'; } },
+    { id: 'R', label: 'المقاومة ⟦R⟧', color: '#7A8794', min: 3, max: 12, step: 1, fmt: function(v){ return '⟦' + f1(v) + ' Ω⟧'; }, say: function(v){ return v + ' أوم'; },
+      sub: function(v){ return BayanSim.math('التيار النهائيّ ⟦' + f2(VBAT / v) + ' A⟧'); } },
+    { id: 'sw', label: 'المفتاح وزمن القطع ⟦Δt⟧', color: '#B4532A', min: 0, max: 3, step: 1,
+      fmt: function(v){ return v === 0 ? 'غلق المفتاح' : 'فتح، القطع في ⟦' + cutTxt(v) + '⟧'; }, say: function(v){ return v === 0 ? 'غلق المفتاح' : 'فتح المفتاح'; } }
+  ],
+  logCols: [
+    { h: 'المفتاح', f: function(r){ return r.sw === 0 ? 'غلق' : BayanSim.math('فتح ⟦' + cutTxt(r.sw) + '⟧'); } },
+    { h: '⟦L⟧', f: function(r){ return '⟦' + f2(r.L) + ' H⟧'; } }, { h: '⟦R⟧', f: function(r){ return '⟦' + f1(r.R) + ' Ω⟧'; } },
+    { h: '⟦ε⟧', f: function(r){ return BayanSim.math('⟦' + fV(r.eps) + '⟧') + (r.eps > 0 ? ' مع' : ' عكس'); } },
+    { h: 'المصباح', f: function(r){ return r.flash ? 'ومض' : '—'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 لحظة الغلق', title: 'لحظة غلق المفتاح', setup: { L: 0.5, R: 6, sw: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'zero', t: '⟦I = 0⟧ و⟦ε = 0⟧، فالتيار صفر' }, { k: 'jump', t: '⟦I = 2.0 A⟧ فوراً و⟦ε = 0⟧' }, { k: 'ok', t: '⟦I = 0⟧ و⟦ε = 12 V⟧ عكس التيار' } ],
+      why: { zero: 'm1_zero', jump: 'm1_jump', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return isCfg(r, 0.5, 6, 0); })[0]; },
+      result: function(r){ return BayanSim.math('لحظة الغلق ⟦I = 0⟧ و⟦ε = 12 V⟧ عكس التيار، وبعد زمنٍ طويل ⟦I ' + qv(r.Ifin, f2(r.Ifin)) + ' A⟧ و⟦ε = 0⟧.'); } },
+    { key: 'm2', chip: '2 لحظة الفتح', title: 'لحظة فتح المفتاح', setup: { L: 0.5, R: 3, sw: 3 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'always', t: '⟦1.0 × 10^3 V⟧ عكس التيار، كالعادة' }, { k: 'ok', t: '⟦1.0 × 10^3 V⟧ مع التيار، فالتيار يتناقص' }, { k: 'none', t: 'لا قوة دافعة، فالتيار في اتجاهه نفسه' } ],
+      why: { always: 'm2_always', ok: 'm2_ok', none: 'm2_none' },
+      check: function(At){ return At.filter(function(r){ return isCfg(r, 0.5, 3, 3); })[0]; },
+      result: function(r){ return BayanSim.math('هبط ⟦4.0 A⟧ في ⟦2.0 ms⟧ فبلغت ⟦ε ' + qv(r.eps, fV(r.eps)) + '⟧ مع التيار، فأومض المصباح.'); } },
+    { key: 'm3', chip: '3 ومضة المصباح', title: 'من أين تأتي الومضة؟', setup: { L: 0.5, R: 3, sw: 1 }, free: ['sw'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'battery', t: 'من البطارية مباشرة' }, { k: 'ok', t: 'من الطاقة المختزنة في مجال الملفّ' }, { k: 'heat', t: 'من حرارة المقاومة أثناء التيار الثابت' } ],
+      why: { battery: 'm3_battery', ok: 'm3_ok', heat: 'm3_heat' },
+      /* تشغيلٌ في هذه المهمّة نفسها: تشغيل المهمّة 2 (القطع في 2.0 ms) يطابق الشرط، فكان يحلّها من أوّل تشغيلٍ بطيء */
+      check: function(At){ return At.filter(function(r){ return r.ph === 'm3' && Math.abs(r.L - 0.5) < 1e-9 && r.R === 3 && r.sw > 0 && r.flash; })[0]; },
+      miss: function(r){ if (!r || r.sw === 0 || r.flash) return null; return { clip: 'm3_slow', html: BayanSim.math(api.T('m3_slow') + ' بلغت ⟦' + fV(r.eps) + '⟧ فقط.') }; },
+      result: function(r){ return BayanSim.math('بلغت ⟦ε ' + qv(r.eps, fV(r.eps)) + '⟧ فأومض المصباح، وفرغ ⟦U ' + qv(r.U0, f2(r.U0)) + ' J⟧ من مجال الملفّ.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'ملفٌّ ⟦L = 2.0 H⟧ يزداد تياره من ⟦1.0 A⟧ إلى ⟦4.0 A⟧. ما الزيادة في الطاقة المختزنة فيه؟',
+    opts: [ { k: 'a', ok: false, t: '⟦9.0 J⟧', why: 'هذا ⟦½L(ΔI)^2⟧ بتربيع الفرق. الطاقة تتبع ⟦I^2⟧، فنطرح الطاقتين: ⟦16 − 1.0 = 15 J⟧.' },
+            { k: 'b', ok: true, t: '⟦15 J⟧' },
+            { k: 'c', ok: false, t: '⟦16 J⟧', why: 'هذه الطاقة النهائية وحدها. كان في الملفّ قبلها ⟦½ × 2.0 × 1.0^2 = 1.0 J⟧، فالزيادة ⟦15 J⟧.' },
+            { k: 'd', ok: false, t: '⟦3.0 J⟧', why: 'أُغفل التربيع: ⟦½ × 2.0 × (4.0 − 1.0)⟧. الصحيح ⟦½ × 2.0 × (4.0^2 − 1.0^2) = 15 J⟧.' } ],
+    summary: [ 'الملفّ يعاكس تغيّر تياره: لحظة الغلق ⟦I = 0⟧ و⟦ε⟧ تساوي جهد البطارية، وبعد زمنٍ طويل ⟦ε = 0⟧ والتيار ⟦{V}/{R}⟧.',
+               '⟦|ε| = L{|ΔI|}/{Δt}⟧ تعاكس تزايد التيار وتسانده وهو يتناقص، وكلّما قصر زمن القطع كبرت.',
+               'شغل البطارية ضدّ ⟦ε⟧ يُختزن في مجال الملفّ ⟦U = ½LI^2⟧، ويتحوّل عند القطع ضوءاً وحرارة.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نضاعف ⟦L⟧ ونغلق: هل يتغيّر التيار النهائيّ أم سرعة صعوده؟', 'نفتح بالأزمنة الثلاثة: متى يومض المصباح؟', 'ما المقاومة التي تجعل ⟦U = 1.0 J⟧ مع ⟦L = 0.50 H⟧؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && L.sw === 0 && At.some(function(r){ return r !== L && r.sw === 0 && r.R === L.R && r.L !== L.L; })) return { clip: 'lab_long' };
+      if (L && L.sw === 0) return { html: BayanSim.math('آخر تشغيل: غلق، ⟦ε ' + qv(L.eps, fV(L.eps)) + '⟧ عكس التيار لحظة الغلق، والطاقة المختزنة في النهاية ⟦' + f2(L.U0) + ' J⟧.') };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ⟦ε ' + qv(L.eps, fV(L.eps)) + '⟧، والطاقة قبل القطع ⟦' + f2(L.U0) + ' J⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3 id="ucard-h">الدائرة</h3><svg id="ubar" viewBox="0 0 260 176" role="img" aria-label="مخطّط الدائرة"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-i"><div class="k">التيار ' + BayanSim.math('⟦I⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-e"><div class="k">القوة الدافعة ' + BayanSim.math('⟦ε⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-r"><div class="k">المعدّل ' + BayanSim.math('⟦ΔI/Δt⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-n"><div class="k">مصباح النيون</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    var ub = document.getElementById('ubar'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(ub); }).observe(ub);
+    sync(a); drawAll(a);
+  },
+  reset: function(a){ if (running) return; cur = null; sync(a); drawAll(a); },
+  resize: function(a){ if (!running && cur) drawAll(a); },   /* يُعاد وضع الوسوم بمعامل التكبير الجديد حين يتغيّر حجم المشهد بين المراحل */
+  change: function(a){ if (running) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      cur = null; sync(a);
+      var c = cur, te = tEnd(c), t0 = 0, dur = BayanSim.reduced ? 1.5 : RUN, pk = peak(c), lit = c.sw > 0 && pk >= NEON, tFlash = -1;
+      scaleE = c.sw === 0 ? niceE(VBAT) : niceE(Math.max(pk, 100));
+      running = true; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var real = (ts - t0) / 1000, f = Math.min(1, real / dur);
+        tNow = te * f;
+        var s = at(c, tNow);
+        if (lit && !s.closed && tFlash < 0) tFlash = real;
+        flashK = tFlash >= 0 ? Math.max(0, 1 - (real - tFlash) / 0.9) : 0;
+        drawCurves(); drawArrows(); drawLabels(); drawEnergy(); drawReads(); set3D(s); hud(a);
+        if (f < 1 || flashK > 0){ requestAnimationFrame(step); return; }
+        running = false; V.live = false; flashK = 0;
+        var I0 = VBAT / c.R;
+        var r = { L: c.L, R: c.R, sw: c.sw, eps: pk, flash: lit, Ifin: c.sw === 0 ? I0 : 0, U0: U(c, I0), ph: a.phase().key };
+        shown = r; drawAll(a);
+        a.live.textContent = c.sw === 0 ? 'أُغلق المفتاح: صعد التيار من الصفر إلى ' + f2(I0) + ' أمبير، وكانت القوة الدافعة الذاتية 12 فولت عكس التيار لحظة الغلق.'
+          : 'فُتح المفتاح: بلغت القوة الدافعة الذاتية ' + BayanSim.plain('⟦' + fV(pk) + '⟧') + ' مع التيار' + (lit ? '، وأومض المصباح.' : '، ولم يضئ المصباح.');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
