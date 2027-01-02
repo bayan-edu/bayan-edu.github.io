@@ -5759,12 +5759,22 @@ body:has(.tx){--page:#F4F5F7}
   .tx .tx-savebar{gap:6px}
 }
 
-/* ── تحليلُ الأداء: الفلاتر · دليلُ النطاقات · القائمة · اللوحة ── */
+/* ── الطلاب: الفلاتر · الحالات · دليلُ النطاقات · القائمة · اللوحة ── */
 .tx-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
 .tx .tx-fl{flex:1 1 165px;width:auto;min-width:0}
 .tx-seg{flex:none;display:inline-flex;gap:3px;padding:3px;border:1px solid var(--tx-line);border-radius:10px;background:var(--tx-muted)}
 .tx .tx-segb{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:var(--tx-text-2);font-weight:700;font-size:.9rem}
 .tx .tx-segb[aria-pressed="true"]{background:var(--tx-act-bg);color:var(--tx-on-act)}
+/* 🆕 b394 · حالاتُ الطلاب: أزرارٌ بأعدادها، والمختارُ أزرقُ التفاعل */
+.tx-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tx-chips:is(:empty,[hidden]){display:none}
+.tx .tx-fl[hidden]{display:none}
+.tx .tx-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--tx-line);border-radius:999px;
+  background:var(--tx-surface);color:var(--tx-text-2);font-weight:700;font-size:.88rem;line-height:1.4;transition:background .15s ease,border-color .15s ease}
+.tx .tx-chip[aria-pressed="true"]{border-color:var(--tx-act-bd);background:var(--tx-act-tint);color:var(--tx-act)}
+.tx-chn{font-family:'Readex Pro','Almarai',sans-serif;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx-text)}
+.tx .tx-chip[aria-pressed="true"] .tx-chn{color:inherit}
+@media (hover:hover){.tx .tx-chip:hover{border-color:var(--tx-line-2)}}
 .tx .tx-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:14px;font-size:.84rem;color:var(--tx-text-3)}
 .tx-legend>span{display:inline-flex;align-items:center;gap:6px}
 .tx-lgd{font-weight:700}

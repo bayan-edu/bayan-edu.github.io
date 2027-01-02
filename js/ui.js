@@ -13,7 +13,7 @@ import { renderMark, whenReady as avatarReady } from './avatar.js';
    والدمجُ مرّ بلا تعارضٍ **لأنّ الجانبين كتبا السطرَ نفسَه حرفاً** — وهو
    أخبثُ ما في التصادم: لا يشتكي. ⇒ هذه ترفعه، **فالختمُ يجيب «أيُّ شيفرةٍ
    يشغّلها المتصفّح»، وجوابان لسؤالٍ واحدٍ لا جواب.** */
-export const BUILD = "b393";
+export const BUILD = "b394";
 
 /* ── مراسي الصفحة ── */
 export const app = document.getElementById("app");
@@ -914,7 +914,7 @@ export function watchAddress(onHome){
 const DEST = {
   student: [['subjects','المواد'], ['cards','تذكّرها'], ['perf','الأداء'],
             ['feedback','ملاحظاتي'], ['chat','الرسائل']],
-  teacher: [['grade','التصحيح'],   ['students','الأداء'],   ['inbox','الرسائل'],
+  teacher: [['grade','التصحيح'],   ['students','الطلاب'],   ['inbox','الرسائل'],
             ['mySubjects','موادّي'], ['editor','التأليف']],
   /* 🔓 b90 · «الطلبات» تقاعدت من شريط المدير: لم يعد أحدٌ يصل
      `pending_teacher` — `register_teacher` تمنح الدور فوراً، والتأليفُ
@@ -927,7 +927,7 @@ const DEST = {
      وكانت وجهاتُه الخمس كلُّها وجهاتَ معلّم بعد تقاعد «الطلبات» في
      `b90`، فيدير المنصّةَ من حيث يُصحّح أوراقَ طلابه. والصلاحياتُ
      والسجلُّ والمستجدات في `console` (152). */
-  admin:   [['console','الإدارة'],  ['students','الأداء'],  ['editor','التأليف'],
+  admin:   [['console','الإدارة'],  ['students','الطلاب'],  ['editor','التأليف'],
             ['grade','التصحيح'],    ['inbox','الرسائل'],    ['mySubjects','موادّي']]
 };
 

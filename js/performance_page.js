@@ -405,7 +405,7 @@ export function pageHTML(p){
   const sub = pick(opts, 'subject_id', sel.subject), strands = sub?.strands || [], br = pick(strands, 'strand_id', sel.strand);
   const names = [me ? (sub ? '' : 'أدائي') : d.student?.name || 'طالب', sub?.name, br?.name].filter(Boolean);
   return `<div class="lp pm"><div class="pm-in">
-    <header class="pm-head"><div class="pm-ttl">${me ? '' : `<button type="button" class="pm-pill" id="bk">${BACK}تحليل الأداء</button>`}<h1>${names.map(bdi).join('، ')}</h1>
+    <header class="pm-head"><div class="pm-ttl">${me ? '' : `<button type="button" class="pm-pill" id="bk">${BACK}الطلاب</button>`}<h1>${names.map(bdi).join('، ')}</h1>
         ${br ? pill('data-br=""', 'كلّ الفروع') + bdi(br.name) : ''}
         ${headLine(tr, me, br || sub).replace(/^(?=.)(.*)$/s, '<p class="pm-line">$1</p>')}${me ? '' : levelLines(d.levels, sub)}</div></header>
     ${strip(p)}
@@ -420,7 +420,7 @@ const shell = (title, inner) => `<div class="lp pm"><div class="pm-in"><header c
 export const waitHTML = title => shell(title, `<span class="sr-only" role="status">جار التحميل…</span>
     <div class="pm-stats">${'<i class="sk-b pm-sk low"></i>'.repeat(3)}</div><div class="pm-hero"><i class="sk-b pm-sk"></i><i class="sk-b pm-sk"></i></div>`);
 /* `inner` جاهزٌ للصفحة (صندوقُ الخطأ أو جملة) */
-export const noteHTML = (title, inner, back) => shell(title, `${back ? `<p>${pill('id="bk"', 'تحليل الأداء')}</p>` : ''}${inner}`);
+export const noteHTML = (title, inner, back) => shell(title, `${back ? `<p>${pill('id="bk"', 'الطلاب')}</p>` : ''}${inner}`);
 
 /* ═══════════ الحبر: يُرسم بعد أن يُعرف العرض ═══════════
    🔑 و`first` للكتابة الأولى وحدها: إعادةُ الرسم بتبدّل العرض (درجُ القائمة · دورانُ الهاتف) لا تُعيد الحركة.

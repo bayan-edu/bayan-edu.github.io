@@ -51,9 +51,10 @@ import { subjectArt, openLessonAt } from './student.js';         // 🆕 b292 ·
    شخّصنا في هذه الجلسة ثلاثَ مرّات منطقاً سليماً وسببُ العطل ملفٌّ
    لم يصل. ⇒ حين يختلف الختمان يُعلَن الاختلاف في الشاشة.
    ⚠️ ويُرفع مع BUILD في كلّ نسخة — وإلّا صار إنذاراً كاذباً يُتجاهل. */
-const MOD = "b393";
+const MOD = "b394";
 
-const F = { level:null, subject:null, view:'list', search:'', opts:null };
+/* `rows` ما وصل للفلتر الحاليّ · `total` طلابُه كلُّهم بلا فلتر · `state` حالةٌ من STATES · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
+const F = { level:null, subject:null, view:'list', search:'', state:null, opts:null, rows:null, total:0, tok:0 };
 /* 🔁 b292 · `d` و`dx` ما يُعرض الآن (لإعادة الرسم بلا جلب) · `more` ما فُتح باقيه · `view` فروعُ المادّة أم أسابيعُها · `tok` يُبطل ردّاً سبقه اختيارٌ أحدث */
 const M = { uid:null, forMe:false, subject:null, strand:null, view:'strands',
             more:{}, opts:null, base:null, d:null, dx:null, dx0:null, tok:0 };
@@ -293,24 +294,49 @@ function rushLine(r, forMe){
 }
 
 
-/* ═══════════ ③ قائمة الطلاب واللوحة — للمعلّم والمدير ═══════════
+/* ═══════════ ③ الطلاب: القائمة واللوحة — للمعلّم والمدير ═══════════
    🎨 الهيئةُ `.tx` (آخرُ screens.css) كشاشات المعلّم الأخرى: الفلاترُ في صفٍّ واحد، والعرضان زرّان متجاوران،
-      ودليلُ النطاقات تحتهما يقول ما يعنيه كلُّ لون قبل أن يُرى في صفّ. */
+      ودليلُ النطاقات تحتهما يقول ما يعنيه كلُّ لون قبل أن يُرى في صفّ.
+   🆕 b394 · **كان «الأداء» وفيه من له نتيجةٌ وحده، فصار «الطلاب» وفيه كلُّهم** (قرارُ المالك · ٢ يناير ٢٠٢٧ · sql/481):
+      من لم يبدأ أوّلُ من يحتاج متابعة، وكان غائباً عن القائمة بلا كلمةٍ تقول ذلك.
+   🔑 والحالاتُ والبحثُ على ما وصل بلا نداءٍ جديد: العددُ على كلّ زرٍّ هو عددُ الصفوف تحته. والصفُّ والمادّةُ من القاعدة:
+      بهما تتغيّر النتيجةُ نفسُها لا الظهور. */
+
+const SILENT_DAYS = 7;
+/* الترتيبُ ترتيبُ الفعل: ما ينتظر المعلّم، ثمّ من لم يبدأ، ثمّ من توقّف، ثمّ من تعثّر.
+   📌 و«بلا نشاط» لمن بدأ وحده: من لم يبدأ له زرُّه، فلا يُعدّ الطالبُ مرّتين لسببٍ واحد */
+const STATES = [
+  ['wait',   'ينتظر التصحيح',         r => r.waiting > 0],
+  ['new',    'لم يبدأ',               r => r.started === false],
+  ['silent', 'بلا نشاط منذ أسبوع',    r => r.started !== false && r.days_silent >= SILENT_DAYS],
+  ['low',    `إتقان أقل من ${AR(60)}٪`, r => r.mastery != null && band(r.mastery, true) === 'low']
+];
+/* «احمد» تجد «أحمد»، و«فاطمه» تجد «فاطمة» */
+const fold = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '')
+  .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 
 export async function loadStudents(){
   nav('students');
-  head("تحليل الأداء", "الأضعف أوّلاً — الترتيب توجيه");
+  head("الطلاب", "الأقل إتقاناً أولاً، ثم من لا نتيجة له بعد");
   app.innerHTML = `<div class="tx">${skeleton('rows')}</div>`;
 
-  /* القوائم من النداء غير المُصفّى — نفس درس b47 */
-  if(!F.opts){
-    const { data, error } = await api.cohortPerformance(null, null);
-    if(error){ app.innerHTML = `<div class="tx">${errBox(error,'لوحة الأداء')}</div>`; return; }
-    F.opts = {
-      subjects: (data?.by_subject||[]).map(x => [x.subject_id, x.name]),
-      levels:   (data?.by_level  ||[]).map(x => [x.level_id,   x.name])
-    };
-  }
+  /* القوائمُ من النداء غير المُصفّى — نفس درس b47.
+     🔁 b394 · وتُبنى في كلّ دخولٍ لا مرّةً في الجلسة، ومن الطلاب لا من المحاولات: صفٌّ لم يبدأ فيه أحدٌ لا يغيب عن الفلتر */
+  const [ros, coh] = await Promise.all([api.studentsOverview(null, null, null), api.cohortPerformance(null, null)]);
+  if(!app.querySelector('.tx')) return;
+  if(ros.error){ app.innerHTML = `<div class="tx">${errBox(ros.error,'قائمة الطلاب')}</div>`; return; }
+  const all = ros.data || [], levels = new Map(), subjects = new Map();
+  (coh.data?.by_level   || []).forEach(x => x.level_id   != null && levels.set(x.level_id, x.name));
+  (coh.data?.by_subject || []).forEach(x => x.subject_id != null && subjects.set(x.subject_id, x.name));
+  all.forEach(r => { if(r.level_id != null) levels.set(r.level_id, r.level);
+                     (r.taught || []).forEach(t => subjects.set(t.id, t.name)); });
+  const byName = m => [...m].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ar'));
+  F.opts = { levels: byName(levels), subjects: byName(subjects) };
+  /* ما اختير في زيارةٍ سابقةٍ ولم يعد في القائمة يُنسى: وإلّا صُفّيت الشاشةُ بما لا يُرى */
+  if(!levels.has(F.level))     F.level = null;
+  if(!subjects.has(F.subject)) F.subject = null;
+  F.total = all.length;
+  F.rows  = F.level == null && F.subject == null ? all : null;
 
   const sel = (id, cur, list, all) => `
     <select id="${id}" class="tx-in tx-fl" aria-label="${escA(all)}">
@@ -327,6 +353,7 @@ export async function loadStudents(){
              value="${escA(F.search)}">
       <div class="tx-seg" role="group" aria-label="طريقة العرض">${seg('list','القائمة')}${seg('board','اللوحة')}</div>
     </div>
+    <div class="tx-chips" id="anChips" role="group" aria-label="حالة الطلاب"></div>
     <p class="tx-legend"><span class="tx-lgd">نطاقات الإتقان:</span>
       <span><i class="tx-sw low" aria-hidden="true"></i>أقل من ${AR(60)}٪</span>
       <span><i class="tx-sw mid" aria-hidden="true"></i>${AR(60)}–${AR(80)}٪</span>
@@ -334,9 +361,10 @@ export async function loadStudents(){
     <div id="anBody">${skeleton('rows')}</div>
     <p class="tx-foot">نسخة الواجهة <bdi>${BUILD}</bdi>${stamp()}</p></div>`;
 
-  document.getElementById('flLevel').onchange   = e => { F.level = num(e.target.value); render(); };
-  document.getElementById('flSubject').onchange = e => { F.subject = num(e.target.value); render(); };
-  document.getElementById('flSearch').oninput   = e => { F.search = e.target.value; if(F.view==='list') render(); };
+  const refilter = () => { F.rows = null; render(); };
+  document.getElementById('flLevel').onchange   = e => { F.level = num(e.target.value); refilter(); };
+  document.getElementById('flSubject').onchange = e => { F.subject = num(e.target.value); refilter(); };
+  document.getElementById('flSearch').oninput   = e => { F.search = e.target.value; if(F.view==='list' && F.rows) paintList(); };
   app.querySelectorAll('.tx-segb').forEach(b => b.onclick = () => {
     F.view = b.dataset.v;
     app.querySelectorAll('.tx-segb').forEach(x => x.setAttribute('aria-pressed', String(x===b)));
@@ -350,43 +378,77 @@ export async function loadStudents(){
 async function render(){
   const box = document.getElementById('anBody');
   if(!box) return;
+  const tok = F.tok = (F.tok || 0) + 1, late = () => tok !== F.tok || !document.body.contains(box);
+  /* الحالاتُ والبحثُ للقائمة وحدها: اللوحةُ متوسّطاتٌ لا أسماء */
+  const list = F.view === 'list';
+  document.getElementById('anChips').hidden = !list;
+  document.getElementById('flSearch').hidden = !list;
+  if(list && F.rows) return paintList();
   box.innerHTML = skeleton('rows');
   box.setAttribute('aria-busy', 'true');
-  if(F.view === 'list') await renderList(box);
-  else                  await renderBoard(box);
-  box.removeAttribute('aria-busy');
+  if(list){
+    const { data, error } = await api.studentsOverview(F.level, F.subject, null);
+    if(late()) return;                       // اختيارٌ أحدثُ سبق هذا الردّ
+    if(error){ document.getElementById('anChips').innerHTML = ''; box.innerHTML = errBox(error,'قائمة الطلاب'); }
+    else { F.rows = data || []; paintList(); }
+  }
+  else await renderBoard(box, late);
+  if(!late()) box.removeAttribute('aria-busy');
 }
 
-async function renderList(box){
-  const { data, error } = await api.studentsOverview(F.level, F.subject, F.search);
-  if(error){ box.innerHTML = errBox(error,'قائمة الطلاب'); return; }
-  const rows = data || [];
+function paintList(){
+  const box = document.getElementById('anBody'), chips = document.getElementById('anChips');
+  if(!box || !chips) return;
+  box.removeAttribute('aria-busy');
+  const key = fold(F.search), named = F.rows.filter(r => !key || fold(r.name).includes(key));
+  const n = Object.fromEntries(STATES.map(([k, , f]) => [k, named.filter(f).length]));
+  /* حالةٌ لا أحدَ فيها لا زرَّ لها — إلّا المختارة، فزرُّها بابُ الخروج منها */
+  const chip = (k, t, c) => `<button type="button" class="tx-chip" data-st="${k}" aria-pressed="${(F.state || '') === k}">${t}
+      <span class="tx-chn">${AR(c)}</span></button>`;
+  const shown = F.total ? STATES.filter(([k]) => n[k] || F.state === k) : [];
+  const focus = document.activeElement?.dataset?.st;
+  chips.innerHTML = shown.length ? chip('', 'الكل', named.length) + shown.map(([k, t]) => chip(k, t, n[k])).join('') : '';
+  chips.querySelectorAll('[data-st]').forEach(b => {
+    b.onclick = () => { F.state = b.dataset.st || null; paintList(); };
+    if(b.dataset.st === focus) b.focus({ preventScroll: true });
+  });
 
+  const st = STATES.find(([k]) => k === F.state), rows = st ? named.filter(st[2]) : named;
   if(!rows.length){
-    /* قد يكون الحاجز صلاحيةً أو فلتراً أو غيابَ محاولات — ثلاثةٌ لا تُخلط */
-    box.innerHTML = `<p class="tx-empty" role="status">${esc(F.search ? "لا اسم يطابق البحث"
-                                                              : "لا محاولات بعد ضمن هذا الفلتر")}</p>`;
+    /* لا طلابَ أصلاً · لا اسمَ يطابق · لا أحدَ في هذه الحالة أو الفلتر — أربعةٌ لا تُخلط */
+    box.innerHTML = `<p class="tx-empty" role="status">${
+      !F.total       ? 'لا طلاب بعد. يظهر هنا كل طالب يختارك معلماً.'
+      : key && !named.length ? 'لا اسم يطابق البحث'
+      : st           ? 'لا أحد في هذه الحالة'
+                     : 'لا طلاب ضمن هذا الفلتر'}</p>`;
     return;
   }
-
   box.innerHTML = studentListHTML(rows);
   box.querySelectorAll('[data-u]').forEach(el =>
     el.onclick = () => openStudentCard(el.dataset.u));
 }
 
-// الرسم فقط مشترك مع جولة الزائر. يبقى فتح الملفّ الحقيقي في renderList.
+// الرسم فقط مشترك مع جولة الزائر. يبقى فتح الملفّ الحقيقي في paintList.
 export function studentListHTML(rows){
   /* 🎨 الصفُّ زرٌّ إلى بطاقة الطالب: الاسمُ ثمّ النسبةُ بلون نطاقها وشريطُها، ثمّ ما يُعرف عنه سطراً واحداً.
-     و«أكثر أخطائه» بالبرقوقيّ: صوتُ التشخيص وحده — يقول **لماذا** لا **كم** */
+     و«أكثر أخطائه» بالبرقوقيّ: صوتُ التشخيص وحده — يقول **لماذا** لا **كم**
+     🆕 b394 · ومن لا نتيجةَ له لا شريطَ له: «٠٪» أو شريطٌ فارغٌ يُقرأ إتقاناً منخفضاً، وهو غيابُ قياس */
+  const facts = r => [
+    r.level ? `<bdi>${esc(r.level)}</bdi>` : '',
+    r.subjects ? N(r.subjects,'مادة','مادتان','مواد','مادة') : '',
+    r.attempts ? N(r.attempts,'محاولة','محاولتان','محاولات','محاولة') : '',
+    r.started === false
+      ? (r.days_joined > 0 ? `التسجيل قبل ${N(r.days_joined,'يوم','يومين','أيام','يوماً')}` : r.days_joined === 0 ? 'التسجيل اليوم' : '')
+      : r.days_silent > 0 ? `بلا نشاط ${N(r.days_silent,'يوم','يومين','أيام','يوماً')}` : ''
+  ].filter(Boolean).join('، ');
   return `<div class="tx-list">${rows.map(r => `
     <button type="button" class="tx-row tx-go tx-stu" data-u="${escA(r.user_id)}">
       <span class="tx-rb">
-        <span class="tx-sh"><span class="tx-nm">${esc(r.name||'طالب')}</span>${thinTag(r.thin)}</span>
-        <span class="tx-mrow"><span class="tx-pct ${band(r.mastery,true)}">${pctA(r.mastery)}</span>${bar(r.mastery, r.thin, true)}</span>
-        <span class="tx-meta">${r.level?esc(r.level)+'، ':''}${N(r.subjects,'مادة','مادتان','مواد','مادة')}، ${
-          N(r.attempts,'محاولة','محاولتان','محاولات','محاولة')}${
-          r.days_silent!=null && r.days_silent>0
-            ? `، بلا نشاط ${N(r.days_silent,'يوم','يومين','أيام','يوماً')}` : ''}</span>
+        <span class="tx-sh"><span class="tx-nm">${esc(r.name||'طالب')}</span>${r.mastery == null
+          ? `<span class="tx-tag tx-thin">${r.started === false ? 'لم يبدأ' : 'بلا نتيجة محسوبة'}</span>` : thinTag(r.thin)}${
+          r.waiting ? `<span class="tx-tag on">${N(r.waiting,'محاولة تنتظر','محاولتان تنتظران','محاولات تنتظر','محاولة تنتظر')} التصحيح</span>` : ''}</span>
+        ${r.mastery == null ? '' : `<span class="tx-mrow"><span class="tx-pct ${band(r.mastery,true)}">${pctA(r.mastery)}</span>${bar(r.mastery, r.thin, true)}</span>`}
+        <span class="tx-meta">${facts(r)}</span>
         ${r.dx_top ? `<span class="tx-dx">أكثر أخطائه: <bdi>${esc(r.dx_top.name||r.dx_top.code)}</bdi>
                        <span class="tx-dxn">${AR(r.dx_top.n)}</span></span>` : ''}
       </span>
@@ -395,8 +457,9 @@ export function studentListHTML(rows){
 
 }
 
-async function renderBoard(box){
+async function renderBoard(box, late){
   const { data, error } = await api.cohortPerformance(F.level, F.subject);
+  if(late()) return;
   if(error){ box.innerHTML = errBox(error,'لوحة الأداء'); return; }
   const d = data || {}, o = d.overall || {};
   if(!o.students){ box.innerHTML = `<p class="tx-empty" role="status">لا محاولات بعد ضمن هذا الفلتر</p>`; return; }
