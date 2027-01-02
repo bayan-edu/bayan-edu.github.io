@@ -47,14 +47,19 @@ export async function loadTeacher(){
   app.innerHTML = loading();
   /* 🆕 b169 · والقراءاتُ الجهريّة معها بنداءٍ موازٍ — وفشلُها لا يحجب التصحيح
      🆕 b246 · واختبارُ المستوى كذلك (213): جلساتٌ تنتظر المعلّم، وفشلُها لا يحجب شيئاً */
-  const [{ data, error }, rd, pl] = await Promise.all([
-    api.attemptsToGrade(),
+  const [{ data, error }, rc, rd, pl] = await Promise.all([
+    api.attemptsToGrade(S.user.id),
+    api.recentAttempts(S.user.id).then(r => r, e => ({ error: e })),
     api.teacherReadings().then(r => r, e => ({ error: e })),
     api.placementAlerts().then(r => r, e => ({ error: e }))
   ]);
 
-  const all  = data || [];
-  const wait = all.filter(a=>!a.teacher_comment), done = all.filter(a=>a.teacher_comment);
+  /* 🔴 b393 · المنتظِرُ ما فيه سؤالٌ يقدّره المعلّم وحده، فيطابق الشارة. وما صُحّح آليّاً ليس عملاً ينتظر:
+     يُطوى آخرَ القسم بلا عدد، ويبقى بابَ الملاحظة عليه (قِيس: الملاحظاتُ الثلاثُ المكتوبةُ كلُّها على اختباراتٍ آليّة).
+     ⚠️ ولا يُطوى شيءٌ إن تعذّر جلبُ المنتظِر: ما لا يُعرف حالُه لا يُقال عنه «صُحّح آليّاً». */
+  const wait = data || [], rest = rc?.data || [], waitIds = new Set(wait.map(a => a.id));
+  const done = rest.filter(a => a.graded_at);
+  const auto = error ? [] : rest.filter(a => !a.graded_at && !waitIds.has(a.id));
   /* الصفُّ زرٌّ لا ‎div‎ يُنقر: كان المقاليُّ لا يُفتح بلوحة المفاتيح */
   const card = (a,d)=>`<button type="button" class="tx-row tx-go${d?' is-done':''}" data-a="${a.id}">
       <span class="tx-rb"><span class="tx-nm">${esc(a.profiles?.full_name||'')}</span>
@@ -71,7 +76,7 @@ export async function loadTeacher(){
     : `<div class="tx-stat"><span class="tx-sl">${label}</span><span class="tx-sn">${AR(n)}</span></div>`;
 
   app.innerHTML = `<div class="tx tx-desk">
-    ${errBox(error,'قائمة التصحيح')}
+    ${errBox(error,'قائمة التصحيح')}${errBox(rc?.error,'المحاولات السابقة')}
     <div class="tx-stats">
       ${stat('اختبار المستوى', pl?.error ? null : plList.length, 'txPl')}
       ${stat('بانتظار التصحيح', error ? null : wait.length, 'txEs')}
@@ -79,12 +84,15 @@ export async function loadTeacher(){
     </div>
     ${placementHtml(pl)}
     <section class="tx-sec" id="txEs" aria-labelledby="txEsH">
-      <h2 class="tx-h" id="txEsH">بانتظار التصحيح (${AR(wait.length)})</h2>
-      ${wait.length?`<div class="tx-list">${wait.map(a=>card(a,false)).join("")}</div>`:'<p class="tx-empty">لا توجد محاولات معلّقة 🎉</p>'}
+      <h2 class="tx-h" id="txEsH">بانتظار التصحيح${error ? '' : ` (${AR(wait.length)})`}</h2>
+      ${wait.length?`<div class="tx-list">${wait.map(a=>card(a,false)).join("")}</div>`:error?'':'<p class="tx-empty">لا توجد محاولات معلّقة 🎉</p>'}
       ${done.length?`<h3 class="tx-h3">مُصحَّحة</h3><div class="tx-list">${done.slice(0,20).map(a=>card(a,true)).join("")}</div>`:''}
+      ${auto.length?`<details class="tx-auto"><summary>اختبارات صُحّحت آلياً</summary>
+        <p class="tx-hint">لا تحتاج درجة منك، ولك أن تكتب ملاحظة للطالب.</p>
+        <div class="tx-list">${auto.map(a=>card(a,true)).join("")}</div></details>`:''}
     </section>
     ${readingsHtml(rd)}
-    <p class="tx-foot">استُلم ${N(all.length,'صف','صفان','صفوف','صفاً')} من قاعدة البيانات · نسخة الواجهة <bdi>${BUILD}</bdi></p></div>`;
+    <p class="tx-foot">استُلم ${N(new Set([...wait, ...rest].map(a => a.id)).size,'صف','صفان','صفوف','صفاً')} من قاعدة البيانات · نسخة الواجهة <bdi>${BUILD}</bdi></p></div>`;
 
   app.querySelectorAll("[data-a]").forEach(el=>el.onclick=()=>openGrade(+el.dataset.a));
   app.querySelectorAll("[data-r]").forEach(el=>el.onclick=()=>openReading(+el.dataset.r));
@@ -415,10 +423,11 @@ const answerHtml = t => {
 
 // تشترك الجولة في رسم منضدة التصحيح وقراءة الرقم فقط. لا معرّف محاولة ولا إرسال فيها.
 export { toNum as readGrade };
-export function gradeBench({a, essays, kinds, voiceHtml, preview = false}){
+export function gradeBench({a, essays, kinds, voiceHtml, preview = false, auto = false}){
   return `
     <div class="tx-bench">
       <div class="tx-main">
+        ${auto ? '<p class="tx-card tx-pad">صُحّح هذا الاختبار آلياً، وليس فيه سؤال ينتظر درجتك.</p>' : ''}
         ${essays.map((e, i)=>`
           <article class="tx-card tx-pad tx-q">
             <div class="tx-qb" dir="auto">${fmt(e.questions.body)}</div>${/* 🔁 b325 · dir=auto: سؤالٌ إنجليزيّ كانت نقطتُه تنقلب إلى أوّله */''}
@@ -428,9 +437,9 @@ export function gradeBench({a, essays, kinds, voiceHtml, preview = false}){
       </div>
       <aside class="tx-side tx-stick">
         <form class="tx-card tx-pad tx-form" id="txGrade" novalidate>
-          <label class="tx-lb" for="es">درجة الأسئلة ${kinds}</label>
+          ${auto ? '' : `<label class="tx-lb" for="es">درجة الأسئلة ${kinds}</label>
           <input class="tx-in tx-score" type="text" id="es" inputmode="decimal" autocomplete="off"
-                 value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">
+                 value="${a.essay_score==null ? '' : arNum(a.essay_score)}" placeholder="مثال: ٤٫٥">`}
           <label class="tx-lb" for="fb">ملاحظاتك للطالب</label>
           <textarea class="tx-in" id="fb" rows="8" placeholder="التشخيص والخطة العلاجية…">${esc(a.teacher_comment||'')}</textarea>
           <button class="tx-btn primary tx-full" type="submit" id="sv">${preview ? 'معاينة الملاحظة' : 'حفظ وإرسال'}</button>
@@ -453,6 +462,8 @@ export async function openGrade(id){
   const essays = (ans||[]).filter(x=>x.questions?.kind==='essay' || x.questions?.kind==='speaking')
     .sort((x,y)=>x.questions.position-y.questions.position);
   const hasE = essays.some(x => x.questions.kind === 'essay'), hasS = essays.some(x => x.questions.kind === 'speaking');
+  /* 🆕 b393 · اختبارٌ بلا مقاليٍّ ولا شفهيّ: ملاحظةٌ بلا خانة درجة. وتعذّرُ جلب الإجابات ليس منه — لا يُقال «آليّ» عمّا لم يُقرأ */
+  const auto = !e2 && !essays.length;
   const kinds = hasE && hasS ? 'المقالية والشفهية' : hasS ? 'الشفهية' : 'المقالية';
 
   const recIds = essays.map(x => x.questions.kind === 'speaking' ? Number(x.meta?.rec) : NaN).filter(Number.isFinite);
@@ -478,20 +489,20 @@ export async function openGrade(id){
     return `${playerHtml(src, '-' + i)}<p class="tx-left${leftUrgent(r.created_at) ? ' och' : ''}">${leftLabel(r.created_at)}</p>`;
   };
 
-  head("تصحيح " + (hasE && hasS ? 'مقالي وشفهي' : hasS ? 'شفهي' : 'مقالي'), a.profiles?.full_name);
+  head(auto ? 'ملاحظة على اختبار' : "تصحيح " + (hasE && hasS ? 'مقالي وشفهي' : hasS ? 'شفهي' : 'مقالي'), a.profiles?.full_name);
   /* 📐 المنضدةُ نفسُها: الإجاباتُ تُقرأ يميناً، والدرجةُ والملاحظةُ يساراً ثابتتين معها */
   app.innerHTML = `<div class="tx tx-wide">
     ${back('قائمة التصحيح')}
     <p class="tx-ctx"><bdi>${esc(a.quizzes?.title||'')}</bdi> · ${new Date(a.submitted_at).toLocaleString('ar-EG')}
       <span class="tx-tag">اختيار من متعدد: ${AR(a.score)}/${AR(a.total)} (${AR(a.pct)}٪)</span></p>
     ${errBox(e2,'الإجابات ' + kinds)}${errBox(e3,'تسجيلات الإجابات')}
-    ${gradeBench({a, essays, kinds, voiceHtml})}</div>`;
+    ${gradeBench({a, essays, kinds, voiceHtml, auto})}</div>`;
 
   document.getElementById("bk").onclick = loadTeacher;
   document.getElementById("txGrade").onsubmit = async ev=>{
     ev.preventDefault();
     const esEl = document.getElementById("es"), fbEl = document.getElementById("fb");
-    const es = toNum(esEl.value);
+    const es = esEl ? toNum(esEl.value) : a.essay_score;
     const fb = (fbEl.value||"").trim();
     if(es != null && !Number.isFinite(es)){ say('txSay', 'الدرجة رقم، مثل ٤٫٥', 'och'); esEl.focus(); return; }
     if(!fb){ say('txSay', "ملاحظاتك أولاً", 'och'); fbEl.focus(); return; }

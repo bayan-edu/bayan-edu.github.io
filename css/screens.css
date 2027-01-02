@@ -5608,6 +5608,13 @@ body:has(.tx){--page:#F4F5F7}
 .tx-clip>span:last-child{flex:none}
 .tx-end{flex:none;display:flex;align-items:center;gap:10px}
 .tx-chev{flex:none;color:var(--tx-text-3);transition:transform .15s ease}
+/* 🆕 b393 · ما صُحّح آليّاً: مطويٌّ آخرَ قسم التصحيح — ليس عملاً ينتظر */
+.tx-auto{margin-top:20px}
+.tx-auto > summary{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border-radius:8px;cursor:pointer;font-weight:700;font-size:.92rem;color:var(--tx-text-2)}
+.tx-auto > summary::before{content:'';width:7px;height:7px;margin-inline:4px 10px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.tx-auto[open] > summary::before{transform:rotate(-45deg)}
+.tx-auto > summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tx .tx-auto .tx-hint{margin:2px 0 10px}
 .tx .tx-empty{padding:26px 20px;border:1px solid var(--tx-line);border-radius:14px;background:var(--tx-surface);text-align:center;color:var(--tx-text-2)}
 
 /* ── الوسوم: محايدٌ أصلاً · كهرمانيٌّ لما يستعجل · أزرقُ ما اختاره المعلّم ── */

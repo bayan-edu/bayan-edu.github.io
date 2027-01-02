@@ -447,9 +447,20 @@ export const myFeedback = uid =>
 export const markFeedbackRead = ids => db.rpc('mark_feedback_read', { p_ids: ids });
 
 // المعلم لا يرى إلا طلابه — العزل في RLS عبر teaches()، لا في هذا الاستعلام
-export const attemptsToGrade = () =>
+/* 🔴 b393 · كانت تُرجع كلَّ محاولة، والشاشةُ تعدّ ما لا ملاحظةَ عليه «بانتظار التصحيح»: قِيس ٢١ في القائمة و٥ في الشارة،
+      والفرقُ اختباراتٌ صُحّحت آليّاً. فالشرطُ الآن شرطُ `my_counts.grading` نفسُه (435): بلا `graded_at` · لغيري · وفيها مقاليٌّ أو شفهيّ.
+   ⚠️ غيّرتَه هناك؟ غيّره هنا — وإلّا عاد الرقمان يختلفان. */
+const GRADE_COLS = 'id,submitted_at,score,total,pct,essay_score,teacher_comment,graded_at,profiles!attempts_user_id_fkey(full_name,klass),quizzes(title)';
+export const attemptsToGrade = uid =>
   db.from('attempts')
-    .select('id,submitted_at,score,total,pct,essay_score,teacher_comment,profiles!attempts_user_id_fkey(full_name,klass),quizzes(title)')
+    .select(GRADE_COLS + ',answers!inner(questions!inner(kind))')
+    .in('answers.questions.kind', ['essay','speaking'])
+    .is('graded_at', null).neq('user_id', uid)
+    .order('submitted_at', { ascending:false }).limit(200);
+
+/* وآخرُ المحاولات كلِّها: منها المصحَّحُ، وما صُحّح آليّاً ويبقى بابُ الملاحظة عليه مفتوحاً */
+export const recentAttempts = uid =>
+  db.from('attempts').select(GRADE_COLS).neq('user_id', uid)
     .order('submitted_at', { ascending:false }).limit(200);
 
 export const attempt = id =>
