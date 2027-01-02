@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطّط الطاقة للتفاعلات الطاردة والماصّة</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لمخطّط الطاقة: يحدّد الطالب طاقة المتفاعلات HR وطاقة النواتج HP وقمّة المنحنى، فتسير كرةٌ على مسار التفاعل، ويظهر سهما طاقة التنشيط وΔH = HP − HR، وترمومترٌ في كأس ماءٍ مجسّمة يرتفع في التفاعل الطارد وينخفض في الماصّ، مع عمودين للطاقة الممتصّة في كسر الروابط والمنطلقة من تكوينها. ثلاث مهمّات وسؤال ختام وتجربة حرّة بإرشادٍ صوتيّ، لدرس التفاعلات الطاردة والماصة في العلوم المتكاملة للأول الثانوي.">
+<!--
+  محاكاة «مخطّط الطاقة للتفاعلات الطاردة والماصّة» · العلوم المتكاملة، الأول الثانوي · lesson 3736
+  الأهداف: C.ENDIAGRAM · C.DHSIGN · C.BONDENERGY · C.EXOENDO.
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، kJ، HP وHR، ΔH = HP − HR، °C.
+  الترمومتر: يتفاعل 0.05 mol (قيم المخطّط لكلّ مول) في 500 g ماء، c = 4.18 J/(g·°C)، فـ Δt = −n·ΔH / (m·c).
+  الروابط: مستوى الذرّات المنفصلة ثابتٌ عند 600 kJ على مقياس المخطّط، فالكسر = 600 − HR والتكوين = 600 − HP، وΔH = الكسر − التكوين.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#D9DEE3}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="reaction-energy-diagram-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 440, VBH = 260;
+var GX0 = 50, GX1 = 278, GY0 = 30, GY1 = 206, EMAX = 400;   // الرسم: 0 إلى 400 kJ
+var X0 = 60, X1 = 112, XM = 160, X2 = 200, X3 = 250, XDH = 256;
+var ATOMS = 600;                 // مستوى الذرّات المنفصلة على مقياس المخطّط
+var NMOL = 0.05, MW = 500, CW = 4.18, T0 = 25;
+var RUN = 5;
+var C_R = '#0D345E', C_EA = '#B07A1E', C_DH = '#7A3E8E', CURVE = '#2E6E9C';
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function sg(x){ return x > 0 ? '+' + x : (x < 0 ? '−' + Math.abs(x) : '0'); }
+function f1(x){ var r = Math.round(x * 10) / 10; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(1); }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function model(hr, hp, pk){
+  var top = Math.max(pk, Math.max(hr, hp) + 20);
+  var dH = hp - hr, dt = -NMOL * dH * 1000 / (MW * CW);
+  return { hr: hr, hp: hp, pk: top, raised: top !== pk, ea: top - hr, dH: dH, brk: ATOMS - hr, frm: ATOMS - hp, t1: T0 + dt, dt: dt,
+           kind: dH < 0 ? 'طارد' : (dH > 0 ? 'ماصّ' : 'لا طارد ولا ماصّ') };
+}
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, V = null, COL = null, TH = null, cur = null, shown = null, moving = false, prog = 0, tNow = T0;
+/* ما يُعرض بحسب المرحلة، فلا تجيب قراءات مهمّةٍ سابقة عن مهمّةٍ لاحقة:
+   ⟦ΔH⟧ ونوع التفاعل والترمومتر موضوع المهمّة ٢، فلا تظهر في المهمّة ١؛ وعمودا الروابط موضوع المهمّة ٣ (وفي التجربة الحرّة) */
+var MK = 'm1';
+function showDH(){ return MK !== 'm1'; }
+function showBonds(){ return MK === 'm3' || MK === 'lab'; }
+var DEFS = '<defs>' +
+  '<linearGradient id="reWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF1"/><stop offset="1" stop-color="#CBD3DA"/></linearGradient>' +
+  '<linearGradient id="reBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<radialGradient id="reBall" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#9CC3E6"/><stop offset="1" stop-color="#0D345E"/></radialGradient>' +
+  '<filter id="reShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '<marker id="reAe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + C_EA + '"/></marker>' +
+  '<marker id="reAd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + C_DH + '"/></marker>' +
+  '</defs>';
+function gy(E){ return GY1 - (GY1 - GY0) * E / EMAX; }
+function halo(o){ o.stroke = '#fff'; o['stroke-width'] = 3; o['paint-order'] = 'stroke'; o['stroke-linejoin'] = 'round'; return o; }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'إلى اليسار مخطّط الطاقة لتفاعل، وإلى اليمين كأس ماءٍ فيها ترمومتر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#reWall)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 22, fill: 'url(#reBench)' }, svg);
+  el('rect', { x: 0, y: 238, width: VBW, height: 2, fill: '#A78462' }, svg);
+  el('rect', { x: 6, y: 6, width: 280, height: 248, rx: 10, fill: '#fff', filter: 'url(#reShd)' }, svg);
+  /* الكرة قبل الوسوم: في آخر المسار تقف عند قيمة ⟦HP⟧، فيُرسم الوسم فوقها */
+  ['axes', 'curve', 'ball', 'arrows', 'tags'].forEach(function(k){ G[k] = el('g', {}, svg); });
+  G.v3 = el('g', {}, svg);
+  G.card = el('rect', { x: 316, y: 8, width: 100, height: 40, rx: 9, fill: '#fff', opacity: .92 }, svg);
+  G.cardK = el('text', { x: 366, y: 23, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg);
+  G.cardK.textContent = 'حرارة الماء';
+  G.tempT = el('text', { x: 366, y: 41, 'font-size': 12.5, 'font-weight': 700, fill: C_R, 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  G.benchT = el('text', { x: 363, y: 254, 'font-size': 12, fill: '#F4EDE4', 'text-anchor': 'middle' }, svg);
+  G.benchT.textContent = BENCH[0];
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: [292, 66, 142, 184], layer: G.v3, orbit: 24,   /* قاعدة الكأس على حافّة الطاولة (238) */
+                camera: { fov: 26, target: [0, 1.6, 0], pos: [0, 3.85, 9.74] } });
+  var cup = V.add(B3.parts.vessel({ r: 1.15, h: 2.5 }));
+  cup.liquid(1.7, B3.M.water);
+  /* الترمومتر: أنبوبٌ زجاجيّ مائل قليلاً، وفيه عمودٌ أحمر يتغيّر طوله */
+  var th = B3.group();
+  th.add(B3.cyl(.1, 3.1, B3.M.glass));
+  th.add(B3.sphere(.14, B3.mat('#C0392B', 'gloss')).at(0, .1, 0));
+  COL = B3.cyl(.045, 1, B3.mat('#C0392B', 'gloss')).at(0, .12, 0);
+  th.add(COL);
+  TH = V.add(th.at(.45, .2, .2).turn(0, 0, -.12));
+}
+function colLen(t){ return Math.max(.05, .3 + 2.4 * (t - 5) / 40); }
+function setThermo(t){ COL.scale.set(1, colLen(t), 1); V.frame(); }
+function drawCard(){
+  var vis = showDH() ? null : 'none';
+  [G.card, G.cardK, G.tempT].forEach(function(e){ if (vis) e.setAttribute('display', vis); else e.removeAttribute('display'); });
+  if (TH && TH.visible !== showDH()){ TH.show(showDH()); V.frame(); }
+  BayanSim.svgMath(G.tempT, '⟦t = ' + f1(tNow) + ' °C⟧');
+  var w = 0; try { w = Math.max(G.cardK.getComputedTextLength(), G.tempT.getComputedTextLength()); } catch (e) {}
+  if (BayanSim.fitText){
+    BayanSim.fitText();
+    var a1 = parseFloat(G.cardK.getAttribute('font-size')), a2 = parseFloat(G.tempT.getAttribute('font-size')), y1 = 8 + 1.3 * a1, y2 = y1 + .35 * a1 + a2 + 2;
+    G.cardK.setAttribute('y', y1.toFixed(1)); G.tempT.setAttribute('y', y2.toFixed(1)); G.card.setAttribute('height', (y2 + .35 * a2 + 3 - 8).toFixed(1));
+    try { w = Math.max(G.cardK.getComputedTextLength(), G.tempT.getComputedTextLength()); } catch (e) {}
+  }
+  w = Math.max(90, Math.round((w || 90) + 20)); w = Math.min(w, 146);
+  G.card.setAttribute('x', 366 - w / 2); G.card.setAttribute('width', w);
+}
+/* وسم الطاولة تحت الكأس: على الجوال يكبّر القالب الخطّ فيزيد الوسم على عرض الطاولة بين اللوحة وحافّة الرسم،
+   فيمتدّ فوق اللوحة البيضاء وخارج الرسم؛ نكتب صيغته القصيرة، ونخفيه إن لم تتّسع لها */
+var BENCH = ['كأسٌ بها ماء ومحلولا التفاعل', 'ماء ومحلولا التفاعل'], BENCHW = 146;
+function fitBench(){
+  var t = G.benchT; if (!t) return;
+  t.removeAttribute('display');
+  if (BayanSim.fitText) BayanSim.fitText();
+  for (var i = 0; i < BENCH.length; i++){
+    if (t.textContent !== BENCH[i]) t.textContent = BENCH[i];
+    var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+    if (w <= BENCHW) return;
+  }
+  t.setAttribute('display', 'none');
+}
+
+/* ── المخطّط ─────────────────────────────────────────────── */
+function pathD(m){
+  var yR = gy(m.hr), yP = gy(m.hp), yK = gy(m.pk);
+  return 'M' + X0 + ',' + yR + ' L' + X1 + ',' + yR + ' C' + (X1 + 26) + ',' + yR + ' ' + (XM - 22) + ',' + yK + ' ' + XM + ',' + yK +
+         ' C' + (XM + 22) + ',' + yK + ' ' + (X2 - 20) + ',' + yP + ' ' + X2 + ',' + yP + ' L' + X3 + ',' + yP;
+}
+function drawAxes(){
+  var ax = G.axes; ax.textContent = '';
+  for (var E = 0; E <= EMAX; E += 100){
+    var y = gy(E);
+    el('line', { x1: GX0, y1: y, x2: GX1, y2: y, stroke: '#EEECE8', 'stroke-width': 1 }, ax);
+    el('text', { x: GX0 - 5, y: y + 4, 'font-size': 12, fill: '#8A8378', 'text-anchor': 'end', direction: 'ltr' }, ax).textContent = String(E);
+  }
+  el('line', { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  el('line', { x1: GX0, y1: GY0 - 6, x2: GX0, y2: GY1, stroke: '#9A938A', 'stroke-width': 1.3 }, ax);
+  BayanSim.svgMath(el('text', { x: GX0 + 4, y: 20, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, ax), '⟦H⟧ (kJ)');
+  el('text', { x: GX1, y: GY1 + 20, 'font-size': 12, fill: '#5F574B', 'text-anchor': 'start' }, ax).textContent = '→ مسار التفاعل';
+}
+function drawDiagram(){
+  var m = cur, c = G.curve, tg = G.tags, ar = G.arrows;
+  c.textContent = ''; tg.textContent = ''; ar.textContent = '';
+  var yR = gy(m.hr), yP = gy(m.hp), yK = gy(m.pk);
+  G.path = el('path', { d: pathD(m), fill: 'none', stroke: CURVE, 'stroke-width': 3, 'stroke-linecap': 'round' }, c);
+  el('line', { x1: X0, y1: yR, x2: X1, y2: yR, stroke: C_R, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, c);
+  el('line', { x1: X2, y1: yP, x2: X3, y2: yP, stroke: C_R, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, c);
+  /* المعطيات: قيم المستويات والقمّة، وأسماء المستويين تحتهما */
+  el('text', halo({ x: (X0 + X1) / 2, y: yR - 7, 'font-size': 12, 'font-weight': 700, fill: C_R, 'text-anchor': 'middle', direction: 'ltr' }), tg).textContent = m.hr + ' kJ';
+  var vP = el('text', halo({ x: (X2 + X3) / 2, y: yP - 7, 'font-size': 12, 'font-weight': 700, fill: C_R, 'text-anchor': 'middle', direction: 'ltr' }), tg); vP.textContent = m.hp + ' kJ';
+  el('text', halo({ x: XM, y: yK - 7, 'font-size': 12, 'font-weight': 700, fill: CURVE, 'text-anchor': 'middle', direction: 'ltr' }), tg).textContent = m.pk + ' kJ';
+  var tR = el('text', halo({ x: (X0 + X1) / 2, y: yR + 16, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'middle' }), tg);
+  BayanSim.svgMath(tR, 'المتفاعلات ⟦HR⟧');
+  /* على الجوال يكبّر القالب الخطّ فيمتدّ الوسم يساراً حتى أرقام المحور؛ نزيحه يميناً بقدر ما تجاوز */
+  if (BayanSim.fitText){ BayanSim.fitText(); try { var bR = tR.getBBox(); if (bR.width && bR.x < GX0 + 3) tR.setAttribute('x', ((X0 + X1) / 2 + GX0 + 3 - bR.x).toFixed(1)); } catch (e) {} }
+  var tP = el('text', halo({ x: (X2 + X3) / 2, y: yP + 16, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'middle' }), tg);
+  BayanSim.svgMath(tP, 'النواتج ⟦HP⟧');
+  /* وكذلك وسما النواتج (قيمتها فوق المستوى واسمها تحته) يمتدّان يميناً حتى سهم ⟦ΔH⟧ ورأسه ووسمه؛ نزيح كلاًّ منهما يساراً فيبقى قبل رأس السهم */
+  if (BayanSim.fitText){ BayanSim.fitText(); [vP, tP].forEach(function(t){ try { var bP = t.getBBox(); if (bP.width && bP.x + bP.width > XDH - 9) t.setAttribute('x', ((X2 + X3) / 2 - (bP.x + bP.width - XDH + 9)).toFixed(1)); } catch (e) {} }); }
+  /* السهمان بعد التشغيل وحده */
+  var done = shown && same(shown, m);
+  if (!done) return;
+  if (showDH()) el('line', { x1: X1, y1: yR, x2: XDH + 4, y2: yR, stroke: '#8A8378', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, ar);
+  if (m.ea > 4){
+    el('line', { x1: XM, y1: yR - 1, x2: XM, y2: yK + 3, stroke: C_EA, 'stroke-width': 2.2, 'marker-end': 'url(#reAe)' }, ar);
+    BayanSim.svgMath(el('text', halo({ x: XM - 6, y: (yR + yK) / 2 + 4, 'font-size': 12.5, 'font-weight': 700, fill: C_EA, 'text-anchor': 'end', direction: 'ltr' }), ar), '⟦E_a⟧');
+  }
+  if (m.dH !== 0 && showDH()){
+    el('line', { x1: XDH, y1: yR, x2: XDH, y2: yP + (yP > yR ? -3 : 3), stroke: C_DH, 'stroke-width': 2.2, 'marker-end': 'url(#reAd)' }, ar);
+    BayanSim.svgMath(el('text', halo({ x: XDH + 4, y: (yR + yP) / 2 + 4, 'font-size': 12.5, 'font-weight': 700, fill: C_DH, 'text-anchor': 'start', direction: 'ltr' }), ar), '⟦ΔH⟧');
+  }
+}
+function drawBall(){
+  var b = G.ball; b.textContent = '';
+  if (!G.path || (!moving && !(shown && same(shown, cur)))) { 
+    el('circle', { cx: X0 + 8, cy: gy(cur.hr) - 7, r: 6, fill: 'url(#reBall)' }, b); return; }
+  var L = G.path.getTotalLength ? G.path.getTotalLength() : 0, p = L ? G.path.getPointAtLength(L * Math.min(prog, 1) * .97 + L * .015) : { x: X0, y: gy(cur.hr) };
+  el('circle', { cx: p.x, cy: p.y - 7, r: 6, fill: 'url(#reBall)' }, b);
+}
+
+/* ── القياسات ─────────────────────────────────────────────── */
+function same(a, b){ return a.hr === b.hr && a.hp === b.hp && a.pk === b.pk; }
+function setRead(id, v, s){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', v === '—'); }
+function drawReads(){
+  var d = shown && same(shown, cur);
+  setRead('r-ea', d ? BayanSim.math('⟦' + cur.ea + ' kJ⟧') : '—', d ? 'من المتفاعلات إلى القمّة' : '');
+  if (showDH()){
+    setRead('r-dh', d ? BayanSim.math('⟦' + sg(cur.dH) + ' kJ⟧') : '—', d ? BayanSim.math('⟦HP − HR⟧') : '');
+    setRead('r-k', d ? cur.kind : '—', d ? (cur.dH < 0 ? 'يطلق الطاقة إلى الوسط' : (cur.dH > 0 ? 'يمتصّ الطاقة من الوسط' : 'لا تتغيّر حرارة الوسط')) : '');
+    setRead('r-t', BayanSim.math('⟦' + f1(tNow) + ' °C⟧'), BayanSim.math('بدأ من ⟦25.0 °C⟧'));
+  } else ['r-dh', 'r-k', 'r-t'].forEach(function(id){ setRead(id, '—', d ? 'في المهمّة الثانية' : ''); });
+  var box = document.getElementById('bonds'); if (!box) return; box.textContent = '';
+  /* عمودا الروابط و«يمتصّ/يطلق» بعد تشغيل المهمّة الثالثة وفي التجربة الحرّة وحدهما، فلا تُستبعد قبلها خياراتُها */
+  d = d && showBonds();
+  var rows = [ { n: 'كسر الروابط' + (d ? ': يمتصّ' : ''), v: cur.brk, c: '#C0392B' }, { n: 'تكوين الروابط' + (d ? ': يطلق' : ''), v: cur.frm, c: '#2E9C99' } ];
+  rows.forEach(function(r, i){
+    var y = 26 + i * 44;
+    el('text', { x: 250, y: y, 'font-size': 12, fill: '#2C2C2A', 'text-anchor': 'start' }, box).textContent = r.n;
+    el('rect', { x: 10, y: y + 7, width: 160, height: 14, rx: 3, fill: '#F3F1EE' }, box);
+    if (d) el('rect', { x: 10, y: y + 7, width: 160 * r.v / ATOMS, height: 14, rx: 3, fill: r.c }, box);
+    el('text', { x: 176, y: y + 18, 'font-size': 12, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'start', direction: 'ltr' }, box).textContent = d ? r.v + ' kJ' : '—';
+  });
+  fitCard(box);
+}
+/* رسم بطاقة الروابط لا يمسّه القالب، وعلى الحاسوب يظهر نصّه أصغر من ٩ بكسل:
+   fitCard منقولةٌ كما هي من momentum-collisions: تكبّر كلّ نصٍّ حتى ٩ بكسل على الشاشة، وتُستدعى بعد كلّ رسمٍ ومن ResizeObserver في mount */
+function fitCard(sv){
+  var m = sv && sv.getBoundingClientRect().width ? sv.getScreenCTM() : null, sc = m ? Math.hypot(m.a, m.b) : 0; if (!sc) return;
+  [].forEach.call(sv.querySelectorAll('text'), function(t){
+    if (!t.hasAttribute('data-fs0')) t.setAttribute('data-fs0', parseFloat(t.getAttribute('font-size')) || 10);
+    var k = Math.max(1, 9 / (+t.getAttribute('data-fs0') * sc));
+    [t].concat([].slice.call(t.querySelectorAll('tspan'))).forEach(function(e){
+      [['font-size', 'data-fs0'], ['dy', 'data-dy0']].forEach(function(q){
+        if (!e.hasAttribute(q[0])) return;
+        if (!e.hasAttribute(q[1])) e.setAttribute(q[1], parseFloat(e.getAttribute(q[0])));
+        e.setAttribute(q[0], +(e.getAttribute(q[1]) * k).toFixed(2));
+      });
+    });
+  });
+}
+function hud(a){
+  a.hud.innerHTML = moving ? '<span>التفاعل يجري</span>' : '<span>' + (cur.raised ? 'رُفعت القمّة فوق أعلى المستويين' : (shown && same(shown, cur) ? 'انتهى التفاعل' : 'جاهز للبدء')) + '</span>';
+}
+function drawAll(a){ drawDiagram(); drawBall(); drawReads(); drawCard(); fitBench(); setThermo(tNow); if (a) hud(a); }
+function sync(a){
+  var S = a.S, m = model(S.hr, S.hp, S.pk);
+  MK = a.phase().key;
+  if (!cur || !same(m, cur) || m.raised !== cur.raised){ cur = m; if (!(shown && same(shown, cur))){ tNow = T0; prog = 0; } else { tNow = shown.t1; prog = 1; } }
+}
+
+/* ── بطاقة البداية والأيقونة ─────────────────────────────── */
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true">' +
+  '<rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<rect x="20" y="12" width="250" height="110" rx="8" fill="#fff"/><path d="M40,108 H256 M40,108 V24" stroke="#9A938A" stroke-width="1.5"/>' +
+  '<path d="M50,74 L82,74 C102,74 112,34 132,34 C152,34 160,92 182,92 L232,92" fill="none" stroke="#2E6E9C" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M132,72 V40" stroke="#B07A1E" stroke-width="2.4"/><path d="M240,74 V88" stroke="#7A3E8E" stroke-width="2.4"/>' +
+  '<rect x="320" y="52" width="80" height="76" rx="6" fill="#EAF4F7" stroke="#7F98A8" stroke-width="2"/><rect x="322" y="84" width="76" height="42" fill="#9CC9DE" opacity=".7"/>' +
+  '<rect x="364" y="20" width="8" height="98" rx="4" fill="#fff" stroke="#9AA7B2"/><rect x="366" y="58" width="4" height="58" fill="#C0392B"/><circle cx="368" cy="118" r="6" fill="#C0392B"/>' +
+  '</svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M3 14h4c3 0 3-9 6-9s3 11 6 11h2"/></svg>';
+
+/* ── التشغيل ─────────────────────────────────────────────── */
+var api = BayanSim.start({
+  title: 'مخطّط الطاقة للتفاعلات', sub: 'الطاردة والماصّة للحرارة', icon: ICON, art: ART,
+  voice: window.RED_VOICE, voiceBase: 'reaction-energy-diagram-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'مخطّط الطاقة والكأس', runLabel: 'بدء التفاعل', resetLabel: 'إعادة التفاعل',
+  dataLabel: 'الطاقة والقياسات',
+  state: { hr: 140, hp: 60, pk: 230 },
+  knobs: [
+    { id: 'hr', label: 'طاقة المتفاعلات ⟦HR⟧', color: C_R, min: 50, max: 300, step: 10, fmt: function(v){ return v + ' kJ'; }, say: function(v){ return v + ' كيلوجول'; } },
+    { id: 'hp', label: 'طاقة النواتج ⟦HP⟧', color: '#2E9C99', min: 50, max: 300, step: 10, fmt: function(v){ return v + ' kJ'; }, say: function(v){ return v + ' كيلوجول'; } },
+    { id: 'pk', label: 'قمّة المنحنى', color: C_EA, min: 100, max: 400, step: 10, fmt: function(v){ return v + ' kJ'; }, say: function(v){ return v + ' كيلوجول'; },
+      sub: function(){ return 'لا تقلّ عن أعلى المستويين بـ 20 kJ'; } }
+  ],
+  logCols: [
+    { h: '⟦HR⟧', f: function(r){ return r.hr + ' kJ'; } }, { h: '⟦HP⟧', f: function(r){ return r.hp + ' kJ'; } },
+    { h: 'القمّة', f: function(r){ return r.pk + ' kJ'; } }, { h: '⟦E_a⟧', f: function(r){ return r.ea + ' kJ'; } },
+    { h: '⟦ΔH⟧', f: function(r){ return r.mk === 'm1' ? '—' : sg(r.dH) + ' kJ'; } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 طاقة التنشيط', title: 'من أين تُقاس طاقة التنشيط؟', setup: { hr: 140, hp: 60, pk: 230 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'zero', t: '⟦230 kJ⟧، ارتفاع القمّة' }, { k: 'prod', t: '⟦170 kJ⟧، من النواتج إلى القمّة' }, { k: 'ok', t: '⟦90 kJ⟧، من المتفاعلات إلى القمّة' } ],
+      why: { zero: 'm1_zero', prod: 'm1_prod', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.hr === 140 && r.hp === 60 && r.pk === 230; })[0]; },
+      result: function(r){ return BayanSim.math('⟦E_a = ' + r.pk + ' − ' + r.hr + ' = ' + r.ea + ' kJ⟧: من مستوى المتفاعلات إلى القمّة.'); } },
+    { key: 'm2', chip: '2 الإشارة والترمومتر', title: 'إشارة التغيّر والترمومتر', setup: { hr: 80, hp: 200, pk: 280 }, free: [],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok',
+      opts: [ { k: 'rev', t: '⟦ΔH = −120 kJ⟧، وتنخفض القراءة' }, { k: 'hot', t: '⟦ΔH = +120 kJ⟧، وترتفع القراءة' }, { k: 'ok', t: '⟦ΔH = +120 kJ⟧، وتنخفض القراءة' } ],
+      why: { rev: 'm2_rev', hot: 'm2_hot', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.hr === 80 && r.hp === 200 && r.pk === 280; })[0]; },
+      result: function(r){ return BayanSim.math('⟦ΔH = ' + r.hp + ' − ' + r.hr + ' = ' + sg(r.dH) + ' kJ⟧، وانخفضت القراءة من ⟦25.0 °C⟧ إلى ⟦' + f1(r.t1) + ' °C⟧.'); } },
+    { key: 'm3', chip: '3 كسر الروابط وتكوينها', title: 'متى يغلب ما يطلقه التكوين؟', setup: { hr: 150, hp: 220, pk: 320 }, free: ['hp'],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok', hint: 'm3_hint', hintAfter: 2,
+      opts: [ { k: 'up', t: 'أعلى من ⟦HR⟧' }, { k: 'ok', t: 'أدنى من ⟦HR⟧' }, { k: 'rel', t: 'لا يهمّ: الكسر نفسه يطلق الطاقة' } ],
+      why: { up: 'm3_up', rel: 'm3_rel', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.hr === 150 && r.pk === 320 && r.hp < 150; })[0]; },
+      miss: function(r){ if (!r || r.hp < 150) return null; return { clip: 'm3_miss', html: api.T('m3_miss') + BayanSim.math(' أطلق ⟦' + r.frm + ' kJ⟧ فقط.') }; },
+      result: function(r){ return BayanSim.math('الكسر امتصّ ⟦' + r.brk + ' kJ⟧ والتكوين أطلق ⟦' + r.frm + ' kJ⟧، فانطلق الفرق ⟦' + (r.frm - r.brk) + ' kJ⟧ وارتفعت القراءة إلى ⟦' + f1(r.t1) + ' °C⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'طاقة المتفاعلات ⟦90 kJ⟧، وأعلى نقطةٍ على المنحنى ⟦250 kJ⟧، وطاقة النواتج ⟦170 kJ⟧. ما طاقة التنشيط وما ⟦ΔH⟧؟',
+    opts: [ { k: 'z', ok: false, t: '⟦E_a = 250 kJ⟧، و⟦ΔH = +80 kJ⟧، ماصّ', why: 'قيست طاقة التنشيط من الصفر. تُقاس من المتفاعلات إلى القمّة: ⟦250 − 90 = 160 kJ⟧.' },
+            { k: 'a', ok: true, t: '⟦E_a = 160 kJ⟧، و⟦ΔH = +80 kJ⟧، ماصّ' },
+            { k: 'r', ok: false, t: '⟦E_a = 160 kJ⟧، و⟦ΔH = −80 kJ⟧، طارد', why: 'عُكست الإشارة. ⟦ΔH = HP − HR = 170 − 90 = +80 kJ⟧، والنواتج أعلى فالتفاعل ماصّ.' },
+            { k: 'p', ok: false, t: '⟦E_a = 80 kJ⟧، و⟦ΔH = +80 kJ⟧، ماصّ', why: 'قيست طاقة التنشيط من النواتج. التفاعل يبدأ من المتفاعلات: ⟦250 − 90 = 160 kJ⟧.' } ],
+    summary: [ 'طاقة التنشيط من مستوى المتفاعلات إلى قمّة المنحنى، والقمّة لا تحدّد نوع التفاعل.',
+               '⟦ΔH = HP − HR⟧: النواتج أدنى ⟸ سالب ⟸ طارد يرفع حرارة الوسط، والنواتج أعلى ⟸ موجب ⟸ ماصّ يخفضها.',
+               'كسر الروابط يمتصّ الطاقة وتكوينها يطلقها، ويحكم الفرق بينهما على نوع التفاعل.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نرفع القمّة وحدها: ما الذي يتغيّر في القراءات؟', 'نجعل ⟦HP⟧ تساوي ⟦HR⟧: ماذا يفعل الترمومتر؟', 'أيّ عمودَي الروابط أطول في التفاعل الطارد؟' ],
+    note: function(a){
+      var At = a.attempts(), L = a.last();
+      if (L && At.some(function(r){ return r !== L && r.hr === L.hr && r.hp === L.hp && r.pk !== L.pk; })) return { clip: 'lab_peak' };
+      if (L && L.dH === 0) return { html: BayanSim.math('آخر تشغيل: ⟦E_a = ' + L.ea + ' kJ⟧، و⟦ΔH = 0⟧: لا طارد ولا ماصّ، فبقي الماء ⟦' + f1(L.t1) + ' °C⟧.') };
+      if (L) return { html: BayanSim.math('آخر تشغيل: ⟦E_a = ' + L.ea + ' kJ⟧، و⟦ΔH = ' + sg(L.dH) + ' kJ⟧، والماء ⟦' + f1(L.t1) + ' °C⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>طاقة الروابط (kJ)</h3><svg id="bonds" viewBox="0 0 260 110" role="img" aria-label="عمودان: الطاقة الممتصّة في كسر روابط المتفاعلات والمنطلقة من تكوين روابط النواتج"></svg></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-ea"><div class="k">طاقة التنشيط ' + BayanSim.math('⟦E_a⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-dh"><div class="k">التغيّر ' + BayanSim.math('⟦ΔH⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-k"><div class="k">نوع التفاعل</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-t"><div class="k">حرارة الماء ' + BayanSim.math('⟦t⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawAxes(); sync(a); drawAll(a);
+    var bs = document.getElementById('bonds'); if (window.ResizeObserver) new ResizeObserver(function(){ fitCard(bs); }).observe(bs);
+  },
+  resize: function(a){ if (!moving) drawAll(a); },   /* بعد تغيّر تكبير الخطّ بين المراحل يُعاد وضع الوسوم من أحجامها */
+  reset: function(a){ if (moving) return; shown = null; cur = null; sync(a); drawAll(a); },
+  change: function(a){ if (moving) return; sync(a); drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      shown = null; cur = null; sync(a);
+      var m = cur, t0 = 0, dur = BayanSim.reduced ? 1.2 : RUN;
+      moving = true; V.live = true; prog = 0; tNow = T0; drawAll(a);
+      function step(ts){
+        if (!t0) t0 = ts;
+        var f = Math.min(1, (ts - t0) / 1000 / dur);
+        prog = f;
+        /* الحرارة تتغيّر مع تكوّن النواتج، أي بعد اجتياز القمّة */
+        var g = Math.max(0, Math.min(1, (f - .45) / .55));
+        tNow = T0 + m.dt * g;
+        drawBall(); drawCard(); setThermo(tNow); drawReads();
+        if (f < 1){ requestAnimationFrame(step); return; }
+        moving = false; V.live = false;
+        var r = { hr: m.hr, hp: m.hp, pk: m.pk, ea: m.ea, dH: m.dH, brk: m.brk, frm: m.frm, t1: m.t1, kind: m.kind, mk: MK };
+        shown = r; tNow = m.t1; drawAll(a);
+        a.live.textContent = 'انتهى التفاعل: طاقة التنشيط ' + m.ea + ' كيلوجول' + (!showDH() ? '.' : m.dH === 0 ? '، ولا تغيّر في المحتوى الحراري، فلا تتغيّر حرارة الماء.' : '، والتغيّر ' + sg(m.dH) + ' كيلوجول، والتفاعل ' + m.kind + '.');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>

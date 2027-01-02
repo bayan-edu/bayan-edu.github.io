@@ -1,0 +1,122 @@
+{
+ "voice": "Charon",
+ "model": "gemini-app",
+ "language": "ar",
+ "clips": {
+  "intro": {
+   "hash": "45087bded9e5fa37",
+   "ms": 12216,
+   "bytes": 73533
+  },
+  "m1_ask": {
+   "hash": "9bf65d80d79401eb",
+   "ms": 10704,
+   "bytes": 64461
+  },
+  "m1_go": {
+   "hash": "96a0b648478cbf84",
+   "ms": 6960,
+   "bytes": 41760
+  },
+  "m1_more": {
+   "hash": "a581e8399d56d1c0",
+   "ms": 20208,
+   "bytes": 121485
+  },
+  "m1_less": {
+   "hash": "75c216a3183527f5",
+   "ms": 16272,
+   "bytes": 97869
+  },
+  "m1_ok": {
+   "hash": "b538f2d44f6da443",
+   "ms": 16704,
+   "bytes": 100461
+  },
+  "m2_ask": {
+   "hash": "657e2b29d3b81390",
+   "ms": 13656,
+   "bytes": 82173
+  },
+  "m2_go": {
+   "hash": "4dbc23e43c3af6b2",
+   "ms": 9216,
+   "bytes": 55533
+  },
+  "m2_same": {
+   "hash": "5fda1096b5e321f0",
+   "ms": 18528,
+   "bytes": 111405
+  },
+  "m2_n3": {
+   "hash": "563d13322cc3a86d",
+   "ms": 22584,
+   "bytes": 135741
+  },
+  "m2_ok": {
+   "hash": "95b39d2615210820",
+   "ms": 15000,
+   "bytes": 90237
+  },
+  "m2_hint": {
+   "hash": "a93a769e998ceec5",
+   "ms": 5112,
+   "bytes": 30909
+  },
+  "m2_wrong": {
+   "hash": "dae445ebad11ab81",
+   "ms": 3168,
+   "bytes": 19245
+  },
+  "m3_ask": {
+   "hash": "11d4e3e96f7110ca",
+   "ms": 12480,
+   "bytes": 75117
+  },
+  "m3_go": {
+   "hash": "ae5ecfc759be6e39",
+   "ms": 10392,
+   "bytes": 62589
+  },
+  "m3_micro": {
+   "hash": "6f9b9752e8b5d5d3",
+   "ms": 20256,
+   "bytes": 121773
+  },
+  "m3_eye": {
+   "hash": "244ceb4b21cba2e9",
+   "ms": 19176,
+   "bytes": 115293
+  },
+  "m3_ok": {
+   "hash": "3d122143f01e5bfd",
+   "ms": 15384,
+   "bytes": 92541
+  },
+  "q_ask": {
+   "hash": "9cbf9e126ed22e3a",
+   "ms": 2376,
+   "bytes": 14256
+  },
+  "q_right": {
+   "hash": "727389d281145962",
+   "ms": 15096,
+   "bytes": 90813
+  },
+  "q_wrong": {
+   "hash": "dcc19f4ff676a443",
+   "ms": 7224,
+   "bytes": 43581
+  },
+  "lab": {
+   "hash": "9b6404e10a823461",
+   "ms": 8232,
+   "bytes": 49629
+  },
+  "lab_atom": {
+   "hash": "b1c04b491a75cbbf",
+   "ms": 9264,
+   "bytes": 55821
+  }
+ }
+}

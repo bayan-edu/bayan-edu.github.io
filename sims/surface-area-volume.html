@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مساحة السطح والحجم في المقياس النانوي</title>
+<meta name="claude:search" content="محاكاة تفاعلية بالعربية لتقطيع مكعّبٍ إلى مكعّباتٍ أصغر فأصغر حتّى المقياس النانوي: يبقى الحجم الكلّي ثابتاً وتزداد مساحة السطح الكلّية ونسبتها إلى الحجم، مع مسطرة مقياسٍ لوغاريتمية من السنتيمتر إلى النانومتر تبيّن المدى النانوي 1–100 nm. ثلاث مهمّات قصيرة وسؤال ختام وتجربة حرّة، بإرشادٍ صوتيّ، لدرس المواد النانوية في العلوم المتكاملة للصف الأول الثانوي.">
+<!--
+  محاكاة «مساحة السطح والحجم في المقياس النانوي» · العلوم المتكاملة، الأول الثانوي · المواد النانوية (lesson 3740)
+  الأهداف: C.SAVOL · C.NANOSCALE (ويمهّد لـ C.NANOPROP: مساحة السطح تفسّر النشاط والذوبان لا اللون).
+  الترميز كما في اختبار الدرس: أرقامٌ غربية، cm وcm^2 وcm^3 وcm^{-1} وnm وm، و1 nm = 10^{-9} m، والمدى 1–100 nm.
+  النموذج: مكعّبٌ حرفه L يُقسم كلّ حرفٍ منه إلى p = n·10^s قطعة: a = L/p، N = p^3، V = L^3 ثابت، A = 6L^2·p، A/V = 6/a.
+  سرعة الذوبان النسبية تُعرض متناسبةً مع مساحة السطح الكلّية (A/A_0 = p)، تبسيطٌ مذكورٌ في NOTES.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Readex+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/sim-kit.css">
+<style>
+.scene{background:#DCE2E7}
+.piece{font-size:14px;line-height:1.9}
+.piece b{color:#0D345E}
+</style>
+</head>
+<body>
+<noscript>تحتاج المحاكاة إلى تشغيل JavaScript في المتصفّح.</noscript>
+<script src="surface-area-volume-voice/script.js"></script>
+<script src="kit/sim-kit.js"></script>
+<script src="kit/vendor/three-bayan.min.js"></script>
+<script src="kit/sim-3d.js"></script>
+<script>
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var VBW = 600, VBH = 300;
+var CX = 148;                                        // محور كتلة المكعّبات في المشهد
+/* المجسّم: box [12, 76, 272, 200]، fov 26°، الكاميرا على بعد 10 من الهدف (0, 1.3, 0) بارتفاع 14° فوق الأفق.
+   أكبر جسمٍ (n = 5 متباعدة): مكعّبٌ حرفه 2.84 وحدة، ومع دوران الكتلة 34° والتدوير ±26° يحويه عمودٌ نصف قطره 2.01 وارتفاعه 2.84؛
+   إسقاطه x من 56 إلى 240 وy من 102 إلى 267، أي داخل box بهامشٍ لا يقلّ عن 10 وحدات، وقاعدته على حافّة الطاولة (272). */
+var BOX3 = [12, 76, 272, 200], CAM = { fov: 26, target: [0, 1.3, 0], pos: [0, 3.719, 9.703] }, SPAN = 3, PPU = 43.3;
+var ZX = 350, ZY = 84, ZR = 56;                       // دائرة التكبير
+var RX = 505, RT = 72, RB = 256, LTOP = -1.5, LBOT = -10;   // مسطرة المقياس اللوغاريتمية (بالمتر)
+var GAP = .35;                                        // الفجوة بين القطع نسبةً إلى حرف القطعة
+var COS = .866;
+function el(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+/* ── النموذج ─────────────────────────────────────────────── */
+function model(L, n, s){
+  var p = n * Math.pow(10, s), aNm = L * 1e7 / p;
+  return { L: L, n: n, s: s, p: p, a: L / p, aNm: aNm, N: p * p * p, V: L * L * L, A: 6 * L * L * p, R: 6 * p / L,
+           A0: 6 * L * L, R0: 6 / L, nano: aNm >= 1 - 1e-9 && aNm <= 100 + 1e-9 };
+}
+/* عددٌ للعرض داخل ⟦…⟧: عاديٌّ حتّى 10^5، وبالصيغة العلمية بعده. القيم كلّها أعدادٌ صحيحة مضروبةٌ في قوى العشرة بثلاثة أرقامٍ مؤثّرة على الأكثر
+   (⟦N = n^3 · 10^{3s}⟧ حتّى ⟦125⟧، ⟦A = 6L^2 n · 10^s⟧ حتّى ⟦480⟧)، فيُبقي المعامل ثلاثة أرقام كي لا يُقرَّب: ⟦1.25 × 10^{23}⟧ لا ⟦1.2⟧ مرّةً و⟦1.3⟧ أخرى */
+function fm(x){
+  if (x >= 1e5){
+    var e = Math.floor(Math.log10(x) + 1e-9), m = Math.round(x / Math.pow(10, e) * 100) / 100;
+    if (m >= 10){ m /= 10; e++; }
+    return (m === 1 ? '' : m + ' × ') + '10^{' + e + '}';
+  }
+  return String(+x.toFixed(2));
+}
+/* العدد منطوقاً في منطقة الإعلان: ⟦10^{7}⟧ تُقرأ «10 أس 7» لا بعلامات الصيغة */
+function fmSay(x){ return fm(x).replace(/10\^\{(-?\d+)\}/, '10 أس $1'); }
+/* طول حرف القطعة بأنسب وحدة */
+function aUnit(aNm){
+  if (aNm >= 1e7 - 1e-6) return [aNm / 1e7, 'cm']; if (aNm >= 1e5 - 1e-6) return [aNm / 1e6, 'mm'];
+  if (aNm >= 1e3 - 1e-6) return [aNm / 1e3, 'µm']; return [aNm, 'nm'];
+}
+function aStr(aNm){ var q = aUnit(aNm); return String(+q[0].toPrecision(3)) + ' ' + q[1]; }
+/* ⟦a = …⟧ حين تكون القيمة تامّةً بثلاثة أرقام، و⟦a ≈ …⟧ حين تُقرَّب (ثلث ⟦L⟧ لا ينتهي: ⟦4 ÷ 3 ≈ 1.33 cm⟧) */
+function aEq(aNm){ var v = aUnit(aNm)[0]; return 'a ' + (Math.abs(+v.toPrecision(3) - v) <= 1e-9 * Math.max(1, v) ? '=' : '≈') + ' ' + aStr(aNm); }
+
+/* ── المشهد ─────────────────────────────────────────────── */
+var svg, G = {}, A = null, shown = null, moving = false, ex = 0, stepS = 0, V = null, PCS = [], dusty = null;
+var SUGAR = '#F2E9D3', SUGAR2 = '#FBF7EE', LIT = { exp: 1, hemi: .2, env: .38 };
+var DEFS = '<defs>' +
+  '<linearGradient id="svWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="1" stop-color="#CED6DD"/></linearGradient>' +
+  '<linearGradient id="svBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6B4A"/><stop offset="1" stop-color="#6A5038"/></linearGradient>' +
+  '<linearGradient id="svRule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CFD6"/><stop offset=".5" stop-color="#F4F6F8"/><stop offset="1" stop-color="#B7BEC6"/></linearGradient>' +
+  '<pattern id="svDust" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#8C7650" opacity=".55"/><circle cx="3" cy="3" r=".6" fill="#FFFFFF" opacity=".6"/></pattern>' +
+  '<clipPath id="svZoom"><circle cx="' + ZX + '" cy="' + ZY + '" r="' + (ZR - 2) + '"/></clipPath>' +
+  '<filter id="svShd" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.6" flood-color="#2C3E50" flood-opacity=".28"/></filter>' +
+  '</defs>';
+var TOP = '#F7EBCB', RIGHT = '#E2C88E', LEFT = '#C7A766', EDGE = '#7D6640';
+function cubes(par, cx, base, k, n, a, gap, dust){
+  /* مكعّباتٌ متساوية القياس بإسقاطٍ متساوي الأبعاد، مرتّبةٌ من الأبعد إلى الأقرب */
+  var W = n * a + (n - 1) * gap, h = W / 2, out = '', list = [];
+  function P(x, y, z){ return (cx + (x - z) * COS * k).toFixed(1) + ',' + (base - y * k + (x + z - W) * .5 * k).toFixed(1); }
+  for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) for (var l = 0; l < n; l++) list.push([i, j, l]);
+  list.sort(function(u, v){ return (u[0] + u[1] + u[2]) - (v[0] + v[1] + v[2]); });
+  list.forEach(function(c){
+    var x = c[0] * (a + gap) - h, y = c[1] * (a + gap), z = c[2] * (a + gap) - h, X = x + a, Y = y + a, Z = z + a;
+    var faces = [[TOP, [P(x, Y, z), P(X, Y, z), P(X, Y, Z), P(x, Y, Z)]], [RIGHT, [P(X, y, z), P(X, Y, z), P(X, Y, Z), P(X, y, Z)]], [LEFT, [P(x, y, Z), P(X, y, Z), P(X, Y, Z), P(x, Y, Z)]]];
+    faces.forEach(function(f){
+      var pts = f[1].join(' ');
+      out += '<polygon points="' + pts + '" fill="' + f[0] + '" stroke="' + EDGE + '" stroke-width="' + (n > 3 ? .8 : 1.1) + '" stroke-linejoin="round"/>';
+      if (dust) out += '<polygon points="' + pts + '" fill="url(#svDust)"/>';
+    });
+  });
+  var g = el('g', {}, par); g.innerHTML = out; return g;
+}
+function ly(lm){ return RT + (RB - RT) * (LTOP - lm) / (LTOP - LBOT); }
+function buildScene(box){
+  svg = el('svg', { viewBox: '0 0 ' + VBW + ' ' + VBH, role: 'img', 'aria-label': 'مكعّبٌ يُقطَّع إلى مكعّباتٍ أصغر على طاولة، ودائرة تكبيرٍ لقطعةٍ صغيرة، وإلى اليسار مسطرة مقياسٍ من السنتيمتر إلى النانومتر' }, box);
+  svg.innerHTML = DEFS;
+  el('rect', { x: 0, y: 0, width: VBW, height: VBH, fill: 'url(#svWall)' }, svg);
+  el('rect', { x: 0, y: 272, width: VBW, height: 28, fill: 'url(#svBench)' }, svg);
+  el('rect', { x: 0, y: 272, width: VBW, height: 2, fill: '#A78462' }, svg);
+  G.shadow = el('ellipse', { cx: CX, cy: 268, rx: 120, ry: 7, fill: '#2C3E50', opacity: .16 }, svg);
+  /* كتلة المكعّبات مجسّمة: مكعّبات سكّرٍ بحوافّ مشطوفة من أوّليّة box، تُرسم مسطّحةً بالكاميرا نفسها إن لم يقدر الجهاز */
+  G.v3 = el('g', {}, svg);
+  G.zoom = el('g', {}, svg);
+  G.scale = el('g', {}, svg);
+  /* بطاقة المسطرة */
+  el('rect', { x: 420, y: 8, width: 174, height: 258, rx: 10, fill: '#fff', filter: 'url(#svShd)' }, svg);
+  (G.rTitle = el('text', { x: 507, y: 29, 'font-size': 16, 'font-weight': 700, fill: '#2C2C2A', 'text-anchor': 'middle' }, svg)).textContent = 'مسطرة المقياس';
+  G.rForm = el('text', { x: 507, y: 52, 'font-size': 15, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr' }, svg);
+  BayanSim.svgMath(G.rForm, '⟦1 nm = 10^{-9} m⟧');
+  /* المسطرة بتدريجها وشريطها ومؤشّرها في مجموعةٍ واحدة، تُزاح أفقيّاً داخل البطاقة على الجوال (layoutRuler) */
+  G.rul = el('g', {}, svg);
+  el('rect', { x: RX - 5, y: RT, width: 10, height: RB - RT, rx: 3, fill: 'url(#svRule)', stroke: '#9AA3AC', 'stroke-width': 1 }, G.rul);
+  G.band = el('g', {}, G.rul);
+  el('rect', { x: RX - 7, y: ly(-7), width: 14, height: ly(-9) - ly(-7), rx: 3, fill: '#2E9C99', opacity: .85 }, G.band);
+  (G.nano = el('text', { x: RX - 14, y: (ly(-7) + ly(-9)) / 2 + 5, 'font-size': 15, 'font-weight': 700, fill: '#1F6F6D', 'text-anchor': 'start' }, G.band)).textContent = 'نانويّ';   /* start في النصّ العربيّ يمتدّ يساراً، بعيداً عن المسطرة */
+  /* وسم ⟦100 nm⟧ وحده خارج سلّم الآلاف (cm، mm، µm، nm)، فيظهر مع شريط «نانويّ» لا قبله، وإلّا دلّ على جواب المهمّة ٣ */
+  G.ticks = [];
+  [[-2, '1 cm'], [-3, '1 mm'], [-6, '1 µm'], [-7, '100 nm', G.band], [-9, '1 nm']].forEach(function(t){
+    var y = ly(t[0]), par = t[2] || G.rul;
+    el('line', { x1: RX - 5, y1: y, x2: RX + 9, y2: y, stroke: '#5F6B76', 'stroke-width': 1.2 }, par);
+    var tx = el('text', { x: RX + 22, y: y + 5, 'font-size': 15, fill: '#3D4650', 'text-anchor': 'start', direction: 'ltr' }, par); tx.textContent = t[1];
+    G.ticks.push({ t: tx, y0: y + 5 });
+  });
+  G.mark = el('g', {}, G.rul);
+  el('line', { x1: RX - 9, y1: 0, x2: RX + 9, y2: 0, stroke: '#0D5FA8', 'stroke-width': 2.6 }, G.mark);
+  el('path', { d: 'M ' + (RX + 8) + ',0 l 11,-6 v 12 z', fill: '#0D5FA8' }, G.mark);
+  var B3 = BayanSim.three;
+  V = B3.view({ svg: svg, box: BOX3, layer: G.v3, orbit: 26, camera: CAM, exposure: LIT.exp });
+  /* السكّر الفاتح يتشبّع تحت إضاءة القالب العامّة فتتساوى أوجهه وتختفي حوافّه؛ نخفّف الضوء المحيط في هذا المنظر وحده
+     فيظهر الوجه المضاء والوجه الظليل (والرسم المسطّح يظلّل الأوجه بنفسه) */
+  V.scene.children.forEach(function(o){ if (o.isHemisphereLight) o.intensity = LIT.hemi; });
+  V.scene.environmentIntensity = LIT.env;
+  var blk = B3.group().turn(0, .6, 0), mat = B3.mat(SUGAR, 'matte', { rough: .88 });
+  for (var i = 0; i < 125; i++){ var c = B3.box(1, 1, 1, mat, { r: .07 }); c.show(false); PCS.push(c); blk.add(c); }
+  V.add(blk);
+}
+/* يضع القطع n×n×n: حرف القطعة a (cm)، والفجوة بين قطعتين متجاورتين تتّسع من 0 إلى gap مع ex */
+function placeCubes(L, n, sNow){
+  var a = L / n, Wmax = L + (n - 1) * GAP * a, D = SPAN / Math.max(L * 1.35, Wmax), aw = a * D, full = GAP * aw;
+  var h = (n - 1) / 2, rmax = Math.hypot(h, h, h) || 1, top = 0;
+  for (var i = 0, q = 0; i < n; i++) for (var j = 0; j < n; j++) for (var l = 0; l < n; l++, q++){
+    /* القطع الخارجية تنفصل أوّلاً ثم الداخلية، وكلٌّ منها يتباطأ حين يستقرّ */
+    var dn = Math.hypot(i - h, j - h, l - h) / rmax, t = Math.max(0, Math.min(1, (ex - .3 * (1 - dn)) / .7)); t = t * t * (3 - 2 * t);
+    var g = full * t, x = (i - h) * (aw + g), y = j * (aw + g), z = (l - h) * (aw + g);
+    PCS[q].at(x, y, z).show(true); PCS[q].scale.setScalar(aw * .995);
+    top = Math.max(top, y + aw);
+  }
+  for (var k = n * n * n; k < PCS.length; k++) PCS[k].show(false);
+  var dz = sNow > 0; if (dz !== dusty){ dusty = dz; PCS.forEach(function(c){ c.tint(dz ? SUGAR2 : SUGAR); }); }
+  V.frame();
+  return { D: D, W: n * aw + (n - 1) * full * ex, top: top };
+}
+/* على الجوال يكبّر القالب خطّ بطاقة المسطرة (٩ بكسل على الشاشة)، فيلامس الأسُّ في ⟦10^{-9}⟧ العنوانَ، ويتلامس الوسمان المتجاوران
+   ⟦1 cm⟧ و⟦1 mm⟧ (وكذا ⟦1 µm⟧ و⟦100 nm⟧) وبين تدريجيهما عُشر المسطرة. نرصّ الأسطر من الأعلى: كلّ سطرٍ في موضعه، إلّا إن لامس ما فوقه
+   فينزل بقدر التلامس وبكسلٍ ونصف؛ وتحت كلٍّ من ⟦1 mm⟧ و⟦100 nm⟧ مسافةٌ واسعة، فلا يبعد وسمٌ عن تدريجه إلّا قليلاً. وعلى الحاسوب لا يتحرّك شيء */
+/* مؤشّر المسطرة عند ⟦a⟧ (ومثبَّتٌ في طرفها فوق ⟦1 cm⟧ وتحت ⟦1 nm⟧)؛ ولا يعلو G.markMin الذي تحسبه layoutRuler تحت صيغة ⟦1 nm = 10^{-9} m⟧ */
+function placeMark(){
+  if (G.markLm == null) return;
+  var y = Math.max(G.markMin || RT, ly(Math.max(LBOT, Math.min(LTOP, G.markLm))));
+  G.mark.setAttribute('transform', 'translate(0,' + y.toFixed(1) + ')');
+}
+function layoutRuler(){
+  if (BayanSim.fitText) BayanSim.fitText();
+  try {
+    var m = svg.getScreenCTM(), k = m ? Math.hypot(m.a, m.b) : 0; if (!k) return;
+    var pad = 1.5 / k, tb = G.rTitle.getBBox(), low = tb.height ? tb.y + tb.height : 0, base = 52;
+    [{ t: G.rForm, y0: 52 }].concat(G.ticks).forEach(function(q){
+      q.t.setAttribute('y', q.y0);
+      var b = q.t.getBBox(); if (!b.height) return;                 /* وسم ⟦100 nm⟧ مخفيٌّ مع شريط «نانويّ»: يُرصّ حين يظهر */
+      var dy = Math.max(0, low + pad - b.y);
+      if (dy) q.t.setAttribute('y', (q.y0 + dy).toFixed(1));
+      if (q.t === G.rForm) base = q.y0 + dy;
+      low = b.y + b.height + dy;
+    });
+    /* والصيغة النازلة قد تبلغ رأس المسطرة، فيغطّي سهمُ المؤشّر (نصف ارتفاعه ٦ وحدات) أسفلَها حين يثبت في الطرف العلويّ (⟦a⟧ فوق ⟦3 cm⟧):
+       لا يعلو المؤشّر خطَّ قاعدة الصيغة بأقلّ من ٦ وحدات وبكسلٍ ونصف. يبقى فوق تدريج ⟦1 cm⟧، وعلى الحاسوب لا يتغيّر شيء */
+    G.markMin = Math.max(RT, base + 6 + pad); placeMark();
+    /* وبالخطّ المكبَّر يخرج وسم ⟦100 nm⟧ (أعرض الوسوم) من الحافة اليمنى للبطاقة؛ نزيح المسطرة كلّها يساراً بقدر ما خرج،
+       ما دام وسم «نانويّ» على يسارها داخل البطاقة (هامشٌ ٣ وحدات في الجهتين). وعلى الحاسوب لا خروج فلا إزاحة */
+    var right = 0, left = RX - 9;
+    G.ticks.forEach(function(q){ var b = q.t.getBBox(); if (b.width) right = Math.max(right, b.x + b.width); });
+    var nb = G.nano.getBBox(); if (nb.width) left = Math.min(left, nb.x);
+    var need = right - (594 - 3), dx = need > 0 ? Math.min(need, Math.max(0, left - (420 + 3))) : 0;
+    if (dx) G.rul.setAttribute('transform', 'translate(' + (-dx).toFixed(1) + ',0)'); else G.rul.removeAttribute('transform');
+  } catch (e) {}
+}
+function proj3(y){
+  if (!window.THREE || !V) return [CX, 110];
+  var v = new THREE.Vector3(0, y, 0).project(V.camera);
+  return [BOX3[0] + (v.x + 1) / 2 * BOX3[2], BOX3[1] + (1 - v.y) / 2 * BOX3[3]];
+}
+function drawScene(a){
+  var S = a.S, sNow = moving ? stepS : S.s, m = model(S.L, S.n, sNow);
+  var P3 = placeCubes(S.L, S.n, sNow), k = P3.D * PPU;      // k: طول 1 cm على الشاشة عند عمق الكتلة
+  G.shadow.style.display = V.ok ? 'none' : '';
+  G.shadow.setAttribute('rx', (P3.W * PPU * .75 + 8).toFixed(1));
+  /* مقياس الرسم على الطاولة */
+  G.scale.textContent = '';
+  el('line', { x1: 24, y1: 286, x2: 24 + k, y2: 286, stroke: '#F4EDE4', 'stroke-width': 2.4 }, G.scale);
+  el('line', { x1: 24, y1: 281, x2: 24, y2: 291, stroke: '#F4EDE4', 'stroke-width': 2 }, G.scale);
+  el('line', { x1: 24 + k, y1: 281, x2: 24 + k, y2: 291, stroke: '#F4EDE4', 'stroke-width': 2 }, G.scale);
+  el('text', { x: 32 + k, y: 292, 'font-size': 15, fill: '#F4EDE4', 'text-anchor': 'start', direction: 'ltr' }, G.scale).textContent = '1 cm';
+  /* دائرة التكبير: قطعٌ من المرحلة الأخيرة */
+  G.zoom.textContent = '';
+  if (sNow > 0){
+    var tip = proj3(P3.top);
+    el('line', { x1: tip[0] + 6, y1: tip[1] - 2, x2: ZX - ZR * .8, y2: ZY + ZR * .55, stroke: '#7D8994', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, G.zoom);
+    el('circle', { cx: ZX, cy: ZY, r: ZR, fill: '#FFFFFF', stroke: '#5F6B76', 'stroke-width': 3 }, G.zoom);
+    var zg = el('g', { 'clip-path': 'url(#svZoom)' }, G.zoom);
+    cubes(zg, ZX, ZY + 46, 13, 3, 1, .35, false);
+    BayanSim.svgMath(el('text', { x: ZX, y: ZY + ZR + 22, 'font-size': 16, 'font-weight': 700, fill: '#0D345E', 'text-anchor': 'middle', direction: 'ltr', stroke: '#EEF1F4', 'stroke-width': 4, 'paint-order': 'stroke' }, G.zoom), '⟦' + aEq(m.aNm) + '⟧');
+  }
+  /* المؤشّر على المسطرة والمدى النانويّ */
+  G.markLm = Math.log10(m.aNm * 1e-9); placeMark();
+  var ph = a.phase(), band = !!(ph.lab || (moving && S.s > 0) || (shown && shown.s > 0));
+  if (band !== G.bandOn){ G.bandOn = band; G.band.style.display = band ? '' : 'none'; layoutRuler(); }
+}
+
+/* ── القراءات ───────────────────────────────────────────── */
+function setRead(id, v, s, stale){ var e = document.getElementById(id); if (!e) return; e.querySelector('.v').innerHTML = v; e.querySelector('.s').innerHTML = s || '&nbsp;'; e.classList.toggle('stale', !!stale); }
+function drawReads(a){
+  var S = a.S, ph = a.phase(), live = ph.lab || moving, r = shown;
+  var m = moving ? model(S.L, S.n, stepS) : model(S.L, S.n, S.s), open = live || !!r;
+  /* النسبة ⟦A/V⟧ وسرعة الذوبان موضوع المهمّة ٢: لا تظهر في المهمّة ١ ولو بعد تشغيلها، وإلّا أسقطت خيار «تبقى ثابتة» قبل التوقّع */
+  var rat = open && ph.key !== 'm1';
+  if (r && !moving) m = r;
+  setRead('r-n', BayanSim.math('⟦' + fm(m.N) + '⟧'), 'مكعّباً متماثلاً');
+  setRead('r-v', open ? BayanSim.math('⟦' + fm(m.V) + ' cm^3⟧') : '—', open ? 'كما قبل التقطيع' : 'بعد التقطيع', !open);
+  setRead('r-a', open ? BayanSim.math('⟦' + fm(m.A) + ' cm^2⟧') : '—', open ? 'قبل التقطيع ' + BayanSim.math('⟦' + fm(m.A0) + ' cm^2⟧') : 'بعد التقطيع', !open);
+  setRead('r-r', rat ? BayanSim.math('⟦' + fm(m.R) + ' cm^{-1}⟧') : '—', rat ? 'قبل التقطيع ' + BayanSim.math('⟦' + fm(m.R0) + ' cm^{-1}⟧') : (open ? 'في المهمّة الثانية' : 'بعد التقطيع'), !rat);
+  var pc = document.getElementById('piece');
+  if (pc) pc.innerHTML = 'حرف القطعة: <b>' + BayanSim.math('⟦' + aEq(m.aNm) + '⟧') + '</b><br>' +
+    'الحكم: <b>' + (open ? (m.nano ? 'مادّةٌ نانوية' : (m.aNm < 1 ? 'أصغر من المدى النانوي' : 'ليست نانوية')) : '—') + '</b><br>' +
+    'سرعة الذوبان النسبية: <b>' + (rat ? BayanSim.math('⟦× ' + fm(m.p) + '⟧') : '—') + '</b>';
+}
+function hud(a){ a.hud.innerHTML = '<span>' + (moving ? 'نقطّع المكعّب…' : (shown ? 'انتهى التقطيع' : 'جاهز للتقطيع')) + '</span>'; }
+function drawAll(a){ drawScene(a); drawReads(a); hud(a); }
+function same(r, S){ return r && r.L === S.L && r.n === S.n && r.s === S.s; }
+
+var ART = '<svg viewBox="0 0 460 150" aria-hidden="true"><rect width="460" height="150" fill="#E6EBEF"/><rect y="128" width="460" height="22" fill="#7A5D41"/>' +
+  '<polygon points="90,40 150,70 90,100 30,70" fill="#F7EBCB" stroke="#7D6640"/><polygon points="150,70 150,120 90,150 90,100" fill="#E2C88E" stroke="#7D6640"/><polygon points="30,70 90,100 90,150 30,120" fill="#C7A766" stroke="#7D6640"/>' +
+  '<g fill="#F7EBCB" stroke="#7D6640"><polygon points="250,60 270,70 250,80 230,70"/><polygon points="290,60 310,70 290,80 270,70"/><polygon points="270,90 290,100 270,110 250,100"/><polygon points="230,90 250,100 230,110 210,100"/></g>' +
+  '<rect x="380" y="14" width="14" height="112" rx="3" fill="#F4F6F8" stroke="#9AA3AC"/><rect x="378" y="88" width="18" height="24" rx="3" fill="#2E9C99"/></svg>';
+var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#0D345E" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
+
+var api = BayanSim.start({
+  /* «مساحة السطح والحجم في المقياس النانوي» يحتاج ثلاثة أسطر على جوال 360 والقالب يقصّه عند سطرين */
+  title: 'السطح والحجم في المقياس النانوي', sub: 'ماذا يحدث حين نقطّع المادّة أصغر فأصغر؟', icon: ICON, art: ART,
+  voice: window.SAV_VOICE, voiceBase: 'surface-area-volume-voice/', intro: 'intro',
+  sceneAspect: VBW / VBH,
+  stageLabel: 'المكعّب ومسطرة المقياس', runLabel: 'التقطيع', resetLabel: 'إعادة المكعّب',
+  dataLabel: 'القياسات',
+  state: { L: 2, n: 2, s: 0 },
+  knobs: [
+    { id: 'L', label: 'طول حرف المكعّب الأصليّ ⟦L⟧', color: '#0D345E', min: 1, max: 4, step: 1, fmt: function(v){ return v + ' cm'; }, say: function(v){ return v + ' سنتيمتر'; } },
+    { id: 'n', label: 'عدد القطع في كلّ حرف ⟦n⟧', color: '#0D5FA8', min: 1, max: 5, step: 1, fmt: function(v){ return String(v); }, say: function(v){ return String(v); },
+      sub: function(v){ return 'عدد المكعّبات ' + (v * v * v); } },
+    { id: 's', label: 'تكبير المقياس نحو النانومتر', color: '#2E9C99', min: 0, max: 7, step: 1,
+      fmt: function(v){ return v ? 'الحرف ÷ ' + ['', '10', '100', '10³', '10⁴', '10⁵', '10⁶', '10⁷'][v] : 'بلا تكبير'; }, say: function(v){ return v ? 'قسمة على عشرة ' + v + ' مرّات' : 'بلا تكبير'; },
+      sub: function(v){ return v ? 'كلّ مرحلةٍ تقسم الحرف على 10' : 'المكعّبات المرسومة فقط'; } }
+  ],
+  logCols: [
+    { h: '⟦L⟧', f: function(r){ return BayanSim.math('⟦' + r.L + ' cm⟧'); } },
+    { h: '⟦a⟧', f: function(r){ return BayanSim.math('⟦' + aStr(r.aNm) + '⟧'); } },
+    { h: '⟦N⟧', f: function(r){ return BayanSim.math('⟦' + fm(r.N) + '⟧'); } },
+    { h: '⟦A⟧', f: function(r){ return BayanSim.math('⟦' + fm(r.A) + ' cm^2⟧'); } },
+    { h: '⟦A/V⟧', f: function(r){ return r.mk === 'm1' ? '—' : BayanSim.math('⟦' + fm(r.R) + ' cm^{-1}⟧'); } }
+  ],
+  missions: [
+    { key: 'm1', chip: '1 الحجم الكلّي', title: 'ماذا يحدث للحجم الكلّي؟', setup: { L: 2, n: 2, s: 0 }, free: [],
+      ask: 'm1_ask', go: 'm1_go', answer: 'ok',
+      opts: [ { k: 'more', t: 'يزداد، فعدد القطع صار ⟦8⟧' }, { k: 'less', t: 'ينقص، فكلّ قطعةٍ أصغر بكثير' }, { k: 'ok', t: 'يبقى ⟦8 cm^3⟧ كما كان' } ],
+      why: { more: 'm1_more', less: 'm1_less', ok: 'm1_ok' },
+      check: function(At){ return At.filter(function(r){ return r.L === 2 && r.n === 2 && r.s === 0; })[0]; },
+      result: function(r){ return BayanSim.math('بقي الحجم الكلّي ⟦' + fm(r.V) + ' cm^3⟧، وصارت مساحة السطح ⟦' + fm(r.A) + ' cm^2⟧ بعد ⟦' + fm(r.A0) + ' cm^2⟧.'); } },
+    { key: 'm2', chip: '2 نسبة السطح إلى الحجم', title: 'نسبة السطح إلى الحجم', setup: { L: 3, n: 1, s: 0 }, free: ['n'],
+      ask: 'm2_ask', go: 'm2_go', answer: 'ok', hint: 'm2_hint', hintAfter: 2,
+      opts: [ { k: 'same', t: 'تبقى ثابتة، فالحجم لم يتغيّر' }, { k: 'n3', t: 'تصير ⟦27⟧ مثلاً، بعدد المكعّبات' }, { k: 'ok', t: 'تصير ⟦3⟧ أمثالها، بعدد القطع في الحرف' } ],
+      why: { same: 'm2_same', n3: 'm2_n3', ok: 'm2_ok' },
+      check: function(At){ return At.filter(function(r){ return r.L === 3 && r.n === 3 && r.s === 0; })[0]; },
+      miss: function(r){ if (!r || r.n === 3) return null; return { clip: 'm2_wrong', html: api.T('m2_wrong') + ' المطلوب ' + BayanSim.math('⟦n = 3⟧') + '.' }; },
+      result: function(r){ return BayanSim.math('ارتفعت النسبة من ⟦' + fm(r.R0) + '⟧ إلى ⟦' + fm(r.R) + ' cm^{-1}⟧، والحجم ثابت ⟦' + fm(r.V) + ' cm^3⟧.'); } },
+    { key: 'm3', chip: '3 نحو المقياس النانوي', title: 'متى تصير القطع نانوية؟', setup: { L: 1, n: 1, s: 7 }, free: [],
+      ask: 'm3_ask', go: 'm3_go', answer: 'ok',
+      opts: [ { k: 'micro', t: 'من ⟦a = 1 µm⟧، فهو جزءٌ من مليون من المتر' }, { k: 'eye', t: 'من ⟦a = 0.1 mm⟧، فلا تراه العين' }, { k: 'ok', t: 'من ⟦a = 100 nm⟧ وما دونه حتّى ⟦1 nm⟧' } ],
+      why: { micro: 'm3_micro', eye: 'm3_eye', ok: 'm3_ok' },
+      check: function(At){ return At.filter(function(r){ return r.L === 1 && r.n === 1 && r.s === 7; })[0]; },
+      result: function(r){ return BayanSim.math('صارت القطع نانويةً عند ⟦' + aEq(r.first) + '⟧، وبلغت النسبة ⟦' + fm(r.R) + ' cm^{-1}⟧ بعد ⟦' + fm(r.R0) + '⟧.'); } }
+  ],
+  quiz: { intro: 'q_ask', pick: 1, right: 'q_right', wrong: 'q_wrong',
+    ask: 'مكعّبٌ حرفه ⟦4 cm⟧ قُطّع إلى ⟦64⟧ مكعّباً حرف كلٍّ منها ⟦1 cm⟧. ما نسبة مساحة السطح الكلّية إلى الحجم الكلّي بعد التقطيع؟',
+    opts: [ { k: 'b', ok: false, t: '⟦1.5 cm^{-1}⟧', why: 'هذه النسبة قبل التقطيع ⟦96 ÷ 64⟧. السطح بعده ⟦384 cm^2⟧ والحجم باقٍ ⟦64 cm^3⟧.' },
+            { k: 'a', ok: true, t: '⟦6 cm^{-1}⟧' },
+            { k: 'c', ok: false, t: '⟦96 cm^{-1}⟧', why: 'ضُربت النسبة في عدد المكعّبات ⟦64⟧. وهي تصير أمثالها بعدد القطع في الحرف: ⟦1.5 × 4 = 6⟧.' },
+            { k: 'd', ok: false, t: '⟦384 cm^{-1}⟧', why: 'قُسم السطح الكلّي على حجم مكعّبٍ واحد. الحجم الكلّي ⟦64 cm^3⟧: ⟦384 ÷ 64 = 6⟧.' } ],
+    summary: [ 'تقطيع المادّة لا يغيّر حجمها الكلّي، لكنّه يكشف أوجهاً جديدة فتزداد مساحة سطحها الكلّية.',
+               'نسبة مساحة السطح إلى الحجم ⟦A/V = 6 ÷ a⟧ للمكعّب: كلّما صغر حرف القطعة ⟦a⟧ كبرت النسبة، فزاد النشاط وسرعة الذوبان.',
+               'تُعدّ المادّة نانويةً إذا وقع أحد أبعادها بين ⟦1⟧ و⟦100 nm⟧، بعد تحويله إلى النانومتر: ⟦1 nm = 10^{-9} m⟧.' ] },
+  lab: { intro: 'lab',
+    ideas: [ 'نثبّت ⟦L⟧ ونضاعف ⟦n⟧: كم مثلاً تصير ⟦A/V⟧؟', 'أصغر تقطيعٍ يجعل مكعّباً حرفه ⟦4 cm⟧ نانوياً؟', 'متى يصير حرف القطعة أصغر من ⟦1 nm⟧، وماذا يعني ذلك؟' ],
+    note: function(a){
+      var L = a.last();
+      if (L && L.aNm < 1 - 1e-9) return { clip: 'lab_atom' };
+      if (L) return { html: BayanSim.math('آخر تقطيع: ⟦A/V = ' + fm(L.R) + ' cm^{-1}⟧، وحرف القطعة ⟦' + aStr(L.aNm) + '⟧.') };
+      return null;
+    } },
+  mount: function(a){
+    A = a;
+    buildScene(a.scene);
+    a.data.innerHTML = '<div class="datarow"><div class="card"><h3>القطعة الواحدة</h3><div class="piece" id="piece"></div></div>' +
+      '<div class="card"><div class="reads">' +
+      '<div class="read" id="r-n"><div class="k">عدد المكعّبات ' + BayanSim.math('⟦N⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-v"><div class="k">الحجم الكلّي ' + BayanSim.math('⟦V⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-a"><div class="k">السطح الكلّي ' + BayanSim.math('⟦A⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '<div class="read" id="r-r"><div class="k">النسبة ' + BayanSim.math('⟦A/V⟧') + '</div><div class="v">—</div><div class="s">&nbsp;</div></div>' +
+      '</div></div></div>';
+    drawAll(a); layoutRuler();
+    /* يتغيّر ارتفاع المشهد بين المراحل على الجوال فيتغيّر خطّه، وقد يكون ذلك أثناء التقطيع فلا تصل resize: نعيد رصّ المسطرة بعده */
+    if (window.ResizeObserver) new ResizeObserver(function(){ if (!moving) layoutRuler(); }).observe(a.scene);
+  },
+  resize: function(a){ layoutRuler(); },
+  reset: function(a){ if (moving) return; shown = null; ex = 0; drawAll(a); },
+  change: function(a){ if (moving) return; if (!same(shown, a.S)){ shown = null; ex = 0; } drawAll(a); },
+  run: function(a){
+    return new Promise(function(done){
+      var S = a.S, cfg = { L: S.L, n: S.n, s: S.s }, red = BayanSim.reduced;
+      var tEx = S.n > 1 ? (red ? .3 : 1.4) : .25, tStep = red ? .15 : .55, total = tEx + cfg.s * tStep, t0 = 0, first = null;
+      shown = null; ex = 0; stepS = 0; moving = true; V.live = true;
+      function step(ts){
+        if (!t0) t0 = ts;
+        var t = (ts - t0) / 1000;
+        ex = Math.min(1, t / tEx);                     // يُليَّن لكلّ قطعةٍ في placeCubes
+        stepS = Math.max(0, Math.min(cfg.s, Math.floor((t - tEx) / tStep) + 1));
+        if (t < tEx) stepS = 0;
+        var m = model(cfg.L, cfg.n, stepS);
+        if (first === null && m.nano) first = m.aNm;
+        drawAll(a);
+        if (t < total + .2){ requestAnimationFrame(step); return; }
+        moving = false; ex = 1; V.live = false;
+        for (var j = 0; j <= cfg.s && first === null; j++){ var mj = model(cfg.L, cfg.n, j); if (mj.nano) first = mj.aNm; }
+        var r = model(cfg.L, cfg.n, cfg.s); r.first = first; r.mk = a.phase().key;
+        shown = r; drawAll(a); layoutRuler();
+        a.live.textContent = 'انتهى التقطيع: الحجم الكلّي ' + fm(r.V) + ' سنتيمتر مكعّب' + (r.mk === 'm1' ? '، ومساحة السطح ' + fmSay(r.A) + ' سنتيمتر مربّع.' : '، والنسبة ' + fmSay(r.R) + ' لكلّ سنتيمتر.');
+        done(r);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+});
+})();
+</script>
+</body>
+</html>
